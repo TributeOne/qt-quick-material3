@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// https://github.com/flutter/packages): its popup menu, the _PopupMenu, the
+// _PopupMenuRoute and the _PopupMenuRouteLayout (popup_menu.dart), with the defaults of
+// generated/popup_menu_defaults_m3.g.dart. Lines of the Flutter framework
+// (https://github.com/flutter/flutter) were read at 3.41.7, not at the pinned 3.47.9.
+// Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
+// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
+// part of this project (BSD-3-Clause, see LICENSE).
+
+import QtQuick
+import QtQuick.Templates as T
+import Material3
+
+// A popup menu: what the source shows for a PopupMenuButton or for showMenu().
+//
+//     Menu {
+//         id: menu
+//
+//         MenuItem { text: qsTr("Rename"); onTriggered: ... }
+//         MenuSeparator {}
+//         MenuItem { text: qsTr("Delete"); enabled: false }
+//     }
+//
+//     menu.popup(button, 0, 0)
+//
+// The surface (background, the part the reference calls container):
+// - the color surfaceContainer without a tint, the corner radius 4, the elevation 3 with
+//   the shadow color of the scheme (popup_menu_defaults_m3.g.dart:11, 31-41)
+// - 8 above and below the entries (popup_menu_defaults_m3.g.dart:46)
+// - as wide as its widest entry asks, rounded up to steps of 56, at least 112 and at most
+//   280 (popup_menu.dart:47-49, 772-777)
+// - as high as its entries; where the window is too low for that, the menu is as high as
+//   fits and its entries scroll (popup_menu.dart:784-787, 859-864)
+// - kept 8 away from the edges of the window, by being moved (popup_menu.dart:50, 908-925)
+//
+// The barrier. The source's menu is a route with a barrier that has no color: a press
+// beside the open menu dismisses it when it is released and reaches nothing below, and
+// what is below does not react to the pointer (popup_menu.dart:1018, 1021; flutter:
+// widgets/modal_barrier.dart). Here the menu is modal and closes on a release outside or
+// on Escape. dim is left to follow modal on purpose, and the menu's own Overlay.modal is
+// an empty item: Qt puts that item below the menu, and only while it exists what lies
+// below is not hovered (found by test with Qt 6.11.3; with dim: false presses are
+// swallowed all the same, but controls below show their hover). The item draws nothing.
+// It is the menu's own, so the dimming an app sets for its modal popups, on its window's
+// overlay or on a dialog, does not dim a menu.
+//
+// Opening and closing (MenuMotion): the surface grows from one of its upper corners
+// within 300 ms while it fades in, and the entries fade in one after the other. Closing
+// is 100 ms of nothing and then the opening backwards within 200 ms. A menu closed before
+// it has opened fully runs its opening backwards from where it is, in the time it took to
+// get there: the source's curve keeps the direction its animation began with until the
+// animation ends (flutter 3.47.9: animation/animations.dart:429-435). The surface is
+// sized by the insets of the popup, so the menu itself has its final size and place from
+// the beginning. growsFromRight says which upper corner stays where it is: the left one,
+// or the right one in a mirrored layout. The source decides it by the place of the button
+// (popup_menu.dart:875-887): something that opens the menu aligned with its own right
+// edge sets growsFromRight.
+//
+// An entry with visible: false is none of the menu's entries: it is not counted for the
+// animation and does not make the menu wider. It still takes its height in the list, as
+// in Qt's styles; an app gives it the height 0 as well. Which entries are hidden is found
+// when the menu is shown, so a menu's width may change the moment it first opens.
+//
+// Keys are the template's: Down and Up make the next and the previous entry that is
+// enabled the current one and stop at the ends; Return, Enter and Space trigger the
+// current entry; Escape closes. Tab and Backtab go through the enabled entries, around
+// the ends, where the platform lets the tab key reach every control, and do nothing where
+// it reaches text fields and lists only (the default of macOS). After popup() without an
+// item no entry is current. An entry with visible: false can still become the current
+// one by the arrow keys: an app that hides an entry disables it as well.
+//
+// Known deviations from the source:
+// - While the surface grows, the source keeps the entries at its end side, so that they
+//   move with the growing edge; here they are at their final places. They are
+//   transparent during that time in both.
+// - The whole final rectangle of the menu belongs to the menu from the first frame, also
+//   where the growing surface has not arrived yet.
+// - While the menu closes, a press beside it is still swallowed; the source's barrier
+//   takes no pointer any more then (flutter: widgets/routes.dart:2281-2284).
+// - popup(parent, x, y, item) moves the menu so that the item lies at the point, which is
+//   the template's doing; the source's menu stays at its position whatever entry is
+//   initialValue (popup_menu.dart:868). PopupMenuButton passes no item.
+// - The template's currentIndex keeps its value when entries are inserted in front of the
+//   current one, which stays highlighted (Qt 6.11.3, found by test).
+// - The arrow keys do not go around the ends, and Tab moves on some platforms only (see
+//   above); the source's menu cycles its focus (popup_menu.dart:969-971).
+// - The texts the source has for assistive technology, "Popup menu" for the menu and
+//   "Dismiss menu" for the barrier (popup_menu.dart:1207-1216, 1231), are not there: the
+//   library has no user-visible strings yet. The menu has the template's role, a popup
+//   menu, and no name.
+// - Not ported: initialValue (popup_menu.dart:754-757, 1006-1012), constraints,
+//   clipBehavior, the safe-area padding and display features of the position
+//   (popup_menu.dart:859-864, 889-895), the scroll bar a desktop platform shows in a
+//   menu that scrolls. Submenus have nothing in the source: cascade, overlap and the
+//   arrow are the template's defaults and are not styled.
+//
+// For measuring and tests: background is the surface as it is at the moment (84 x 40
+// after 50 ms for three entries); the entries are itemAt(i), with their labelItem.
+T.Menu {
+    id: control
+
+    // The upper right corner of the surface stays where it is while the menu opens, and
+    // the surface grows to the left
+    property bool growsFromRight: control.mirrored
+
+    // Where the animation is: from 0 to 1 while the menu opens, back to 0 while it
+    // closes, whether it is closing, and whether the closing takes the curve of the
+    // closing, which it does only when it began at a menu that had opened fully. Written
+    // by the transitions only.
+    property real openProgress: 0
+    property bool closing: false
+    property bool reverseCurve: false
+
+    // What is drawn follows from this (MenuMotion.time())
+    readonly property real motionTime: MenuMotion.time(control.openProgress, control.reverseCurve)
+    readonly property real widthFactor: MenuMotion.widthFactor(control.motionTime, entries.entryCount)
+    readonly property real heightFactor: MenuMotion.heightFactor(control.motionTime, entries.entryCount)
+
+    // The insets are not part of the implicit size, unlike in Qt's styles: they are the
+    // part of the menu the surface has not reached yet
+    implicitWidth: MenuMotion.width(entries.entryImplicitWidth) + leftPadding + rightPadding
+    implicitHeight: implicitContentHeight + topPadding + bottomPadding
+
+    popupType: T.Popup.Item // docs/decisions/0010
+    modal: true
+    closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnReleaseOutside
+    margins: 8 // _kMenuScreenPadding, popup_menu.dart:50
+    verticalPadding: 8 // popup_menu_defaults_m3.g.dart:46
+    horizontalPadding: 0 // popup_menu_defaults_m3.g.dart:46
+
+    // popup_menu.dart:768, 795-797: the surface fades with its shadow and its entries
+    opacity: MenuMotion.surfaceOpacity(control.motionTime)
+    // popup_menu.dart:769-770, 809-814
+    leftInset: control.growsFromRight ? control.width * (1 - control.widthFactor) : 0
+    rightInset: control.growsFromRight ? 0 : control.width * (1 - control.widthFactor)
+    bottomInset: control.height * (1 - control.heightFactor)
+
+    delegate: MenuItem {}
+
+    // The barrier (see above): nothing to see, barrierColor is null (popup_menu.dart:1021)
+    T.Overlay.modal: Item {}
+
+    contentItem: MenuEntries {
+        id: entries
+
+        model: control.contentModel
+        time: control.motionTime
+        closing: control.closing
+    }
+
+    background: Item {
+        // While the menu fades, the surface and its shadow fade as one picture, as below
+        // the source's FadeTransition (popup_menu.dart:795-797): the shadow is also drawn
+        // under the surface and would show through it otherwise. The picture is a layer
+        // of an item that is larger than the surface by room for the shadow
+        // (ElevationShadow.qml: at most 7/3 of the elevation): a layer is drawn into the
+        // bounds of its own item, so a sourceRect larger than the item would squeeze the
+        // picture into the surface instead.
+        Item {
+            anchors.fill: parent
+            anchors.margins: -8
+            layer.enabled: control.opacity < 1
+
+            ElevationShadow {
+                anchors.fill: parent
+                anchors.margins: 8
+                radius: 4 // popup_menu_defaults_m3.g.dart:40-41
+                elevation: 3 // popup_menu_defaults_m3.g.dart:11
+                color: control.Theme.colorScheme.shadow // popup_menu_defaults_m3.g.dart:34
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 8
+                radius: 4 // popup_menu_defaults_m3.g.dart:40-41
+                color: control.Theme.colorScheme.surfaceContainer // popup_menu_defaults_m3.g.dart:31
+            }
+        }
+    }
+
+    // popup_menu.dart:44, 996-998: 300 ms, linear
+    enter: Transition {
+        SequentialAnimation {
+            PropertyAction {
+                target: control
+                property: "closing"
+                value: false
+            }
+            PropertyAction {
+                target: control
+                property: "reverseCurve"
+                value: false
+            }
+            NumberAnimation {
+                target: control
+                property: "openProgress"
+                from: 0
+                to: 1
+                duration: MenuMotion.duration
+            }
+        }
+    }
+
+    // The progress runs back in the time it took to get where it is (the reverse of the
+    // route's controller; flutter: widgets/routes.dart:148). MenuMotion.time() bends it
+    // (popup_menu.dart:999-1000) when the menu had opened fully: the source's
+    // CurvedAnimation takes the reverse curve only when its parent turns back at its end
+    // and keeps the curve of the opening when it turns back while it runs (flutter
+    // 3.47.9: animation/animations.dart:429-435).
+    exit: Transition {
+        SequentialAnimation {
+            PropertyAction {
+                target: control
+                property: "closing"
+                value: true
+            }
+            ScriptAction {
+                script: control.reverseCurve = control.openProgress >= 1
+            }
+            NumberAnimation {
+                target: control
+                property: "openProgress"
+                to: 0
+                duration: MenuMotion.duration * control.openProgress
+            }
+        }
+    }
+
+    // The current entry of a menu that scrolls is brought into view here; see
+    // MenuEntries.qml for why the list does not follow currentIndex by a binding.
+    onCurrentIndexChanged: {
+        if (control.currentIndex >= 0)
+            entries.positionViewAtIndex(control.currentIndex, ListView.Contain);
+    }
+}

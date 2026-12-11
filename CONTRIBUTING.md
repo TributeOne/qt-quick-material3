@@ -141,7 +141,9 @@ every one:
 - Hover is for the mouse only: nothing shows hover under a finger. A control's state layer
   takes `hovered` from a `HoverSensor`, never from the control's own `hovered`.
 - State feedback (hovered, focused, pressed, the ripple) is a `StateLayer` over the
-  container. Elevation is an `ElevationShadow` behind it.
+  container. Exception: `TextField` shows hover as the theme's hover color blended over a
+  filled field's fill, because the source has no ink on a text field. Elevation is an
+  `ElevationShadow` behind it.
 - Sizes follow `Theme.visualDensity` (`adjustedWidth()`, `adjustedHeight()`) and
   `Theme.tapTargetSize` with `Theme.minInteractiveDimension`.
 - A popup is `popupType: Popup.Item`
@@ -246,6 +248,10 @@ The existing parts:
 | `divider` | `Divider` and `VerticalDivider` |
 | `progress` | `LinearProgressIndicator` and `CircularProgressIndicator`, with what they paint as functions of time (`progressmotion.h`) |
 | `outline` | `Outline`, the stroke of a rounded rectangle as the original's renderer draws it, with its coverage as a function (`outlinecoverage.h`) |
+| `textfield` | The style's `TextField` with the source's `InputDecoration` laid flat on it. Parts: `background` (container, ends above the supporting text), `labelItem` (the label's scaled box), `inputItem` (the editable line), `supportingItem`, `prefixIconItem`, `suffixIconItem`, `indicatorItem` (the underline as drawn; for an outline the container, drawn by `Outline`), `selectionItem` (the highlight the field draws itself) |
+| `dialog` | The style's `Dialog` and `DialogButtonBox`, the extra type `AlertDialog`. Parts: `background`, `iconItem`, `titleItem`, `contentTextItem`; buttons through `footer.itemAt(i)`. Not for apps: `DialogHeader`, `DialogBarrier`, `DialogButtonBoxLayout` |
+| `menu` | The style's `Menu`, `MenuItem`, `MenuSeparator`, the extra type `PopupMenuButton`. Parts: the menu's `background`, `MenuItem.labelItem`, `MenuSeparator.dividerItem`, the button's `background`. Not for apps: `MenuEntries`, `MenuMotion`, `MenuEntryTracker` |
+| `snackbar` | The extra type `SnackBar` on `T.Popup`. Parts: `background` (the sliding surface at a moment), `labelItem`, `actionItem` (the painted box of the action), `closeIconItem` (the 24 square). Not for apps: `SnackBarMargin`, `SnackBarMotion` |
 
 ## Code derived from other projects
 
@@ -320,6 +326,8 @@ The existing parts:
   `shadow/elevationshadow.qml`, `outline/outline` (shaders; `outline/outline` skips there
   instead of failing), `progress/progressanimation` (the edge of the
   arc drawn by Qt Quick Shapes) and `icons/icon.qml` (the pixels of a mirrored glyph).
+  These skip themselves offscreen and need a window: `textfield/textfieldoutlinepixels`
+  (device pixel ratio 3), `menu/menupixels.qml`, `menu/menushadow`, `snackbar/snackbarshadow`.
   A test that skips as a whole for want of such a window skips in its `initTestCase` with
   the text `needs a window that draws with the graphics card`, verbatim (`QSKIP` in C++,
   `skip` in QML), and CTest then shows it as skipped instead of passed

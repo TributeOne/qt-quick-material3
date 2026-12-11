@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// https://github.com/flutter/packages): its PopupMenuItem (popup_menu.dart) with the
+// defaults of generated/popup_menu_defaults_m3.g.dart, and the colors a bare InkWell takes
+// from the theme (ink_well.dart, theme_data.dart).
+// Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
+// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
+
+import QtQuick
+import QtQuick.Templates as T
+import Material3
+
+// An entry of a menu: the source's PopupMenuItem with a text as its child.
+//
+// - At least 48 high (popup_menu.dart:289, 444-445; constants.dart:27), on every platform:
+//   the source's item does not follow the visual density. 12 to the left and to the right
+//   of the text (popup_menu_defaults_m3.g.dart:50), the text in the middle of the height
+//   and at the start (popup_menu.dart:448).
+// - The text has the style labelLarge in the color onSurface, a disabled entry's at 0.38
+//   of it (popup_menu_defaults_m3.g.dart:22-26). The change between the two takes 200 ms
+//   (popup_menu.dart:441-443, constants.dart:39).
+// - A text that is too long for the widest menu is broken into lines, and the entry grows
+//   with them beyond 48: the source's child is a Text with its default soft wrap, and 48
+//   is a minimum (popup_menu.dart:444-445).
+// - State feedback is that of a bare InkWell (popup_menu.dart:463-472), which takes its
+//   colors from the theme and not from the color scheme: hovered 4 % and focused 12 % of
+//   black, in a dark theme of white (ink_well.dart:1429-1432, theme_data.dart:561-562);
+//   pressed the theme's highlight color, 0x66BCBCBC and in a dark theme 0x40CCCCCC
+//   (ink_well.dart:1427-1428, theme_data.dart:595), with a ripple in the theme's splash
+//   color, 0x66C8C8C8 and in a dark theme 0x40CCCCCC (ink_well.dart:1440-1443,
+//   theme_data.dart:596), both as they are, at their own alphas.
+//   The hover layer follows the hover of a mouse (HoverSensor), never of a finger, and the
+//   focus layer visualFocus. An entry that is only the menu's current one (highlighted)
+//   shows nothing by that: the menu makes an entry current when the pointer is on it,
+//   when the arrow keys reach it, or when popup() is given it, and the first two show
+//   already.
+// - hoverEnabled is set, so that the menu makes the entry under a mouse its current one on
+//   every platform, also where Qt's hint for hover effects is off (iOS, the offscreen
+//   platform).
+// - In a menu the entry fades in at its place while the menu opens (popup_menu.dart:
+//   719-726, 763); outside a menu its opacity is 1.
+//
+// Known deviations from the source:
+// - A change of the theme while the menu is open changes the text's color at once; the
+//   source's AnimatedDefaultTextStyle would run it over 200 ms as well.
+// - Not ported: an icon (the source's item has none; its child is any widget), the
+//   checkable indicator (CheckedPopupMenuItem, popup_menu.dart:562-675), the arrow of a
+//   submenu (the source's popup menu has no submenus), the highlight of the entry that
+//   represents initialValue (popup_menu.dart:754-757), the mouse cursor
+//   (popup_menu.dart:466). icon, indicator and arrow of the template are left unset.
+// - Triggering: the template emits triggered() and closes the menu; the source pops the
+//   route first and calls onTap then (popup_menu.dart:409-414).
+//
+// For measuring and tests: labelItem is the text, exactly the box of its lines (one line
+// of labelLarge is 20 high). The entry itself is the part the reference calls item_N.
+T.MenuItem {
+    id: control
+
+    readonly property Item labelItem: label
+
+    implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
+    implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
+
+    horizontalPadding: 12 // popup_menu_defaults_m3.g.dart:50
+    verticalPadding: 0 // popup_menu_defaults_m3.g.dart:50
+    hoverEnabled: true
+    font: control.Theme.textTheme.labelLarge.font // popup_menu_defaults_m3.g.dart:22
+
+    // popup_menu.dart:763, the entry's fade while its menu opens and closes
+    opacity: (control.ListView.view as MenuEntries)?.entryOpacity(control.ObjectModel.index) ?? 1
+
+    onCanceled: pressLayer.cancel()
+
+    contentItem: Item {
+        implicitWidth: label.implicitWidth
+        implicitHeight: label.implicitHeight
+
+        // The line or the lines of the text and nothing around them: not the contentItem,
+        // which the control stretches over all that is inside its paddings
+        Label {
+            id: label
+
+            // AlignmentDirectional.centerStart (popup_menu.dart:448)
+            x: control.mirrored ? parent.width - label.width : 0
+            y: (parent.height - label.height) / 2
+            width: Math.min(label.implicitWidth, parent.width)
+            text: control.text
+            textFormat: Text.PlainText
+            font: control.font
+            // popup_menu_defaults_m3.g.dart:23-26: onSurface, a disabled entry's at 0.38
+            color: Qt.alpha(control.Theme.colorScheme.onSurface, 1 - 0.62 * label.disabledShare)
+            // The height of the style's lines, also with a font size of the app's
+            // (Label.qml)
+            lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.labelLarge.lineHeight)
+            wrapMode: Text.Wrap
+            Accessible.ignored: true
+
+            // How far the text is on its way to the disabled color. What runs is the change
+            // of enabled, AnimatedDefaultTextStyle over kThemeChangeDuration
+            // (popup_menu.dart:441-443, constants.dart:39); the theme itself is taken at
+            // once. An entry gets the theme of the window only when its menu opens, and
+            // the source's entry has its theme from its first frame: a Behavior on the
+            // color would run from the old theme to the new one while the entry fades in.
+            property real disabledShare: control.enabled ? 0 : 1
+
+            Behavior on disabledShare {
+                NumberAnimation {
+                    duration: 200 // constants.dart:39
+                }
+            }
+        }
+    }
+
+    // The hover that is shown (see HoverSensor.qml)
+    HoverSensor {
+        id: sensor
+
+        anchors.fill: parent
+    }
+
+    background: Item {
+        implicitHeight: 48 // kMinInteractiveDimension, popup_menu.dart:289, constants.dart:27
+
+        // Two layers, because a StateLayer has one color for its highlights, and the
+        // pressed highlight has another one than the hovered and the focused one here
+        StateLayer {
+            anchors.fill: parent
+            // theme_data.dart:561-562
+            color: control.Theme.dark ? "#ffffff" : "#000000"
+            hoverOpacity: 0.04 // theme_data.dart:562
+            focusOpacity: 0.12 // theme_data.dart:561
+            enabled: control.enabled
+            hovered: sensor.hovered
+            focused: control.visualFocus
+        }
+
+        StateLayer {
+            id: pressLayer
+
+            anchors.fill: parent
+            // highlightColor and splashColor (theme_data.dart:595-596). The opacity 1
+            // shows each at its own alpha, as the source paints them
+            // (ink_well.dart:1427-1428, 1440-1443).
+            color: control.Theme.dark ? "#40cccccc" : "#66bcbcbc"
+            rippleColor: control.Theme.dark ? "#40cccccc" : "#66c8c8c8"
+            pressedOpacity: 1
+            enabled: control.enabled
+            pressed: control.down
+            pressX: control.pressX
+            pressY: control.pressY
+        }
+    }
+}

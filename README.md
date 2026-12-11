@@ -28,8 +28,8 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Part | State |
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
-| Controls of the style | `ApplicationWindow`, `Label` and `Switch` in its first cut (off and on, enabled). Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`: extra types named like the original's widgets, see [Components](#components) |
+| Controls of the style | `ApplicationWindow`, `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, and `Switch` in its first cut (off and on, enabled). Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `PopupMenuButton`, `SnackBar`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -339,12 +339,41 @@ Column {
   property as missing.
 - The read-only properties whose names end in `Item` (`labelItem`, `iconItem`, ...) are
   the parts the image comparison measures.
+- **TextField:** the style's `TextField` with the source's `InputDecoration` laid flat on it:
+  `labelText`, `helperText`, `errorText`, `prefixIcon`, `suffixIcon` (icon names), `filled`,
+  `border` (`TextField.Underline`, the default, or `TextField.Outline`), `fillColor`,
+  `cursorWidth`, `cursorColor`. `placeholderText` is the source's hintText: a hint that does
+  not float. The field takes the width it is given; its implicit width is that of the text
+  or hint plus the paddings.
+- **Dialogs:** the style's `Dialog`, which `QtQuick.Controls` apps use as before. It is
+  modal, takes the focus and centers itself in the window, over a 32 % scrim with its own
+  fade. A tap beside it, when released, or Escape closes it unless
+  `barrierDismissible: false`. `AlertDialog` adds `icon`, `iconColor` and `content`. Buttons
+  are children of a `DialogButtonBox` in `footer`, or `standardButtons`. They keep their
+  order on every platform, stand at the end edge 8 apart, and stack when they do not fit.
+- **Menus:** `Menu`, `MenuItem` and `MenuSeparator` are the source's popup menu: a
+  surfaceContainer surface, radius 4, elevation 3, as wide as the widest shown entry
+  rounded up to steps of 56 (112 to 280), 8 from the window's edges. Entries are 48 high
+  with labelLarge and the theme's ink colors. It opens in 300 ms and closes in 100 + 200 ms,
+  and a click beside it closes it and reaches nothing below. `PopupMenuButton` (an
+  `IconButton` with `more_horiz` on Apple platforms, else `more_vert`) opens its entries
+  over its own box, or under it with `position: PopupMenuButton.Under`, aligned to the
+  nearer window edge.
+- **SnackBar:** a short message at the bottom edge of the item it is declared in, fixed or
+  floating, with an optional action and close icon. `open()` and `close()` animate as
+  Material 3 does. It stays `duration` ms after entering unless `persist`, which defaults
+  to true when it has an action. It takes no focus and blocks nothing outside its box.
+- Popups (dialogs, menus, snack bars) take the theme of the item they are declared in, see
+  [Theme](#theme).
 - Accessibility comes from Qt's templates: a button has the role of a button and its
   `text` as its name (an `IconButton` draws no text, its `text` is only the name), a
   checkable `IconButton` is a button that is selected while checked, a tile has the role
   of a list item with its title as name, a progress indicator the role of a progress bar
   with its value (an indeterminate one has none), a divider the role of a separator.
   Apps can set `Accessible.name` and `Accessible.description` on these.
+  Dialogs are the exception: a dialog's name is its `title` and cannot be replaced, and
+  its content is read as a text of its own after the title (see
+  [Known differences](#known-differences-from-the-original)).
 
 ### Controls that are not ported yet
 
@@ -372,7 +401,12 @@ Each is stated where the code is, with its sources; the file is named here.
   advance loses up to 1/64. At 12 px a text is up to 0.33 % narrower ('Supporting text' in
   bodySmall: 87.406 against 87.697). What is sized by its label follows: a button with the
   label "Label" is 0.087 narrower, which moves the rounded ends of an outlined button's
-  outline by a fraction of a pixel (`src/material3/typography/textstyle.h`).
+  outline by a fraction of a pixel, and the outline's gap in an outlined `TextField` ends
+  up to 0.06 device pixels earlier than in the original
+  (`src/material3/typography/textstyle.h`).
+- **Glyph positions:** the original's text engine puts half of the letter spacing before
+  each glyph, Qt does not. Glyphs, and a text field's selection, start 0.25 further left
+  for bodyLarge (`src/material3/textfield/TextField.qml`).
 - **The place of the glyphs in a line** is computed from the line height in whole pixels,
   where the source computes it from the product before rounding: the baseline differs by
   at most 0.1 pixels in the fifteen styles (`textstyle.h`).
@@ -402,9 +436,32 @@ Each is stated where the code is, with its sources; the file is named here.
   theme (`#dd000000`) and white on a dark one, as the source sets it in Material 3 too
   (`theme_data.dart:620-622`, `constants.dart:63` and `:69`, cited in
   `src/material3/icons/Icon.qml`). A control sets the color its defaults name.
+- **Accessibility of a dialog**: Qt makes an open dialog one element with the role of a
+  dialog and its `title` as name, and `Accessible.name` or `Accessible.description` set on
+  the dialog have no effect there. The content is a text element of its own, read after
+  the title and before the buttons, not the dialog's description as in the source.
 - **A checkable `IconButton`** is a button that is selected while it is checked, as in the
   source. Qt also reports it as checkable, so iOS reads its state as checked or unchecked
   besides the trait "selected", and macOS gives the button the value 1 or 0.
+- **TextField:** the selection toolbar, handles, magnifier, the counter of `maximumLength`
+  and more than one line are not ported. A focus an app gives with `forceActiveFocus`
+  selects nothing; only the tab key selects all, on desktop platforms (`TextField.qml`).
+- **Dialog:** a fade that is turned around begins anew. No safe area, no keyboard inset,
+  no text-scale paddings. An app's own footer, such as a `RowLayout`, gets no padding from
+  the style.
+- **Menu:** `popup()` with an item moves the menu so the item lies at the point (Qt);
+  `PopupMenuButton` never passes one. An entry with `visible: false` can still become
+  current by the arrow keys: give it `enabled: false` as well. Arrow keys do not wrap.
+  `menu.currentIndex` is not updated when entries are inserted in front of the current
+  one. No expanded state for the button.
+- **SnackBar:** no queue or messenger; it sits in the window's overlay, above other
+  popups; the overflow rule uses the parent's width; no safe area, navigation bar or
+  floating-button handling; its buttons are not in the window's Tab order (once focused,
+  Tab and Backtab lead back out); no swipe to dismiss; the floating margin always takes
+  presses.
+- **No texts of the library:** the source's "Show menu", "Popup menu", "Dismiss" and
+  "Close" are left out. An app sets `Accessible.name` or `text` where it needs them; the
+  snack bar's close icon is named through the button that `closeIconItem` lies in.
 - **No `draggedOpacity`** in `StateLayers` and **no `Shapes.largeTop`**: the Material 3
   code of the pinned source uses neither (`src/material3/state/statelayers.h`,
   `src/material3/shape/shapes.h`).

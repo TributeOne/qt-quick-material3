@@ -1,0 +1,564 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// https://github.com/flutter/packages): its SnackBar (snack_bar.dart:295) and its
+// SnackBarAction (snack_bar.dart:91) with the Material 3 defaults
+// (generated/snackbar_defaults_m3.g.dart), and what its ScaffoldMessenger and its Scaffold
+// (scaffold.dart) do with one snack bar.
+// Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
+// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
+
+import QtQuick
+import QtQuick.Templates as T
+import Material3
+
+// A short message at the bottom edge of the item it is declared in, with an optional
+// action and an optional close icon: the source's SnackBar.
+//
+//     Item {
+//         id: page
+//
+//         SnackBar {
+//             id: snackBar
+//
+//             content: qsTr("Playlist removed")
+//             actionLabel: qsTr("Undo")
+//             onActionPressed: page.undo()
+//         }
+//     }
+//
+//     snackBar.open()
+//
+// From Qt: open() shows the bar and close() hides it, each with its animation; opened()
+// and closed() say when. The bar is a popup of its window that is not modal: it takes no
+// focus, closes by nothing beside it, and what lies beside it is used as before.
+//
+// Place. The item the bar is declared in (its parent) stands for the source's Scaffold:
+// the bar lies on that item's bottom edge and is as wide as it. behavior chooses between
+// SnackBar.Fixed, a bar from edge to edge, and SnackBar.Floating, a bar with rounded
+// corners that keeps the distances of margin to the edges. The bar is as high as its
+// content: 48 with one line of text, more when the text wraps.
+//
+// Properties, with the source's names:
+// - content: the message. Plain text; the source's content is any widget, typically a Text.
+// - actionLabel: the label of the action; without one there is no action. actionPressed()
+//   is the source's SnackBarAction.onPressed: emitted once per showing, after which the
+//   action is disabled and the bar hides (snack_bar.dart:148-157).
+// - showCloseIcon: a close icon at the end, which hides the bar (snack_bar.dart:720-731).
+// - duration: how long the bar stays, in milliseconds, counted from the end of the
+//   entrance (scaffold.dart:675-677). persist: the bar stays until it is closed. Bound to
+//   "has an action", the source's default (snack_bar.dart:323, scaffold.dart:680-682).
+//   Whether the bar persists is asked when the time is up; nothing hides it later.
+// - backgroundColor, closeIconColor, elevation, margin: bound to the defaults; an app
+//   overrides by assigning. margin holds for the floating bar only.
+//
+// Layout (snack_bar.dart:707-809): the text begins 24 from the start of a fixed bar and 16
+// from that of a floating one, and has 14 above and below. Without action and close icon
+// it ends as far from the end. The action follows with half of that distance on each side,
+// the close icon with a twelfth on each side. When the label of the action, half of the
+// start distance and 24 for the close icon together are more than a quarter of the
+// parent's width less margin.left and margin.right, the action and the close icon get a
+// line of their own below the text (snack_bar.dart:733-761, 798-806). The rule is the
+// source's as it stands: the margin is subtracted for a fixed bar too, and the padding of
+// the action's button is not counted.
+//
+// Entrance and exit (SnackBarMotion): 250 ms each. The fixed bar rises from the parent's
+// bottom edge and sinks back; the floating bar is uncovered from below while it fades in
+// between 100 and 150 ms, and fades out in its place.
+//
+// The shadow is that of the elevation, but the bar with its animation is clipped to the
+// box the source lays it out in (ClipRect, snack_bar.dart:901): nothing of a fixed bar's
+// shadow is seen, and the shadow of a floating bar ends at the distances of margin, so 10
+// below the bar by default.
+//
+// Keyboard: opening takes no focus; an item that had it keeps it and its typing. Qt does not
+// put the buttons of a popup that is not modal and takes no focus into the window's Tab
+// order, so Tab from the window's content does not reach them; they get the focus from a
+// click or from the app. In the bar Tab goes from the action to the close icon, Tab on the
+// last button leaves to the item after the one that had the focus before, Backtab on the
+// first goes back to that item, and a bar that leaves while one of its buttons has the
+// focus gives the focus back to it.
+//
+// Assistive technology: the message is a static text and is announced politely when the
+// bar begins to open, in place of the source's live region (snack_bar.dart:849-851). The
+// action and the close icon are buttons in the accessibility tree while the bar is open,
+// whose press action is a click. The action has its label as its name. The close icon has
+// none: an app that shows it names its button (the IconButton that closeIconItem lies
+// in) by its text or Accessible.name.
+//
+// Theme: as every popup of Qt Quick Controls with its own attached properties, the bar
+// follows the Theme of its window, not that of its parent item; set Theme on the window
+// or on the bar.
+//
+// Parts, read-only, for measuring and tests: background is the container, where it is at
+// the moment (the fixed bar that enters has its top above the parent's bottom edge and
+// the rest below it); labelItem is the lines of the message, as wide as the room it has;
+// actionItem the painted box of the action, not its tap target; closeIconItem the square
+// of the close icon. actionItem and closeIconItem are null without action or close icon.
+//
+// Known deviations from the source:
+// - One bar, no queue: the source's ScaffoldMessenger with showSnackBar(),
+//   hideCurrentSnackBar(), removeCurrentSnackBar(), clearSnackBars() and the reasons of
+//   closing is not ported. Two bars of one parent that are open lie over each other.
+// - The bar is in the overlay of its window, above the window's content and its other
+//   popups in the order of opening; the source's is a part of the Scaffold, below dialogs
+//   and menus.
+// - The width in the rule for the action's own line is the parent's; the source takes the
+//   window's (MediaQuery, snack_bar.dart:755).
+// - The source's Scaffold keeps the bar above a bottom navigation bar, moves a floating
+//   action button and pads for the safe area (scaffold.dart:1183-1361, snack_bar.dart:
+//   811-813, 846). None of that is here: an app chooses the parent.
+// - The action and the close icon are not in the window's Tab order (see Keyboard).
+// - The floating bar takes the presses of its margin, as the source's Dismissible does by
+//   default (snack_bar.dart:859-863), also when an app sets margin, where the source
+//   lets them through (deferToChild). What lies outside the box is reached as before.
+// - Not ported: swiping the bar away (Dismissible, snack_bar.dart:855-868), the dismiss
+//   action for assistive technology (snack_bar.dart:852-854), the tooltip and the name
+//   "Close" of the close icon (snack_bar.dart:729; the library has no user-visible strings
+//   yet), the bar without animation under accessibleNavigation (snack_bar.dart:872-873),
+//   the Hero (snack_bar.dart:898-900), width, padding, shape, hitTestBehavior,
+//   dismissDirection, actionOverflowThreshold, onVisible (Qt's opened() is emitted at the
+//   same moment), the colors of SnackBarAction, the themes, clipBehavior of the Material.
+// - The popup's own paddings and insets are in use for the animation and are not for apps.
+T.Popup {
+    id: control
+
+    // SnackBarBehavior (snack_bar_theme.dart:27-43)
+    enum Behavior {
+        Fixed,
+        Floating
+    }
+
+    // The message
+    property string content
+
+    // snackbar_defaults_m3.g.dart:52
+    property int behavior: SnackBar.Fixed
+
+    // snackbar_defaults_m3.g.dart:58
+    property bool showCloseIcon: false
+
+    // _snackBarDisplayDuration (snack_bar.dart:31, 310)
+    property int duration: SnackBarMotion.displayDuration
+
+    // persist ?? action != null (snack_bar.dart:323)
+    property bool persist: control.actionLabel !== ""
+
+    // SnackBarAction.label; empty: no action
+    property string actionLabel
+
+    // snackbar_defaults_m3.g.dart:18
+    property color backgroundColor: control.Theme.colorScheme.inverseSurface
+
+    // snackbar_defaults_m3.g.dart:61
+    property color closeIconColor: control.Theme.colorScheme.onInverseSurface
+
+    // snackbar_defaults_m3.g.dart:45
+    property real elevation: 6
+
+    // The distances of the floating bar to the edges of the parent: insetPadding
+    // (snackbar_defaults_m3.g.dart:55). Set as margin.left, margin.top, margin.right,
+    // margin.bottom.
+    readonly property SnackBarMargin margin: SnackBarMargin {}
+
+    // The parts, for measuring and tests
+    readonly property Item labelItem: label
+    readonly property Item actionItem: layout.hasAction ? action.background : null
+    readonly property Item closeIconItem: control.showCloseIcon ? closeIcon.iconItem : null
+
+    // SnackBarAction.onPressed
+    signal actionPressed
+
+    // The bar lies on the bottom edge of its parent (scaffold.dart:1358-1361) as the box
+    // of the source's Align: the share heightFactor of the full box (snack_bar.dart:883,
+    // 892)
+    x: 0
+    y: (control.parent ? control.parent.height : 0) - control.height
+    width: control.parent ? control.parent.width : 0
+    height: control.implicitHeight * motion.heightFactor
+    implicitWidth: control.parent ? control.parent.width : 0
+    implicitHeight: layout.boxHeight
+
+    popupType: T.Popup.Item // docs/decisions/0010
+    modal: false
+    dim: false
+    focus: false
+    closePolicy: T.Popup.NoAutoClose
+    // ClipRect (snack_bar.dart:901)
+    clip: true
+    padding: 0
+    // The container keeps its size and its place in the full box, of which the popup is
+    // the part at the bottom of the parent
+    leftInset: layout.barX
+    rightInset: control.width - layout.barX - layout.barWidth
+    topInset: layout.barY
+    bottomInset: control.height - layout.barY - layout.barHeight
+    // FadeTransition (snack_bar.dart:878-879)
+    opacity: SnackBarMotion.opacity(motion.progress, layout.floating)
+
+    // Where the animation is. Written by the transitions and the action only.
+    QtObject {
+        id: motion
+
+        // from 0 to 1 while the bar enters, back to 0 while it leaves
+        property real progress: 0
+        // the bar leaves, and began to when it had fully entered (SnackBarMotion)
+        property bool reverseCurve: false
+        // _haveTriggeredAction (snack_bar.dart:146)
+        property bool actionTriggered: false
+
+        readonly property real heightFactor: SnackBarMotion.heightFactor(motion.progress, layout.floating, motion.reverseCurve)
+    }
+
+    // The layout of the source's build method (snack_bar.dart:706-809), in the
+    // coordinates of the bar
+    QtObject {
+        id: layout
+
+        readonly property bool floating: control.behavior === SnackBar.Floating
+        readonly property bool hasAction: control.actionLabel !== ""
+        readonly property bool hasCloseIcon: control.showCloseIcon
+
+        // snack_bar.dart:707
+        readonly property real horizontalPadding: layout.floating ? 16 : 24
+        // snack_bar.dart:715-716
+        readonly property real actionHorizontalMargin: layout.horizontalPadding / 2
+        // snack_bar.dart:717-718
+        readonly property real iconHorizontalMargin: layout.horizontalPadding / 12
+        // _singleLineVerticalPadding (snack_bar.dart:29)
+        readonly property real verticalPadding: 14
+
+        // The full box: the bar, and around a floating bar its margin
+        // (snack_bar.dart:844)
+        readonly property real barX: layout.floating ? control.margin.left : 0
+        readonly property real barWidth: Math.max(0, control.width - (layout.floating ? control.margin.left + control.margin.right : 0))
+        readonly property real boxHeight: layout.barHeight + (layout.floating ? control.margin.top + control.margin.bottom : 0)
+        // The fixed bar is at the top of the box the popup is the upper part of
+        // (AlignmentDirectional.topStart, snack_bar.dart:892), the floating bar at the
+        // bottom of the box the popup is the lower part of (Alignment.bottomLeft,
+        // snack_bar.dart:883)
+        readonly property real barY: layout.floating ? control.height - layout.boxHeight + control.margin.top : 0
+
+        // The sizes of the two buttons as the rows lay them out: their tap targets
+        readonly property real actionWidth: layout.hasAction ? action.implicitWidth : 0
+        readonly property real actionHeight: layout.hasAction ? action.implicitHeight : 0
+        readonly property real closeIconWidth: layout.hasCloseIcon ? closeIcon.implicitWidth : 0
+        readonly property real closeIconHeight: layout.hasCloseIcon ? closeIcon.implicitHeight : 0
+        // maybeActionAndIcon with its paddings (snack_bar.dart:763-782)
+        readonly property real trailingWidth: (layout.hasAction ? layout.actionWidth + 2 * layout.actionHorizontalMargin : 0) + (layout.hasCloseIcon ? layout.closeIconWidth + 2 * layout.iconHorizontalMargin : 0)
+        readonly property real trailingHeight: Math.max(layout.actionHeight, layout.closeIconHeight)
+
+        // actionAndIconWidth (snack_bar.dart:734-746): the label of the action in
+        // labelLarge, the action's margin once, and the size of the icon; by the
+        // precedence of ?? over + the icon's margin is never added (snack_bar.dart:746)
+        readonly property real actionLabelWidth: action.labelItem ? action.labelItem.implicitWidth : 0
+        readonly property real actionAndIconWidth: layout.actionLabelWidth + (layout.hasAction ? layout.actionHorizontalMargin : 0) + (layout.hasCloseIcon ? closeIcon.iconSize : 0)
+        // snack_bar.dart:749-755: the margin also of a fixed bar. The parent's width
+        // stands for the source's MediaQuery.widthOf.
+        readonly property real snackBarWidth: control.width - (control.margin.left + control.margin.right)
+        // actionOverflowThreshold (snackbar_defaults_m3.g.dart:64)
+        readonly property real actionOverflowThreshold: 0.25
+        // snack_bar.dart:761
+        readonly property bool willOverflowAction: layout.actionAndIconWidth / layout.snackBarWidth > layout.actionOverflowThreshold
+
+        // The first row: the content, Expanded, between the padding at the start
+        // (snack_bar.dart:711) and either the action and the icon, or the padding at the
+        // end (snack_bar.dart:712), or, with the action below, a box as wide as the
+        // padding (snack_bar.dart:799)
+        readonly property real contentEnd: layout.willOverflowAction || !(layout.hasAction || layout.hasCloseIcon) ? layout.horizontalPadding : layout.trailingWidth
+        readonly property real contentWidth: Math.max(0, layout.barWidth - layout.horizontalPadding - layout.contentEnd)
+        // snack_bar.dart:791-796
+        readonly property real contentHeight: layout.verticalPadding + label.implicitHeight + layout.verticalPadding
+        // a Row is as high as its highest child and centers the others
+        readonly property real firstRowHeight: layout.willOverflowAction ? layout.contentHeight : Math.max(layout.contentHeight, layout.trailingHeight)
+        // The second row, with 14 below it (snack_bar.dart:802-806)
+        readonly property real secondRowHeight: layout.willOverflowAction ? layout.trailingHeight + layout.verticalPadding : 0
+        readonly property real barHeight: layout.firstRowHeight + layout.secondRowHeight
+
+        // The row the action and the icon are in: its top and its height
+        readonly property real trailingRowY: layout.willOverflowAction ? layout.firstRowHeight : 0
+        readonly property real trailingRowHeight: layout.willOverflowAction ? layout.trailingHeight : layout.firstRowHeight
+        // Both rows end at the end of the bar: the padding has no end beside an action
+        // or an icon (snack_bar.dart:712), and the second row is aligned to its end
+        // (snack_bar.dart:805)
+        readonly property real closeIconX: layout.barWidth - layout.iconHorizontalMargin - layout.closeIconWidth
+        readonly property real actionX: layout.barWidth - (layout.hasCloseIcon ? layout.closeIconWidth + 2 * layout.iconHorizontalMargin : 0) - layout.actionHorizontalMargin - layout.actionWidth
+
+        // x of something that is wide, in the direction of the layout
+        function directed(x: real, wide: real): real {
+            return control.mirrored ? layout.barWidth - x - wide : x;
+        }
+    }
+
+    // The keyboard. A popup that is not modal and takes no focus is not in the window's
+    // Tab order (Qt 6.11.3): its buttons get the focus from a click or from the app, and
+    // Qt then keeps Tab and Backtab between them. So that the focus does not stay caught
+    // in the bar, Tab on its last button and Backtab on its first leave it, and a bar
+    // that leaves with the focus gives it back: to the item that had it before the bar's
+    // buttons got it, Tab to the item after that one.
+    QtObject {
+        id: keyboard
+
+        // the window's item with the focus, outside of the bar, while the bar is shown
+        property Item contentFocus: null
+
+        // the window's item with the focus (the attached Window of the parent)
+        function activeFocusItem(): Item {
+            return control.parent ? control.parent.Window.activeFocusItem : null;
+        }
+
+        function inBar(item: Item): bool {
+            const popupItem = control.background ? control.background.parent : null;
+            for (let parent = item; parent; parent = parent.parent) {
+                if (parent === popupItem)
+                    return true;
+            }
+            return false;
+        }
+
+        // Whether an item contains the given one: the window's content item and the root
+        // above it, through which the focus passes on its way into the bar
+        function contains(item: Item, inner: Item): bool {
+            for (let parent = inner; parent; parent = parent.parent) {
+                if (parent === item)
+                    return true;
+            }
+            return false;
+        }
+
+        function remember() {
+            const item = keyboard.activeFocusItem();
+            if (!item || keyboard.inBar(item))
+                return;
+            if (keyboard.contains(item, control.parent) || keyboard.contains(item, control.background ? control.background.parent : null))
+                return;
+            keyboard.contentFocus = item;
+        }
+
+        // Moves the focus out of the bar, forward or backward
+        function leave(forward: bool) {
+            let target = keyboard.contentFocus;
+            if (target && forward)
+                target = target.nextItemInFocusChain(true);
+            if (!target && control.parent)
+                target = control.parent.nextItemInFocusChain(forward);
+            if (target && !keyboard.inBar(target))
+                target.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+            else if (control.parent)
+                control.parent.forceActiveFocus(Qt.OtherFocusReason);
+        }
+
+        // A bar that leaves while one of its buttons has the focus gives it back
+        function giveBack() {
+            const item = keyboard.activeFocusItem();
+            if (!item || !keyboard.inBar(item))
+                return;
+            if (keyboard.contentFocus)
+                keyboard.contentFocus.forceActiveFocus(Qt.OtherFocusReason);
+            else
+                keyboard.leave(true);
+        }
+    }
+
+    Connections {
+        target: control.visible && control.parent ? control.parent.Window : null
+
+        function onActiveFocusItemChanged() {
+            // the handler can still run while the bar is being destroyed
+            if (keyboard)
+                keyboard.remember();
+        }
+    }
+
+    // The message stays: a Timer in the source (scaffold.dart:675-685), here an animation,
+    // so that it follows the clock of the scene
+    SequentialAnimation {
+        id: displayTime
+
+        PauseAnimation {
+            duration: control.duration
+        }
+        ScriptAction {
+            script: {
+                // scaffold.dart:680-683
+                if (!control.persist)
+                    control.close();
+            }
+        }
+    }
+
+    contentItem: Item {
+        Item {
+            id: bar
+
+            x: layout.barX
+            y: layout.barY
+            width: layout.barWidth
+            height: layout.barHeight
+
+            // contentTextStyle (snackbar_defaults_m3.g.dart:41-42): bodyMedium in
+            // onInverseSurface
+            Label {
+                id: label
+
+                x: layout.directed(layout.horizontalPadding, layout.contentWidth)
+                y: (layout.firstRowHeight - layout.contentHeight) / 2 + layout.verticalPadding
+                width: layout.contentWidth
+                text: control.content
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                font: control.Theme.textTheme.bodyMedium.font
+                lineHeight: control.Theme.textTheme.bodyMedium.pixelLineHeight
+                color: control.Theme.colorScheme.onInverseSurface
+            }
+
+            // SnackBarAction: a TextButton (snack_bar.dart:208-215)
+            TextButton {
+                id: action
+
+                x: layout.directed(layout.actionX, layout.actionWidth)
+                y: layout.trailingRowY + (layout.trailingRowHeight - layout.actionHeight) / 2
+                visible: layout.hasAction
+                // onPressed: _haveTriggeredAction ? null : _handlePressed (snack_bar.dart:213)
+                enabled: !motion.actionTriggered
+                text: control.actionLabel
+                // actionTextColor (snackbar_defaults_m3.g.dart:21-35), which the state
+                // layer follows (styleFrom(overlayColor:), snack_bar.dart:209)
+                foregroundColor: control.Theme.colorScheme.inversePrimary
+                // disabledActionTextColor (snackbar_defaults_m3.g.dart:38)
+                disabledForegroundColor: control.Theme.colorScheme.inversePrimary
+                // padding: EdgeInsets.symmetric(horizontal: horizontalPadding)
+                // (snack_bar.dart:771): nothing above and below, and the visual density
+                // takes nothing off the sides (button_style_button.dart:529-533)
+                leftPadding: layout.horizontalPadding
+                rightPadding: layout.horizontalPadding
+                topPadding: 0
+                bottomPadding: 0
+                onClicked: {
+                    // _handlePressed (snack_bar.dart:148-157)
+                    if (motion.actionTriggered)
+                        return;
+                    // the focus goes back before the action is disabled, which would
+                    // leave it nowhere
+                    keyboard.giveBack();
+                    motion.actionTriggered = true;
+                    control.actionPressed();
+                    control.close();
+                }
+                Keys.onTabPressed: event => {
+                    if (layout.hasCloseIcon)
+                        closeIcon.forceActiveFocus(Qt.TabFocusReason);
+                    else
+                        keyboard.leave(true);
+                    event.accepted = true;
+                }
+                Keys.onBacktabPressed: event => {
+                    keyboard.leave(false);
+                    event.accepted = true;
+                }
+            }
+
+            // The close icon: an IconButton (snack_bar.dart:720-731)
+            IconButton {
+                id: closeIcon
+
+                x: layout.directed(layout.closeIconX, layout.closeIconWidth)
+                y: layout.trailingRowY + (layout.trailingRowHeight - layout.closeIconHeight) / 2
+                visible: layout.hasCloseIcon
+                icon.name: "close" // snack_bar.dart:723
+                iconSize: 24 // snack_bar.dart:724
+                color: control.closeIconColor // snack_bar.dart:725
+                onClicked: control.close() // snack_bar.dart:726-728
+                Keys.onTabPressed: event => {
+                    keyboard.leave(true);
+                    event.accepted = true;
+                }
+                Keys.onBacktabPressed: event => {
+                    if (layout.hasAction && action.enabled)
+                        action.forceActiveFocus(Qt.BacktabFocusReason);
+                    else
+                        keyboard.leave(false);
+                    event.accepted = true;
+                }
+            }
+        }
+    }
+
+    // The Material (snack_bar.dart:823-827): the color without a tint (no
+    // surfaceTintColor is given, elevation_overlay.dart:31-38), the shape of the floating
+    // bar only (snack_bar.dart:818-819, snackbar_defaults_m3.g.dart:48-49)
+    background: Rectangle {
+        radius: layout.floating ? 4 : 0
+        color: control.backgroundColor
+
+        ElevationShadow {
+            anchors.fill: parent
+            z: -1
+            radius: parent.radius
+            elevation: control.elevation
+            color: control.Theme.colorScheme.shadow // material.dart:460
+        }
+    }
+
+    // The bar fades as one picture, shadow, container and content together, as below the
+    // source's FadeTransition (snack_bar.dart:878-887): the popup's own item, which is
+    // the parent of the container, is drawn into a layer while it is translucent.
+    Binding {
+        target: control.background.parent
+        property: "layer.enabled"
+        value: control.opacity < 1
+    }
+
+    // snack_bar.dart:30, 519-530: 250 ms, linear
+    enter: Transition {
+        SequentialAnimation {
+            ScriptAction {
+                script: {
+                    motion.reverseCurve = false;
+                    // a bar that is shown again is a new one in the source
+                    // (scaffold.dart:378-381)
+                    motion.actionTriggered = false;
+                }
+            }
+            NumberAnimation {
+                target: motion
+                property: "progress"
+                from: 0
+                to: 1
+                duration: SnackBarMotion.transitionDuration
+            }
+        }
+    }
+
+    // hideCurrentSnackBar (scaffold.dart:493): the controller runs back, in the share of
+    // the time that the progress has of the whole way (flutter 3.41.7:
+    // animation/animation_controller.dart:663-668)
+    exit: Transition {
+        SequentialAnimation {
+            ScriptAction {
+                script: motion.reverseCurve = motion.progress >= 1
+            }
+            NumberAnimation {
+                target: motion
+                property: "progress"
+                to: 0
+                duration: SnackBarMotion.transitionDuration * motion.progress
+            }
+        }
+    }
+
+    onAboutToShow: {
+        keyboard.contentFocus = null;
+        keyboard.remember();
+        // liveRegion (snack_bar.dart:851)
+        if (control.content !== "")
+            label.Accessible.announce(control.content, Accessible.Polite);
+    }
+    // The time counts from the end of the entrance (scaffold.dart:675-677) and ends with
+    // any hiding (scaffold.dart:500-501)
+    onOpened: displayTime.restart()
+    onAboutToHide: {
+        displayTime.stop();
+        keyboard.giveBack();
+    }
+}

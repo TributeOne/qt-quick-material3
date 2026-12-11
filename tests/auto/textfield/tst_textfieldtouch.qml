@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: BSD-3-Clause
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtTest
+import Material3
+
+// TextField under a finger: a touch never shows as hover, and leaves nothing behind; a
+// mouse that comes afterwards hovers again. Hover shows on a filled field as the theme's
+// hover color blended over the fill (input_decorator.dart:139, :2184-2189), which is
+// what is looked at here, in the pixels of the container.
+TestCase {
+    id: testCase
+
+    // A press in a real window is given up when another application becomes active
+    // meanwhile (the window loses its activation and with it the grab): a disturbance of
+    // the test, not a wrong result. Offscreen the application stays active.
+    property bool activationLost: false
+
+    function init() {
+        testCase.activationLost = Application.state !== Qt.ApplicationActive;
+    }
+
+    function skipIfActivationLost() {
+        if (testCase.activationLost)
+            skip("The application lost the activation during the press; rerun.");
+    }
+
+    function createField(): TextField {
+        const stage = createTemporaryObject(stageComponent, testCase.parent) as Rectangle;
+        verify(stage);
+        // Qt Quick hovers what lies where it last saw a pointer
+        mouseMove(stage, stage.width - 2, 1);
+        const field = stage.children[0] as TextField;
+        verify(field);
+        return field;
+    }
+
+    // The fill as it is drawn, right of the label and above the input
+    function fillOf(field: TextField): color {
+        const image = grabImage(field);
+        return image.pixel(200, 6);
+    }
+
+    function sameColor(a: color, b: color): bool {
+        const step = 1 / 255 + 0.0001;
+        return Math.abs(a.r - b.r) <= step && Math.abs(a.g - b.g) <= step && Math.abs(a.b - b.b) <= step;
+    }
+
+    // generated/input_decorator_defaults_m3.g.dart:41
+    function restingFill(field: TextField): color {
+        return field.Theme.colorScheme.surfaceContainerHighest;
+    }
+
+    function test_touchDoesNotHover() {
+        const field = createField();
+        const rest = restingFill(field);
+        verify(sameColor(fillOf(field), rest));
+        const touch = touchEvent(field);
+        touch.press(0, field, 100, 30).commit();
+        testCase.skipIfActivationLost();
+        wait(50);
+        verify(sameColor(fillOf(field), rest), "pressed");
+        touch.move(0, field, 120, 32).commit();
+        wait(50);
+        verify(sameColor(fillOf(field), rest), "moved");
+        touch.release(0, field, 120, 32).commit();
+        testCase.skipIfActivationLost();
+        // the touch gives the focus, as a tap does in the source (text_field.dart:1892-1895)
+        verify(field.activeFocus);
+        // and after a few frames, when Qt Quick hovers again where it last saw a pointer
+        wait(100);
+        verify(sameColor(fillOf(field), rest), "released");
+    }
+
+    function test_mouseAfterATouch() {
+        const field = createField();
+        const rest = restingFill(field);
+        const touch = touchEvent(field);
+        touch.press(0, field, 100, 30).commit();
+        touch.release(0, field, 100, 30).commit();
+        testCase.skipIfActivationLost();
+        wait(100);
+        verify(sameColor(fillOf(field), rest));
+        mouseMove(field, 60, 20);
+        tryVerify(() => !sameColor(fillOf(field), rest), 1000, "a mouse hovers");
+    }
+
+    // A mouse rests over the field while a finger goes down on it: no hover while the
+    // finger is down
+    function test_touchWhileTheMouseRests() {
+        const field = createField();
+        const rest = restingFill(field);
+        mouseMove(field, 60, 20);
+        tryVerify(() => !sameColor(fillOf(field), rest), 1000, "hovered by the mouse");
+        const touch = touchEvent(field);
+        touch.press(0, field, 100, 30).commit();
+        testCase.skipIfActivationLost();
+        tryVerify(() => sameColor(fillOf(field), rest), 1000, "not hovered under the finger");
+        touch.release(0, field, 100, 30).commit();
+        testCase.skipIfActivationLost();
+        mouseMove(field, 62, 20);
+        tryVerify(() => !sameColor(fillOf(field), rest), 1000, "hovered again");
+    }
+
+    name: "TextFieldTouch"
+    when: windowShown
+    width: 400
+    height: 300
+
+    Component {
+        id: stageComponent
+
+        Rectangle {
+            width: 320
+            height: 112
+            color: Theme.colorScheme.surface
+            Theme.platform: Theme.IOS
+            Theme.brightness: Theme.Light
+
+            TextField {
+                x: 20
+                y: (112 - height) / 2
+                width: 280
+                labelText: "Label"
+                filled: true
+            }
+        }
+    }
+}

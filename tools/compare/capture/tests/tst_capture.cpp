@@ -149,6 +149,9 @@ private slots:
     void text();
     void fontFromFontDir();
     void textOffscreen();
+    void scaledText();
+    void clippedAtATimePoint_data();
+    void clippedAtATimePoint();
     void animationTime_data();
     void animationTime();
     void animationTimeRepeats();
@@ -156,8 +159,18 @@ private slots:
     void timerTime();
     void pointerAndFocus_data();
     void pointerAndFocus();
+    void pressPoint_data();
+    void pressPoint();
+    void pointerTarget_data();
+    void pointerTarget();
+    void steadyTextCursor();
+    void colorSchemeOfTheRun();
     void touchHoversNothing_data();
     void touchHoversNothing();
+    void pressGivenUp_data();
+    void pressGivenUp();
+    void applicationDeactivatedDuringPress_data();
+    void applicationDeactivatedDuringPress();
     void focusTakenAway();
     void focusInRunsThatOverlap();
     void popup_data();
@@ -500,6 +513,86 @@ void tst_Capture::textOffscreen()
              windowed.file(id, u"enabled"_s, u"qt.json"_s));
 }
 
+void tst_Capture::scaledText()
+{
+    // Two lines of the same text, both 20 px: "plain" at (30, 20), and
+    // "scaled" at (30, 60) with a scale of 0.75 around its top left corner.
+    const QString id = u"selftest/scaled_text"_s;
+    const Run run = this->run({ { id, { u"enabled"_s } } });
+    QVERIFY2(run.exitCode == 0, qPrintable(run.output));
+
+    QFont font = QGuiApplication::font();
+    font.setPixelSize(20);
+    const QFontMetricsF metrics(font);
+
+    const QJsonObject parts = run.measures(id, u"enabled"_s)["parts"_L1].toObject();
+    const QList<double> plain = run.rect(id, u"enabled"_s, u"plain"_s);
+    QCOMPARE(plain.size(), 4);
+    QCOMPARE(plain.mid(0, 2), (QList<double> { 30.0, 20.0 }));
+    // Without a scale the baseline is the box's top plus the line's ascent.
+    const double ascent = parts["plain"_L1]["baseline"_L1].toDouble() - 20.0;
+    QVERIFY2(qAbs(ascent - metrics.ascent()) <= 1.0, qPrintable(QString::number(ascent)));
+
+    // The scaled box keeps its top left corner and is 0.75 times as large;
+    // the baseline is 0.75 times the ascent below its top. Measures are
+    // written with three decimals.
+    const QList<double> scaled = run.rect(id, u"enabled"_s, u"scaled"_s);
+    QCOMPARE(scaled.size(), 4);
+    QCOMPARE(scaled.mid(0, 2), (QList<double> { 30.0, 60.0 }));
+    QVERIFY2(qAbs(scaled.at(2) - plain.at(2) * 0.75) <= 0.002,
+             qPrintable(QString::number(scaled.at(2))));
+    QVERIFY2(qAbs(scaled.at(3) - plain.at(3) * 0.75) <= 0.002,
+             qPrintable(QString::number(scaled.at(3))));
+    const double scaledBaseline = parts["scaled"_L1]["baseline"_L1].toDouble();
+    QVERIFY2(qAbs(scaledBaseline - (60.0 + ascent * 0.75)) <= 0.002,
+             qPrintable(QString::number(scaledBaseline)));
+}
+
+void tst_Capture::clippedAtATimePoint_data()
+{
+    animationTime_data();
+}
+
+void tst_Capture::clippedAtATimePoint()
+{
+    // The scene is 240 x 120. Its box is 100 x 40 at (70, 100) and its line
+    // of text is at (10, 110): both are half below the bottom edge. In the
+    // states "gone" they are at y = 130, below the scene altogether.
+    QFETCH(QStringList, arguments);
+    const QString id = u"selftest/clipped"_s;
+    const Run run = this->run(
+            { { id, { u"enabled"_s, u"shown-0000"_s, u"gone"_s, u"gone-0000"_s } } }, arguments);
+
+    using Box = QList<double>;
+    // A settled state reports the whole box, also where it leaves the scene.
+    QCOMPARE(run.status(id, u"enabled"_s), u"captured"_s);
+    QCOMPARE(run.rect(id, u"enabled"_s, u"box"_s), (Box { 70, 100, 100, 40 }));
+    const Box line = run.rect(id, u"enabled"_s, u"label"_s);
+    QCOMPARE(line.size(), 4);
+    QCOMPARE(line.mid(0, 2), (Box { 10, 110 }));
+    QVERIFY2(line.at(3) > 10.0, qPrintable(QString::number(line.at(3))));
+    QCOMPARE(run.status(id, u"gone"_s), u"captured"_s);
+    QCOMPARE(run.rect(id, u"gone"_s, u"box"_s), (Box { 70, 130, 100, 40 }));
+
+    // At a time point a part is what is inside the scene.
+    QCOMPARE(run.status(id, u"shown-0000"_s), u"captured"_s);
+    QCOMPARE(run.rect(id, u"shown-0000"_s, u"box"_s), (Box { 70, 100, 100, 20 }));
+    QCOMPARE(run.rect(id, u"shown-0000"_s, u"label"_s), (Box { 10, 110, line.at(2), 10 }));
+    // The baseline stays where the line has it, here below the scene.
+    const auto baseline = [&](const QString &state) {
+        return run.measures(id, state)["parts"_L1]["label"_L1]["baseline"_L1].toDouble();
+    };
+    QVERIFY2(baseline(u"enabled"_s) > 120.0, qPrintable(QString::number(baseline(u"enabled"_s))));
+    QCOMPARE(baseline(u"shown-0000"_s), baseline(u"enabled"_s));
+
+    // A part that is not in the scene at all at a time point is an error.
+    QCOMPARE(run.exitCode, 1);
+    QCOMPARE(run.status(id, u"gone-0000"_s), u"failed"_s);
+    QVERIFY2(run.capture(id, u"gone-0000"_s)["message"_L1].toString().contains(
+                     "part \"box\" at 70, 130, 100 x 40 is outside the scene of 240 x 120"_L1),
+             qPrintable(run.output));
+}
+
 void tst_Capture::animationTime_data()
 {
     QTest::addColumn<QStringList>("arguments");
@@ -601,8 +694,9 @@ void tst_Capture::pointerAndFocus()
     QFETCH(QStringList, arguments);
     const QString pointer = u"selftest/pointer"_s;
     const QString control = u"selftest/control"_s;
-    const QStringList states { u"enabled"_s, u"hovered"_s, u"focused"_s, u"pressed-0050"_s,
-                               u"released-0050"_s, u"other"_s };
+    const QStringList states { u"enabled"_s,      u"hovered"_s,       u"focused"_s,
+                               u"hovered_focused"_s, u"pressed-0050"_s, u"released-0050"_s,
+                               u"other"_s };
     const Run run = this->run({ { pointer, states }, { control, states } }, arguments);
     QVERIFY2(run.exitCode == 0, qPrintable(run.output));
 
@@ -619,6 +713,7 @@ void tst_Capture::pointerAndFocus()
     const QStringList handlers { u"hoverMark"_s, u"anyHoverMark"_s, u"pressMark"_s };
     QCOMPARE(marks(pointer, u"enabled"_s, handlers), (Marks { 10, 10, 10 }));
     QCOMPARE(marks(pointer, u"hovered"_s, handlers), (Marks { 20, 20, 10 }));
+    QCOMPARE(marks(pointer, u"hovered_focused"_s, handlers), (Marks { 20, 20, 10 }));
     // The press is a touch and held. A HoverHandler that accepts every device
     // counts the finger as hovering; one for the mouse does not.
     QCOMPARE(marks(pointer, u"pressed-0050"_s, handlers), (Marks { 10, 20, 20 }));
@@ -632,9 +727,136 @@ void tst_Capture::pointerAndFocus()
     QCOMPARE(marks(control, u"enabled"_s, button), (Marks { 10, 10, 10 }));
     QCOMPARE(marks(control, u"hovered"_s, button), (Marks { 10, 20, 10 }));
     QCOMPARE(marks(control, u"focused"_s, button), (Marks { 20, 10, 10 }));
+    // Both at once: the focus as the tab key gives it, and the mouse on it.
+    QCOMPARE(marks(control, u"hovered_focused"_s, button), (Marks { 20, 20, 10 }));
     QCOMPARE(marks(control, u"pressed-0050"_s, button), (Marks { 10, 10, 20 }));
     QCOMPARE(marks(control, u"released-0050"_s, button), (Marks { 10, 10, 10 }));
     QCOMPARE(marks(control, u"other"_s, button), (Marks { 10, 10, 10 }));
+}
+
+void tst_Capture::pressPoint_data()
+{
+    animationTime_data();
+}
+
+void tst_Capture::pressPoint()
+{
+    // The button is 100 x 40 at (70, 40); the dot is where it was pressed.
+    // Without a press point that is the button's center, with one it is that
+    // far from the button's top left corner.
+    QFETCH(QStringList, arguments);
+    const QString center = u"selftest/press_center"_s;
+    const QString point = u"selftest/press_point"_s;
+    const QStringList states { u"enabled"_s, u"pressed-0050"_s, u"released-0050"_s };
+    const Run run = this->run({ { center, states }, { point, states } }, arguments);
+    QVERIFY2(run.exitCode == 0, qPrintable(run.output));
+
+    const auto dot = [&](const QString &id, const QString &state) {
+        return run.rect(id, state, u"dot"_s).mid(0, 2);
+    };
+    using Position = QList<double>;
+    QCOMPARE(dot(center, u"enabled"_s), (Position { 70, 40 }));
+    QCOMPARE(dot(center, u"pressed-0050"_s), (Position { 120, 60 }));
+    QCOMPARE(dot(center, u"released-0050"_s), (Position { 120, 60 }));
+    QCOMPARE(dot(point, u"enabled"_s), (Position { 70, 40 }));
+    QCOMPARE(dot(point, u"pressed-0050"_s), (Position { 94, 56 }));
+    QCOMPARE(dot(point, u"released-0050"_s), (Position { 94, 56 }));
+
+    // A press point that is no point.
+    const Run wrong = this->run({ { u"selftest/press_point_wrong"_s, { u"pressed-0050"_s } } },
+                                arguments);
+    QCOMPARE(wrong.exitCode, 1);
+    QVERIFY2(wrong.capture(u"selftest/press_point_wrong"_s, u"pressed-0050"_s)["message"_L1]
+                     .toString()
+                     .contains("pressPoint is not a point"_L1),
+             qPrintable(wrong.output));
+}
+
+void tst_Capture::pointerTarget_data()
+{
+    animationTime_data();
+}
+
+void tst_Capture::pointerTarget()
+{
+    // A state of the scene's own, for which the scene names an item the mouse
+    // has to rest on: the second item of a menu the scene opens, or a pad of
+    // the scene itself.
+    QFETCH(QStringList, arguments);
+    const QString id = u"selftest/pointer_target"_s;
+    const QStringList states { u"open"_s, u"item_hovered"_s, u"item_hovered-0100"_s,
+                               u"pad_hovered"_s, u"hovered"_s };
+    const Run run = this->run({ { id, states } }, arguments);
+    // "hovered" is the program's and needs the target, which the scene lacks.
+    QCOMPARE(run.exitCode, 1);
+    QCOMPARE(run.status(id, u"hovered"_s), u"failed"_s);
+
+    // A mark is 20 wide while its condition holds, 10 wide otherwise: the
+    // first item highlighted, the second item highlighted, the pad hovered.
+    const auto marks = [&](const QString &state) {
+        QList<double> widths;
+        for (const QString &part : { u"firstMark"_s, u"secondMark"_s, u"padMark"_s })
+            widths.append(run.rect(id, state, part).value(2));
+        return widths;
+    };
+    using Marks = QList<double>;
+    QCOMPARE(run.status(id, u"open"_s), u"captured"_s);
+    QCOMPARE(marks(u"open"_s), (Marks { 10, 10, 10 }));
+    QCOMPARE(marks(u"item_hovered"_s), (Marks { 10, 20, 10 }));
+    // A time point is the scene's alone: the pointer stays away.
+    QCOMPARE(marks(u"item_hovered-0100"_s), (Marks { 10, 10, 10 }));
+    QCOMPARE(marks(u"pad_hovered"_s), (Marks { 10, 10, 20 }));
+
+    // The item is in the popup, at (120, 50) of the scene.
+    QCOMPARE(run.rect(id, u"item_hovered"_s, u"second"_s), (QList<double> { 120, 50, 100, 30 }));
+    if (arguments.isEmpty()) {
+        // The picture shows the item highlighted: device pixels 240..439 x 100..159.
+        const QImage picture = run.picture(id, u"item_hovered"_s);
+        QCOMPARE(picture.pixelColor(340, 130), blue);
+        QCOMPARE(picture.pixelColor(340, 70), QColor(0xcc, 0xcc, 0xcc));
+        QCOMPARE(run.picture(id, u"open"_s).pixelColor(340, 130), QColor(0xcc, 0xcc, 0xcc));
+    }
+}
+
+void tst_Capture::colorSchemeOfTheRun()
+{
+    // The application reports the opposite of the run's theme as its color
+    // scheme, whatever the desktop's appearance is. The references do not
+    // depend on the desktop, and content that took its brightness from the
+    // application's color scheme instead of from the theme in effect would
+    // then show the wrong one in every run and deviate, instead of matching
+    // by chance on a desktop with the same appearance. run() captures light.
+    // Windowed only: the offscreen platform ignores the override and reports
+    // no color scheme at all, which matters for no measure.
+    const QString id = u"selftest/color_scheme"_s;
+    const Run run = this->run({ { id, { u"enabled"_s } } });
+    QVERIFY2(run.exitCode == 0, qPrintable(run.output));
+    QCOMPARE(run.rect(id, u"enabled"_s, u"schemeMark"_s).value(2), 30.0);
+}
+
+void tst_Capture::steadyTextCursor()
+{
+    // Qt blinks the text cursor on the wall clock, and a capture takes a time
+    // on that clock which nothing defines. The program switches the blinking
+    // off: the cursor of a focused input is in every picture. The longest of
+    // these captures lasts well beyond one period of the blinking.
+    const QString id = u"selftest/cursor"_s;
+    const QStringList states { u"editing-0000"_s, u"editing-0300"_s, u"editing-0700"_s,
+                               u"editing-1200"_s, u"editing-2000"_s };
+    const Run run = this->run({ { id, states } });
+    QVERIFY2(run.exitCode == 0, qPrintable(run.output));
+    for (const QString &state : states) {
+        QCOMPARE(run.rect(id, state, u"focusMark"_s).value(2), 20.0);
+        // The input is 100 x 40 at (40, 40) and empty: all ink is the cursor.
+        const QImage picture = run.picture(id, state);
+        QCOMPARE(picture.size(), QSize(480, 240));
+        int ink = 0;
+        for (int y = 80; y < 160; ++y) {
+            for (int x = 80; x < 280; ++x)
+                ink += picture.pixelColor(x, y) != white ? 1 : 0;
+        }
+        QVERIFY2(ink > 0, qPrintable(state));
+    }
 }
 
 void tst_Capture::touchHoversNothing_data()
@@ -659,6 +881,69 @@ void tst_Capture::touchHoversNothing()
         QCOMPARE(run.rect(id, state, u"pressMark"_s).value(2),
                  state.startsWith("pressed"_L1) ? 20.0 : 10.0);
     }
+}
+
+void tst_Capture::pressGivenUp_data()
+{
+    animationTime_data();
+}
+
+void tst_Capture::pressGivenUp()
+{
+    // A press that ends before the program lifts the touch is not the press
+    // the state names: the picture would show a release at a time nothing
+    // defines. Such a capture is taken again, and fails when the press is
+    // lost every time. The scene gives the press up 100 ms after it began.
+    QFETCH(QStringList, arguments);
+    const QString id = u"selftest/press_given_up"_s;
+    const QStringList states { u"pressed-0050"_s, u"pressed-0300"_s, u"released-0050"_s };
+    const Run run = this->run({ { id, states }, { u"selftest/rect"_s, { u"enabled"_s } } },
+                              arguments);
+    QCOMPARE(run.exitCode, 1);
+    // Still held at 50 ms.
+    QCOMPARE(run.status(id, u"pressed-0050"_s), u"captured"_s);
+    QCOMPARE(run.rect(id, u"pressed-0050"_s, u"pressMark"_s).value(2), 20.0);
+    // Lost at 100 ms: before the capture at 300 ms, and before the release
+    // at 200 ms.
+    for (const QString &state : { u"pressed-0300"_s, u"released-0050"_s }) {
+        QCOMPARE(run.status(id, state), u"failed"_s);
+        QVERIFY2(run.capture(id, state)["message"_L1].toString().contains(
+                         "the press was given up"_L1),
+                 qPrintable(run.output));
+        // No files of a capture that failed.
+        QVERIFY(run.file(id, state, u"qt.json"_s).isEmpty());
+    }
+    // Each was taken three times.
+    QCOMPARE(run.output.count("is taken again"_L1), 4);
+    QCOMPARE(run.status(u"selftest/rect"_s, u"enabled"_s), u"captured"_s);
+}
+
+void tst_Capture::applicationDeactivatedDuringPress_data()
+{
+    animationTime_data();
+}
+
+void tst_Capture::applicationDeactivatedDuringPress()
+{
+    // When another application becomes the active one on the desktop, the
+    // platform plugin reports the program as inactive, and Qt Quick then takes
+    // every held pointer away from its item: a press ends in the middle of a
+    // capture. The program keeps the desktop's report away from Qt. With the
+    // variable set, the program itself reports to Qt what the plugin reports,
+    // active and then inactive, while it holds the touch.
+    QFETCH(QStringList, arguments);
+    const QString id = u"selftest/press_kept"_s;
+    const QStringList states { u"pressed-0300"_s, u"released-0050"_s };
+    const Run run =
+            this->run({ { id, states } }, arguments, QStringLiteral(SELFTEST_SCENES),
+                      { u"MATERIAL3_CAPTURE_SELFTEST=deactivate-during-press"_s });
+    QVERIFY2(run.exitCode == 0, qPrintable(run.output));
+    QVERIFY2(!run.output.contains("is taken again"_L1), qPrintable(run.output));
+    // Still down at the end of the held press.
+    QCOMPARE(run.rect(id, u"pressed-0300"_s, u"pressMark"_s).value(2), 20.0);
+    // Held until the program lifted it: the button was clicked.
+    QCOMPARE(run.rect(id, u"released-0050"_s, u"pressMark"_s).value(2), 10.0);
+    QCOMPARE(run.rect(id, u"released-0050"_s, u"clickMark"_s).value(2), 20.0);
 }
 
 void tst_Capture::focusTakenAway()
@@ -750,6 +1035,7 @@ void tst_Capture::failures()
     const Run run = this->run({ { u"selftest/broken"_s, { u"enabled"_s } },
                                 { u"selftest/warning"_s, { u"enabled"_s } },
                                 { u"selftest/rect"_s, { u"hovered"_s, u"pressed-15"_s } },
+                                { u"selftest/no_focus"_s, { u"focused"_s, u"hovered_focused"_s } },
                                 { u"selftest/text"_s, { u"enabled"_s } } },
                               offscreen);
     QCOMPARE(run.exitCode, 1);
@@ -773,6 +1059,15 @@ void tst_Capture::failures()
     QCOMPARE(capture["status"_L1], u"failed"_s);
     QVERIFY(capture["message"_L1].toString().contains("needs the scene's target"_L1));
     QCOMPARE(run.status(u"selftest/rect"_s, u"pressed-15"_s), u"failed"_s);
+
+    // A target that cannot get active focus.
+    for (const QString &state : { u"focused"_s, u"hovered_focused"_s }) {
+        capture = run.capture(u"selftest/no_focus"_s, state);
+        QCOMPARE(capture["status"_L1], u"failed"_s);
+        QVERIFY2(capture["message"_L1].toString().contains(
+                         "the target did not get active focus"_L1),
+                 qPrintable(run.output));
+    }
 
     // The run goes on after a failure.
     QCOMPARE(run.status(u"selftest/text"_s, u"enabled"_s), u"captured"_s);

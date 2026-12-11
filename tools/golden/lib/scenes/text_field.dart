@@ -163,7 +163,13 @@ List<Scene> _variantScenes(_Variant variant) => <Scene>[
   _textField(
     variant,
     '',
-    states: const <String>['enabled', 'focused', 'disabled', 'error'],
+    states: const <String>[
+      'enabled',
+      'hovered',
+      'focused',
+      'disabled',
+      'error',
+    ],
     themes: const <String>['light', 'dark'],
   ),
   _textField(

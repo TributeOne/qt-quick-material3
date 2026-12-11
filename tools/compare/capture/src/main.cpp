@@ -206,6 +206,16 @@ int main(int argc, char *argv[])
 
     // A blinking text cursor follows a wall-clock timer; keep it steady.
     QGuiApplication::styleHints()->setCursorFlashTime(0);
+    // The application reports the opposite of the run's theme as its color
+    // scheme, whatever the desktop's appearance is. The references do not
+    // depend on the desktop. Content that took its brightness from the
+    // application's color scheme instead of from the theme in effect (a popup
+    // that gets its theme only when it opens) then shows the wrong brightness
+    // in every run and deviates, instead of matching by chance on a desktop
+    // whose appearance is the run's theme.
+    QGuiApplication::styleHints()->setColorScheme(options.theme == "dark"_L1
+                                                          ? Qt::ColorScheme::Light
+                                                          : Qt::ColorScheme::Dark);
 
 #ifdef MATERIAL3_CAPTURE_STYLED
     QQuickStyle::setStyle(u"Material3"_s);

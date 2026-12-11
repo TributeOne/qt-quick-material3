@@ -35,8 +35,8 @@ reference/<component>/<scene>.<state>.<platform>.<theme>.json
 - Pictures are 8-bit RGBA PNG at device pixel ratio 3 (see "Pixel ratio"). The scene box is filled
   with the opaque `surface` color; the component is centered unless the scene
   says otherwise.
-- `state`: `enabled`, `hovered`, `focused`, `disabled`, and names a scene
-  defines for itself (`selected`, `error`, ...), which its builder builds.
+- `state`: `enabled`, `hovered`, `focused`, `hovered_focused`, `disabled`,
+  and names a scene defines for itself (`selected`, `error`, ...), which its builder builds.
   A state name that ends in a dash and four digits is a time point in
   milliseconds; every other state is captured settled (see "States and
   time").
@@ -49,7 +49,8 @@ reference/<component>/<scene>.<state>.<platform>.<theme>.json
   top left corner, rounded to three decimals. A `text` part is the layout box
   of the line (the line height, not the ink of the glyphs) and carries
   `baseline`, the distance from the scene's top to its first alphabetic
-  baseline. An `icon` part is the square box of the glyph. See "Measures".
+  baseline as it is painted. An `icon` part is the square box of the glyph.
+  See "Measures".
 
 ## How a capture is made
 
@@ -69,7 +70,7 @@ clock and the software renderer.
   framework then paints an outline in place of the shadow
   (`packages/flutter/lib/src/rendering/proxy_box.dart:2216-2227`). The
   generator sets `debugDisableShadows` to false for each capture and restores
-  the value afterwards (`lib/capture.dart:200-201` and `427`).
+  the value afterwards (`lib/capture.dart:249-250` and `470`).
 - The blur of a shadow differs between renderers, so the elevation scenes
   need a tolerance of their own; it is set per scene in `index.json` once
   both sides are measured at the pixel ratio 3.
@@ -150,6 +151,9 @@ These rules hold for both sides; the Qt scenes follow them too.
 - **Time points**: `<name>-<ms, four digits>`.
   - `pressed-<ms>`: a pointer went down on the center of the target that many
     milliseconds ago and is still held.
+  - A scene may name another point for the pointer of `pressed-` and
+    `released-` to go down at (`pressAt`), in logical pixels from the top
+    left corner of the target; `ink/ink_well_offset` does.
   - `released-<ms>`: down at 0, up at 200 ms, captured that many milliseconds
     after the up.
   - Any other name (`open-0100`, `indeterminate-0500`): the scene starts what
@@ -190,6 +194,9 @@ These rules hold for both sides; the Qt scenes follow them too.
   highlight in its keyboard mode on every platform (mobile platforms would
   otherwise not show it). A scene with several focusable widgets names the
   one to reach (`focusTarget`).
+- `hovered_focused`: both at once. The target gets the keyboard focus as in
+  `focused`, and once that has settled a mouse pointer comes to rest on its
+  center as in `hovered`.
 - **The cursor** of a focused text field is captured fully opaque, the start
   of its blink cycle. A field with text follows the platform when it gets the
   focus: `macos` selects the whole text, `ios` puts the cursor at the end.
@@ -204,6 +211,12 @@ These rules hold for both sides; the Qt scenes follow them too.
   `baseline` is the first alphabetic baseline. An editable line (the `input`
   of a text field) is the box of the editable, as wide as the field leaves
   it.
+- **Rect and baseline are what is painted.** Both go through the transform
+  between the line and the scene. Where a component scales a line (the
+  floated label of a text field, scaled to 0.75), the rect is the scaled box
+  and the baseline lies the scaled distance below its top: 12 high and
+  10.102 below for a label that is 16 high with its baseline at 13.469
+  unscaled.
 - An `icon` part is the box of the glyph: a square of the icon's size, also
   where the icon is laid out in a larger box (the prefix icon of a text
   field).
@@ -299,6 +312,9 @@ package's M3 components do; see [SCENES.md](SCENES.md).)
   `Part.tapTarget()` (the outer box of the target), `part.only({...})` (a part
   of some states) and a rect adjustment for parts painted inside a larger box.
 - `targetKey` marks the widget that is hovered, focused and pressed.
+- `pressAt` is the point the touch of `pressed-` and `released-` goes down
+  at, measured from the target's top left corner (default: its center). A
+  run fails when the point is outside the target.
 - `AtStart(onStart: ...)` runs a callback right after the first frame, to
   open a dialog, a menu or a snack bar at t = 0.
 - `drive` lets a scene reach a state of its own after it was built, with

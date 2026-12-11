@@ -32,12 +32,18 @@ cmake --build tools/compare/capture/build-plain
 ctest --test-dir tools/compare/capture/build-plain
 ```
 
-Qt 6.8 or newer, with its private headers: the program links `Qt6::GuiPrivate` to give
-its window the focus inside the process, so that focus states do not depend on which
-application is active on the desktop. Private headers are bound to the Qt version; this
-was checked with Qt 6.11.3 only, and configuring stops with a message when the module is
-missing. They are used in this tool alone, never in the library. The self-test runs in both flavors; it shows
-small windows for a moment. Rebuild the styled flavor after a change of the library: the
+Qt 6.8 or newer, with its private headers: the program links `Qt6::GuiPrivate` and uses
+two headers of Qt's platform abstraction, `qpa/qwindowsysteminterface.h` and
+`qpa/qwindowsysteminterface_p.h`, for two things. It gives
+its window the focus inside the process (`QWindowSystemInterface::handleFocusWindowChanged`
+with synchronous delivery), so that focus states do not depend on which application is
+active on the desktop. And it drops what the desktop reports about the program being the
+active application (`QWindowSystemInterfacePrivate::installWindowSystemEventHandler`), so
+that a held press does not end when another application is activated: Qt Quick takes
+every held pointer away from its item when the application turns inactive. Private headers
+are bound to the Qt version; this was checked with Qt 6.11.3 only, and configuring stops
+with a message when the module is missing. They are used in this tool alone, never in the
+library. The self-test runs in both flavors; it shows small windows for a moment. Rebuild the styled flavor after a change of the library: the
 style is linked into the program.
 
 A build from the repository root includes this folder with `-DMATERIAL3_BUILD_COMPARE=ON`
@@ -101,7 +107,12 @@ material3_capture --index <index.json> --scenes <dir> --out <dir>
 
 Exit code 0: everything captured or not implemented; 1: a capture failed; 2: the run
 could not start (arguments, index, fonts, device pixel ratio). Qt's own options work
-too, `-platform offscreen` together with `--measures-only` among them.
+too, `-platform offscreen` together with `--measures-only` among them. With
+`MATERIAL3_CAPTURE_TRACE=1` in the environment the program writes to stderr what
+happens to the capture window and to the target: every event and what the input guard
+did with it, changes of the focus window and of the application state, the grabs of
+the touch, and the target's `pressed` and `down` with the call stack of a press that
+ends.
 
 ## Write a scene
 
@@ -155,7 +166,14 @@ Scene {
   and sets `sceneState`, `platform` (`"ios"`, `"macos"`, `"android"`, `"linux"`) and `theme`
   (`"light"`, `"dark"`) before it completes. The window around it already has
   `Theme.brightness`, `Theme.platform` and `Theme.fontFamily` set, so a scene sets none
-  of them. It fills its whole box with `Theme.colorScheme.surface` itself and centers
+  of them. The application reports the opposite of the run's theme as its color scheme
+  (dark in a light run, light in a dark one), whatever the desktop's appearance is. The
+  references do not depend on the desktop, so a building block must not either: content
+  that took its brightness from the application's color scheme instead of from the theme
+  in effect (a popup that gets its theme only when it opens) shows the wrong brightness
+  in every run and deviates, instead of matching by chance on a desktop whose appearance
+  happens to be the run's theme. The offscreen platform ignores this and reports no color
+  scheme, which changes no measure. It fills its whole box with `Theme.colorScheme.surface` itself and centers
   its content unless the original says otherwise.
 - **Platform of a scene:** a few reference scenes are rendered on another platform
   than the one the port shows them on: the Material text selection toolbar, handles
@@ -168,23 +186,46 @@ Scene {
   an icon. A part is the item's whole box, mapped to the scene. So a text part has to
   be an item that is exactly the line: the box of the line's layout (its line height),
   not the ink of the glyphs and not a padded label; its baseline is reported with it.
+  The baseline is the item's `baselineOffset` mapped to the scene like the box, so a
+  scale between the item and the scene scales the distance below the box's top too.
   An icon part is the square of the icon's size. A part may be an item inside a popup.
+  In a state with a time point a part is clipped to the scene's box, as in the
+  reference: of a part that is partly outside (a snack bar rising from the bottom
+  edge) only the rect inside is reported, its baseline unchanged, and a part that is
+  not in the scene at all fails the capture. A settled state reports the whole box.
 - **`target`** is the item the program hovers, focuses and presses, at its center.
+- **`pressPoint`** moves the press away from the center: a point in the target's own
+  coordinates, counted from its top left corner (`pressPoint: Qt.point(24, 16)`, as in
+  `scenes/ink/ink_well_offset.qml`). The touch of `pressed-<ms>` and `released-<ms>` goes
+  down there. It is `null` by default, which is the center.
 - **States the program drives:** `enabled` (nothing), `hovered` (a mouse pointer moves
   onto the target), `focused` (the target gets keyboard focus as the tab key gives
-  it), `pressed-<ms>` (a touch goes down at 0 and is held), `released-<ms>` (down at 0,
+  it), `hovered_focused` (both: the focus first, then the mouse pointer),
+  `pressed-<ms>` (a touch goes down at 0 and is held), `released-<ms>` (down at 0,
   up at 200 ms, the time counts from the up). The press is a touch on every platform,
   as in the reference, so that no hover mixes into it: hover visuals must not react to
-  a touch.
+  a touch. A focused state whose target has no active focus at the end fails. A press
+  that ends before the program lifts the touch (the scene disables the pressed control,
+  for example) is not the state: the capture is taken again, and fails when the press
+  is lost three times in a row.
 - **States the scene handles:** every other name is only handed over as `sceneState`:
   `disabled`, `selected`, `error`, `open` and whatever the original defines. The scene
   builds itself accordingly, in bindings.
+- **`pointerTarget`** is for a state of the scene's own that needs the mouse on an item:
+  the second item of a menu the scene opens, for example. The scene binds it by state
+  (`pointerTarget: sceneState === "item_hovered" ? secondItem : null`); it is `null` by
+  default. When the state has settled and the property names an item, the program moves
+  the mouse pointer onto the center of that item and lets the scene settle once more
+  before the capture. The item may be inside a popup of the window. A state with a time
+  point and the states the program drives leave it alone.
 - **Time:** a state that ends in four digits is a time point in milliseconds of
   animation time (`pressed-0150`, `open-0100`), exact to the millisecond. A state
   without them is captured settled, 3000 ms after it was applied; a scene with an
   endless animation therefore only has timed states. Animations, Animators, Behaviors,
   Transitions and `Timer` follow that clock. Delays Qt takes from the wall clock (a
-  tooltip's delay, press and hold) do not, so no state can depend on them.
+  tooltip's delay, press and hold) do not, so no state can depend on them. The text
+  cursor would blink on the wall clock too; the program switches the blinking off, so
+  the cursor of a focused text field is in every picture.
 - **Popups** have to open inside the window (`popupType: Popup.Item`). The picture is
   what the window shows in the scene's box; a popup with a window of its own is not in
   it.
@@ -239,6 +280,8 @@ Scene {
   display's pixels fails with the size or the ratio it got instead. Open point: the runs
   so far were on a 1x display (factor 3). A 2x display needs the factor 1.5, which Qt
   reports unrounded, but a full run on such a display has not been done yet.
-- **Desktop focus.** The focus of a capture is given inside the process. The window is
-  still a window on the desktop: it has to be exposed (no locked or sleeping screen), and
-  a scene that opens a window of its own which takes the focus fails its capture.
+- **Desktop focus.** The focus of a capture is given inside the process, and the program
+  counts as the active application inside the process whatever the desktop says. The
+  window is still a window on the desktop: it has to be exposed (no locked or sleeping
+  screen), and a scene that opens a window of its own which takes the focus fails its
+  capture.

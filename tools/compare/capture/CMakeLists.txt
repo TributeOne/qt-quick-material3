@@ -104,8 +104,9 @@ endif()
 
 # Qt::Test provides the synthesized pointer events (QTest::mouseMove, QTest::touchEvent).
 # Qt::GuiPrivate provides QWindowSystemInterface: the program gives its window the focus
-# inside the process. Since Qt 6.10 the private module is a package of its own; before, it
-# comes with Qt6::Gui.
+# inside the process, and drops the desktop's reports of the application state there
+# (QWindowSystemEventHandler). Since Qt 6.10 the private module is a package of its own;
+# before, it comes with Qt6::Gui.
 set(QT_NO_PRIVATE_MODULE_WARNING ON) # a tool of this repository, built with the Qt at hand
 find_package(Qt6 6.8 QUIET OPTIONAL_COMPONENTS GuiPrivate)
 if(NOT TARGET Qt6::GuiPrivate)

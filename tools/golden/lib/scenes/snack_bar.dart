@@ -4,11 +4,17 @@
 // the entrance has ended, lib/src/scaffold.dart:675-677).
 //
 // The entrance (lib/src/snack_bar.dart) runs 250 ms
-// (_snackBarTransitionDuration, line 30). In Material 3 the bar grows in
-// height with Curves.easeInOutQuart (_snackBarM3HeightCurve, line 33) and its
-// content fades in over Interval(0.4, 0.6, curve: Curves.easeInCirc)
-// (_snackBarM3FadeInCurve, line 36), that is between 100 and 150 ms. The
-// scene `text` has the time points `open-0100` and `open-0175`.
+// (_snackBarTransitionDuration, line 30); the transition is chosen by the
+// behavior (lines 871-896). The fixed bar, the default, grows in height with
+// Curves.fastOutSlowIn (_snackBarHeightCurve, lines 32 and 596) in an Align
+// with AlignmentDirectional.topStart (line 892) and does not fade: its top
+// edge rises from the Scaffold's bottom edge and the rest is cut off below.
+// The floating bar grows with Curves.easeInOutQuart (_snackBarM3HeightCurve,
+// line 33) in an Align with Alignment.bottomLeft (line 883) and fades in over
+// Interval(0.4, 0.6, curve: Curves.easeInCirc) (_snackBarM3FadeInCurve,
+// line 36), that is between 100 and 150 ms. The scene `text`, a fixed bar,
+// has the time points `open-0100` and `open-0175`; the entrance of the
+// floating bar is not captured.
 //
 // `container` is the bar's Material, `action` the painted box of the action's
 // TextButton, `close_icon` the glyph of the close button.

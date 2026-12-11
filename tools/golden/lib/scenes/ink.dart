@@ -1,5 +1,6 @@
 // An InkWell on a plain surface: the hover and focus overlays, and the phases
-// of the splash while the pointer is held and after it is lifted.
+// of the splash while the pointer is held and after it is lifted, with the
+// touch on the center of the well and beside it.
 //
 // The InkWell gets an overlay color the way the package's M3 components give
 // one to theirs: resolved by state in the order pressed, hovered, focused,
@@ -27,6 +28,30 @@ const String _samePlatforms =
     'to InkRipple, the documented deviation of the port; the package uses '
     'InkSparkle there)';
 
+/// The well of both scenes: 160 x 56 on surfaceContainer, the part
+/// `container`.
+Widget _well(SceneContext context) => Material(
+  key: partKey('container'),
+  color: context.colors.surfaceContainer,
+  child: InkWell(
+    key: targetKey,
+    onTap: () {},
+    overlayColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+      if (states.contains(WidgetState.pressed)) {
+        return context.colors.onSurface.withOpacity(0.1);
+      }
+      if (states.contains(WidgetState.hovered)) {
+        return context.colors.onSurface.withOpacity(0.08);
+      }
+      if (states.contains(WidgetState.focused)) {
+        return context.colors.onSurface.withOpacity(0.1);
+      }
+      return null;
+    }),
+    child: const SizedBox(width: 160, height: 56),
+  ),
+);
+
 final List<Scene> inkScenes = <Scene>[
   Scene(
     id: 'ink/ink_well',
@@ -34,6 +59,7 @@ final List<Scene> inkScenes = <Scene>[
       'enabled',
       'hovered',
       'focused',
+      'hovered_focused',
       'pressed-0050',
       'pressed-0150',
       'pressed-0300',
@@ -44,28 +70,20 @@ final List<Scene> inkScenes = <Scene>[
     platforms: const <String>['macos'],
     notes: const <String>[_samePlatforms],
     parts: <Part>[Part.surface('container')],
-    builder: (SceneContext context) => Material(
-      key: partKey('container'),
-      color: context.colors.surfaceContainer,
-      child: InkWell(
-        key: targetKey,
-        onTap: () {},
-        overlayColor: WidgetStateProperty.resolveWith((
-          Set<WidgetState> states,
-        ) {
-          if (states.contains(WidgetState.pressed)) {
-            return context.colors.onSurface.withOpacity(0.1);
-          }
-          if (states.contains(WidgetState.hovered)) {
-            return context.colors.onSurface.withOpacity(0.08);
-          }
-          if (states.contains(WidgetState.focused)) {
-            return context.colors.onSurface.withOpacity(0.1);
-          }
-          return null;
-        }),
-        child: const SizedBox(width: 160, height: 56),
-      ),
-    ),
+    builder: _well,
+  ),
+  // The same well with the touch beside its center: the splash starts where
+  // the pointer went down and moves to the center while it grows.
+  Scene(
+    id: 'ink/ink_well_offset',
+    states: const <String>['pressed-0150', 'pressed-0300', 'released-0100'],
+    platforms: const <String>['macos'],
+    pressAt: const Offset(24, 16),
+    notes: const <String>[
+      'the touch goes down at (24, 16) from the top left corner of the well',
+      _samePlatforms,
+    ],
+    parts: <Part>[Part.surface('container')],
+    builder: _well,
   ),
 ];

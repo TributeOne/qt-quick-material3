@@ -5,14 +5,26 @@
 // and sets the first three properties before the scene completes.
 //
 //   sceneState  The state to show: "enabled", "disabled", "hovered",
-//               "focused", "pressed-0150", "released-0050" or a name of the
-//               scene's own. The program drives the pointer and the focus; the
-//               scene reacts itself to "disabled" and to its own names.
+//               "focused", "hovered_focused", "pressed-0150", "released-0050"
+//               or a name of the scene's own. The program drives the pointer
+//               and the focus; the scene reacts itself to "disabled" and to
+//               its own names.
 //               (Item already has a property called state, hence the name.)
 //   platform    "ios", "macos", "android" or "linux".
 //   theme       "light" or "dark".
 //   target      The item that is hovered, focused and pressed, at its center.
 //               Optional when the scene has no such state.
+//   pressPoint  Where the touch of "pressed-" and "released-" goes down
+//               instead of the target's center: a point in the target's own
+//               coordinates, from its top left corner, as in
+//               pressPoint: Qt.point(24, 16). Null, the default, is the center.
+//   pointerTarget
+//               An item the mouse pointer rests on, at its center, in a state
+//               of the scene's own that has no time point: the program moves
+//               the pointer there once the state has settled and lets the
+//               scene settle again. The item may be inside a popup. Null, the
+//               default, is no pointer. Bound by state, as in
+//               pointerTarget: sceneState === "item_hovered" ? secondItem : null
 //   parts       The parts the measure file lists, by name:
 //                 parts: ({
 //                     container: surface(button.background),
@@ -20,8 +32,11 @@
 //                     icon: icon(image)
 //                 })
 //               A part is the item's whole box, mapped to the scene. A text
-//               part also reports its baseline: the box's top plus the item's
-//               baselineOffset.
+//               part also reports its baseline: the item's baselineOffset,
+//               mapped to the scene like the box, so a scale on the way
+//               scales it too. In a state with a time point the program
+//               reports only what is inside the scene of a part's box (the
+//               baseline stays), and a part outside the scene fails.
 //
 // A scene fills its whole box with an opaque background itself.
 //
@@ -40,6 +55,8 @@ Item {
 
     property var parts: ({})
     property string platform: "macos"
+    property Item pointerTarget: null
+    property var pressPoint: null
     property string sceneState: "enabled"
     property Item target: null
     property string theme: "light"
@@ -64,7 +81,7 @@ Item {
                 rect: [box.x, box.y, box.width, box.height]
             };
             if (part.kind === "text")
-                measured[name].baseline = box.y + part.item.baselineOffset;
+                measured[name].baseline = part.item.mapToItem(root, Qt.point(0, part.item.baselineOffset)).y;
         }
         return measured;
     }

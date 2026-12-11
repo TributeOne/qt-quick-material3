@@ -98,7 +98,7 @@ How the overlay color is used (`ink_well.dart`):
   pressed highlight with `pressed`, the focus highlight with `focused`, the
   hover highlight with `hovered` (lines 1418-1437). Highlights that are active
   together are painted one over the other; a hovered and focused well shows
-  8 % and 10 %.
+  8 % and 10 % (the state `hovered_focused`).
 - The splash takes the color resolved with all current states when it is
   created (lines 1132-1135) and while it is the current one (lines
   1440-1443). It is created by the pointer going down, so `pressed` decides:
@@ -111,7 +111,8 @@ How the overlay color is used (`ink_well.dart`):
 |---|---|---|
 | `enabled` | the bare surface | `#f3edf7` / `#211f26` |
 | `hovered` | the hover highlight, 8 %; fades in over 50 ms (`ink_well.dart:1039`) | `#e2dde6` / `#302e35` |
-| `focused` | the focus highlight, 10 %; fades over 200 ms (`ink_well.dart:1036`) | `#ddd8e1` / `#35333a` |
+| `focused` | the focus highlight, 10 %; fades in over 50 ms like the hover highlight (`ink_well.dart:1037-1039`; the 200 ms of line 1036 are the pressed highlight's) | `#ddd8e1` / `#35333a` |
+| `hovered_focused` | keyboard focus and the mouse on the center, both settled: the focus highlight, 10 %, and the hover highlight, 8 %, one over the other | `#cec9d2` / `#434148` |
 | `pressed-0050` | ripple of radius 27.5, still fading in (75 ms, `ink_ripple.dart:20`); the pressed highlight is a quarter of the way in (200 ms, `ink_highlight.dart:15`) | `#e0dae3` / `#333138` |
 | `pressed-0150` | ripple of radius 37.5 | `#cfcad3` / `#424047` |
 | `pressed-0300` | ripple of radius 59, highlight complete | `#c9c5cd` / `#47454c` |
@@ -124,6 +125,40 @@ with `Curves.ease` (`ink_ripple.dart:158, 192`). The target radius is half the
 diagonal of the well (`ink_ripple.dart:49-52`), 84.76 here; the radii in the
 table are measured on the center row and agree with that rule (27.55, 37.36,
 58.45).
+
+`ink/ink_well_offset`: the same well, with the touch going down at (24, 16)
+from the well's top left corner instead of its center (80, 28). States
+`pressed-0150`, `pressed-0300`, `released-0100`; light and dark; part
+`container`.
+
+- The ripple is centered on the point of the touch when it is created
+  (`ink_ripple.dart:138`) and moves from there to the center of the well on a
+  straight line, by the same eased fraction of the way the radius has grown
+  (`ink_ripple.dart:239-244`: a linear interpolation between the two points
+  at `Curves.ease` of the radius controller's value).
+- The radius does not depend on where the touch went down: the target radius
+  is computed from the size of the well alone (`ink_ripple.dart:43-53`), so
+  the radii are those of `ink/ink_well` at the same time points.
+- The ripple is clipped to the box of the well (`ink_ripple.dart:37-38, 254`).
+  At `pressed-0150` it reaches the left and the top edge but not the center
+  of the well, which shows the pressed highlight alone.
+
+| State | Center of the ripple, from the well's top left | Radius | By the rule | Center pixel of the well, light / dark |
+|---|---|---|---|---|
+| `pressed-0150` | (34.34, 18.20) | 37.29 | (34.39, 18.23), 37.36 | `#e3dde7` / `#302d35` |
+| `pressed-0300` | (52.84, 22.21) | 58.54 | (52.75, 22.16), 58.45 | `#c9c5cd` / `#47454c` |
+| `released-0100` | (75.53, 26.94) | 83.74 | (75.12, 26.95), 84.15 | `#d3ced7` / `#3e3c43` |
+
+Center and radius are measured by fitting a circle to the edge of the ripple
+in the light picture; the dark picture gives the same values within 0.02.
+The same fit on `ink/ink_well` gives the radii 37.29 and 58.54 around the
+center of the well. The eased fractions behind the rule's values are 0.1855
+at 150 ms and 0.5133 at 300 ms. In `released-0100` the controller stands at
+0.2 when the pointer is lifted and runs the remaining 0.8 in that share of
+the 225 ms, 180 ms (`ink_ripple.dart:199-201`; framework
+`animation/animation_controller.dart:661-666`), so it is at 0.644 after
+100 ms, eased 0.9128. The ripple is then a flat arc inside the well, which
+the fit follows less closely.
 
 ### icon
 
@@ -216,7 +251,8 @@ Three families, each 280 wide, on `ios` and `macos`:
 - `filled`: `InputDecoration(filled: true)`.
 - `outlined`: `InputDecoration(border: OutlineInputBorder())`.
 
-Per family: the base scene (states `enabled`, `focused`, `disabled`, `error`;
+Per family: the base scene (states `enabled`, `hovered`, `focused`,
+`disabled`, `error`;
 light and dark; empty with the label "Label"), `_text` (with the text "Input
 text"; `enabled`, `focused`), `_helper` (helper text), `_icons` (prefix and
 suffix icon); those three light only.
@@ -232,7 +268,8 @@ above the supporting text), `label`, `input` (the editable line),
 - Container height 56 on `ios`, 48 on `macos`; the slot of a prefix or suffix
   icon is 48 or 40 wide, the glyph 24.
 - Focused, the label floats: it is scaled to 0.75
-  (`input_decorator.dart:44`; measured 12 px line instead of 16) over 167 ms
+  (`input_decorator.dart:44`; measured 12 px line instead of 16, and its
+  baseline 10.102 below its top instead of 13.469) over 167 ms
   with `Curves.fastOutSlowIn` (lines 42-43). The references show the settled
   state. In `outlined` the floated label sits in a gap of the outline.
 - The cursor is 2 px wide (`text_field.dart:312`) and captured fully opaque,
@@ -241,6 +278,38 @@ above the supporting text), `label`, `input` (the editable line),
   (framework `widgets/editable_text.dart:2120-2126`, read from the platform
   itself, not from the theme): `macos` selects the whole text and the capture
   has the part `selection`; `ios` puts the cursor at the end.
+
+`hovered`: the mouse rests on the center of the field, which has no focus.
+The parts are those of `enabled` with the same rects; only colors change,
+and they are the same on `ios` and `macos`.
+
+- Which border side a field gets is decided in
+  `input_decorator.dart:2312-2324`: a filled field takes
+  `activeIndicatorBorder`, every other one `outlineBorder`, also `plain` with
+  its underline.
+- `plain` and `outlined`: the underline or outline stays 1 px wide and
+  changes from `outline` to `onSurface`
+  (`generated/input_decorator_defaults_m3.g.dart:85-88`). Nothing is filled:
+  without `filled` the hover color is transparent
+  (`input_decorator.dart:2184-2189`).
+- `filled`: the indicator stays 1 px high and changes from `onSurfaceVariant`
+  to `onSurface` (`generated/input_decorator_defaults_m3.g.dart:62-65`). The
+  fill stays `surfaceContainerHighest` (line 41) and the hover color is
+  blended over it (`input_decorator.dart:139, 2188`): the theme's
+  `hoverColor`, black in light and white in dark at 4 %
+  (`theme_data.dart:562`), faded in over 15 ms (`input_decorator.dart:207`).
+- The label keeps its color, `onSurfaceVariant`
+  (`generated/input_decorator_defaults_m3.g.dart:134-137`).
+- For the border side and the label, focus takes precedence over hover
+  (`generated/input_decorator_defaults_m3.g.dart:18-23`). No reference shows
+  a field that is focused and hovered.
+
+| Measured, light / dark | `enabled` | `hovered` |
+|---|---|---|
+| `plain`, `outlined`: indicator | `#79747e` / `#938f99` | `#1d1b20` / `#e6e0e9` |
+| `plain`, `outlined`: inside the container | `#fef7ff` / `#141218` (the scene's surface) | the same |
+| `filled`: indicator | `#49454f` / `#cac4d0` | `#1d1b20` / `#e6e0e9` |
+| `filled`: fill | `#e6e0e9` / `#36343b` | `#ddd7e0` / `#3e3c43` |
 
 ## alert_dialog
 
@@ -302,16 +371,39 @@ than its shadow reaches.
 `container`, `label`, `action` (the painted box of the action's button),
 `close_icon` (the glyph).
 
-- Default behavior is fixed (`generated/snackbar_defaults_m3.g.dart:43`): the
+- Default behavior is fixed (`generated/snackbar_defaults_m3.g.dart:52`): the
   bar spans the width and is 48 high. `floating` is inset by 15 px to the
-  left and right (line 46) and has rounded corners.
-- Entrance (`snack_bar.dart`): 250 ms (line 30). The bar rises with
-  `Curves.easeInOutQuart` (line 33); its content fades in over
-  `Interval(0.4, 0.6, curve: Curves.easeInCirc)` (line 36), between 100 and
-  150 ms.
+  left and right (line 55) and has rounded corners (lines 48-49).
+- Entrance (`snack_bar.dart`): 250 ms (line 30). Which transition runs
+  depends on the behavior (lines 871-896).
+  - The fixed bar, which `text`, `action` and `close_icon` show, grows in
+    height with `Curves.fastOutSlowIn` (`_snackBarHeightCurve`, lines 32 and
+    596) and does not fade: its content is fully opaque from the first frame.
+    The bar is the child of an `Align` with
+    `alignment: AlignmentDirectional.topStart` and the curve's value as
+    `heightFactor` (lines 889-892), inside a `ClipRect` (line 901). The
+    Scaffold puts that box of 48 times the value on its bottom edge
+    (`scaffold.dart:1360`). So the bar always has its full height of 48 and
+    is laid out from the top of the growing box: its top edge rises from the
+    Scaffold's bottom edge, and what does not fit yet is cut off at the
+    bottom.
+  - The floating bar grows with `Curves.easeInOutQuart`
+    (`_snackBarM3HeightCurve`, lines 33 and 605) in an `Align` with
+    `alignment: Alignment.bottomLeft` (line 883), so it is its bottom end
+    that shows first, and it fades in over
+    `Interval(0.4, 0.6, curve: Curves.easeInCirc)` (`_snackBarM3FadeInCurve`,
+    lines 36 and 598, 878-879), between 100 and 150 ms.
 - Measured top of the container: 130.558 at `open-0100`, 114.966 at
-  `open-0175`, 112 settled. At a time point the part is the rect inside the
-  scene.
+  `open-0175`, 112 settled. These are the values of `Curves.fastOutSlowIn`:
+  computed as the framework computes the cubic, 160 - 48 x value gives
+  130.558 (value 0.613374) and 114.966 (value 0.938200).
+  `Curves.easeInOutQuart` would give 149.585 and 115.337.
+- The pictures of the time points show that: at `open-0100` the upper 29.442
+  px of the bar are in the picture, with the label opaque at its settled
+  distance of 14 px from the bar's top and cut off at the Scaffold's bottom
+  edge. At a time point a part is the rect inside the scene.
+- No reference shows the entrance of the floating bar: `floating` has the
+  settled state only.
 - The bar stays 4000 ms (line 31), counted from the end of the entrance
   (`scaffold.dart:675-677`); the settled capture is taken before that.
 

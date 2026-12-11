@@ -547,6 +547,7 @@
         "enabled",
         "hovered",
         "focused",
+        "hovered_focused",
         "pressed-0050",
         "pressed-0150",
         "pressed-0300",
@@ -562,6 +563,29 @@
         "dark"
       ],
       "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0 (android with splashFactory forced to InkRipple, the documented deviation of the port; the package uses InkSparkle there)"
+      ]
+    },
+    {
+      "id": "ink/ink_well_offset",
+      "size": [
+        240,
+        120
+      ],
+      "states": [
+        "pressed-0150",
+        "pressed-0300",
+        "released-0100"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "the touch goes down at (24, 16) from the top left corner of the well",
         "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0 (android with splashFactory forced to InkRipple, the documented deviation of the port; the package uses InkSparkle there)"
       ]
     },
@@ -1002,6 +1026,7 @@
       ],
       "states": [
         "enabled",
+        "hovered",
         "focused",
         "disabled",
         "error"
@@ -1087,6 +1112,7 @@
       ],
       "states": [
         "enabled",
+        "hovered",
         "focused",
         "disabled",
         "error"
@@ -1172,6 +1198,7 @@
       ],
       "states": [
         "enabled",
+        "hovered",
         "focused",
         "disabled",
         "error"

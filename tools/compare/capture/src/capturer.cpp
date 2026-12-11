@@ -5,11 +5,14 @@
 #include "animationdriver.h"
 
 #include <QtCore/QDir>
+#include <QtCore/QElapsedTimer>
 #include <QtCore/QFileInfo>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
+#include <QtCore/QMetaEnum>
 #include <QtCore/QRegularExpression>
 #include <QtCore/QSaveFile>
+#include <QtCore/QTextStream>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QScreen>
 #include <QtGui/QSurfaceFormat>
@@ -21,9 +24,15 @@
 #include <QtTest/QTest>
 
 #include <qpa/qwindowsysteminterface.h>
+#include <qpa/qwindowsysteminterface_p.h>
 
 #include <cmath>
+#if __has_include(<execinfo.h>)
+#  include <execinfo.h>
+#  define MATERIAL3_CAPTURE_BACKTRACE
+#endif
 #include <memory>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -59,6 +68,53 @@ void messageHandler(QtMsgType type, const QMessageLogContext &context, const QSt
     if (previousHandler)
         previousHandler(type, context, message);
 }
+
+// MATERIAL3_CAPTURE_TRACE=1 writes what happens to the capture window to
+// stderr, each line with the milliseconds of the wall clock since the first.
+bool tracing()
+{
+    static const bool on = qEnvironmentVariableIntValue("MATERIAL3_CAPTURE_TRACE") > 0;
+    return on;
+}
+
+void trace(const QString &line)
+{
+    static QElapsedTimer clock;
+    if (!clock.isValid())
+        clock.start();
+    QTextStream(stderr) << "trace " << clock.elapsed() << " ms  " << line << Qt::endl;
+}
+
+QString eventName(const QEvent *event)
+{
+    const char *name = QMetaEnum::fromType<QEvent::Type>().valueToKey(event->type());
+    return u"%1%2"_s.arg(name ? QString::fromLatin1(name) : QString::number(event->type()),
+                         event->spontaneous() ? u" spontaneous"_s : QString());
+}
+
+// Every event to the application, to the capture window and to the target.
+class TraceFilter : public QObject
+{
+public:
+    using QObject::QObject;
+
+    QObject *window = nullptr;
+    QObject *target = nullptr;
+
+protected:
+    bool eventFilter(QObject *object, QEvent *event) override
+    {
+        const char *who = object == qApp ? "application"
+                : object == window       ? "window"
+                : object == target       ? "target"
+                                         : nullptr;
+        if (who && event->type() != QEvent::MetaCall)
+            trace(u"event to %1: %2"_s.arg(QLatin1StringView(who), eventName(event)));
+        return false;
+    }
+};
+
+TraceFilter *traceFilter = nullptr;
 
 void pump()
 {
@@ -101,7 +157,18 @@ public:
     bool lostFocus() const { return m_lostFocus; }
 
 protected:
-    bool eventFilter(QObject *, QEvent *event) override
+    bool eventFilter(QObject *object, QEvent *event) override
+    {
+        const bool dropped = filtered(object, event);
+        if (tracing() && event->type() != QEvent::MetaCall) {
+            trace(u"guard %1 %2%3"_s.arg(dropped ? u"drops"_s : u"passes"_s, eventName(event),
+                                         m_own > 0 ? u" (own)"_s : QString()));
+        }
+        return dropped;
+    }
+
+private:
+    bool filtered(QObject *, QEvent *event)
     {
         if (event->type() == QEvent::FocusOut && m_watchFocus)
             m_lostFocus = true;
@@ -124,7 +191,6 @@ protected:
         }
     }
 
-private:
     int m_own = 0;
     bool m_holdFrames = false;
     bool m_watchFocus = false;
@@ -149,46 +215,131 @@ void forgetPointerPlace(QWindow *window, InputGuard *guard)
 // that the pointer has left, which forgets the place, so that a touch never
 // hovers a control. (A HoverHandler that accepts touch screens still counts
 // the finger itself.)
+//
+// What the press reaches takes a grab of the touch and keeps it until the
+// touch is lifted. A grab that ends while the program holds the touch is a
+// press that was given up: Qt Quick took the touch away (it does when the
+// application stops being the active one), or the scene did. lost() tells.
 class Touch
 {
 public:
     Touch(QWindow *window, QPointingDevice *device, InputGuard *guard)
         : m_window(window), m_device(device), m_guard(guard)
     {
+        m_grabs = QObject::connect(
+                device, &QPointingDevice::grabChanged, window,
+                [this](QObject *, QPointingDevice::GrabTransition transition) {
+                    const bool ended = transition == QPointingDevice::UngrabExclusive
+                            || transition == QPointingDevice::CancelGrabExclusive
+                            || transition == QPointingDevice::UngrabPassive
+                            || transition == QPointingDevice::CancelGrabPassive;
+                    if (tracing()) {
+                        trace(u"touch grab: %1%2"_s.arg(
+                                QLatin1StringView(QMetaEnum::fromType<QPointingDevice::GrabTransition>()
+                                                          .valueToKey(transition)),
+                                m_sending ? u" (own)"_s : QString()));
+                    }
+                    if (ended && m_down && !m_sending)
+                        m_lost = true;
+                });
     }
-    ~Touch() { release(); }
+    ~Touch()
+    {
+        release();
+        QObject::disconnect(m_grabs);
+    }
+    Q_DISABLE_COPY_MOVE(Touch)
 
     void press(QPoint position)
     {
         m_position = position;
         m_down = true;
-        const InputGuard::Own own(m_guard);
-        QTest::touchEvent(m_window, m_device).press(0, m_position, m_window);
-        forgetPlace();
+        send([&] { QTest::touchEvent(m_window, m_device).press(0, m_position, m_window); });
     }
 
     void release()
     {
         if (!m_down)
             return;
+        send([&] { QTest::touchEvent(m_window, m_device).release(0, m_position, m_window); });
         m_down = false;
-        const InputGuard::Own own(m_guard);
-        QTest::touchEvent(m_window, m_device).release(0, m_position, m_window);
-        forgetPlace();
     }
 
+    // The press ended before release() was called.
+    bool lost() const { return m_lost; }
+
 private:
+    template<typename Event>
+    void send(Event event)
+    {
+        m_sending = true;
+        {
+            const InputGuard::Own own(m_guard);
+            event();
+        }
+        forgetPlace();
+        m_sending = false;
+    }
+
     void forgetPlace() { forgetPointerPlace(m_window, m_guard); }
 
     QWindow *m_window;
     QPointingDevice *m_device;
     InputGuard *m_guard;
+    QMetaObject::Connection m_grabs;
     QPoint m_position;
     bool m_down = false;
+    bool m_sending = false; // a grab that ends now ends by the program's event
+    bool m_lost = false;
+};
+
+// Keeps the desktop's word on whether the application is the active one away
+// from Qt. The platform plugin reports the application as inactive whenever
+// another application is activated, and Qt Quick then takes every held
+// pointer away from its item: a press would end in the middle of a capture,
+// at a moment the desktop chooses. No event reaches the window on that way,
+// so the InputGuard cannot stop it; the reports are dropped where the plugin
+// hands them to Qt. Inside the process the application is the active one from
+// start to end, as the capture window has the focus from start to end.
+class ApplicationStateGuard : public QWindowSystemEventHandler
+{
+public:
+    ApplicationStateGuard()
+    {
+        QWindowSystemInterface::handleApplicationStateChanged<
+                QWindowSystemInterface::SynchronousDelivery>(Qt::ApplicationActive);
+        QWindowSystemInterfacePrivate::installWindowSystemEventHandler(this);
+    }
+    ~ApplicationStateGuard() override
+    {
+        QWindowSystemInterfacePrivate::removeWindowSystemEventhandler(this);
+    }
+    Q_DISABLE_COPY_MOVE(ApplicationStateGuard)
+
+    bool sendEvent(QWindowSystemInterfacePrivate::WindowSystemEvent *event) override
+    {
+        if (event->type == QWindowSystemInterfacePrivate::ApplicationStateChanged) {
+            if (tracing()) {
+                const auto *change = static_cast<
+                        QWindowSystemInterfacePrivate::ApplicationStateChangedEvent *>(event);
+                trace(u"the desktop reports application state %1: dropped"_s.arg(
+                        int(change->newState)));
+            }
+            return true;
+        }
+        return QWindowSystemEventHandler::sendEvent(event);
+    }
 };
 
 // Turns what Scene.measure() returned into the "parts" of a measure file.
-QString readParts(const QVariant &measured, QJsonObject *parts)
+//
+// At a time point (clip is set) a part is what is inside the scene's box, as
+// on the reference side: on its way in, a part may still be partly outside
+// (a snack bar rising from the bottom edge), and what is measured is what is
+// seen. A part that is not in the scene at all is an error then. The baseline
+// of a text part stays where the line has it. In a settled state nothing is
+// clipped.
+QString readParts(const QVariant &measured, QSizeF scene, bool clip, QJsonObject *parts)
 {
     QVariant plain = measured;
     if (plain.metaType() == QMetaType::fromType<QJSValue>())
@@ -200,14 +351,38 @@ QString readParts(const QVariant &measured, QJsonObject *parts)
         if (kind != "surface"_L1 && kind != "text"_L1 && kind != "icon"_L1)
             return u"part \"%1\" was not made with surface(), text() or icon()"_s.arg(it.key());
         const QVariantList rect = part.value(u"rect"_s).toList();
-        QJsonArray box;
+        QList<double> numbers;
         for (const QVariant &number : rect) {
             if (!std::isfinite(number.toDouble()))
                 return u"part \"%1\" has no finite rectangle"_s.arg(it.key());
-            box.append(rounded(number.toDouble()));
+            numbers.append(number.toDouble());
         }
-        if (box.size() != 4)
+        if (numbers.size() != 4)
             return u"part \"%1\" has no rectangle"_s.arg(it.key());
+        if (clip) {
+            const double left = numbers.at(0);
+            const double top = numbers.at(1);
+            const double right = left + numbers.at(2);
+            const double bottom = top + numbers.at(3);
+            // Touching the scene's edge from outside is not being in it.
+            if (right <= 0 || left >= scene.width() || bottom <= 0 || top >= scene.height()) {
+                return u"part \"%1\" at %2, %3, %4 x %5 is outside the scene of %6 x %7"_s
+                        .arg(it.key())
+                        .arg(rounded(left))
+                        .arg(rounded(top))
+                        .arg(rounded(numbers.at(2)))
+                        .arg(rounded(numbers.at(3)))
+                        .arg(scene.width())
+                        .arg(scene.height());
+            }
+            numbers[0] = qMax(left, 0.0);
+            numbers[1] = qMax(top, 0.0);
+            numbers[2] = qMin(right, scene.width()) - numbers.at(0);
+            numbers[3] = qMin(bottom, scene.height()) - numbers.at(1);
+        }
+        QJsonArray box;
+        for (const double number : std::as_const(numbers))
+            box.append(rounded(number));
         QJsonObject entry { { "kind"_L1, kind }, { "rect"_L1, box } };
         if (kind == "text"_L1)
             entry.insert("baseline"_L1, rounded(part.value(u"baseline"_s).toDouble()));
@@ -232,7 +407,8 @@ Capturer::Capturer(const CaptureOptions &options, const Index &index, StepDriver
       m_options(options),
       m_index(index),
       m_driver(driver),
-      m_touchScreen(QTest::createTouchDevice())
+      m_touchScreen(QTest::createTouchDevice()),
+      m_applicationState(std::make_unique<ApplicationStateGuard>())
 {
     connect(&m_engine, &QQmlEngine::warnings, this, [this](const QList<QQmlError> &warnings) {
         for (const QQmlError &warning : warnings)
@@ -240,6 +416,38 @@ Capturer::Capturer(const CaptureOptions &options, const Index &index, StepDriver
     });
     consoleWarnings = &m_warnings;
     previousHandler = qInstallMessageHandler(messageHandler);
+    // For the self-test, see run().
+    m_reportsDeactivation =
+            qEnvironmentVariable("MATERIAL3_CAPTURE_SELFTEST") == "deactivate-during-press"_L1;
+    if (tracing()) {
+        traceFilter = new TraceFilter(this);
+        qApp->installEventFilter(traceFilter);
+        connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, [](QWindow *window) {
+            trace(u"focus window is now %1"_s.arg(
+                    window ? QString::fromLatin1(window->metaObject()->className()) : u"null"_s));
+        });
+        connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
+                [](Qt::ApplicationState state) {
+                    trace(u"application state is now %1"_s.arg(int(state)));
+                });
+    }
+}
+
+void Capturer::traceTarget()
+{
+    if (!m_tracedTarget)
+        return;
+    const bool pressed = m_tracedTarget->property("pressed").toBool();
+    trace(u"target: pressed %1, down %2, at %3 ms of animation time"_s
+                  .arg(pressed)
+                  .arg(m_tracedTarget->property("down").toBool())
+                  .arg(m_driver->elapsed()));
+#ifdef MATERIAL3_CAPTURE_BACKTRACE
+    if (!pressed) {
+        void *frames[48];
+        backtrace_symbols_fd(frames, backtrace(frames, 48), 2);
+    }
+#endif
 }
 
 Capturer::~Capturer()
@@ -255,12 +463,17 @@ CaptureOutcome Capturer::capture(const SceneEntry &scene, const QString &state)
     if (!QFileInfo::exists(file))
         return { CaptureOutcome::NotImplemented, {} };
 
-    // A capture during which another window took the focus is not what the
-    // scene looks like: a press is given up, the focus is not shown. It is
-    // taken again, a few times.
+    // A capture during which another window took the focus, or during which
+    // the press ended before the program lifted the touch, is not what the
+    // scene looks like in that state. It is taken again, a few times, and
+    // fails when it was disturbed every time.
     Shot shot;
     QString error;
     for (int attempt = 0; attempt < maxAttempts; ++attempt) {
+        if (attempt > 0) {
+            QTextStream(stderr) << "material3_capture: " << scene.id << " " << state
+                                << " is taken again: " << error << Qt::endl;
+        }
         m_warnings.clear();
         m_interrupted = false;
         shot = Shot();
@@ -296,8 +509,9 @@ QString Capturer::run(const SceneEntry &entry, const QString &state, const QStri
     const bool released = timedMatch.captured(1) == "released"_L1;
     if (!timedMatch.hasMatch() && (state.startsWith("pressed-"_L1) || state.startsWith("released-"_L1)))
         return u"state \"%1\": the time needs four digits, as in pressed-0150"_s.arg(state);
-    const bool hovered = state == "hovered"_L1;
-    const bool focused = state == "focused"_L1;
+    const bool hoveredFocused = state == "hovered_focused"_L1;
+    const bool hovered = hoveredFocused || state == "hovered"_L1;
+    const bool focused = hoveredFocused || state == "focused"_L1;
 
     if (!m_driver->isRunning()) {
         pump();
@@ -415,24 +629,61 @@ QString Capturer::run(const SceneEntry &entry, const QString &state, const QStri
     QQuickItem *target = scene->property("target").value<QQuickItem *>();
     if ((hovered || focused || pressed || released) && !target)
         return u"state \"%1\" needs the scene's target"_s.arg(state);
-    const QPoint center = target
-            ? target->mapToScene(QPointF(target->width() / 2, target->height() / 2)).toPoint()
-            : QPoint();
-
-    if (hovered) {
-        // Qt drops a mouse move that does not change the position, and the
-        // capture before this one may have left the pointer right here. So
-        // the pointer comes in from outside the window.
+    if (tracing()) {
+        trace(u"capture of %1 %2 begins, at %3 ms of animation time"_s.arg(entry.id, state)
+                      .arg(m_driver->elapsed()));
+        traceFilter->window = &window;
+        traceFilter->target = target;
+        m_tracedTarget = target;
+        if (target && target->metaObject()->indexOfSignal("pressedChanged()") >= 0) {
+            connect(target, SIGNAL(pressedChanged()), this, SLOT(traceTarget()));
+            connect(target, SIGNAL(downChanged()), this, SLOT(traceTarget()));
+        }
+    }
+    // The center of an item in the window, which is where an item inside a
+    // popup of the window is too.
+    const auto centerOf = [](const QQuickItem *item) {
+        return item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
+    };
+    // Qt drops a mouse move that does not change the position, and the
+    // capture before this one may have left the pointer right here. So the
+    // pointer comes in from outside the window.
+    const auto moveMouseTo = [&](QPoint position) {
         const InputGuard::Own own(&guard);
         QTest::mouseMove(&window, QPoint(-1, -1));
-        QTest::mouseMove(&window, center);
-    } else if (focused) {
+        QTest::mouseMove(&window, position);
+    };
+
+    if (focused)
         target->forceActiveFocus(Qt::TabFocusReason);
+    if (hovered) {
+        moveMouseTo(centerOf(target));
     } else if (pressed || released) {
-        touch.press(center);
+        // The touch goes down at the target's center, or at the scene's
+        // press point, which counts from the target's top left corner.
+        QPoint position = centerOf(target);
+        QVariant pressPoint = scene->property("pressPoint");
+        if (pressPoint.metaType() == QMetaType::fromType<QJSValue>())
+            pressPoint = pressPoint.value<QJSValue>().toVariant();
+        if (!pressPoint.isNull()) {
+            if (pressPoint.metaType() != QMetaType::fromType<QPointF>())
+                return u"pressPoint is not a point, as Qt.point(24, 16) is"_s;
+            position = target->mapToScene(pressPoint.toPointF()).toPoint();
+        }
+        if (tracing())
+            trace(u"the program puts the touch down"_s);
+        touch.press(position);
+        if (m_reportsDeactivation) {
+            // What the platform plugin reports when another application
+            // becomes the active one, on the way the plugin reports it.
+            QWindowSystemInterface::handleApplicationStateChanged(Qt::ApplicationActive);
+            QWindowSystemInterface::handleApplicationStateChanged(Qt::ApplicationInactive);
+        }
         frame();
         if (released) {
             advance(releaseAfterMs, stepMs);
+            if (tracing())
+                trace(u"the program lifts the touch"_s);
             touch.release();
             frame();
         }
@@ -442,12 +693,31 @@ QString Capturer::run(const SceneEntry &entry, const QString &state, const QStri
     else
         advance(settleMs, settleStepMs);
 
+    // A settled state of the scene's own may name an item for the mouse to
+    // rest on, which the scene has only now: an item of a menu it opened.
+    const bool driven = hovered || focused || pressed || released;
+    if (!driven && !timedMatch.hasMatch()) {
+        if (const auto *pointerTarget = scene->property("pointerTarget").value<QQuickItem *>()) {
+            moveMouseTo(centerOf(pointerTarget));
+            advance(settleMs, settleStepMs);
+        }
+    }
+
     frame();
+    if (tracing()) {
+        trace(u"capture ends, at %1 ms of animation time"_s.arg(m_driver->elapsed()));
+        traceTarget();
+    }
     if (!frameError.isEmpty())
         return frameError;
     if (guard.lostFocus()) {
         m_interrupted = true;
         return u"another window took the focus from the capture window during the capture"_s;
+    }
+    if (touch.lost()) {
+        m_interrupted = true;
+        return u"the press was given up before the program lifted the touch: the touch was "
+                "taken away from what it pressed, by Qt Quick or by the scene itself"_s;
     }
     if (focused && !target->hasActiveFocus())
         return u"the target did not get active focus"_s;
@@ -455,7 +725,8 @@ QString Capturer::run(const SceneEntry &entry, const QString &state, const QStri
     QVariant measured;
     if (!QMetaObject::invokeMethod(scene, "measure", Q_RETURN_ARG(QVariant, measured)))
         return u"the scene could not be measured"_s;
-    const QString partsError = readParts(measured, &shot->parts);
+    const QString partsError =
+            readParts(measured, QSizeF(entry.size), timedMatch.hasMatch(), &shot->parts);
     if (!partsError.isEmpty())
         return partsError;
 

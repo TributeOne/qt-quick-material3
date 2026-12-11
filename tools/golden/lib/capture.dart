@@ -186,6 +186,49 @@ bool _isInside(BuildContext? context, Element target) {
 RenderBox? _textBox(Element root) =>
     renderBelow<RenderParagraph>(root) ?? renderBelow<RenderEditable>(root);
 
+/// Puts a mouse pointer on the center of the scene's target and returns it.
+Future<TestGesture> _hover(WidgetTester tester, Scene scene) async {
+  final TestGesture mouse = await tester.createGesture(
+    kind: PointerDeviceKind.mouse,
+  );
+  await mouse.addPointer(location: tester.getCenter(scene.target));
+  return mouse;
+}
+
+/// Gives the scene's focus target the keyboard focus with the tab key.
+Future<void> _focus(WidgetTester tester, Scene scene) async {
+  // Keyboard focus: the highlight shows only in the traditional mode,
+  // which mobile platforms do not start in.
+  FocusManager.instance.highlightStrategy =
+      FocusHighlightStrategy.alwaysTraditional;
+  final Element target = (scene.focusTarget ?? scene.target).evaluate().single;
+  for (
+    var presses = 0;
+    presses < 16 && !_isInside(primaryFocus?.context, target);
+    presses++
+  ) {
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+  }
+  if (!_isInside(primaryFocus?.context, target)) {
+    fail('${scene.id}: the tab key did not reach the focus target');
+  }
+}
+
+/// Where the touch of `pressed-` and `released-` goes down: the center of
+/// the target, or the scene's press point measured from its top left corner.
+Offset _pressPoint(WidgetTester tester, Scene scene) {
+  final Offset? at = scene.pressAt;
+  if (at == null) {
+    return tester.getCenter(scene.target);
+  }
+  final Rect target = tester.getRect(scene.target);
+  if (!(Offset.zero & target.size).contains(at)) {
+    fail('${scene.id}: the press point $at is outside the target $target');
+  }
+  return target.topLeft + at;
+}
+
 Future<Capture> capture(
   WidgetTester tester,
   Scene scene, {
@@ -266,37 +309,26 @@ Future<Capture> capture(
     // Drive the scene into its state. States the harness does not know
     // (`disabled`, `selected`, `open-0100`, ...) are built by the scene.
     if (state == 'hovered') {
-      mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: tester.getCenter(scene.target));
+      mouse = await _hover(tester, scene);
       await _pumpSettled(tester);
     } else if (state == 'focused') {
-      // Keyboard focus: the highlight shows only in the traditional mode,
-      // which mobile platforms do not start in.
-      FocusManager.instance.highlightStrategy =
-          FocusHighlightStrategy.alwaysTraditional;
-      final Element target = (scene.focusTarget ?? scene.target)
-          .evaluate()
-          .single;
-      for (
-        var presses = 0;
-        presses < 16 && !_isInside(primaryFocus?.context, target);
-        presses++
-      ) {
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pump();
-      }
-      if (!_isInside(primaryFocus?.context, target)) {
-        fail('${scene.id}: the tab key did not reach the focus target');
-      }
+      await _focus(tester, scene);
+      await _pumpSettled(tester);
+    } else if (state == 'hovered_focused') {
+      // Both at once: the keyboard focus first, then the mouse, as a user
+      // who tabbed to the target and then moved the pointer onto it.
+      await _focus(tester, scene);
+      await _pumpSettled(tester);
+      mouse = await _hover(tester, scene);
       await _pumpSettled(tester);
     } else if (state.startsWith('pressed-')) {
       // A touch pointer on every platform, so that no hover mixes in.
-      held = await tester.startGesture(tester.getCenter(scene.target));
+      held = await tester.startGesture(_pressPoint(tester, scene));
       await tester.pump();
       await tester.pump(Duration(milliseconds: time!));
     } else if (state.startsWith('released-')) {
       final TestGesture touch = await tester.startGesture(
-        tester.getCenter(scene.target),
+        _pressPoint(tester, scene),
       );
       await tester.pump();
       await tester.pump(releaseAfter);
@@ -355,10 +387,8 @@ Future<Capture> capture(
       if (box == null) {
         fail('${scene.id}: part ${part.name} has no ${part.kind.name} box');
       }
-      Rect rect = MatrixUtils.transformRect(
-        box.getTransformTo(boundary),
-        Offset.zero & box.size,
-      );
+      final Matrix4 toScene = box.getTransformTo(boundary);
+      Rect rect = MatrixUtils.transformRect(toScene, Offset.zero & box.size);
       if (part.adjust != null) {
         final Rect? adjusted = part.adjust!(rect, elements.single, boundary);
         if (adjusted == null) {
@@ -385,18 +415,25 @@ Future<Capture> capture(
           measure(rect.height),
         ],
       };
-      if (part.kind != PartKind.text) {
-        // Only lines of text carry a baseline.
-      } else if (box is RenderParagraph) {
-        entry['baseline'] = measure(rect.top + _firstBaseline(box));
-      } else if (box is RenderEditable) {
+      // Only lines of text carry a baseline. It is the baseline as painted:
+      // the distance inside the box goes through the same transform as the
+      // rect, so a scale between the line and the scene (the floated label
+      // of a text field) scales it too.
+      final double? baseline = switch (box) {
+        _ when part.kind != PartKind.text => null,
+        RenderParagraph() => _firstBaseline(box),
         // The render object's own answer; it may only be asked for through
         // this method outside of layout.
         // ignore: invalid_use_of_protected_member
-        final double baseline = box.computeDistanceToActualBaseline(
+        RenderEditable() => box.computeDistanceToActualBaseline(
           TextBaseline.alphabetic,
+        ),
+        _ => null,
+      };
+      if (baseline != null) {
+        entry['baseline'] = measure(
+          MatrixUtils.transformPoint(toScene, Offset(0, baseline)).dy,
         );
-        entry['baseline'] = measure(rect.top + baseline);
       }
       parts[part.name] = entry;
     }

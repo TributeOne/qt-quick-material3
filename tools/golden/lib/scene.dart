@@ -161,7 +161,8 @@ class SceneContext {
 typedef SceneBuilder = Widget Function(SceneContext context);
 
 /// What a scene may do to reach a state of its own after it was built (the
-/// harness handles `hovered`, `focused`, `pressed-` and `released-` itself).
+/// harness handles `hovered`, `focused`, `hovered_focused`, `pressed-` and
+/// `released-` itself).
 abstract interface class SceneDriver {
   /// The state being captured.
   String get state;
@@ -228,6 +229,7 @@ class Scene {
     this.alignment = Alignment.center,
     Finder? target,
     this.focusTarget,
+    this.pressAt,
     this.drive,
     this.clipboard,
     this.platformBound = false,
@@ -260,6 +262,11 @@ class Scene {
   /// The widget the tab key has to reach in the `focused` state, where that
   /// is not the [target] (a scene with several focusable widgets).
   final Finder? focusTarget;
+
+  /// Where the touch of the `pressed-` and `released-` states goes down, in
+  /// logical pixels from the top left corner of the [target]; null for its
+  /// center.
+  final Offset? pressAt;
 
   /// Drives the scene into states of its own that building alone does not
   /// reach (an open menu with one item hovered). Called for every state the

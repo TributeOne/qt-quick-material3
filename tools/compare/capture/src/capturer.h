@@ -7,11 +7,15 @@
 
 #include <QtCore/QJsonObject>
 #include <QtCore/QObject>
+#include <QtCore/QPointer>
 #include <QtCore/QStringList>
 #include <QtGui/QImage>
 #include <QtQml/QQmlEngine>
 
+#include <memory>
+
 class QPointingDevice;
+class QWindowSystemEventHandler;
 class StepDriver;
 
 struct CaptureOptions
@@ -46,6 +50,9 @@ public:
 
     CaptureOutcome capture(const SceneEntry &scene, const QString &state);
 
+private slots:
+    void traceTarget();
+
 private:
     struct Shot
     {
@@ -60,9 +67,13 @@ private:
     Index m_index;
     StepDriver *m_driver;
     QPointingDevice *m_touchScreen;
+    // Drops what the desktop reports about the application being active.
+    std::unique_ptr<QWindowSystemEventHandler> m_applicationState;
     QQmlEngine m_engine;
     QStringList m_warnings;
-    bool m_interrupted = false; // the last run() lost the window's focus
+    QPointer<QObject> m_tracedTarget;
+    bool m_reportsDeactivation = false; // the self-test's desktop
+    bool m_interrupted = false; // the last run() lost the window's focus or its press
 };
 
 #endif

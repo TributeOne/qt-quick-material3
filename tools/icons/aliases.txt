@@ -1,0 +1,43 @@
+# Names of icons.dart whose drawing has another name upstream.
+#
+# The rules of gen_icons.py find the upstream glyph of a name by the name itself. The names
+# here are the exceptions: the drawing of the original's icon font lies in the upstream
+# fonts, pixel-equal (0 pixels by check_drawings.py), under another name. Reviewed by hand;
+# check_drawings.py verifies every line against the original's font.
+#
+# Fields: name in icons.dart, style of the upstream font file, upstream name.
+
+# There is no upstream glyph of the name itself. The style is the one of the name's
+# suffix, except for threed_rotation: the regular 3d_rotation is another drawing
+# (13 pixels), the outlined one is the original's.
+[no-upstream-name]
+copy                      regular   content_copy
+cut                       regular   content_cut
+door_back_door            regular   door_back
+door_back_door_outlined   outlined  door_back
+door_back_door_rounded    rounded   door_back
+door_back_door_sharp      sharp     door_back
+door_front_door           regular   door_front
+door_front_door_outlined  outlined  door_front
+door_front_door_rounded   rounded   door_front
+door_front_door_sharp     sharp     door_front
+onetwothree               regular   123
+onetwothree_outlined      outlined  123
+onetwothree_rounded       rounded   123
+onetwothree_sharp         sharp     123
+paste                     regular   content_paste
+threed_rotation           outlined  3d_rotation
+threed_rotation_outlined  outlined  3d_rotation
+threed_rotation_rounded   rounded   3d_rotation
+threed_rotation_sharp     sharp     3d_rotation
+try_sms_star              regular   reviews
+try_sms_star_outlined     outlined  reviews
+try_sms_star_rounded      rounded   reviews
+try_sms_star_sharp        sharp     reviews
+
+# The own name exists upstream with another drawing; the drawing of the original's font
+# is upstream under this name. The fourth field is the measure of the own name's glyph,
+# in pixels.
+[other-drawing]
+add_ic_call               regular   add_call    21
+leave_bags_at_home        regular   no_luggage  60

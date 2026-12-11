@@ -1,0 +1,418 @@
+# qt-quick-material3
+
+Material 3 for Qt Quick: a Qt Quick Controls style, built on `QtQuick.Templates`, plus the
+extra types Material 3 needs beyond Qt's controls. It is a port of the Material library of
+Flutter, value by value, and is checked against images of the original. Material 3, not
+Material 3 Expressive.
+
+An app selects the style when it starts and keeps writing ordinary Qt Quick Controls:
+
+```qml
+import QtQuick
+import QtQuick.Controls
+import Material3
+
+ApplicationWindow {
+    width: 400
+    height: 720
+    visible: true
+
+    Theme.brightness: Theme.Dark
+}
+```
+
+## Status
+
+Early: the scaffold and the foundation. Nothing is stable and nothing is packaged.
+
+| Part | State |
+|---|---|
+| The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
+| Controls of the style | `ApplicationWindow` and `Label`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
+| `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
+| Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
+| Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
+| Tokens (singletons) | `Durations`, `Easings`, `Shapes`, `Elevations`, `StateLayers` |
+| Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `ElevationShadow` |
+| Gallery | One page per subject in `examples/gallery` |
+
+Why things are the way they are is recorded in [docs/decisions](docs/decisions/README.md).
+
+This project is not affiliated with or endorsed by The Qt Company or Google. Qt is a
+trademark of The Qt Company; Flutter and Material Design are trademarks of Google LLC.
+Flutter's Material library is named here as what this project is ported from.
+
+## Use in an app
+
+Add the repository at a commit and link the one target. It is a static library with a
+static QML plugin; linking it registers the plugin, on every platform, with a static Qt as
+well.
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(material3
+    GIT_REPOSITORY https://github.com/TributeOne/qt-quick-material3
+    GIT_TAG <commit>
+)
+FetchContent_MakeAvailable(material3)
+
+target_link_libraries(myapp PRIVATE Material3::Material3)
+```
+
+`add_subdirectory(qt-quick-material3)` works the same way. Inside another project the
+tests, the gallery and the comparison tool are not built. The build needs Qt Quick
+Controls and, as a tool only, Qt Shader Tools.
+
+Select the style before the app loads its QML:
+
+```cpp
+#include <QQuickStyle>
+
+int main(int argc, char *argv[])
+{
+    QGuiApplication app(argc, argv);
+    QQuickStyle::setStyle("Material3");
+    // ...
+}
+```
+
+In QML, `import QtQuick.Controls` gives the controls and `import Material3` the attached
+type `Theme`, the singletons and the extra types.
+
+For tooling (qmllint, the QML language server), the import path of the module in the build
+tree is the CMake variable `MATERIAL3_QML_IMPORT_PATH`. A QML module of the app that is
+defined with `qt_add_qml_module` can name the target instead, `DEPENDENCIES TARGET
+Material3`, as the gallery does.
+
+### Theme
+
+`Theme` is set on a window or an item and holds for it and everything below it, until an
+item below sets its own. Assigning `undefined` to a property makes it follow the parent
+again.
+
+```qml
+ApplicationWindow {
+    Theme.brightness: Theme.Dark
+    Theme.colorSchemeSeed: "#4285f4"
+
+    Rectangle {
+        color: Theme.colorScheme.primaryContainer
+    }
+}
+```
+
+What an app sets:
+
+| Property | Meaning |
+|---|---|
+| `Theme.brightness` | `Theme.System` (the default: the system's color scheme, followed while the app runs), `Theme.Light`, `Theme.Dark` |
+| `Theme.platform` | Whose conventions the controls follow: `Theme.Android`, `Theme.Fuchsia`, `Theme.IOS`, `Theme.Linux`, `Theme.MacOS`, `Theme.Windows`. Default: the platform the app runs on |
+| `Theme.fontFamily` | The font family. Default empty: the platform's own |
+| `Theme.colorSchemeSeed` | A color to compute the color scheme from. Default unset: the fixed baseline scheme |
+
+What follows from that, read-only:
+
+| Property | Meaning |
+|---|---|
+| `Theme.dark` | Whether the brightness in effect is dark |
+| `Theme.colorScheme` | The colors in effect, one property per role: `Theme.colorScheme.primary`, `Theme.colorScheme.onPrimary`, `Theme.colorScheme.surface`, ... and `Theme.colorScheme.brightness` (`Theme.Light` or `Theme.Dark`) |
+| `Theme.textTheme` | The text styles in effect, one property per style: `displayLarge`, `displayMedium`, `displaySmall`, `headlineLarge`, `headlineMedium`, `headlineSmall`, `titleLarge`, `titleMedium`, `titleSmall`, `bodyLarge`, `bodyMedium`, `bodySmall`, `labelLarge`, `labelMedium`, `labelSmall`. Each has `font` (family, pixel size, weight, letter spacing), `color`, `pixelLineHeight` (the height of a line in pixels), `lineHeight` (the same as a multiple of the font size) and the numbers `fontSize`, `fontWeight`, `letterSpacing` |
+| `Theme.visualDensity` | How compact the controls are on the platform, `horizontal` and `vertical` (0 on Android, Fuchsia and iOS, -2 on Linux, macOS and Windows), with `baseSizeAdjustment` and the functions `adjustedWidth(width)` and `adjustedHeight(height)` for a control's smallest size |
+| `Theme.tapTargetSize` | `Theme.Padded` (Android, Fuchsia, iOS: a small control takes taps in at least `Theme.minInteractiveDimension` in both directions) or `Theme.ShrinkWrap` (Linux, macOS, Windows) |
+| `Theme.minInteractiveDimension` | 48, the smallest width and height of what takes taps when `tapTargetSize` is `Theme.Padded` |
+
+A popup gets its theme from its window, from the moment it opens, and not from the item
+that declares it. That is how Qt Quick Controls places popups, and the same as with the
+attached types of Qt's own styles. A popup that is to differ from its window sets `Theme`
+on itself:
+
+```qml
+Popup {
+    Theme.brightness: Theme.Dark
+}
+```
+
+### Text
+
+A `Label` has the theme's color for text and, in an `ApplicationWindow` of this style, the
+style `bodyMedium`, because the window carries that font and controls and popups inherit a
+window's font. Another style is set as a whole, with its line height beside it:
+
+```qml
+Label {
+    text: qsTr("Title")
+    font: Theme.textTheme.titleLarge.font
+    lineHeight: Theme.textTheme.titleLarge.pixelLineHeight
+}
+```
+
+- A plain `Text` item inherits nothing in Qt Quick, neither the window's font nor a color:
+  use `Label`, or set `font`, `color`, `lineHeightMode: Text.FixedHeight` and `lineHeight`
+  (the style's `pixelLineHeight`) on the `Text` from a style of `Theme.textTheme`, and the
+  paddings `TextLeading.topPadding(font, lineHeight, verticalAlignment)` and
+  `TextLeading.bottomPadding(font, lineHeight, verticalAlignment)`, which put the glyphs
+  in the middle of their line as `Label` has them.
+- A line is a whole number of pixels high, as in the source: 20 for `bodyMedium`. A
+  `Label` that only sets its own `font.pixelSize` keeps the multiple of `bodyMedium`, 1.43,
+  rounded: 29 pixels at the size 20.
+- `Theme.fontFamily` reaches inherited fonts when it is set on the window. Set further
+  down it changes `Theme.textTheme` there, and with it everything that reads a style from
+  the text theme, but not the font a control inherits from the window.
+- The families are the source's: Roboto on Android, Fuchsia and Linux (Linux with the
+  fallbacks Ubuntu, Adwaita Sans, Cantarell, DejaVu Sans, Liberation Sans, Arial), Segoe UI
+  on Windows, the system's font on iOS and macOS. The library ships no text font. Android
+  has Roboto; an app that selects one of these platforms on another system adds the family
+  itself (`QFontDatabase::addApplicationFont()`), or the text is drawn in a font Qt picks.
+
+### Singletons
+
+| Singleton | What |
+|---|---|
+| `Durations` | The durations of Material 3 in milliseconds, `short1` to `extralong4`, as the `duration` of an animation takes them |
+| `Easings` | The easing curves: `standard`, `standardAccelerate`, `standardDecelerate`, `emphasizedAccelerate`, `emphasizedDecelerate`, `linear`, `legacy`, `legacyAccelerate`, `legacyDecelerate`, each a list for `easing.bezierCurve` |
+| `Shapes` | The corner radii of the shape scale: `none`, `extraSmall`, `small`, `medium`, `large`, `extraLarge`, `full`, and `extraSmallTop`, `extraLargeTop`, `largeStart`, `largeEnd` for shapes that round two corners |
+| `Elevations` | The elevation levels, `level0` to `level5` |
+| `StateLayers` | The opacities of the state layer (`hoverOpacity`, `focusOpacity`, `pressedOpacity`) and of disabled parts (`disabledContentOpacity`, `disabledContainerOpacity`) |
+| `ElevationOverlay` | `applySurfaceTint(color, surfaceTint, elevation)`: a surface color with the tint of its elevation |
+| `TextLeading` | `pixelLineHeight(fontSize, lineHeight)`, `topPadding(...)` and `bottomPadding(...)`: what a `Text` item needs to lay out its lines as the source does (see [Text](#text)) |
+
+```qml
+NumberAnimation {
+    duration: Durations.medium2
+    easing.type: Easing.BezierSpline
+    easing.bezierCurve: Easings.standard
+}
+```
+
+### Items
+
+`Icon` draws an icon of the Material Icons fonts by its name, the identifier of the
+constant in the source's class `Icons`. Properties: `name`, `size` (24), `color`, and the
+read-only `valid`.
+
+```qml
+Icon {
+    name: "play_arrow"
+}
+```
+
+The names are the original's, all 8,825. The fonts are those of
+[Material Design icons](https://github.com/google/material-design-icons), not the font
+file the original ships, and 39 names are drawn differently from the original because
+no font there has the original's drawing: 25 slightly and 14 clearly, among them
+`settings`, `account_balance`, `bed`, `kitchen`, `desktop_mac` and `desktop_windows`. The
+list is [tools/icons/differing.txt](tools/icons/differing.txt); the reasons are in
+[decision 0014](docs/decisions/0014-icon-fonts-from-material-design-icons.md).
+
+`StateLayer` is what a control puts over its container to show that it is hovered, focused
+or pressed, with the ripple. It is given the container's shape, the color of the control's
+content and the control's states (`hovered`, `focused`, `pressed`, `pressX`, `pressY`;
+`cancel()` for a press that was given up).
+
+```qml
+background: Rectangle {
+    radius: Shapes.full
+    color: control.Theme.colorScheme.primary
+
+    StateLayer {
+        anchors.fill: parent
+        radius: parent.radius
+        color: control.Theme.colorScheme.onPrimary
+        hovered: control.hovered
+        focused: control.visualFocus
+        pressed: control.down
+        pressX: control.pressX
+        pressY: control.pressY
+    }
+}
+```
+
+`ElevationShadow` is the shadow of a surface at an elevation. It lies behind the surface,
+fills it and is given its shape (`radius` or a radius per corner), the `elevation` and the
+shadow `color`.
+
+```qml
+ElevationShadow {
+    anchors.fill: surface
+    radius: surface.radius
+    elevation: Elevations.level3
+    color: Theme.colorScheme.shadow
+}
+```
+
+The module also registers `IconData`, `InkFeatures` and `ShadowLayers`. They are the
+insides of the three items, not for apps, and may change at any time.
+
+### Controls that are not ported yet
+
+The style's `qmldir` names no fallback style, so the app chooses one at run time. Without
+a choice, a control this project has not ported is Qt's Basic one. An app that wants
+Qt's Material style for those sets it as the fallback:
+
+```cpp
+QQuickStyle::setStyle("Material3");
+QQuickStyle::setFallbackStyle("Material");
+```
+
+- Such controls take their colors from Qt's attached type `Material`
+  (`Material.theme`, `Material.accent`, ...), not from `Theme`. The app sets both until
+  the controls it uses are ported.
+- With a static Qt (iOS), the app's QML has to import `QtQuick.Controls.Material`
+  somewhere, so that the plugin of Qt's Material style is linked.
+
+## Known differences from the original
+
+Each is stated where the code is, with its sources; the file is named here.
+
+- **Letter spacing** is kept in 64ths of a pixel by Qt: 0.4 becomes 25/64, 0.15 becomes
+  9/64, 0.1 becomes 6/64. A text is at most 0.24 % narrower
+  (`src/material3/typography/textstyle.h`).
+- **The place of the glyphs in a line** is computed from the line height in whole pixels,
+  where the source computes it from the product before rounding: the baseline differs by
+  at most 0.1 pixels in the fifteen styles (`textstyle.h`).
+- **`baselineOffset`** of a text that is aligned to the center or the bottom of its own
+  item is Qt Quick's and leaves out what such a text is moved by (measured for
+  `bodyMedium` in the system font of macOS: 1.5 and 3 pixels too high). The text is drawn
+  where the source draws it; top-aligned text reports the baseline it has (`textstyle.h`).
+- **Glyphs the font lacks** come from another font. The source lets such a run of text
+  make its line higher; here the place of the glyphs is that of the font asked for
+  (`textstyle.h`).
+- **Only the text geometry for scripts like the Latin one** (the source's `englishLike`)
+  is ported; its `dense` and `tall` sets are not, every language gets the same sizes
+  (`src/material3/typography/typography.h`).
+- **The ripple is the same on every platform**, the source's `InkRipple`, also on
+  Android, where the source's default is `InkSparkle`
+  (`src/material3/ink/StateLayer.qml`, `inkripple.h`).
+- **At most four ripples** are drawn together, the newest four; the source keeps every
+  ripple until it has faded (`src/material3/ink/inkfeatures.h`).
+- **A disabled `StateLayer` is empty at once**, where the source lets a running ripple
+  fade. Shapes other than rounded rectangles are not supported (`StateLayer.qml`).
+- **The shadow** is the one of the renderer the reference images are made with: Skia's
+  shadow for a directional light, an ambient and a spot layer. The source's other
+  renderer, Impeller, which draws on devices, uses another model and differs slightly
+  ([decision 0008](docs/decisions/0008-shadow-model.md),
+  `src/material3/shadow/physicalshadow.h`).
+- **`Icon`'s default color is not a role of the color scheme**: black at 87 % on a light
+  theme (`#dd000000`) and white on a dark one, as the source sets it in Material 3 too
+  (`theme_data.dart:620-622`, `constants.dart:63` and `:69`, cited in
+  `src/material3/icons/Icon.qml`). A control sets the color its defaults name.
+- **No `draggedOpacity`** in `StateLayers` and **no `Shapes.largeTop`**: the Material 3
+  code of the pinned source uses neither (`src/material3/state/statelayers.h`,
+  `src/material3/shape/shapes.h`).
+
+## Build and test
+
+Requirements: Qt 6.8 or later with Qt Quick Controls and Qt Shader Tools, CMake 3.21 or
+later, Ninja; for iOS, Xcode. Tested with Qt 6.11.3 only, on macOS and in the iOS
+Simulator; 6.8 is the minimum the build declares and is not tested. The paths below assume
+Qt in `~/Qt/6.11.3`.
+
+### macOS
+
+```sh
+~/Qt/6.11.3/macos/bin/qt-cmake -S . -B build-macos -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-macos
+ctest --test-dir build-macos --output-on-failure
+cmake --build build-macos --target all_qmllint     # qmllint over the module, the gallery and the tests
+
+open build-macos/examples/gallery/Material3Gallery.app
+```
+
+The gallery lists one page per subject and has two controls for the whole window, the
+brightness and the platform. It uses this style without a fallback: what is not ported yet
+shows up as Qt's Basic control. At its start it logs one line with the style in use.
+
+### iOS Simulator
+
+Qt 6.11's iOS kit has an x86_64 simulator slice only, so the gallery runs in a simulator
+with an iOS 17 runtime (under Rosetta on Apple silicon):
+
+```sh
+~/Qt/6.11.3/ios/bin/qt-cmake -S . -B build-iossim -G Xcode \
+  -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_ARCHITECTURES=x86_64 \
+  -DQT_HOST_PATH=$HOME/Qt/6.11.3/macos
+xcodebuild -project build-iossim/Material3.xcodeproj -scheme Material3Gallery \
+  -configuration Debug -sdk iphonesimulator -arch x86_64 CODE_SIGNING_ALLOWED=NO build
+
+xcrun simctl install booted build-iossim/examples/gallery/Debug-iphonesimulator/Material3Gallery.app
+xcrun simctl launch --console-pty booted com.example.material3.gallery
+```
+
+For a device, configure with `-DCMAKE_OSX_SYSROOT=iphoneos -DCMAKE_OSX_ARCHITECTURES=arm64`,
+your own `-DMATERIAL3_DEVELOPMENT_TEAM=<team id>` and
+`-DMATERIAL3_GALLERY_BUNDLE_ID=<com.yourdomain.gallery>`, and build without
+`CODE_SIGNING_ALLOWED=NO`. The automated tests are not built for iOS.
+
+### CMake options
+
+| Option | Default | Effect |
+|---|---|---|
+| `MATERIAL3_BUILD_TESTS` | on when built on its own | Build the tests in `tests/auto` (needs Qt Test and Qt Quick Test). Not when cross-compiling |
+| `MATERIAL3_BUILD_EXAMPLES` | on when built on its own | Build the gallery in `examples/gallery` |
+| `MATERIAL3_SOURCE_DIR` | empty | An unpacked `material_ui` at the pinned version (the directory that holds its `pubspec.yaml`), for the tests that check values against the source. The build does not need it |
+| `MATERIAL3_DEVELOPMENT_TEAM` | empty | iOS: Apple Development team ID for signing the gallery |
+| `MATERIAL3_GALLERY_BUNDLE_ID` | `com.example.material3.gallery` | Bundle identifier of the gallery |
+
+### Checks against the source
+
+Three tests compare what was ported with the source itself and need it on the machine:
+the archive named in `cmake/SourcePin.cmake`, unpacked. Without `MATERIAL3_SOURCE_DIR`
+CTest reports them as skipped.
+
+```sh
+~/Qt/6.11.3/macos/bin/qt-cmake -S . -B build-macos -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+  -DMATERIAL3_SOURCE_DIR=<directory of the unpacked material_ui>
+cmake --build build-macos
+ctest --test-dir build-macos -R 'icons/table|icons/drawings|tokens/source' --output-on-failure
+```
+
+- `icons/table`: the table of icon names is what `tools/icons/gen_icons.py` writes from
+  the source's `icons.dart` and the lists of the icon fonts.
+- `icons/drawings`: every icon is measured against the original's drawing, and the result
+  is what the lists in `tools/icons` say (`tools/icons/check_drawings.py`). Besides the
+  source it needs the icon font of the Flutter SDK, which is not in this repository, named
+  by the environment variable `MATERIAL3_SOURCE_ICON_FONT` when the test runs, and the
+  Python package Pillow; without either it is skipped too. See
+  [tools/icons/README.md](tools/icons/README.md).
+- `tokens/source`: the values of `Durations`, `Easings`, `Shapes`, `Elevations` and
+  `StateLayers` are those on the cited lines of the source (`tools/token_reference`).
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `src/material3` | The QML module `Material3`, made of parts: one directory each (`theme`, `controls`, ...) |
+| `tests/auto` | The automated tests, one directory per part |
+| `examples/gallery` | The gallery app: one page per subject in `pages/` |
+| `tools` | Tools that compare this port with the original: reference data (`color_reference`, `token_reference`, `icons`) |
+| `cmake/SourcePin.cmake` | The versions of the sources this project is ported from |
+| `third_party` | Copies of other projects' code, each with its license: the color library |
+| `docs/decisions` | Why things are the way they are |
+
+How to add a part, a test or a gallery page is in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+BSD 3-Clause, see [LICENSE](LICENSE). The project is a port of Flutter's Material library
+(BSD 3-Clause, Copyright 2013 The Flutter Authors); the ported files are marked in their
+headers.
+
+Parts that come from elsewhere, each described in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md):
+
+- The color library that computes a color scheme from a seed color, a copy of Google's
+  material-color-utilities in `third_party/material_color_utilities/`, under the Apache
+  License 2.0 (its `LICENSE` file).
+- The icon fonts: four font files of Google's Material Design icons, unchanged, in
+  `src/material3/icons/`, under the Apache License 2.0
+  (`src/material3/icons/MaterialDesignIcons_LICENSE.txt`).
+- Constants and re-implemented calculations from Skia (BSD 3-Clause), in the shadow and in
+  the layout of text lines.
+
+What an app that ships this project reproduces, in its documentation or its license
+screen: `LICENSE`, `THIRD_PARTY_NOTICES.md` and the license texts that file points to
+(`third_party/material_color_utilities/LICENSE`,
+`src/material3/icons/MaterialDesignIcons_LICENSE.txt`).
+
+Qt is not included; it is available under commercial and open-source licenses. Check
+[Qt's licensing page](https://www.qt.io/licensing/).

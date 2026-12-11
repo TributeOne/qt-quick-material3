@@ -1,0 +1,83 @@
+# Names of icons.dart whose glyph is near the original's drawing, not pixel-equal.
+#
+# The upstream glyph is the same drawing with another outline: 1 to 12 pixels by
+# check_drawings.py, as between the TrueType and the CFF form of a curve. No other style's
+# font has a closer glyph of the name (those names are in reassigned.txt). Written by
+# check_drawings.py --write and reviewed; check_drawings.py fails when a measurement gives
+# another list, so a new pin shows what changed.
+#
+# Fields: name in icons.dart, pixels.
+[near]
+add_alert                    9
+add_location                 4
+airport_shuttle              1
+alarm_off                    7
+auto_stories                 2
+bakery_dining                1
+bathtub                      2
+breakfast_dining             2
+bus_alert                    9
+cameraswitch                 4
+car_rental                   5
+cloud_off                    6
+confirmation_num             1
+confirmation_number          1
+departure_board              1
+device_thermostat            4
+dinner_dining                7
+dirty_lens                   1
+do_not_disturb_off           2
+dry_cleaning                 1
+edit_location                4
+emoji_food_beverage          2
+emoji_objects                3
+ev_station                   1
+fastfood                     4
+fire_hydrant                 2
+format_color_reset           3
+free_breakfast               2
+history                      11
+link_off                     5
+liquor                       2
+local_activity               1
+local_attraction             1
+local_cafe                   2
+local_drink                  5
+local_gas_station            1
+local_play                   1
+location_history             10
+location_off                 4
+lock_clock                   2
+mobile_off                   3
+motorcycle                   4
+not_listed_location          4
+on_device_training           1
+outdoor_grill                8
+person_pin                   10
+person_pin_circle            9
+pin_drop                     1
+portable_wifi_off            1
+radio                        4
+railway_alert                11
+remove_moderator             1
+restore                      11
+restore_page                 1
+saved_search                 2
+sentiment_very_dissatisfied  2
+settings_input_component     6
+settings_input_composite     6
+shop                         4
+shop_two                     2
+shopping_basket              2
+signal_wifi_off              8
+stop_screen_share            4
+subway                       2
+surround_sound               4
+temple_buddhist              4
+touch_app                    6
+tram                         6
+visibility_off               3
+volume_off                   3
+volunteer_activism           1
+vpn_lock                     1
+work_off                     1

@@ -1,0 +1,180 @@
+# Third-party notices
+
+This project is licensed under the BSD 3-Clause License (see `LICENSE`). The parts listed
+here come from other projects and keep their own copyright. An app that ships this project
+in binary form reproduces `LICENSE`, these notices and the two license texts they point
+to: `third_party/material_color_utilities/LICENSE` and
+`src/material3/icons/MaterialDesignIcons_LICENSE.txt`.
+
+## Flutter (the Material library, `material_ui`)
+
+This project is a port of the Material library of Flutter, the package `material_ui`
+(https://github.com/flutter/packages/tree/main/packages/material_ui), with values that
+live below it taken from the Flutter framework (https://github.com/flutter/flutter). The
+versions are written down in `cmake/SourcePin.cmake`. Its defaults, measures, colors and
+behavior are re-implemented in C++ and QML. The following files are derived from it and
+carry a header saying so:
+
+- `src/material3/theme/theme.h`, `src/material3/theme/theme.cpp`
+- `src/material3/controls/ApplicationWindow.qml`
+- `src/material3/motion/durations.h`, `src/material3/motion/easings.h`,
+  `src/material3/motion/easings.cpp`
+- `src/material3/shape/shapes.h`, `src/material3/elevation/elevations.h`,
+  `src/material3/state/statelayers.h`
+- `src/material3/icons/icondata.h`, `src/material3/icons/icondata.cpp`,
+  `src/material3/icons/icontable.cpp` (generated from its `icons.dart`),
+  `src/material3/icons/Icon.qml`
+- `src/material3/color/colorscheme.h`, `src/material3/color/colorscheme.cpp`,
+  `src/material3/color/elevationoverlay.h`, `src/material3/color/elevationoverlay.cpp`,
+  `tools/color_reference/bin/color_reference.dart`
+- `src/material3/typography/textstyle.h`, `src/material3/typography/textstyle.cpp`,
+  `src/material3/typography/texttheme.h`, `src/material3/typography/texttheme_p.h`,
+  `src/material3/typography/texttheme.cpp`, `src/material3/typography/typography.h`,
+  `src/material3/typography/typography.cpp`
+- `src/material3/density/visualdensity.h`
+- `src/material3/controls/Label.qml`
+- `src/material3/ink/inkripple.h`, `src/material3/ink/inkripple.cpp`,
+  `src/material3/ink/inkfeatures.h`, `src/material3/ink/inkfeatures.cpp`,
+  `src/material3/ink/StateLayer.qml`
+- `src/material3/shadow/physicalshadow.h`, `src/material3/shadow/physicalshadow.cpp`,
+  `src/material3/shadow/ElevationShadow.qml` (with numbers of the framework's engine, which
+  is part of the Flutter repository)
+
+`material_ui` is distributed under the following license. The Flutter framework is
+distributed under the same terms, with the copyright line "Copyright 2014 The Flutter
+Authors. All rights reserved."
+
+```
+Copyright 2013 The Flutter Authors
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+      copyright notice, this list of conditions and the following
+      disclaimer in the documentation and/or other materials provided
+      with the distribution.
+    * Neither the name of Google Inc. nor the names of its
+      contributors may be used to endorse or promote products derived
+      from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+## Material Design icons (the icon fonts)
+
+The icons are drawn with four font files of Material Design icons
+(https://github.com/google/material-design-icons), one per style: regular, outlined, round
+and sharp. What is known about the files:
+
+- They come from that repository at commit `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7`,
+  from its directory `font/`, and are unchanged:
+  - `src/material3/icons/MaterialIcons-Regular.ttf`
+  - `src/material3/icons/MaterialIconsOutlined-Regular.otf`
+  - `src/material3/icons/MaterialIconsRound-Regular.otf`
+  - `src/material3/icons/MaterialIconsSharp-Regular.otf`
+  - the list of the glyph names and code points of each font, from the same directory:
+    `src/material3/icons/MaterialIcons-Regular.codepoints`,
+    `MaterialIconsOutlined-Regular.codepoints`, `MaterialIconsRound-Regular.codepoints` and
+    `MaterialIconsSharp-Regular.codepoints`
+- The commit and the SHA-256 checksum of every file are written down in
+  `cmake/SourcePin.cmake`, and the build stops when a file is another one.
+- The repository states the Apache License 2.0 for the icons published there (its files
+  `LICENSE` and `README.md`, section "License", at that commit). Its file `LICENSE`, the
+  text of the Apache License, Version 2.0, is reproduced unchanged in
+  `src/material3/icons/MaterialDesignIcons_LICENSE.txt`.
+- The copyright entries of the fonts' own name tables read "Copyright 2018 Google, Inc. All
+  Rights Reserved." (the regular font) and "Copyright 2019 Google LLC. All Rights
+  Reserved." (the other three).
+
+Derived from the lists: the code points in `src/material3/icons/icontable.cpp`, the
+generated table of icon names. The names in that table are Flutter's (see above).
+
+The fonts are compiled into the library as resources; an app that ships this project
+reproduces `src/material3/icons/MaterialDesignIcons_LICENSE.txt` with these notices.
+
+## material-color-utilities (the color library)
+
+`third_party/material_color_utilities/` is a copy of the C++ implementation of Google's
+material-color-utilities (https://github.com/material-foundation/material-color-utilities),
+Copyright 2022 and 2023 Google LLC, at the commit written down in `cmake/SourcePin.cmake`. It
+computes a color scheme from a seed color and is compiled into the library.
+
+It is distributed under the Apache License, Version 2.0. The license text is upstream's
+file, unchanged, in `third_party/material_color_utilities/LICENSE`; an app that ships this
+project reproduces that file with these notices.
+
+The copy holds a part of upstream's `cpp/` directory, without the tests. One file was
+changed: `cpp/utils/utils.cc` no longer uses the Abseil library (`HexFromArgb()` uses
+`snprintf()` instead of `absl::StrCat`), and says so at the place of the change. The other
+copied files are unchanged. `third_party/material_color_utilities/CMakeLists.txt` is not
+upstream's but part of this project. `third_party/README.md` lists what was copied.
+
+## Skia (the shadow of an elevated surface)
+
+No file of Skia is copied. Constants and calculations are re-implemented, with the file
+and line of each in the code.
+
+The Flutter engine draws the shadow of an elevated surface with Skia
+(https://skia.googlesource.com/skia), at the revision written down in
+`cmake/SourcePin.cmake` (`MATERIAL3_PIN_SKIA_REVISION`). The formulas of that shadow for a directional light (the
+geometry of the ambient and the spot shadow, the tonal color, the polynomial of the soft
+edge) are re-implemented in `src/material3/shadow/physicalshadow.h`,
+`src/material3/shadow/physicalshadow.cpp` and `src/material3/shadow/elevationshadow.frag`,
+which carry a header saying so. The files they are taken from are Copyright 2017 and
+2018 Google LLC. Skia is distributed under the following license:
+
+```
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+The same revision of Skia lays out the text of the original. Its rules for the height of
+a line and the place of the glyphs in it (`modules/skparagraph/src/Run.h` and `Run.cpp`,
+Copyright 2019 Google LLC) are re-implemented in `src/material3/typography/textleading.h`
+and `src/material3/typography/textleading.cpp`, which carry a header saying so.
+
+## Qt
+
+This project builds against Qt 6 (https://www.qt.io), which is not included in this
+repository. Qt is available under commercial licenses and under open-source licenses
+(LGPLv3, GPLv2/GPLv3 depending on the module); see https://www.qt.io/licensing/ and the
+license files of your Qt installation.

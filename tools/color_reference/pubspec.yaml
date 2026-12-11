@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: BSD-3-Clause
+name: color_reference
+description: Prints the color schemes the original computes from seed colors, as test data.
+publish_to: none
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  # The version the pinned material_ui depends on:
+  # MATERIAL3_PIN_COLOR_UTILITIES_DART_VERSION in cmake/SourcePin.cmake
+  material_color_utilities: 0.13.0

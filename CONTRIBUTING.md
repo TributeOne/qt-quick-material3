@@ -1,0 +1,327 @@
+# Contributing
+
+These conventions keep the repo predictable. They follow Qt's own practice wherever Qt has
+one: the [Qt Coding Style](https://wiki.qt.io/Qt_Coding_Style), the
+[Qt Coding Conventions](https://wiki.qt.io/Coding_Conventions) and the
+[QML Coding Conventions](https://doc.qt.io/qt-6/qml-codingconventions.html). When this file
+is silent, do what Qt does.
+
+## Language
+
+Everything in the repo is English: code, identifiers, comments, documentation, commit
+messages, issues and pull requests.
+
+## Scope
+
+- A component (a control, a token set, an extra type) enters the repo when a real app
+  needs it. Nothing in advance.
+- Material 3, not Material 3 Expressive.
+- A port, not a design: looks and behavior come from the source at the pinned version
+  ([decision 0001](docs/decisions/0001-port-from-flutter-pinned.md)), not from the
+  Material specification and not from taste.
+- No imitation of a platform's own look. `Theme.platform` selects what the source itself
+  does differently per platform, nothing more.
+
+## Repository layout
+
+```
+src/material3/           the QML module Material3
+src/material3/<part>/    one directory per part, lowercase, one word, with its part.cmake
+tests/auto/<part>/       the automated tests of a part
+examples/gallery/        the gallery app
+examples/gallery/pages/  its pages, one file per page
+tools/                   tools that compare the port with the original
+cmake/                   CMake files included by the build; SourcePin.cmake
+third_party/             copies of other projects' code, each with its license
+docs/                    documentation
+docs/decisions/          decision records: what was decided and why
+```
+
+New top-level directories need a reason that none of the above covers.
+
+## Naming
+
+| Thing | Rule | Example |
+|---|---|---|
+| QML module URI, style name | `Material3` | `import Material3`, `QQuickStyle::setStyle("Material3")` |
+| CMake target to link | `Material3::Material3` | |
+| CMake option, cache variable | prefix `MATERIAL3_` | `MATERIAL3_BUILD_TESTS` |
+| Part directory | lowercase, one word | `src/material3/theme` |
+| C++ file | lowercase class name, no separators | `theme.h`, `theme.cpp` |
+| Private header | suffix `_p.h` | `theme_p.h` |
+| QML file | PascalCase; a control is named like the type in `QtQuick.Templates` it is built on | `ApplicationWindow.qml` |
+| C++ test | `tst_<name>.cpp`, lowercase | `tests/auto/theme/tst_theme.cpp` |
+| Qt Quick test | `tst_<name>.qml`, lowercase | `tests/auto/theme/tst_theme.qml` |
+| Gallery page | `<Name>Page.qml` | `examples/gallery/pages/ThemePage.qml` |
+| Python tool | `snake_case.py` | |
+| Shell script | lowercase with hyphens | |
+| Documentation | lowercase with hyphens | `docs/decisions/0002-name-and-terminology.md` |
+
+- Public C++ classes live in the namespace `Material3`. The prefixes `Q` and `Qt` are
+  reserved for Qt and are not used.
+- "Flutter" does not appear in a public name: no type, module, target, option or file of
+  shipped code carries it. It is named in documentation, in `THIRD_PARTY_NOTICES.md` and in
+  the headers of ported files, as what the code is ported from.
+- The attached type is `Theme`, never `Material`; the easing singleton is `Easings`, never
+  `Easing` ([decision 0002](docs/decisions/0002-name-and-terminology.md)).
+- File names are unique in the whole module, across parts: every QML file of the module
+  ends up in one directory, and a header is included by its bare name by generated code.
+  The build stops when two parts bring the same name.
+- Classes and QML types are `PascalCase`, functions, properties and variables `camelCase`,
+  members `m_camelCase`.
+- Properties of an extra type follow the constructor arguments of the original widget, in
+  name and meaning ([decision 0003](docs/decisions/0003-controls-style-on-templates.md)).
+- Property change signals are named `<property>Changed`. Other signals describe what
+  happened or what is asked for.
+
+## C++
+
+- Qt Coding Style: 4 spaces, no tabs, at most 100 columns, `Type *name`, braces on their
+  own line for functions and classes and attached for control statements.
+- Formatted by hand; no formatter is run over the C++ code. Format the lines you touch;
+  do not reformat a whole file in a change that does something else.
+- `#pragma once` in headers. Include order: own header, this repo, Qt, standard library.
+- Qt types and containers in public interfaces. No exceptions and no RTTI.
+- Types exposed to QML use `QML_ELEMENT` (or `QML_SINGLETON`). Properties that are not
+  meant to be overridden are `FINAL`.
+- Comments say why, not what. They state the constraint the code works around.
+
+## QML
+
+- The format is the output of `qmlformat`. Run it on every QML file you write or change.
+- QML Coding Conventions, including the order inside an object: `id`, property
+  declarations, signals, functions, property bindings, child objects, states, transitions.
+- New QML passes `qmllint` without warnings. Use `required property` and typed properties
+  instead of untyped lookups.
+- In test files, write test functions as named functions (`function test_x() { ... }`).
+- Traps found with Qt 6.11.3:
+  - qmllint silently skips a whole file, with exit code 0 and no output, when an arrow
+    function with a block body declares `const` or `let`. After adding a QML file, plant
+    a wrong property once and see that qmllint reports it.
+  - A function typed `: list<string>` turns an empty array into `[""]`, a list of one
+    empty string, when its result is assigned to a `list<string>` property. Return `var`
+    (`examples/gallery/pages/IconsPage.qml`).
+  - `anchors.centerIn` puts an item of an odd width or height on a whole pixel. Where the
+    half pixel matters, set `anchors.alignWhenCentered: false`.
+  - A property named `style` declared on a `Text` or a `Label`, in a test for example,
+    shadows `Text.style` without a warning at run time. Choose another name.
+
+## Controls
+
+A control of the style is ported from its defaults in the source. The rules that hold for
+every one:
+
+- One file on the type of the same name in `QtQuick.Templates`
+  (`import QtQuick.Templates as T`, `T.Button { ... }`). It reads what it needs from
+  `Theme` and the token singletons.
+- `background` and `contentItem` are the control's measurable parts: they are assigned
+  directly and are not wrapped in an anonymous intermediate item. The image comparison
+  addresses them by these names to measure the port against the original.
+- Text in a control has a style of `Theme.textTheme`: its `font`, `Text.FixedHeight` with
+  the style's `pixelLineHeight`, and the paddings of `TextLeading`
+  ([decision 0009](docs/decisions/0009-text-in-whole-pixel-lines.md)). `Label` does this by
+  itself.
+- State feedback (hovered, focused, pressed, the ripple) is a `StateLayer` over the
+  container. Elevation is an `ElevationShadow` behind it.
+- Sizes follow `Theme.visualDensity` (`adjustedWidth()`, `adjustedHeight()`) and
+  `Theme.tapTargetSize` with `Theme.minInteractiveDimension`.
+- A popup is `popupType: Popup.Item`
+  ([decision 0010](docs/decisions/0010-theme-propagation-and-popups.md)). A popup follows
+  the theme of its window; one that must differ sets `Theme` on itself:
+
+  ```qml
+  Popup {
+      Theme.brightness: Theme.Dark
+  }
+  ```
+
+- Every value carries the file and line of the pinned source (see "Code derived from
+  other projects"). A value that is the same number as a token is taken from the token
+  singleton only where the control's own defaults in the source have that number.
+- Time comes from Qt Quick animations only: no wall clock and no timer that steps what is
+  drawn. An animation driver can then step the scene, which the pixel tests of
+  animations and the image comparison at time points rely on.
+
+## CMake
+
+- The module is one `qt_add_qml_module` in `src/material3/CMakeLists.txt`. Nobody edits its
+  lists: content comes from parts (below).
+- Platform sources are selected in CMake (`if(IOS)`), not with `#ifdef` in shared code.
+- Options and cache variables are prefixed `MATERIAL3_`.
+- No path of a machine in any file. What depends on the machine is a cache variable with
+  an empty default.
+- A QML module that imports `Material3` names the target, `DEPENDENCIES TARGET Material3`
+  in its `qt_add_qml_module`, as the gallery does: qmllint and the QML tooling then find
+  the module without an `IMPORT_PATH`. What is no QML module (the lint target of the Qt
+  Quick tests, tools outside the build) uses the cache variable `MATERIAL3_QML_IMPORT_PATH`.
+
+## Parts
+
+The module `Material3` is one static library, but its content is contributed by parts, so
+that independent work does not meet in one file
+([decision 0011](docs/decisions/0011-one-module-made-of-parts.md)). A part is a directory
+`src/material3/<part>/` with a file `part.cmake` that calls `material3_add_part()` once
+(the part below is made up, to show every argument):
+
+```cmake
+# src/material3/shapes/part.cmake
+material3_add_part(
+    SOURCES shapeborder.h shapeborder.cpp      # C++; QML_ELEMENT types become module types
+    QML_FILES RoundedShape.qml                 # QML types, named after their files
+    QML_SINGLETONS Shapes.qml                  # the same, as singletons (pragma Singleton)
+    RESOURCES images/corner.png                # found at qrc:/qt/qml/Material3/shapes/images/corner.png
+    QML_DEPENDENCIES QtQuick.Shapes            # QML modules the C++ types refer to
+    PRIVATE_LIBRARIES Qt6::Svg                 # what the part's code links (also PUBLIC_LIBRARIES)
+    OBJECT_LIBRARIES SomeCopiedCode            # object libraries from third_party/, see below
+    SHADERS corner.frag                        # found at qrc:/qt/qml/Material3/shapes/corner.frag.qsb
+)
+```
+
+- File names are relative to the part's directory. Every argument is optional.
+- `src/material3/CMakeLists.txt` finds every `*/part.cmake` by itself. Adding a part is
+  adding a directory; CMake configures again on the next build.
+- A QML file is registered under its plain type name whatever its directory: `import
+  Material3` gives `RoundedShape`, and a control file is found by Qt Quick Controls as
+  the style's control. (The files get the resource alias of their bare name, because a
+  style's files have to lie side by side in the module's directory.)
+- A part includes its own headers by their bare name (`#include "theme.h"`), headers of
+  another part and tests as `"<part>/<header>.h"` (`#include "theme/theme.h"`).
+- A part that needs a package the module does not look for yet calls `find_package()` in
+  its `part.cmake`, before `material3_add_part()`.
+- A part that uses a copy of another project's code in `third_party/` adds that directory
+  in its `part.cmake` (`add_subdirectory`), where it is an object library, and names the
+  target as `OBJECT_LIBRARIES`: the objects become part of the module's library, so an app
+  links nothing else, and the part's code can include the headers. See
+  `src/material3/color/part.cmake`.
+- `part.cmake` runs before the module's target exists. What needs the target is an
+  argument of `material3_add_part()`, which hands it on once the target is there; extend
+  the function when a part needs something new of that kind.
+- `SHADERS` are the sources of shaders in Qt's Vulkan-style GLSL (`.vert`, `.frag`). They
+  are compiled with `qt_add_shaders` when the module is built and are resources of the
+  module's library: a `ShaderEffect` of the part names one as
+  `"qrc:/qt/qml/Material3/<part>/<file>.qsb"`. Qt's ShaderTools module is needed for
+  building only (its tool `qsb`); nothing links it.
+
+The existing parts:
+
+| Part | What |
+|---|---|
+| `theme` | The attached type `Theme` |
+| `controls` | The controls of the style: `ApplicationWindow`, `Label` |
+| `color` | The value type of `Theme.colorScheme` (baseline and seed schemes), the singleton `ElevationOverlay` |
+| `typography` | The value types of `Theme.textTheme`, the singleton `TextLeading` |
+| `density` | The value type of `Theme.visualDensity` |
+| `motion` | The singletons `Durations` and `Easings` |
+| `shape` | The singleton `Shapes` |
+| `elevation` | The singleton `Elevations` |
+| `state` | The singleton `StateLayers` |
+| `icons` | `Icon`, the table of icon names and the icon fonts |
+| `ink` | `StateLayer`, with the ripple |
+| `shadow` | `ElevationShadow` |
+
+## Code derived from other projects
+
+- The versions of the sources are written down once, in `cmake/SourcePin.cmake`. Documents
+  and tools refer to that file and do not repeat the versions. The headers of ported files
+  name the version too, because a file has to say where it comes from by itself.
+- A file ported from another project keeps a header naming the project, the version it
+  was ported from, the original copyright line and its license. See
+  `src/material3/theme/theme.h`.
+- Every ported value carries its source as a comment: file and line at the pinned
+  version, as `theme_data.dart:478`. A file name without another word means `material_ui`,
+  below `lib/src/`; a value from the framework is written `flutter: <path>:<line>`, below
+  `packages/flutter/lib/src/`.
+- A value from another place of the Flutter repository, such as the engine, is written
+  with the version and the path from the repository's root:
+  `flutter 3.47.9: engine/src/flutter/lib/ui/painting.dart:347`. A value from Skia, which
+  the engine draws with, names the file below Skia's root at the revision in
+  `cmake/SourcePin.cmake`: `SkShadowUtils.cpp:493`. A file with many such references may
+  say once, at its top, which files its short references mean
+  (`src/material3/shadow/physicalshadow.h`).
+- A code point of an icon font is written with the list of that font and its line, at the
+  commit in `cmake/SourcePin.cmake`: `MaterialIcons-Regular.codepoints:1509`. The lists lie
+  beside the fonts in `src/material3/icons/`.
+- The project is listed in `THIRD_PARTY_NOTICES.md` with its full license text, and the
+  derived files are listed there. Whoever brings a file of a new origin into the repo adds
+  its section in the same change.
+- Code of other projects that is used as it is lies in `third_party/<name>/`, with its
+  license file and a note of the commit it was taken at.
+- Moving the pin to a newer version is one change: `cmake/SourcePin.cmake`, every value
+  and reference that moved, and the reference images.
+
+## Tests
+
+- Tests are written first: the test, its failure, then the code.
+- The tests are run by CTest and found by their files; no list is edited.
+  - `tests/auto/<part>/tst_<name>.cpp` is a Qt Test program of its own, linked to
+    `Material3::Material3`: the CTest entry `<part>/<name>`.
+  - `tests/auto/<part>/tst_<name>.qml` is a Qt Quick Test file, run by the one runner
+    program `Material3QuickTests`, which selects the style `Material3` and no fallback
+    style: the CTest entry `<part>/<name>.qml`.
+- A C++ test includes the module's headers as `"<part>/<header>.h"`. A Qt Quick test file
+  belongs to no QML module; it imports `Material3`.
+- Run them with `ctest --test-dir build-macos --output-on-failure`; one of them with
+  `-R theme/theme`.
+- A test that needs the source is always added and skips itself
+  ([decision 0012](docs/decisions/0012-sources-pinned-in-one-file.md)). There are three,
+  and all read an unpacked `material_ui` named by the cache variable `MATERIAL3_SOURCE_DIR`
+  (`-DMATERIAL3_SOURCE_DIR=<directory>`):
+  - `tokens/source` (`tools/token_reference`) compares the token singletons with the
+    source. When the variable is empty, its script exits with the code 77, which is the
+    test's `SKIP_RETURN_CODE`.
+  - `icons/table` (`src/material3/icons/part.cmake`) checks that the table of icon names
+    is what `tools/icons/gen_icons.py` writes. When the variable is empty, the test
+    prints a line that starts with `Skipped:`, which is its `SKIP_REGULAR_EXPRESSION`.
+  - `icons/drawings` (the same file) measures every icon against the original's drawing
+    and checks the lists in `tools/icons` (`tools/icons/check_drawings.py`). It also needs
+    the icon font of the Flutter SDK, which is never copied into the repo: the environment
+    variable `MATERIAL3_SOURCE_ICON_FONT` names the file when `ctest` runs. Without the
+    font or without the Python package Pillow the script prints a line that starts with
+    `Skipped:` and exits with the code 77.
+
+  CTest marks them `***Skipped`, lists them under "The following tests did not run", and
+  the run still succeeds.
+- `icons/lists` (`tools/icons/check_lists.py`) needs nothing from outside: it checks that
+  the table of icon names follows from the lists in `tools/icons` and that their numbers
+  are the ones written down in the script. A number that changes with a new pin is
+  reviewed and then changed there and in the decision record.
+- `enable_testing()` is called in the top-level `CMakeLists.txt`, before any directory
+  adds a test. A part or a directory of tests that adds a test does not call it.
+- Pixel tests of animations use `tests/auto/ink/steppedscene.h`: a scene in a window
+  whose animations are stepped by an animation driver of the test program, so that "100 ms
+  after the press" is that exactly on every machine. Such a test has the main function
+  `steppedSceneMain()`.
+- qmllint: `cmake --build build-macos --target all_qmllint` runs it over the module
+  (`Material3_qmllint`), the gallery (`Material3GalleryQml_qmllint`) and the Qt Quick tests
+  (`Material3QuickTests_qmllint`). It prints nothing but the commands when all is well.
+- Looks ported from the source are tested by comparison with images of the original, with
+  numbers, not by eye.
+- Test code is not part of the shipped library.
+- A change is done when the tests and qmllint pass on the desktop and the gallery builds
+  for iOS and starts in the simulator with the style in use.
+
+## Gallery
+
+- A page is one file `examples/gallery/pages/<Name>Page.qml` with an `Item` as its root.
+  The start page's list is generated from the files when CMake configures; the title is
+  the file name without `Page`, with a space before each further capital letter.
+- The gallery is plain ([decision 0007](docs/decisions/0007-plain-gallery.md)): this
+  style without a fallback, neutral content, no command-line switches. What can be changed
+  is a control on a page.
+
+## Decisions
+
+A decision that shapes the project (a naming or license question, a pattern for all
+controls, a new source) gets a record in `docs/decisions/`; see its README for the format.
+
+## Commits
+
+- One topic per commit. The summary line is imperative, capitalized, at most 70
+  characters, without a period: `Add the baseline color schemes`.
+- The body says why the change is needed, wrapped at 72 columns.
+- No personal data in the repo: no names, email addresses, team IDs, bundle IDs of real
+  accounts or absolute home paths. Use `com.example.*` placeholders.
+
+## License
+
+Contributions are licensed under the BSD 3-Clause License (see `LICENSE`).

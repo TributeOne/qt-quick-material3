@@ -1,0 +1,192 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// https://github.com/flutter/packages): the properties below are the arguments of the same
+// names of its ThemeData (theme_data.dart), colorScheme, textTheme, visualDensity and
+// tapTargetSize are what its ThemeData makes of them, TapTargetSize is its
+// MaterialTapTargetSize, and Platform is the framework's TargetPlatform.
+// Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
+// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
+
+#pragma once
+
+#include "color/colorscheme.h"
+#include "density/visualdensity.h"
+#include "typography/texttheme.h"
+
+#include <QtQuickControls2/QQuickAttachedPropertyPropagator>
+#include <QtQml/qqmlregistration.h>
+#include <QtGui/QColor>
+#include <QtCore/QString>
+
+namespace Material3 {
+
+// The attached type Theme: what an app sets to choose how the controls look, and what the
+// controls read. A value set on an item or a window holds for it and everything below it
+// until an item below sets its own; resetting a property (assigning undefined in QML) makes
+// it follow the parent again. A popup follows its window, from the moment it opens, and not
+// the item that declares it: that is how Qt Quick Controls places popups, and the same as
+// with the attached types of Qt's own styles.
+//
+// To add a resolved value (the color scheme, the text theme, ...): a read-only property
+// with its own change signal, computed in resolve() from m_inputs. resolve() runs whenever
+// an input of this object changed, by a setter, a reset or inheritance, and when the
+// system's color scheme changed; nothing else has to be connected.
+class Theme : public QQuickAttachedPropertyPropagator
+{
+    Q_OBJECT
+    Q_PROPERTY(Brightness brightness READ brightness WRITE setBrightness RESET resetBrightness
+               NOTIFY brightnessChanged FINAL)
+    Q_PROPERTY(Platform platform READ platform WRITE setPlatform RESET resetPlatform
+               NOTIFY platformChanged FINAL)
+    Q_PROPERTY(QString fontFamily READ fontFamily WRITE setFontFamily RESET resetFontFamily
+               NOTIFY fontFamilyChanged FINAL)
+    Q_PROPERTY(QColor colorSchemeSeed READ colorSchemeSeed WRITE setColorSchemeSeed
+               RESET resetColorSchemeSeed NOTIFY colorSchemeSeedChanged FINAL)
+    Q_PROPERTY(bool dark READ isDark NOTIFY darkChanged FINAL)
+    Q_PROPERTY(Material3::ColorScheme colorScheme READ colorScheme NOTIFY colorSchemeChanged
+               FINAL)
+    Q_PROPERTY(Material3::TextTheme textTheme READ textTheme NOTIFY textThemeChanged FINAL)
+    Q_PROPERTY(Material3::VisualDensity visualDensity READ visualDensity
+               NOTIFY visualDensityChanged FINAL)
+    Q_PROPERTY(TapTargetSize tapTargetSize READ tapTargetSize NOTIFY tapTargetSizeChanged FINAL)
+    Q_PROPERTY(qreal minInteractiveDimension READ minimumInteractiveDimension CONSTANT FINAL)
+    QML_ELEMENT
+    QML_ATTACHED(Material3::Theme)
+    QML_UNCREATABLE("Theme is an attached type: write Theme.brightness on an item.")
+
+public:
+    // ThemeData's brightness (theme_data.dart:366) and the system setting of ThemeMode
+    // (app.dart:57-67) in one property
+    enum Brightness {
+        System, // the system's color scheme, followed while the program runs
+        Light,
+        Dark,
+    };
+    Q_ENUM(Brightness)
+
+    // The enumerators of TargetPlatform, in its order
+    // (flutter: foundation/platform.dart)
+    enum Platform {
+        Android,
+        Fuchsia,
+        IOS,
+        Linux,
+        MacOS,
+        Windows,
+    };
+    Q_ENUM(Platform)
+
+    // The enumerators of MaterialTapTargetSize, in its order (theme_data.dart:186-197)
+    enum TapTargetSize {
+        Padded, // a control that is smaller takes taps in at least 48 by 48 logical pixels
+        ShrinkWrap, // a control takes taps where it is drawn
+    };
+    Q_ENUM(TapTargetSize)
+
+    // The smallest width and height of what takes taps when tapTargetSize is Padded:
+    // kMinInteractiveDimension (constants.dart:27)
+    static constexpr qreal minInteractiveDimension = 48.0;
+
+    explicit Theme(QObject *parent = nullptr);
+
+    static Theme *qmlAttachedProperties(QObject *object);
+
+    Brightness brightness() const { return m_inputs.brightness; }
+    void setBrightness(Brightness brightness);
+    void resetBrightness();
+
+    // Which platform's conventions the controls follow. Default: the platform the program
+    // runs on (theme_data.dart:478).
+    Platform platform() const { return m_inputs.platform; }
+    void setPlatform(Platform platform);
+    void resetPlatform();
+
+    // Empty: the platform's own family (theme_data.dart:390)
+    QString fontFamily() const { return m_inputs.fontFamily; }
+    void setFontFamily(const QString &fontFamily);
+    void resetFontFamily();
+
+    // Not valid: the fixed baseline color schemes (theme_data.dart:367)
+    QColor colorSchemeSeed() const { return m_inputs.colorSchemeSeed; }
+    void setColorSchemeSeed(const QColor &colorSchemeSeed);
+    void resetColorSchemeSeed();
+
+    // The brightness in effect: System resolved against the system's color scheme
+    bool isDark() const { return m_dark; }
+
+    // The colors in effect. Without a seed color the baseline scheme of the brightness in
+    // effect (theme_data.dart:538), with one the scheme computed from it
+    // (theme_data.dart:531-537).
+    ColorScheme colorScheme() const { return m_colorScheme; }
+
+    // The text styles in effect: those of the platform, in the font family if one is set,
+    // with the color scheme's color for text (theme_data.dart:599-606, typography.h)
+    TextTheme textTheme() const { return m_textTheme; }
+
+    // How compact the controls are: what the platform gets (theme_data.dart:491)
+    VisualDensity visualDensity() const { return m_visualDensity; }
+
+    // Whether a small control takes taps beyond what it draws: what the platform gets
+    // (theme_data.dart:479-488)
+    TapTargetSize tapTargetSize() const { return m_tapTargetSize; }
+
+    // VisualDensity.defaultDensityForPlatform (theme_data.dart:3374-3379): standard on the
+    // platforms used by touch, compact on those used with a pointer
+    static VisualDensity defaultDensityForPlatform(Platform platform);
+    // The default of ThemeData.materialTapTargetSize (theme_data.dart:479-488): Padded on
+    // the platforms used by touch, ShrinkWrap on those used with a pointer
+    static TapTargetSize defaultTapTargetSize(Platform platform);
+
+signals:
+    void brightnessChanged();
+    void platformChanged();
+    void fontFamilyChanged();
+    void colorSchemeSeedChanged();
+    void darkChanged();
+    void colorSchemeChanged();
+    void textThemeChanged();
+    void visualDensityChanged();
+    void tapTargetSizeChanged();
+
+protected:
+    void attachedParentChange(QQuickAttachedPropertyPropagator *newParent,
+                              QQuickAttachedPropertyPropagator *oldParent) override;
+
+private:
+    // What can be set, and is inherited
+    struct Inputs
+    {
+        Brightness brightness = System;
+        Platform platform;
+        QString fontFamily;
+        QColor colorSchemeSeed;
+
+        Inputs();
+        bool operator==(const Inputs &other) const;
+    };
+    enum Input {
+        BrightnessInput = 0x1,
+        PlatformInput = 0x2,
+        FontFamilyInput = 0x4,
+        ColorSchemeSeedInput = 0x8,
+    };
+
+    // the property is named like the constant, which a member function cannot be
+    qreal minimumInteractiveDimension() const { return minInteractiveDimension; }
+    Inputs inheritedInputs(const Theme *parent) const;
+    void setExplicit(Input input, const Inputs &inputs);
+    void resetInput(Input input);
+    void setInputs(const Inputs &inputs);
+    void resolve();
+
+    Inputs m_inputs;
+    int m_explicit = 0; // the Input flags of the values set on this object
+    bool m_dark = false;
+    ColorScheme m_colorScheme;
+    TextTheme m_textTheme;
+    VisualDensity m_visualDensity;
+    TapTargetSize m_tapTargetSize = Padded;
+};
+
+} // namespace Material3

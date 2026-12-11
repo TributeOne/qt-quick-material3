@@ -1,0 +1,54 @@
+# Names of icons.dart whose upstream glyph is another drawing than the original's.
+#
+# No upstream font holds the drawing of the original's icon font for these names: no
+# glyph of the name is equal or near in any style, and no glyph of another name is equal.
+# They are drawn with the upstream glyph of their own name and style, and so look
+# different from the original (docs/decisions/0014). Written by check_drawings.py --write
+# and reviewed; check_drawings.py fails when a measurement gives another list.
+#
+# Fields: name in icons.dart, pixels by check_drawings.py.
+
+# Slight: fewer than 100 pixels. The same icon, drawn a little differently.
+[slight]
+call                         22
+dialer_sip                   19
+forward_10                   27
+gps_off                      22
+leak_remove                  14
+location_disabled            22
+notifications_active         28
+notifications_on             28
+panorama_photosphere         35
+panorama_photosphere_select  19
+perm_phone_msg               21
+phone_bluetooth_speaker      21
+phone_disabled               19
+phone_forwarded              21
+phone_in_talk                21
+phone_missed                 30
+phone_paused                 21
+ring_volume                  30
+screen_lock_rotation         15
+sentiment_satisfied_alt      30
+settings_phone               21
+swipe                        87
+sync_disabled                14
+update                       30
+wifi_off                     19
+
+# Clear: 100 pixels or more. Visibly another drawing.
+[clear]
+account_balance  523
+bed              762
+cases            3494
+desktop_mac      3906
+desktop_windows  4756
+directions       414
+directions_off   1127
+kitchen          3202
+repeat_one_on    1748
+settings         526
+shuffle_on       1424
+snowing          430
+sunny_snowing    947
+voice_chat       2158

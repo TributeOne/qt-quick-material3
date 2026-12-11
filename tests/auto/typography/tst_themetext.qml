@@ -1,0 +1,264 @@
+// SPDX-License-Identifier: BSD-3-Clause
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtTest
+import Material3
+
+// Theme.textTheme: the text theme in effect for an item, from the platform, the font
+// family and the colors it has or inherits.
+TestCase {
+    id: testCase
+
+    component Tree: Item {
+        property alias child: childItem
+        property alias grandchild: grandchildItem
+        // bindings, as a control has them: they have to follow every change
+        readonly property font boundFont: grandchildItem.Theme.textTheme.bodyMedium.font
+        readonly property color boundColor: grandchildItem.Theme.textTheme.bodyMedium.color
+
+        Item {
+            id: childItem
+
+            Item {
+                id: grandchildItem
+            }
+        }
+    }
+
+    // generated/color_scheme_defaults.g.dart:50 (light) and :102 (dark)
+    readonly property color lightOnSurface: "#1d1b20"
+    readonly property color darkOnSurface: "#e6e0e9"
+    // from tests/auto/color/data/seed_schemes.csv: tonalSpot, contrast level 0.0, dark
+    readonly property color seed: "#4285f4"
+
+    function createTree(): Tree {
+        return createTemporaryObject(treeComponent, testCase) as Tree;
+    }
+
+    function compareColor(actual: color, expected: color, what: string) {
+        verify(Qt.colorEqual(actual, expected), what + ": " + actual + ", expected " + expected);
+    }
+
+    function cleanup() {
+        themeSpy.target = null;
+    }
+
+    function test_stylesOfTheSource() {
+        const tree = createTree();
+        verify(tree);
+        const theme = tree.Theme.textTheme;
+
+        // generated/typography_defaults_m3.g.dart:15-18
+        compare(theme.displayLarge.fontSize, 57);
+        compare(theme.displayLarge.fontWeight, 400);
+        compare(theme.displayLarge.letterSpacing, -0.25);
+        compare(theme.displayLarge.lineHeight, 1.12);
+        // :85-88
+        compare(theme.titleMedium.fontSize, 16);
+        compare(theme.titleMedium.fontWeight, 500);
+        compare(theme.titleMedium.letterSpacing, 0.15);
+        compare(theme.titleMedium.lineHeight, 1.5);
+        // :145-148
+        compare(theme.bodyMedium.fontSize, 14);
+        compare(theme.bodyMedium.fontWeight, 400);
+        compare(theme.bodyMedium.letterSpacing, 0.25);
+        compare(theme.bodyMedium.lineHeight, 1.43);
+        // :125-128
+        compare(theme.labelSmall.fontSize, 11);
+        compare(theme.labelSmall.fontWeight, 500);
+        compare(theme.labelSmall.letterSpacing, 0.5);
+        compare(theme.labelSmall.lineHeight, 1.45);
+
+        // the font of a style carries its numbers
+        compare(theme.bodyMedium.font.pixelSize, 14);
+        compare(theme.bodyMedium.font.weight, Font.Normal);
+        compare(theme.bodyMedium.font.letterSpacing, 0.25);
+        compare(theme.titleMedium.font.pixelSize, 16);
+        compare(theme.titleMedium.font.weight, Font.Medium);
+        compare(theme.displayLarge.font.pixelSize, 57);
+    }
+
+    function test_fifteenStyles() {
+        const tree = createTree();
+        const theme = tree.Theme.textTheme;
+        // text_theme.dart:143-231, with the sizes of typography_defaults_m3.g.dart
+        const sizes = {
+            "displayLarge": 57,
+            "displayMedium": 45,
+            "displaySmall": 36,
+            "headlineLarge": 32,
+            "headlineMedium": 28,
+            "headlineSmall": 24,
+            "titleLarge": 22,
+            "titleMedium": 16,
+            "titleSmall": 14,
+            "bodyLarge": 16,
+            "bodyMedium": 14,
+            "bodySmall": 12,
+            "labelLarge": 14,
+            "labelMedium": 12,
+            "labelSmall": 11
+        };
+        for (const name in sizes) {
+            verify(theme[name] !== undefined, name);
+            compare(theme[name].fontSize, sizes[name], name);
+            compare(theme[name].font.pixelSize, sizes[name], name);
+        }
+    }
+
+    function test_followsPlatform() {
+        const tree = createTree();
+        tree.Theme.platform = Theme.Android;
+        // typography.dart:413
+        compare(tree.Theme.textTheme.bodyMedium.font.family, "Roboto");
+        compare(tree.Theme.textTheme.displayLarge.font.family, "Roboto");
+
+        tree.Theme.platform = Theme.Windows;
+        // typography.dart:605
+        compare(tree.Theme.textTheme.bodyMedium.font.family, "Segoe UI");
+        compare(tree.Theme.textTheme.displayLarge.font.family, "Segoe UI");
+
+        tree.Theme.platform = Theme.Linux;
+        // typography.dart:808
+        compare(tree.Theme.textTheme.bodyMedium.font.family, "Roboto");
+
+        // the source's names of the system font, typography.dart:1074 and :1228
+        tree.Theme.platform = Theme.IOS;
+        compare(tree.Theme.textTheme.bodyMedium.font.family, Application.font.family);
+        tree.Theme.platform = Theme.MacOS;
+        compare(tree.Theme.textTheme.bodyMedium.font.family, Application.font.family);
+    }
+
+    function test_fontFamilySetAndReset() {
+        const tree = createTree();
+        tree.Theme.platform = Theme.Android;
+
+        tree.Theme.fontFamily = "Family A";
+        compare(tree.Theme.textTheme.bodyMedium.font.family, "Family A");
+        compare(tree.Theme.textTheme.displayLarge.font.family, "Family A");
+        compare(tree.Theme.textTheme.labelSmall.font.family, "Family A");
+        // and the rest of the style stays
+        compare(tree.Theme.textTheme.bodyMedium.font.pixelSize, 14);
+        compare(tree.Theme.textTheme.bodyMedium.lineHeight, 1.43);
+
+        tree.Theme.fontFamily = "Family B";
+        compare(tree.Theme.textTheme.bodyMedium.font.family, "Family B");
+
+        tree.Theme.fontFamily = undefined;
+        compare(tree.Theme.textTheme.bodyMedium.font.family, "Roboto");
+        compare(tree.Theme.textTheme.displayLarge.font.family, "Roboto");
+
+        // the empty family is none
+        tree.Theme.fontFamily = "Family A";
+        tree.Theme.fontFamily = "";
+        compare(tree.Theme.textTheme.bodyMedium.font.family, "Roboto");
+    }
+
+    function test_colorFollowsBrightnessAndSeed() {
+        const tree = createTree();
+        tree.Theme.brightness = Theme.Light;
+        compareColor(tree.Theme.textTheme.bodyMedium.color, lightOnSurface, "light");
+        compareColor(tree.Theme.textTheme.displayLarge.color, lightOnSurface, "light display");
+
+        tree.Theme.brightness = Theme.Dark;
+        compareColor(tree.Theme.textTheme.bodyMedium.color, darkOnSurface, "dark");
+        compareColor(tree.Theme.textTheme.labelSmall.color, darkOnSurface, "dark label");
+
+        tree.Theme.colorSchemeSeed = seed;
+        compareColor(tree.Theme.textTheme.bodyMedium.color, tree.Theme.colorScheme.onSurface, "seed");
+        verify(!Qt.colorEqual(tree.Theme.textTheme.bodyMedium.color, darkOnSurface));
+
+        tree.Theme.colorSchemeSeed = undefined;
+        compareColor(tree.Theme.textTheme.bodyMedium.color, darkOnSurface, "after the reset");
+    }
+
+    function test_childrenInherit() {
+        const tree = createTree();
+        tree.Theme.platform = Theme.Android;
+        tree.Theme.brightness = Theme.Dark;
+        tree.Theme.fontFamily = "Family A";
+        compare(tree.child.Theme.textTheme.bodyMedium.font.family, "Family A");
+        compare(tree.grandchild.Theme.textTheme.bodyMedium.font.family, "Family A");
+        compare(tree.boundFont.family, "Family A");
+        compareColor(tree.boundColor, darkOnSurface, "binding");
+
+        // a value set further down wins from there on
+        tree.child.Theme.fontFamily = "Family B";
+        tree.child.Theme.brightness = Theme.Light;
+        compare(tree.Theme.textTheme.bodyMedium.font.family, "Family A");
+        compare(tree.grandchild.Theme.textTheme.bodyMedium.font.family, "Family B");
+        compare(tree.boundFont.family, "Family B");
+        compareColor(tree.boundColor, lightOnSurface, "binding below the child");
+
+        tree.child.Theme.fontFamily = undefined;
+        compare(tree.boundFont.family, "Family A");
+        tree.Theme.fontFamily = undefined;
+        compare(tree.boundFont.family, "Roboto");
+        tree.Theme.platform = Theme.Windows;
+        compare(tree.boundFont.family, "Segoe UI");
+        compare(tree.boundFont.pixelSize, 14);
+    }
+
+    function test_changeSignalFiresOncePerChange() {
+        const tree = createTree();
+        tree.Theme.platform = Theme.Android;
+        tree.Theme.brightness = Theme.Light;
+        // attach the grandchild's object before anything changes
+        compare(tree.grandchild.Theme.textTheme.bodyMedium.font.family, "Roboto");
+        themeSpy.target = tree.grandchild.Theme;
+        themeSpy.clear();
+
+        tree.Theme.fontFamily = "Family A";
+        compare(themeSpy.count, 1);
+        tree.Theme.fontFamily = "Family A";
+        compare(themeSpy.count, 1);
+
+        tree.Theme.platform = Theme.Windows;
+        // the family of the theme hides the platform's
+        compare(themeSpy.count, 1);
+        tree.Theme.fontFamily = undefined;
+        compare(themeSpy.count, 2);
+
+        tree.Theme.brightness = Theme.Dark;
+        compare(themeSpy.count, 3);
+        tree.Theme.colorSchemeSeed = seed;
+        compare(themeSpy.count, 4);
+
+        // Android and Fuchsia have the same text theme
+        tree.Theme.platform = Theme.Android;
+        compare(themeSpy.count, 5);
+        tree.Theme.platform = Theme.Fuchsia;
+        compare(themeSpy.count, 5);
+    }
+
+    function test_sameInputsGiveEqualThemes() {
+        const first = createTree();
+        const second = createTree();
+        first.Theme.platform = Theme.Android;
+        second.Theme.platform = Theme.Android;
+        first.Theme.brightness = Theme.Dark;
+        second.Theme.brightness = Theme.Dark;
+        verify(first.Theme.textTheme === second.Theme.textTheme);
+        verify(first.Theme.textTheme.bodyMedium === second.Theme.textTheme.bodyMedium);
+        second.Theme.fontFamily = "Family A";
+        verify(first.Theme.textTheme !== second.Theme.textTheme);
+    }
+
+    name: "ThemeText"
+    when: windowShown
+    width: 200
+    height: 200
+    visible: true
+
+    Component {
+        id: treeComponent
+
+        Tree {}
+    }
+
+    SignalSpy {
+        id: themeSpy
+
+        signalName: "textThemeChanged"
+    }
+}

@@ -1,0 +1,299 @@
+// SPDX-License-Identifier: BSD-3-Clause
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import QtTest
+import Material3
+
+TestCase {
+    id: testCase
+
+    component Tree: Item {
+        property alias child: childItem
+        property alias grandchild: grandchildItem
+
+        Item {
+            id: childItem
+
+            Item {
+                id: grandchildItem
+            }
+        }
+    }
+
+    component PopupWindow: ApplicationWindow {
+        property alias pane: paneItem
+        property alias popup: popupControl
+        property alias popupContent: popupContentItem
+
+        width: 200
+        height: 200
+        visible: true
+
+        Item {
+            id: paneItem
+
+            anchors.fill: parent
+
+            Popup {
+                id: popupControl
+
+                Item {
+                    id: popupContentItem
+                }
+            }
+        }
+    }
+
+    function createTree(): Tree {
+        return createTemporaryObject(treeComponent, testCase) as Tree;
+    }
+
+    // The platform this test runs on, as Theme names it
+    function hostPlatform(): int {
+        switch (Qt.platform.os) {
+        case "android":
+            return Theme.Android;
+        case "ios":
+            return Theme.IOS;
+        case "osx":
+            return Theme.MacOS;
+        case "windows":
+            return Theme.Windows;
+        default:
+            return Theme.Linux;
+        }
+    }
+
+    function cleanup() {
+        Application.styleHints.colorScheme = Qt.ColorScheme.Unknown;
+    }
+
+    function test_defaults() {
+        const tree = createTree();
+        verify(tree);
+        compare(tree.Theme.brightness, Theme.System);
+        compare(tree.Theme.platform, hostPlatform());
+        compare(tree.Theme.fontFamily, "");
+        verify(!tree.Theme.colorSchemeSeed.valid);
+        compare(tree.Theme.dark, Application.styleHints.colorScheme === Qt.ColorScheme.Dark);
+    }
+
+    function test_enumerators() {
+        // the order of the source's TargetPlatform
+        compare(Theme.Android, 0);
+        compare(Theme.Fuchsia, 1);
+        compare(Theme.IOS, 2);
+        compare(Theme.Linux, 3);
+        compare(Theme.MacOS, 4);
+        compare(Theme.Windows, 5);
+        compare(Theme.System, 0);
+        compare(Theme.Light, 1);
+        compare(Theme.Dark, 2);
+    }
+
+    function test_childInheritsFromParent() {
+        const tree = createTree();
+        tree.Theme.brightness = Theme.Dark;
+        tree.Theme.platform = Theme.Fuchsia;
+        tree.Theme.fontFamily = "Family A";
+        tree.Theme.colorSchemeSeed = "#336699";
+
+        compare(tree.child.Theme.brightness, Theme.Dark);
+        compare(tree.child.Theme.platform, Theme.Fuchsia);
+        compare(tree.child.Theme.fontFamily, "Family A");
+        verify(Qt.colorEqual(tree.child.Theme.colorSchemeSeed, "#336699"));
+        compare(tree.child.Theme.dark, true);
+
+        compare(tree.grandchild.Theme.brightness, Theme.Dark);
+        compare(tree.grandchild.Theme.platform, Theme.Fuchsia);
+        compare(tree.grandchild.Theme.fontFamily, "Family A");
+        verify(Qt.colorEqual(tree.grandchild.Theme.colorSchemeSeed, "#336699"));
+        compare(tree.grandchild.Theme.dark, true);
+    }
+
+    function test_childFollowsLaterChanges() {
+        const tree = createTree();
+        // attach the child's object before the parent's values change
+        compare(tree.grandchild.Theme.brightness, Theme.System);
+
+        tree.Theme.brightness = Theme.Light;
+        compare(tree.grandchild.Theme.brightness, Theme.Light);
+        compare(tree.grandchild.Theme.dark, false);
+        tree.Theme.brightness = Theme.Dark;
+        compare(tree.grandchild.Theme.brightness, Theme.Dark);
+        compare(tree.grandchild.Theme.dark, true);
+    }
+
+    function test_explicitValueWins() {
+        const tree = createTree();
+        tree.child.Theme.brightness = Theme.Light;
+        tree.child.Theme.platform = Theme.Windows;
+        tree.child.Theme.fontFamily = "Family B";
+        tree.child.Theme.colorSchemeSeed = "#112233";
+
+        tree.Theme.brightness = Theme.Dark;
+        tree.Theme.platform = Theme.Android;
+        tree.Theme.fontFamily = "Family A";
+        tree.Theme.colorSchemeSeed = "#336699";
+
+        compare(tree.child.Theme.brightness, Theme.Light);
+        compare(tree.child.Theme.platform, Theme.Windows);
+        compare(tree.child.Theme.fontFamily, "Family B");
+        verify(Qt.colorEqual(tree.child.Theme.colorSchemeSeed, "#112233"));
+        compare(tree.child.Theme.dark, false);
+        // and what lies below takes the nearest explicit value
+        compare(tree.grandchild.Theme.brightness, Theme.Light);
+        compare(tree.grandchild.Theme.platform, Theme.Windows);
+        compare(tree.grandchild.Theme.fontFamily, "Family B");
+        verify(Qt.colorEqual(tree.grandchild.Theme.colorSchemeSeed, "#112233"));
+    }
+
+    function test_explicitValueEqualToInheritedStays() {
+        const tree = createTree();
+        tree.Theme.brightness = Theme.Light;
+        // the same value as the inherited one, but set: it no longer follows the parent
+        tree.child.Theme.brightness = Theme.Light;
+        tree.Theme.brightness = Theme.Dark;
+        compare(tree.child.Theme.brightness, Theme.Light);
+    }
+
+    function test_resetReturnsToInherited() {
+        const tree = createTree();
+        tree.Theme.brightness = Theme.Dark;
+        tree.Theme.platform = Theme.Android;
+        tree.Theme.fontFamily = "Family A";
+        tree.Theme.colorSchemeSeed = "#336699";
+        tree.child.Theme.brightness = Theme.Light;
+        tree.child.Theme.platform = Theme.Windows;
+        tree.child.Theme.fontFamily = "Family B";
+        tree.child.Theme.colorSchemeSeed = "#112233";
+
+        tree.child.Theme.brightness = undefined;
+        tree.child.Theme.platform = undefined;
+        tree.child.Theme.fontFamily = undefined;
+        tree.child.Theme.colorSchemeSeed = undefined;
+
+        compare(tree.child.Theme.brightness, Theme.Dark);
+        compare(tree.child.Theme.platform, Theme.Android);
+        compare(tree.child.Theme.fontFamily, "Family A");
+        verify(Qt.colorEqual(tree.child.Theme.colorSchemeSeed, "#336699"));
+        compare(tree.child.Theme.dark, true);
+        compare(tree.grandchild.Theme.brightness, Theme.Dark);
+
+        // and it follows the parent again
+        tree.Theme.brightness = Theme.Light;
+        compare(tree.child.Theme.brightness, Theme.Light);
+    }
+
+    function test_resetWithoutParentReturnsToDefaults() {
+        const tree = createTree();
+        tree.Theme.brightness = Theme.Dark;
+        tree.Theme.platform = Theme.Fuchsia;
+        tree.Theme.fontFamily = "Family A";
+        tree.Theme.colorSchemeSeed = "#336699";
+
+        tree.Theme.brightness = undefined;
+        tree.Theme.platform = undefined;
+        tree.Theme.fontFamily = undefined;
+        tree.Theme.colorSchemeSeed = undefined;
+
+        compare(tree.Theme.brightness, Theme.System);
+        compare(tree.Theme.platform, hostPlatform());
+        compare(tree.Theme.fontFamily, "");
+        verify(!tree.Theme.colorSchemeSeed.valid);
+    }
+
+    // A popup takes its values from its window, once it is open: Qt hangs an open popup
+    // into the window's overlay, not below the item that declares it.
+    function test_popupInheritsFromItsWindow() {
+        const window = createTemporaryObject(windowComponent, testCase) as PopupWindow;
+        verify(window);
+        window.Theme.brightness = Theme.Dark;
+        window.Theme.platform = Theme.Fuchsia;
+        window.Theme.fontFamily = "Family A";
+        window.Theme.colorSchemeSeed = "#336699";
+        // not what the popup follows
+        window.pane.Theme.platform = Theme.Windows;
+
+        window.popup.open();
+        compare(window.popup.Theme.brightness, Theme.Dark);
+        compare(window.popup.Theme.platform, Theme.Fuchsia);
+        compare(window.popup.Theme.fontFamily, "Family A");
+        verify(Qt.colorEqual(window.popup.Theme.colorSchemeSeed, "#336699"));
+        compare(window.popup.Theme.dark, true);
+        compare(window.popupContent.Theme.brightness, Theme.Dark);
+        compare(window.popupContent.Theme.platform, Theme.Fuchsia);
+        compare(window.popupContent.Theme.dark, true);
+
+        window.Theme.brightness = Theme.Light;
+        compare(window.popup.Theme.brightness, Theme.Light);
+        compare(window.popupContent.Theme.dark, false);
+
+        // a value set on the popup wins there and below
+        window.popup.Theme.brightness = Theme.Dark;
+        compare(window.popupContent.Theme.dark, true);
+        window.popup.close();
+    }
+
+    function test_darkFollowsBrightness() {
+        const tree = createTree();
+        tree.Theme.brightness = Theme.Light;
+        compare(tree.Theme.dark, false);
+        darkSpy.target = tree.Theme;
+        darkSpy.clear();
+
+        tree.Theme.brightness = Theme.Dark;
+        compare(tree.Theme.dark, true);
+        compare(darkSpy.count, 1);
+        tree.Theme.brightness = Theme.Light;
+        compare(tree.Theme.dark, false);
+        compare(darkSpy.count, 2);
+        darkSpy.target = null;
+    }
+
+    function test_systemBrightnessFollowsTheSystemLive() {
+        const tree = createTree();
+        compare(tree.child.Theme.brightness, Theme.System);
+
+        Application.styleHints.colorScheme = Qt.ColorScheme.Dark;
+        if (Application.styleHints.colorScheme !== Qt.ColorScheme.Dark)
+            skip("This platform does not let a program set its color scheme");
+        compare(tree.Theme.dark, true);
+        compare(tree.child.Theme.dark, true);
+
+        Application.styleHints.colorScheme = Qt.ColorScheme.Light;
+        compare(tree.Theme.dark, false);
+        compare(tree.child.Theme.dark, false);
+
+        // an explicit brightness does not follow the system
+        tree.child.Theme.brightness = Theme.Light;
+        Application.styleHints.colorScheme = Qt.ColorScheme.Dark;
+        compare(tree.Theme.dark, true);
+        compare(tree.child.Theme.dark, false);
+    }
+
+    name: "Theme"
+    when: windowShown
+    width: 200
+    height: 200
+    visible: true
+
+    Component {
+        id: treeComponent
+
+        Tree {}
+    }
+
+    Component {
+        id: windowComponent
+
+        PopupWindow {}
+    }
+
+    SignalSpy {
+        id: darkSpy
+
+        signalName: "darkChanged"
+    }
+}

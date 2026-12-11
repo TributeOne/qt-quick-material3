@@ -1,0 +1,28 @@
+# Decisions
+
+This directory records the decisions that shape the project and the reasons behind them
+(architecture decision records). Read it to understand why something is the way it is
+before changing it.
+
+| No. | Decision |
+|---|---|
+| [0001](0001-port-from-flutter-pinned.md) | Port from Flutter's Material library, at a pinned version |
+| [0002](0002-name-and-terminology.md) | Name and terminology |
+| [0003](0003-controls-style-on-templates.md) | A Qt Quick Controls style on the templates, selected at run time, plus extra types |
+| [0004](0004-license-bsd-3-clause.md) | License: BSD 3-Clause, with third-party parts under their own terms |
+| [0005](0005-material-icons-font.md) | Icons: the Material Icons font |
+| [0006](0006-colors-and-color-utilities.md) | Colors: the baseline schemes by default, seed schemes through a copy of material-color-utilities |
+| [0007](0007-plain-gallery.md) | A plain gallery that uses this style |
+| [0008](0008-shadow-model.md) | The shadow is the one of the renderer that draws the reference images |
+| [0009](0009-text-in-whole-pixel-lines.md) | Text: the window carries the default style, lines are whole pixels, glyphs are placed by even leading |
+| [0010](0010-theme-propagation-and-popups.md) | Theme is inherited through the item tree; popups follow their window and are items of it |
+| [0011](0011-one-module-made-of-parts.md) | One QML module, its content contributed by parts |
+| [0012](0012-sources-pinned-in-one-file.md) | The sources are pinned in one file; checks against the source are optional tests |
+| [0014](0014-icon-fonts-from-material-design-icons.md) | Icons: the fonts of Material Design icons, each name drawn by the glyph that has the original's drawing |
+
+## Adding a record
+
+- One decision per file, named `NNNN-short-title.md` with the next free number.
+- Sections: Context (the situation and the options), Decision, Consequences.
+- A record is not rewritten when a decision changes. Add a new record and set the old
+  one's status to `superseded by NNNN`.

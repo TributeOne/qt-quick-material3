@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# The sources this project is ported from, at the versions it follows. This file is the one
+# place where they are written down: documents and tools refer to it and do not repeat the
+# versions. A source reference in the code ("theme_data.dart:478") means that file and line
+# at the version given here. Moving to a newer version is a change of this file together
+# with every value that changed (docs/decisions/0001).
+
+# The Material library of Flutter, as the package material_ui on pub.dev. File and line
+# references without another name mean this package, below lib/src/.
+set(MATERIAL3_PIN_MATERIAL_UI_VERSION "1.13.0")
+set(MATERIAL3_PIN_MATERIAL_UI_URL
+    "https://pub.dev/api/archives/material_ui-${MATERIAL3_PIN_MATERIAL_UI_VERSION}.tar.gz")
+set(MATERIAL3_PIN_MATERIAL_UI_SHA256
+    "a18af9f26adffed477925df0217e9a34e0ec932c5a67cc5588a7fa1e21e1cad7")
+
+# The Flutter framework, for values that live below the Material library: animation curves,
+# the painting of shadows, the fonts of each platform. References name it explicitly
+# ("flutter: animation/curves.dart:1700", below packages/flutter/lib/src/).
+set(MATERIAL3_PIN_FLUTTER_VERSION "3.47.9")
+set(MATERIAL3_PIN_FLUTTER_URL "https://github.com/flutter/flutter")
+
+# Skia, the graphics library the Flutter engine draws with when it makes the reference
+# images: the revision named in the DEPS file of the Flutter version above. The shadow of
+# an elevated surface is ported from it (src/material3/shadow/). References name its files
+# ("SkShadowUtils.cpp:493", below src/).
+set(MATERIAL3_PIN_SKIA_REVISION "8df24be66531469e576a806749a0202ae26b8d08")
+set(MATERIAL3_PIN_SKIA_URL "https://skia.googlesource.com/skia")
+
+# material-color-utilities, the C++ implementation: computes a color scheme from a seed
+# color. Its Dart counterpart, which material_ui depends on, is the package
+# material_color_utilities at the version below.
+set(MATERIAL3_PIN_COLOR_UTILITIES_COMMIT "e7dd2e6b54aa20d9a820aa11598a020e04ff9aa1")
+set(MATERIAL3_PIN_COLOR_UTILITIES_URL
+    "https://github.com/material-foundation/material-color-utilities")
+set(MATERIAL3_PIN_COLOR_UTILITIES_DART_VERSION "0.13.0")
+
+# Material Design icons, the icon fonts: the four font files of the styles regular,
+# outlined, round and sharp, and the .codepoints list of each, which names its glyphs. The
+# files lie unchanged in src/material3/icons/ and come from the directory font/ of the
+# repository at this commit; the license text beside them is its file LICENSE. The build
+# stops when a file is not the pinned one (src/material3/icons/part.cmake). The order of
+# the fonts is the order of the styles in tools/icons/gen_icons.py.
+set(MATERIAL3_PIN_ICONS_URL "https://github.com/google/material-design-icons")
+set(MATERIAL3_PIN_ICONS_COMMIT "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7")
+set(MATERIAL3_PIN_ICONS_FONT_FILES
+    "MaterialIcons-Regular.ttf"
+    "MaterialIconsOutlined-Regular.otf"
+    "MaterialIconsRound-Regular.otf"
+    "MaterialIconsSharp-Regular.otf")
+# "<file>=<SHA-256>". The lists of the round and the sharp font are the same bytes.
+set(MATERIAL3_PIN_ICONS_SHA256
+    "MaterialIcons-Regular.ttf=ef149f08bdd2ff09a4e2c8573476b7b0f3fbb15b623954ade59899e7175bedda"
+    "MaterialIconsOutlined-Regular.otf=b63fa9edd75e3c20328e04ad31dcc38ce76411f3f9ea1a1ff87f49e5ba874b05"
+    "MaterialIconsRound-Regular.otf=bad85e5454b6288104ce03806c37323bcd8f145e3094e727860173ac8c91062e"
+    "MaterialIconsSharp-Regular.otf=095a95043a8574c90770ecdc0af53f8b8b5043a816320107e55e2d237d8ff9de"
+    "MaterialIcons-Regular.codepoints=530f25bf7b2d71c8e1da9476d53f9a9bb6b7e187bff69bb7128bb679b8194894"
+    "MaterialIconsOutlined-Regular.codepoints=c57e7279a7ef29925cd98e538c618a037a42b43120576f4660a6732c7a5a4d4a"
+    "MaterialIconsRound-Regular.codepoints=534fc87caafe6c7529a390fbe5b669c158d560caa5e9358c8e49054b817603d8"
+    "MaterialIconsSharp-Regular.codepoints=534fc87caafe6c7529a390fbe5b669c158d560caa5e9358c8e49054b817603d8"
+    "MaterialDesignIcons_LICENSE.txt=58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd")
+
+# The font the original draws its icons with: MaterialIcons-Regular.otf of the Flutter SDK
+# at the version above (its artifact material_fonts). It is not in this repository. The
+# optional check tools/icons/check_drawings.py measures the icons against it and accepts
+# only this file.
+set(MATERIAL3_PIN_FLUTTER_ICON_FONT_SHA256
+    "d9865b671a09d683d13a863089d8825e0f61a37696ce5d7d448bc8023aa62453")
+
+# Optional: the directory of an unpacked material_ui at the pinned version (the one that
+# holds its pubspec.yaml), for tools that check ported values against the source. Nothing
+# in the build needs it. Pass it on the command line; never write a path into the repo.
+set(MATERIAL3_SOURCE_DIR "" CACHE PATH
+    "Directory of an unpacked material_ui at the pinned version (optional, for checking tools)")

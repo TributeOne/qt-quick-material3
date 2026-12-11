@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "scene": "list_tile/one_line",
+  "state": "pressed-0150",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    88
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        20,
+        360,
+        48
+      ]
+    },
+    "title": {
+      "kind": "text",
+      "rect": [
+        16,
+        32,
+        320,
+        24
+      ],
+      "baseline": 49.469
+    }
+  }
+}

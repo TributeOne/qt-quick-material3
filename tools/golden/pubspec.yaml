@@ -1,0 +1,18 @@
+name: material3_golden
+description: Generates the reference pictures and measure files the Qt Quick port is compared against.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.0
+  flutter: 3.47.9
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The scene descriptions carry finders, so the test library is a regular
+  # dependency of this private tool package.
+  flutter_test:
+    sdk: flutter
+  # Exactly the version the port follows. No caret.
+  material_ui: 1.13.0

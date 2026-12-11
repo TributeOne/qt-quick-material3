@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef MATERIAL3_CAPTURE_CAPTURER_H
+#define MATERIAL3_CAPTURE_CAPTURER_H
+
+#include "index.h"
+
+#include <QtCore/QJsonObject>
+#include <QtCore/QObject>
+#include <QtCore/QStringList>
+#include <QtGui/QImage>
+#include <QtQml/QQmlEngine>
+
+class QPointingDevice;
+class StepDriver;
+
+struct CaptureOptions
+{
+    QString scenesDir;
+    QString outDir;
+    QString platform;
+    QString theme;
+    QString font; // "roboto" or "system"
+    bool measuresOnly = false;
+};
+
+struct CaptureOutcome
+{
+    enum Status { Captured, NotImplemented, Failed };
+
+    Status status = Captured;
+    QString error; // for Failed: what QML or the program reported
+};
+
+// Captures one state of one scene at a time: a new window, a new host and a
+// new scene instance for each, so that nothing of one capture reaches the
+// next.
+class Capturer : public QObject
+{
+    Q_OBJECT
+
+public:
+    Capturer(const CaptureOptions &options, const Index &index, StepDriver *driver,
+             QObject *parent = nullptr);
+    ~Capturer() override;
+
+    CaptureOutcome capture(const SceneEntry &scene, const QString &state);
+
+private:
+    struct Shot
+    {
+        QImage picture;
+        QJsonObject parts;
+    };
+
+    QString run(const SceneEntry &scene, const QString &state, const QString &file, Shot *shot);
+    QString write(const SceneEntry &scene, const QString &state, const Shot &shot) const;
+
+    CaptureOptions m_options;
+    Index m_index;
+    StepDriver *m_driver;
+    QPointingDevice *m_touchScreen;
+    QQmlEngine m_engine;
+    QStringList m_warnings;
+    bool m_interrupted = false; // the last run() lost the window's focus
+};
+
+#endif

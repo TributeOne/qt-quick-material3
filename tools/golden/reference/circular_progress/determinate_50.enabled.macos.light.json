@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "scene": "circular_progress/determinate_50",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    96,
+    96
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "indicator": {
+      "kind": "surface",
+      "rect": [
+        28,
+        28,
+        40,
+        40
+      ]
+    }
+  }
+}

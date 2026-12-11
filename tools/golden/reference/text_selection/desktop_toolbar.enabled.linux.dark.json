@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "scene": "text_selection/desktop_toolbar",
+  "state": "enabled",
+  "platform": "linux",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    320,
+    280
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        90,
+        49.313,
+        222,
+        112
+      ]
+    },
+    "button_0": {
+      "kind": "surface",
+      "rect": [
+        90,
+        49.313,
+        222,
+        28
+      ]
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        110,
+        55.313,
+        20.953,
+        16
+      ],
+      "baseline": 68.301
+    },
+    "button_1": {
+      "kind": "surface",
+      "rect": [
+        90,
+        77.313,
+        222,
+        28
+      ]
+    },
+    "label_1": {
+      "kind": "text",
+      "rect": [
+        110,
+        83.313,
+        30.9,
+        16
+      ],
+      "baseline": 96.301
+    },
+    "button_2": {
+      "kind": "surface",
+      "rect": [
+        90,
+        105.313,
+        222,
+        28
+      ]
+    },
+    "label_2": {
+      "kind": "text",
+      "rect": [
+        110,
+        111.313,
+        34.831,
+        16
+      ],
+      "baseline": 124.301
+    },
+    "button_3": {
+      "kind": "surface",
+      "rect": [
+        90,
+        133.313,
+        222,
+        28
+      ]
+    },
+    "label_3": {
+      "kind": "text",
+      "rect": [
+        110,
+        139.313,
+        54.814,
+        16
+      ],
+      "baseline": 152.301
+    },
+    "selection": {
+      "kind": "surface",
+      "rect": [
+        72.711,
+        38.625,
+        46.453,
+        21.375
+      ]
+    }
+  }
+}

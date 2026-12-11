@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "scene": "text_field/filled_helper",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    320,
+    112
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        20,
+        22,
+        280,
+        48
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        36,
+        38,
+        41.148,
+        16
+      ],
+      "baseline": 51.469
+    },
+    "input": {
+      "kind": "text",
+      "rect": [
+        36,
+        42,
+        248,
+        24
+      ],
+      "baseline": 59.469
+    },
+    "supporting": {
+      "kind": "text",
+      "rect": [
+        36,
+        74,
+        87.697,
+        16
+      ],
+      "baseline": 86.082
+    },
+    "indicator": {
+      "kind": "surface",
+      "rect": [
+        20,
+        69,
+        280,
+        1
+      ]
+    }
+  }
+}

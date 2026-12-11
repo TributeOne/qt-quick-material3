@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "scene": "list_tile/three_line",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    120
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        16,
+        360,
+        88
+      ]
+    },
+    "title": {
+      "kind": "text",
+      "rect": [
+        16,
+        25.868,
+        320,
+        24
+      ],
+      "baseline": 43.337
+    },
+    "subtitle": {
+      "kind": "text",
+      "rect": [
+        16,
+        49.868,
+        320,
+        40
+      ],
+      "baseline": 64.663
+    }
+  }
+}

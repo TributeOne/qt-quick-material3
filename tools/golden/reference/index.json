@@ -1,0 +1,1740 @@
+{
+  "schema": 1,
+  "dpr": 3,
+  "font": "roboto",
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "scenes": [
+    {
+      "id": "color_roles/primary",
+      "size": [
+        240,
+        64
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "color_roles/secondary",
+      "size": [
+        240,
+        64
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "color_roles/tertiary",
+      "size": [
+        240,
+        64
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "color_roles/error",
+      "size": [
+        240,
+        64
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "color_roles/surfaces",
+      "size": [
+        240,
+        144
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "color_roles/outline_inverse",
+      "size": [
+        240,
+        104
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "color_roles/fixed",
+      "size": [
+        240,
+        144
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "type_scale/display_large",
+      "size": [
+        360,
+        96
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "type_scale/display_medium",
+      "size": [
+        320,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "type_scale/display_small",
+      "size": [
+        240,
+        64
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "type_scale/headline_large",
+      "size": [
+        240,
+        64
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "type_scale/headline_medium",
+      "size": [
+        200,
+        56
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "type_scale/headline_small",
+      "size": [
+        200,
+        56
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "type_scale/title_large",
+      "size": [
+        160,
+        48
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "type_scale/title_medium",
+      "size": [
+        160,
+        40
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "type_scale/title_small",
+      "size": [
+        120,
+        40
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "type_scale/body_large",
+      "size": [
+        160,
+        40
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "type_scale/body_medium",
+      "size": [
+        120,
+        40
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "type_scale/body_small",
+      "size": [
+        120,
+        32
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "type_scale/label_large",
+      "size": [
+        120,
+        40
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "type_scale/label_medium",
+      "size": [
+        120,
+        32
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "type_scale/label_small",
+      "size": [
+        120,
+        32
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "shapes/scale",
+      "size": [
+        376,
+        184
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "elevation/level_0",
+      "size": [
+        128,
+        112
+      ],
+      "states": [
+        "plain",
+        "tinted"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "elevation/level_1",
+      "size": [
+        128,
+        112
+      ],
+      "states": [
+        "plain",
+        "tinted"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "elevation/level_2",
+      "size": [
+        128,
+        112
+      ],
+      "states": [
+        "plain",
+        "tinted"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "elevation/level_3",
+      "size": [
+        128,
+        112
+      ],
+      "states": [
+        "plain",
+        "tinted"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "elevation/level_4",
+      "size": [
+        128,
+        112
+      ],
+      "states": [
+        "plain",
+        "tinted"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "elevation/level_5",
+      "size": [
+        128,
+        112
+      ],
+      "states": [
+        "plain",
+        "tinted"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "ink/ink_well",
+      "size": [
+        240,
+        120
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0050",
+        "pressed-0150",
+        "pressed-0300",
+        "pressed-1000",
+        "released-0100",
+        "released-0300"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0 (android with splashFactory forced to InkRipple, the documented deviation of the port; the package uses InkSparkle there)"
+      ]
+    },
+    {
+      "id": "icon/common",
+      "size": [
+        256,
+        96
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "icon/sizes",
+      "size": [
+        208,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "text_button/label",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "text_button/icon",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "filled_button/label",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "filled_button/icon",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "filled_tonal_button/label",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "filled_tonal_button/icon",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "outlined_button/label",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "outlined_button/icon",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "icon_button/standard",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled",
+        "selected"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "icon_button/filled",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "icon_button/filled_tonal",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "icon_button/outlined",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "list_tile/one_line",
+      "size": [
+        360,
+        88
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled",
+        "selected"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "list_tile/two_line",
+      "size": [
+        360,
+        104
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "list_tile/three_line",
+      "size": [
+        360,
+        120
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "list_tile/leading_trailing",
+      "size": [
+        360,
+        88
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "list_tile/switch",
+      "size": [
+        360,
+        88
+      ],
+      "states": [
+        "enabled",
+        "selected"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "divider/horizontal",
+      "size": [
+        240,
+        48
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "divider/indented",
+      "size": [
+        240,
+        48
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "divider/vertical",
+      "size": [
+        48,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "text_field/plain",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "enabled",
+        "focused",
+        "disabled",
+        "error"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "the package's default decoration: underline, not filled (input_decorator.dart:3014)"
+      ]
+    },
+    {
+      "id": "text_field/plain_text",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "enabled",
+        "focused"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "the package's default decoration: underline, not filled (input_decorator.dart:3014)"
+      ]
+    },
+    {
+      "id": "text_field/plain_helper",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "the package's default decoration: underline, not filled (input_decorator.dart:3014)"
+      ]
+    },
+    {
+      "id": "text_field/plain_icons",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "the package's default decoration: underline, not filled (input_decorator.dart:3014)"
+      ]
+    },
+    {
+      "id": "text_field/filled",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "enabled",
+        "focused",
+        "disabled",
+        "error"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "differs from the default decoration by InputDecoration(filled: true)"
+      ]
+    },
+    {
+      "id": "text_field/filled_text",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "enabled",
+        "focused"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "differs from the default decoration by InputDecoration(filled: true)"
+      ]
+    },
+    {
+      "id": "text_field/filled_helper",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "differs from the default decoration by InputDecoration(filled: true)"
+      ]
+    },
+    {
+      "id": "text_field/filled_icons",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "differs from the default decoration by InputDecoration(filled: true)"
+      ]
+    },
+    {
+      "id": "text_field/outlined",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "enabled",
+        "focused",
+        "disabled",
+        "error"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "differs from the default decoration by InputDecoration(border: OutlineInputBorder())"
+      ]
+    },
+    {
+      "id": "text_field/outlined_text",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "enabled",
+        "focused"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "differs from the default decoration by InputDecoration(border: OutlineInputBorder())"
+      ]
+    },
+    {
+      "id": "text_field/outlined_helper",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "differs from the default decoration by InputDecoration(border: OutlineInputBorder())"
+      ]
+    },
+    {
+      "id": "text_field/outlined_icons",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "differs from the default decoration by InputDecoration(border: OutlineInputBorder())"
+      ]
+    },
+    {
+      "id": "alert_dialog/actions",
+      "size": [
+        360,
+        320
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "alert_dialog/plain",
+      "size": [
+        360,
+        320
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "alert_dialog/icon",
+      "size": [
+        360,
+        320
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "popup_menu/menu",
+      "size": [
+        240,
+        240
+      ],
+      "states": [
+        "enabled",
+        "open",
+        "item_hovered",
+        "open-0050",
+        "open-0100",
+        "open-0150",
+        "open-0250"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "popup_menu/divider",
+      "size": [
+        240,
+        240
+      ],
+      "states": [
+        "open"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "snack_bar/text",
+      "size": [
+        360,
+        160
+      ],
+      "states": [
+        "enabled",
+        "open-0100",
+        "open-0175"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "snack_bar/action",
+      "size": [
+        360,
+        160
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "snack_bar/close_icon",
+      "size": [
+        360,
+        160
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "snack_bar/floating",
+      "size": [
+        360,
+        176
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "linear_progress/determinate_25",
+      "size": [
+        240,
+        48
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "linear_progress/determinate_50",
+      "size": [
+        240,
+        48
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "linear_progress/determinate_100",
+      "size": [
+        240,
+        48
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "linear_progress/indeterminate",
+      "size": [
+        240,
+        48
+      ],
+      "states": [
+        "indeterminate-0300",
+        "indeterminate-0700",
+        "indeterminate-1200",
+        "indeterminate-1500"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "circular_progress/determinate_25",
+      "size": [
+        96,
+        96
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "circular_progress/determinate_50",
+      "size": [
+        96,
+        96
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "circular_progress/determinate_100",
+      "size": [
+        96,
+        96
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "circular_progress/indeterminate",
+      "size": [
+        96,
+        96
+      ],
+      "states": [
+        "indeterminate-0200",
+        "indeterminate-0500",
+        "indeterminate-0800",
+        "indeterminate-1100"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "text_selection/toolbar_collapsed",
+      "size": [
+        320,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)"
+      ]
+    },
+    {
+      "id": "text_selection/toolbar_collapsed_empty_clipboard",
+      "size": [
+        320,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)"
+      ]
+    },
+    {
+      "id": "text_selection/toolbar_selection",
+      "size": [
+        320,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)"
+      ]
+    },
+    {
+      "id": "text_selection/toolbar_overflow",
+      "size": [
+        280,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)"
+      ]
+    },
+    {
+      "id": "text_selection/handles_collapsed",
+      "size": [
+        320,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)"
+      ]
+    },
+    {
+      "id": "text_selection/handles_selection",
+      "size": [
+        320,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)"
+      ]
+    },
+    {
+      "id": "text_selection/magnifier",
+      "size": [
+        320,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)"
+      ]
+    },
+    {
+      "id": "text_selection/desktop_toolbar",
+      "size": [
+        320,
+        280
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "linux"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "reference rendered with platform linux, where the package uses its Material desktop toolbar; the port shows this menu on macos, because the package gives macos only its Cupertino toolbar (adaptive_text_selection_toolbar.dart:329-334)"
+      ]
+    }
+  ]
+}

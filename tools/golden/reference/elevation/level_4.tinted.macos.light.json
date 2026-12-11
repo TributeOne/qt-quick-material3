@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "scene": "elevation/level_4",
+  "state": "tinted",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    128,
+    112
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "surface": {
+      "kind": "surface",
+      "rect": [
+        32,
+        32,
+        64,
+        48
+      ]
+    }
+  }
+}

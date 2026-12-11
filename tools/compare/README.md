@@ -1,0 +1,244 @@
+# compare
+
+Checks the port against the original, scene by scene. A scene is a small piece of UI
+on a box of a fixed size: a row of color swatches, a button, an open menu. The
+reference under `tools/golden/reference/` holds a picture and a measure file for every
+scene, state, platform and theme; it was generated with the Material library of
+Flutter (package `material_ui` 1.13.0) by `tools/golden`. This tool builds the same
+scenes with the `Material3` style, captures them the same way and compares.
+
+Three pieces:
+
+- `capture/`: the program `material3_capture` (C++, Qt Quick). It loads the Qt scenes,
+  puts each into a state and writes `qt.png` (the scene's box at the device pixel ratio
+  of the reference, 3) and `qt.json` (the rectangles of the scene's parts).
+- `scenes/`: the Qt scenes, one QML file each.
+- `compare.py` with `m3compare/`: runs the capture program and compares what it wrote
+  with the reference: the rectangles of the parts, the pixels outside text and icons,
+  and text and icons by their mean color and ink ratio (glyphs are never compared
+  pixel by pixel). Python 3, standard library only.
+
+## Build the capture program
+
+```sh
+# with the style (builds the library from the repository root into the build folder)
+~/Qt/6.11.3/macos/bin/qt-cmake -S tools/compare/capture -B tools/compare/capture/build -G Ninja
+cmake --build tools/compare/capture/build
+
+# plain: no style and no Qt Quick Controls, for the self-test of the tool
+~/Qt/6.11.3/macos/bin/qt-cmake -S tools/compare/capture -B tools/compare/capture/build-plain -G Ninja \
+    -DMATERIAL3_CAPTURE_PLAIN=ON
+cmake --build tools/compare/capture/build-plain
+ctest --test-dir tools/compare/capture/build-plain
+```
+
+Qt 6.8 or newer, with its private headers: the program links `Qt6::GuiPrivate` to give
+its window the focus inside the process, so that focus states do not depend on which
+application is active on the desktop. Private headers are bound to the Qt version; this
+was checked with Qt 6.11.3 only, and configuring stops with a message when the module is
+missing. They are used in this tool alone, never in the library. The self-test runs in both flavors; it shows
+small windows for a moment. Rebuild the styled flavor after a change of the library: the
+style is linked into the program.
+
+A build from the repository root includes this folder with `-DMATERIAL3_BUILD_COMPARE=ON`
+(the styled flavor, on the library of that build) and passes `MATERIAL3_CAPTURE_TESTS`
+through, which adds the self-test to that build's `ctest`.
+
+## Run a comparison
+
+```sh
+python3 tools/compare/compare.py --capture tools/compare/capture/build/material3_capture
+python3 tools/compare/compare.py --capture tools/compare/capture/build/material3_capture --only 'icon/*'
+```
+
+`compare.py` runs the capture program once per platform and theme, then prints one
+line per capture with its verdict and the number that is worst against its limit:
+
+| Verdict | Meaning |
+|---|---|
+| `passed` | everything is inside the limits |
+| `deviation` | a rectangle, the pixels or a text or icon is outside its limit |
+| `not-implemented` | there is no Qt scene file for this scene yet |
+| `failed` | the scene did not load, printed a QML warning, or files are missing |
+
+Everything lands in `tools/compare/out/` (ignored by git):
+
+- `report.md`: the table of the run.
+- `<component>/<scene>.<state>.<platform>.<theme>/qt.png`, `qt.json`: the capture.
+- `.../diff.png`: the reference in grey, different pixels in red, the rectangles left
+  out of the pixel comparison (text and icons) tinted blue.
+- `.../report.json`: every number of that capture and the limits in effect.
+
+For a deviation, look at `qt.png`, the reference picture
+(`tools/golden/reference/<component>/<scene>.<state>.<platform>.<theme>.png`) and
+`diff.png` side by side, then read `report.json`. Limits are changed on the reference
+side only (a scene's `tolerance` in the generated `index.json`), never here.
+
+Pictures are taken at the device pixel ratio the reference names (`"dpr"` in its
+`index.json`): 3, on both sides, see
+[decision 0013](../../docs/decisions/0013-comparison-at-pixel-ratio-3.md). The screen
+itself has to report that ratio, because the style's shadows read it from the screen.
+Nothing has to be set for it: on a display with another ratio the capture program starts
+itself again with the `QT_SCALE_FACTOR` that makes up for it (3 on a 1x display, 1.5 on a
+2x display). A `QT_SCALE_FACTOR` of the caller's is left as it is, and when it gives
+another ratio the program stops with exit code 2. `--measures-only` compares the
+rectangles without a screen.
+
+While a run lasts, a small window is in the top left corner of the screen. It does not
+take the keyboard focus: the program gives its window the focus inside its own process
+only, so the focused states do not depend on which application is active on the desktop,
+and several runs can overlap.
+
+The module docstring of `compare.py` is the full manual of its options, files and
+tolerances. The capture program on its own:
+
+```
+material3_capture --index <index.json> --scenes <dir> --out <dir>
+                  --target-platform <ios|macos|android|linux> --theme <light|dark>
+                  [--font <roboto|system>] [--font-dir <dir>]
+                  [--only <glob over scene ids>] [--measures-only]
+```
+
+Exit code 0: everything captured or not implemented; 1: a capture failed; 2: the run
+could not start (arguments, index, fonts, device pixel ratio). Qt's own options work
+too, `-platform offscreen` together with `--measures-only` among them.
+
+## Write a scene
+
+The scene `<component>/<scene>` of `tools/golden/reference/index.json` is the file
+`tools/compare/scenes/<component>/<scene>.qml`. There is no list to add it to: a scene
+without a file is `not-implemented`, a scene with a file is captured. The original of
+every scene is in `tools/golden/lib/scenes/`; the Qt scene builds the same layout with
+the same part names. A file whose name starts with a capital letter is a helper of
+that folder's scenes (`color_roles/Swatches.qml`).
+
+The name of a helper has to differ from every scene file of its folder by more than
+letter case: `Levels.qml` beside `levels.qml` is one file on a file system that ignores
+case (the default on macOS and Windows), so one of the two is lost there, silently.
+Name the helper after what it is (`elevation/ElevationSurface.qml` beside `level_0.qml`).
+Where the file system keeps both, configuring the capture program fails for such a pair.
+
+```qml
+// SPDX-License-Identifier: BSD-3-Clause
+
+import QtQuick
+import QtQuick.Controls
+import Material3
+import Material3Compare
+
+Scene {
+    id: scene
+
+    parts: ({
+            container: surface(button.background),
+            label: text(button.contentItem)
+        })
+    target: button
+
+    Rectangle {
+        anchors.fill: parent
+        color: scene.Theme.colorScheme.surface
+    }
+
+    Button {
+        id: button
+
+        anchors.centerIn: parent
+        enabled: scene.sceneState !== "disabled"
+        text: "Label"
+    }
+}
+```
+
+- **`Scene`** (from `Material3Compare`, described at the top of
+  `capture/qml/Scene.qml`) is the root. The program gives it the size from the index
+  and sets `sceneState`, `platform` (`"ios"`, `"macos"`, `"android"`, `"linux"`) and `theme`
+  (`"light"`, `"dark"`) before it completes. The window around it already has
+  `Theme.brightness`, `Theme.platform` and `Theme.fontFamily` set, so a scene sets none
+  of them. It fills its whole box with `Theme.colorScheme.surface` itself and centers
+  its content unless the original says otherwise.
+- **Platform of a scene:** a few reference scenes are rendered on another platform
+  than the one the port shows them on: the Material text selection toolbar, handles
+  and magnifier carry `android` although the port also shows them on ios, and the
+  desktop context menu carries `linux` although the port shows it on macos. The
+  scene's notes in `index.json` say so, and the Qt scene is still captured with the
+  platform the index lists.
+- **`parts`** are what the measure file lists, under the names the original uses:
+  `surface(item)` for a painted box, `text(item)` for a line of text, `icon(item)` for
+  an icon. A part is the item's whole box, mapped to the scene. So a text part has to
+  be an item that is exactly the line: the box of the line's layout (its line height),
+  not the ink of the glyphs and not a padded label; its baseline is reported with it.
+  An icon part is the square of the icon's size. A part may be an item inside a popup.
+- **`target`** is the item the program hovers, focuses and presses, at its center.
+- **States the program drives:** `enabled` (nothing), `hovered` (a mouse pointer moves
+  onto the target), `focused` (the target gets keyboard focus as the tab key gives
+  it), `pressed-<ms>` (a touch goes down at 0 and is held), `released-<ms>` (down at 0,
+  up at 200 ms, the time counts from the up). The press is a touch on every platform,
+  as in the reference, so that no hover mixes into it: hover visuals must not react to
+  a touch.
+- **States the scene handles:** every other name is only handed over as `sceneState`:
+  `disabled`, `selected`, `error`, `open` and whatever the original defines. The scene
+  builds itself accordingly, in bindings.
+- **Time:** a state that ends in four digits is a time point in milliseconds of
+  animation time (`pressed-0150`, `open-0100`), exact to the millisecond. A state
+  without them is captured settled, 3000 ms after it was applied; a scene with an
+  endless animation therefore only has timed states. Animations, Animators, Behaviors,
+  Transitions and `Timer` follow that clock. Delays Qt takes from the wall clock (a
+  tooltip's delay, press and hold) do not, so no state can depend on them.
+- **Popups** have to open inside the window (`popupType: Popup.Item`). The picture is
+  what the window shows in the scene's box; a popup with a window of its own is not in
+  it.
+- **Fonts:** text is set in the family `Theme.fontFamily` names (Roboto, loaded from
+  `tools/golden/fonts`, which holds nothing else; the icon fonts are the library's own).
+  A bare `Text` item does not inherit a font in Qt Quick, so a scene uses `Label`
+  (the style gives it the theme's font and the `onSurface` color) or sets
+  `font: Theme.textTheme.<style>.font` on the `Text`. A scene that sets a font of its
+  own names the family: the default font differs between the platform plugins, a
+  named family does not.
+- **Centering:** `anchors.centerIn` snaps to whole pixels, the original centers between
+  pixels too. A scene that centers something sets `anchors.alignWhenCentered: false`
+  beside it; otherwise x or y can be off by up to half a pixel against the reference.
+- **Text styles:** a line of text in a style other than bodyMedium is a `Label` with
+  the style set as a whole, the line height next to the font: `font: style.font`,
+  `lineHeightMode: Text.FixedHeight` and `lineHeight: style.pixelLineHeight`, with
+  `style` being `Theme.textTheme.<style>` (`scenes/type_scale/Line.qml` does it this
+  way). `pixelLineHeight` is the line height in whole pixels, as the original lays its
+  lines out. The style's `Label` then puts the glyphs into the middle of the line with
+  the singleton `TextLeading`; a scene with a `Text` of its own sets the two paddings
+  itself: `topPadding: TextLeading.topPadding(font, lineHeight, verticalAlignment)` and
+  `bottomPadding: TextLeading.bottomPadding(...)` with the same arguments.
+- **Text alignment:** a text part stays aligned to the top of its item, the default, and
+  the scene places the item (`Line.qml` centers the label, not the text in a larger
+  label). A text aligned to the center or the bottom of its own item is drawn in the
+  right place but reports the baseline of Qt Quick, which is off by up to the whole
+  pixels the line has beyond the font (`src/material3/typography/textstyle.h`), and the
+  measure file would carry that.
+- **Tokens only:** colors, radii, elevations, durations and sizes come from the library
+  (`Theme.colorScheme`, `Shapes`, `Elevations`, `StateLayers`, `Durations`, `Easings`,
+  `Icon`, the controls). The library is what is under test: a value copied from the
+  reference tests nothing. Only the scene's own layout (the size of a swatch, a gap)
+  is written as a number, as the original does. When a building block is missing, the
+  scene is not written and stays `not-implemented`.
+- A QML warning or a `console.warn()` fails the capture. Format the file with
+  `qmlformat`.
+
+## Limits
+
+- **Wall-clock delays.** Only what runs on Qt's animation clock follows the time of a
+  state. A tooltip's delay, press and hold and other delays Qt takes from the wall
+  clock do not; no state can show them at a defined time.
+- **Popups in their own window.** The picture is the content of one window. Scenes,
+  and the style, open popups inside the window (`Popup.Item`); a popup that opens a
+  window of its own is missing from the picture.
+- **Text and icons** are compared by their box, mean color and ink ratio, not pixel by
+  pixel: glyphs are rasterized differently by the two renderers.
+- **Screen.** Pictures need a window that can be shown, on a screen that reports the
+  device pixel ratio of the reference (3) after the program's own scale factor; measures
+  alone (`--measures-only`) need neither. A display whose ratio is neither 1 nor 2 gets
+  a factor with a fraction, and a scene whose box is then not a whole number of the
+  display's pixels fails with the size or the ratio it got instead. Open point: the runs
+  so far were on a 1x display (factor 3). A 2x display needs the factor 1.5, which Qt
+  reports unrounded, but a full run on such a display has not been done yet.
+- **Desktop focus.** The focus of a capture is given inside the process. The window is
+  still a window on the desktop: it has to be exposed (no locked or sleeping screen), and
+  a scene that opens a window of its own which takes the focus fails its capture.

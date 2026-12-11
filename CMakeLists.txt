@@ -18,6 +18,10 @@ else()
 endif()
 option(MATERIAL3_BUILD_TESTS "Build the automated tests (tests/auto)" ${material3_default_dev})
 option(MATERIAL3_BUILD_EXAMPLES "Build the gallery app (examples/gallery)" ${material3_default_dev})
+# The Qt side of the image comparison against the original (tools/compare). Not built when
+# cross-compiling: it runs on the machine that builds.
+option(MATERIAL3_BUILD_COMPARE "Build the capture program of the image comparison (tools/compare/capture)"
+    ${material3_default_dev})
 
 # The versions of the sources this project is ported from
 include(cmake/SourcePin.cmake)
@@ -29,8 +33,8 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS ShaderTools)
 qt_standard_project_setup(REQUIRES 6.8)
 
 # Before any directory adds a test: CTest drops tests added while testing is off. The module
-# (the check of the icon table) adds tests too.
-if(MATERIAL3_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
+# (the check of the icon table) and the comparison tool (its self-test) add tests too.
+if((MATERIAL3_BUILD_TESTS OR MATERIAL3_BUILD_COMPARE) AND NOT CMAKE_CROSSCOMPILING)
     enable_testing()
 endif()
 
@@ -62,4 +66,8 @@ if(MATERIAL3_BUILD_TESTS)
 endif()
 if(MATERIAL3_BUILD_EXAMPLES)
     add_subdirectory(examples/gallery)
+endif()
+if(MATERIAL3_BUILD_COMPARE AND NOT CMAKE_CROSSCOMPILING)
+    # its self-test is switched on with -DMATERIAL3_CAPTURE_TESTS=ON
+    add_subdirectory(tools/compare/capture)
 endif()

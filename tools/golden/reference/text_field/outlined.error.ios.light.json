@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "scene": "text_field/outlined",
+  "state": "error",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    320,
+    112
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        20,
+        18,
+        280,
+        56
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        36,
+        38,
+        41.148,
+        16
+      ],
+      "baseline": 51.469
+    },
+    "input": {
+      "kind": "text",
+      "rect": [
+        36,
+        34,
+        248,
+        24
+      ],
+      "baseline": 51.469
+    },
+    "supporting": {
+      "kind": "text",
+      "rect": [
+        36,
+        78,
+        52.844,
+        16
+      ],
+      "baseline": 90.082
+    },
+    "indicator": {
+      "kind": "surface",
+      "rect": [
+        20,
+        18,
+        280,
+        56
+      ]
+    }
+  }
+}

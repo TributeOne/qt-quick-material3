@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "scene": "color_roles/error",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    240,
+    64
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "error": {
+      "kind": "surface",
+      "rect": [
+        12,
+        16,
+        48,
+        32
+      ]
+    },
+    "on_error": {
+      "kind": "surface",
+      "rect": [
+        68,
+        16,
+        48,
+        32
+      ]
+    },
+    "error_container": {
+      "kind": "surface",
+      "rect": [
+        124,
+        16,
+        48,
+        32
+      ]
+    },
+    "on_error_container": {
+      "kind": "surface",
+      "rect": [
+        180,
+        16,
+        48,
+        32
+      ]
+    }
+  }
+}

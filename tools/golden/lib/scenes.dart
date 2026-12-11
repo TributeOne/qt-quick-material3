@@ -1,0 +1,44 @@
+// The single list of scenes. A new component adds its file under scenes/ and
+// one line here.
+
+import 'scene.dart';
+import 'scenes/alert_dialog.dart';
+import 'scenes/color_roles.dart';
+import 'scenes/divider.dart';
+import 'scenes/elevation.dart';
+import 'scenes/filled_button.dart';
+import 'scenes/icon.dart';
+import 'scenes/icon_button.dart';
+import 'scenes/ink.dart';
+import 'scenes/list_tile.dart';
+import 'scenes/outlined_button.dart';
+import 'scenes/popup_menu.dart';
+import 'scenes/progress.dart';
+import 'scenes/shapes.dart';
+import 'scenes/snack_bar.dart';
+import 'scenes/text_button.dart';
+import 'scenes/text_field.dart';
+import 'scenes/text_selection.dart';
+import 'scenes/type_scale.dart';
+
+final List<Scene> allScenes = <Scene>[
+  ...colorRoleScenes,
+  ...typeScaleScenes,
+  ...shapeScenes,
+  ...elevationScenes,
+  ...inkScenes,
+  ...iconScenes,
+  ...textButtonScenes,
+  ...filledButtonScenes,
+  ...outlinedButtonScenes,
+  ...iconButtonScenes,
+  ...listTileScenes,
+  ...dividerScenes,
+  ...textFieldScenes,
+  ...alertDialogScenes,
+  ...popupMenuScenes,
+  ...snackBarScenes,
+  ...progressScenes,
+  ...textSelectionScenes,
+  desktopToolbarScene,
+];

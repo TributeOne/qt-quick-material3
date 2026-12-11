@@ -172,6 +172,20 @@ a line and the place of the glyphs in it (`modules/skparagraph/src/Run.h` and `R
 Copyright 2019 Google LLC) are re-implemented in `src/material3/typography/textleading.h`
 and `src/material3/typography/textleading.cpp`, which carry a header saying so.
 
+## Roboto (fonts of the image comparison, not part of the library)
+
+`tools/golden/fonts/Roboto-Regular.ttf` and `tools/golden/fonts/Roboto-Medium.ttf` are the
+unchanged files of the Flutter SDK 3.47.9, from its `material_fonts` artifact. The license
+text that the SDK ships beside them, `Roboto_LICENSE.txt`, is the text of the Apache
+License, Version 2.0, and lies unchanged beside them as
+`tools/golden/fonts/Roboto_LICENSE.txt`. The copyright entry of the fonts' name tables
+reads "Copyright 2011 Google Inc. All Rights Reserved.", their license entry "Licensed
+under the Apache License, Version 2.0".
+
+The two files are used only by the image comparison: the reference images are set in them
+(`tools/golden/README.md`, "Font"). They are not compiled into the library, and the
+library ships no text font.
+
 ## Qt
 
 This project builds against Qt 6 (https://www.qt.io), which is not included in this

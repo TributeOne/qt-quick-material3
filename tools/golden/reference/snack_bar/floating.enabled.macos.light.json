@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "scene": "snack_bar/floating",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    176
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        15,
+        102,
+        330,
+        48
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        31,
+        116,
+        298,
+        20
+      ],
+      "baseline": 130.795
+    }
+  }
+}

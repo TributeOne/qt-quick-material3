@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "scene": "popup_menu/menu",
+  "state": "open-0100",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    240,
+    240
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "button": {
+      "kind": "surface",
+      "rect": [
+        16,
+        16,
+        40,
+        40
+      ]
+    },
+    "container": {
+      "kind": "surface",
+      "rect": [
+        16,
+        16,
+        112,
+        80
+      ]
+    }
+  }
+}

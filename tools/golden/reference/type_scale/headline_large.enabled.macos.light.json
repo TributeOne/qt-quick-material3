@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "scene": "type_scale/headline_large",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    240,
+    64
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "label": {
+      "kind": "text",
+      "rect": [
+        22.914,
+        12,
+        194.172,
+        40
+      ],
+      "baseline": 42.938
+    }
+  }
+}

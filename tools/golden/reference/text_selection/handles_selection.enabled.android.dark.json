@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "scene": "text_selection/handles_selection",
+  "state": "enabled",
+  "platform": "android",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    320,
+    200
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "handle_start": {
+      "kind": "surface",
+      "rect": [
+        50.711,
+        112,
+        22,
+        22
+      ]
+    },
+    "handle_end": {
+      "kind": "surface",
+      "rect": [
+        119.164,
+        112,
+        22,
+        22
+      ]
+    },
+    "selection": {
+      "kind": "surface",
+      "rect": [
+        72.711,
+        90.625,
+        46.453,
+        21.375
+      ]
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "scene": "color_roles/outline_inverse",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    240,
+    104
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "outline": {
+      "kind": "surface",
+      "rect": [
+        12,
+        16,
+        48,
+        32
+      ]
+    },
+    "outline_variant": {
+      "kind": "surface",
+      "rect": [
+        68,
+        16,
+        48,
+        32
+      ]
+    },
+    "shadow": {
+      "kind": "surface",
+      "rect": [
+        124,
+        16,
+        48,
+        32
+      ]
+    },
+    "scrim": {
+      "kind": "surface",
+      "rect": [
+        180,
+        16,
+        48,
+        32
+      ]
+    },
+    "inverse_surface": {
+      "kind": "surface",
+      "rect": [
+        12,
+        56,
+        48,
+        32
+      ]
+    },
+    "on_inverse_surface": {
+      "kind": "surface",
+      "rect": [
+        68,
+        56,
+        48,
+        32
+      ]
+    },
+    "inverse_primary": {
+      "kind": "surface",
+      "rect": [
+        124,
+        56,
+        48,
+        32
+      ]
+    },
+    "surface_tint": {
+      "kind": "surface",
+      "rect": [
+        180,
+        56,
+        48,
+        32
+      ]
+    }
+  }
+}

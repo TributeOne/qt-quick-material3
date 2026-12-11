@@ -349,6 +349,7 @@ your own `-DMATERIAL3_DEVELOPMENT_TEAM=<team id>` and
 |---|---|---|
 | `MATERIAL3_BUILD_TESTS` | on when built on its own | Build the tests in `tests/auto` (needs Qt Test and Qt Quick Test). Not when cross-compiling |
 | `MATERIAL3_BUILD_EXAMPLES` | on when built on its own | Build the gallery in `examples/gallery` |
+| `MATERIAL3_BUILD_COMPARE` | on when built on its own | Build the capture program of the image comparison in `tools/compare/capture`. Not when cross-compiling |
 | `MATERIAL3_SOURCE_DIR` | empty | An unpacked `material_ui` at the pinned version (the directory that holds its `pubspec.yaml`), for the tests that check values against the source. The build does not need it |
 | `MATERIAL3_DEVELOPMENT_TEAM` | empty | iOS: Apple Development team ID for signing the gallery |
 | `MATERIAL3_GALLERY_BUNDLE_ID` | `com.example.material3.gallery` | Bundle identifier of the gallery |
@@ -384,7 +385,7 @@ ctest --test-dir build-macos -R 'icons/table|icons/drawings|tokens/source' --out
 | `src/material3` | The QML module `Material3`, made of parts: one directory each (`theme`, `controls`, ...) |
 | `tests/auto` | The automated tests, one directory per part |
 | `examples/gallery` | The gallery app: one page per subject in `pages/` |
-| `tools` | Tools that compare this port with the original: reference data (`color_reference`, `token_reference`, `icons`) |
+| `tools` | Tools that compare this port with the original: reference data (`color_reference`, `token_reference`, `icons`), reference images (`golden`) and the image comparison (`compare`) |
 | `cmake/SourcePin.cmake` | The versions of the sources this project is ported from |
 | `third_party` | Copies of other projects' code, each with its license: the color library |
 | `docs/decisions` | Why things are the way they are |
@@ -408,6 +409,8 @@ Parts that come from elsewhere, each described in
   (`src/material3/icons/MaterialDesignIcons_LICENSE.txt`).
 - Constants and re-implemented calculations from Skia (BSD 3-Clause), in the shadow and in
   the layout of text lines.
+- Two Roboto font files under `tools/golden/fonts/`, used only by the image comparison and
+  not part of the library.
 
 What an app that ships this project reproduces, in its documentation or its license
 screen: `LICENSE`, `THIRD_PARTY_NOTICES.md` and the license texts that file points to

@@ -1,0 +1,9 @@
+# Build folders of the capture program
+capture/build*/
+
+# Default output folder of the comparison
+out/
+
+# Python caches of the comparison tool
+__pycache__/
+*.pyc

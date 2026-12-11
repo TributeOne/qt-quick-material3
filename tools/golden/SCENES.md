@@ -1,0 +1,444 @@
+# Scenes
+
+What each reference under `reference/` shows, and where its numbers come from.
+The general rules (states, time points, parts, fonts) are in
+[README.md](README.md); this file goes through the components.
+
+Sources are cited as file and line of the package `material_ui` 1.13.0, with
+paths below its `lib/src/` (`generated/` is `lib/src/generated/`). Lines marked
+"framework" are in the Flutter SDK 3.47.9 below
+`packages/flutter/lib/src/`. "Measured" values are read from the measure files
+and are in logical pixels.
+
+Platforms: a scene lists `ios` and `macos` where the two differ, and `macos`
+alone where a capture on `ios`, `macos` and `android` gave identical files
+(`index.json` carries a note on those scenes). The difference between `ios`
+and `macos` is always the same two theme values: the visual density (standard
+on mobile, compact on desktop, `theme_data.dart:3374`) and the tap target size
+(padded on mobile, shrink-wrapped on desktop, `theme_data.dart:478-488`).
+
+## Foundation
+
+### color_roles
+
+Seven scenes of swatches (48 x 32), one part per role, light and dark, `macos`:
+`primary`, `secondary`, `tertiary`, `error`, `surfaces`, `outline_inverse`,
+`fixed`. Together they cover the 46 roles of `ColorScheme` that are not
+deprecated (`color_scheme.dart`, constructor); `background`, `onBackground`
+and `surfaceVariant` are left out. The colors are the baseline scheme of
+`ThemeData()` without a seed.
+
+### type_scale
+
+Fifteen scenes, one per style, each the line "Hamburg 123" with the part
+`label`; light, `body_large` also dark; `macos`. Sizes, weights, line heights
+and letter spacing are those of `generated/typography_defaults_m3.g.dart`
+(`englishLike`); only the weights 400 and 500 occur. The styles are read from
+`Theme.of(context)`: the text theme of a bare `ThemeData` carries colors only.
+
+### shapes
+
+`shapes/scale`: seven boxes of 80 x 72 in `primaryContainer`. The package has
+no public constants for the scale; each corner size is the literal its
+component defaults use.
+
+| Part | Corner | Used by |
+|---|---|---|
+| `none` | 0 | `material.dart:529` |
+| `extra_small` | 4 | `generated/popup_menu_defaults_m3.g.dart:41` |
+| `small` | 8 | `generated/chip_defaults_m3.g.dart:14` |
+| `medium` | 12 | `generated/card_defaults_m3.g.dart:28` |
+| `large` | 16 | `generated/drawer_defaults_m3.g.dart:32` |
+| `extra_large` | 28 | `generated/dialog_defaults_m3.g.dart:15` |
+| `full` | stadium | `generated/elevated_button_defaults_m3.g.dart:122` |
+
+### elevation
+
+Six scenes, `level_0` to `level_5`: one `Material` surface of 64 x 48 with a
+corner of 12 at `[32, 32]` in a scene of 128 x 112, so the surface has 32 px
+around it for its shadow. Part `surface`. Light and dark, `macos`. The
+elevations 0, 1, 3, 6, 8, 12 are the steps of the package's level table
+(`elevation_overlay.dart:163-170`).
+
+| State | What it shows |
+|---|---|
+| `plain` | the default `Material`: surface color, the scheme's shadow color (`material.dart:460`), no surface tint (`surfaceTintColor` is null) |
+| `tinted` | the scheme's `surfaceTint` is passed, which the package blends in with the opacities 0, 0.05, 0.08, 0.11, 0.12, 0.14 by level (`elevation_overlay.dart:164-169`) |
+
+At level 0 the two states are the same picture, and the surface cannot be
+told from the background.
+
+The shadow is drawn by the engine for the pixel ratio 3, the ratio of all
+references (see "Pixel ratio" in the README). Measured down the middle column
+in light, it reaches 2.33, 6.67, 13.33, 17.67 and 26.67 px below the surface
+at the levels 1 to 5 (in dark 1.67, 5, 10, 13.33 and 20.33), so no shadow
+touches the scene's edge.
+
+Shadows blur differently across renderers. Rendered with Impeller instead of
+Skia (see "Renderer" in the README), the `plain` scenes show in light 0.01 %,
+0.01 %, 0.02 %, 0.92 % and 1.46 % different pixels at the levels 1 to 5, and
+none in dark. No tolerance is set for these scenes yet.
+
+### ink
+
+`ink/ink_well`: an `InkWell` on a 160 x 56 `Material` in `surfaceContainer`;
+light and dark. The splash is `InkRipple` (`theme_data.dart:508-513`; on
+android the package would use `InkSparkle`).
+
+The `InkWell` gets an overlay color the way the package's M3 components give
+one to theirs: resolved by state in the order pressed, hovered, focused with
+the opacities 0.1, 0.08 and 0.1 (the structure of
+`generated/text_button_defaults_m3.g.dart:39-51`), here of `onSurface`. A bare
+`InkWell` would show the theme's legacy ink colors instead
+(`theme_data.dart:561-562, 595-596`), which no M3 component uses.
+
+How the overlay color is used (`ink_well.dart`):
+
+- Each highlight has its own color, resolved with its own state alone: the
+  pressed highlight with `pressed`, the focus highlight with `focused`, the
+  hover highlight with `hovered` (lines 1418-1437). Highlights that are active
+  together are painted one over the other; a hovered and focused well shows
+  8 % and 10 %.
+- The splash takes the color resolved with all current states when it is
+  created (lines 1132-1135) and while it is the current one (lines
+  1440-1443). It is created by the pointer going down, so `pressed` decides:
+  10 %. Once the pointer is lifted the splash is no longer the current one and
+  keeps that color while it fades.
+- While the pointer is held, the pressed highlight (10 %) and the splash
+  (10 %) are both painted.
+
+| State | What it shows | Center pixel, light / dark |
+|---|---|---|
+| `enabled` | the bare surface | `#f3edf7` / `#211f26` |
+| `hovered` | the hover highlight, 8 %; fades in over 50 ms (`ink_well.dart:1039`) | `#e2dde6` / `#302e35` |
+| `focused` | the focus highlight, 10 %; fades over 200 ms (`ink_well.dart:1036`) | `#ddd8e1` / `#35333a` |
+| `pressed-0050` | ripple of radius 27.5, still fading in (75 ms, `ink_ripple.dart:20`); the pressed highlight is a quarter of the way in (200 ms, `ink_highlight.dart:15`) | `#e0dae3` / `#333138` |
+| `pressed-0150` | ripple of radius 37.5 | `#cfcad3` / `#424047` |
+| `pressed-0300` | ripple of radius 59, highlight complete | `#c9c5cd` / `#47454c` |
+| `pressed-1000` | ripple at its full radius, covering the box: while the pointer is held the radius takes 1 s (`ink_ripple.dart:19`) | `#c9c5cd` / `#47454c` |
+| `released-0100` | 100 ms after the pointer was lifted (it was held 200 ms): the radius finishes within 225 ms (`ink_ripple.dart:21, 200`), the highlight fades out | `#d3ced7` / `#3e3c43` |
+| `released-0300` | the ripple fades out: 375 ms in all, its alpha only in the last 150 ms (`ink_ripple.dart:22, 26, 193-195`) | `#e8e2ec` / `#2b2930` |
+
+The radius runs from 30 % of the target radius to the target radius plus 5 px
+with `Curves.ease` (`ink_ripple.dart:158, 192`). The target radius is half the
+diagonal of the well (`ink_ripple.dart:49-52`), 84.76 here; the radii in the
+table are measured on the center row and agree with that rule (27.55, 37.36,
+58.45).
+
+### icon
+
+`icon/common`: twelve Material Icons at the default size of 24, one part each,
+light and dark. `icon/sizes`: one icon at 18, 24, 36 and 48. An icon part is
+the box of the glyph, a square of the icon's size.
+
+## Buttons
+
+### text_button, filled_button, filled_tonal_button, outlined_button
+
+Per component: `label` (states `enabled`, `hovered`, `focused`, `pressed-0150`,
+`disabled`; light and dark) and `icon` (the `.icon` constructor; `enabled`,
+`disabled`; light). `filled_tonal_button` is `FilledButton.tonal`. Platforms
+`ios` and `macos`.
+
+Parts: `container` is the button's `Material`, `label`, `icon` (18 px,
+`generated/filled_button_defaults_m3.g.dart:94`), `tap_target` the outer box.
+
+| Measured | ios | macos |
+|---|---|---|
+| container height | 40 | 32 |
+| tap target height | 48 | 32 (the container's rect) |
+| text button, label "Label": container width | 64 (the minimum) | 58.618 |
+| filled button: container width | 82.618 | 82.618 |
+
+The minimum size is 64 x 40 (`generated/filled_button_defaults_m3.g.dart:88-89`,
+`generated/text_button_defaults_m3.g.dart:69-70`); density and tap target size
+come from the theme (`generated/filled_button_defaults_m3.g.dart:128, 131`).
+On `macos` the compact density takes 8 px off the height and 8 px off the
+minimum width, and nothing pads the tap target
+(`button_style_button.dart:610-617`).
+
+The package also carries Material 3 Expressive defaults for these buttons
+(`generated/*_defaults_m3e.g.dart`, chosen in `filled_button.dart:553-556`).
+They are off by default and no scene uses them.
+
+### icon_button
+
+`standard` (light and dark; also the state `selected`), `filled`,
+`filled_tonal`, `outlined` (light); states as above; `ios` and `macos`.
+Parts `container`, `icon`, `tap_target`.
+
+- Container 40 x 40 on both platforms (minimum size,
+  `generated/icon_button_defaults_m3.g.dart:82-83`), icon 24 (line 91); tap
+  target 48 x 48 on `ios`, the container's rect on `macos`.
+- `selected` is a toggle button (`isSelected: true`) showing its
+  `selectedIcon`. In every other state `isSelected` is null: a plain button,
+  not an unselected toggle.
+- The outlined button uses the same overlay for hover and focus, 8 % of
+  `onSurfaceVariant` (`generated/outlined_icon_button_defaults_m3.g.dart:68-72`),
+  so those two pictures have the same fill.
+
+## list_tile
+
+Scenes 360 wide, the tile over the full width; `ios` and `macos`.
+`one_line` (states `enabled`, `hovered`, `focused`, `pressed-0150`,
+`disabled`, `selected`; light and dark), `two_line`, `three_line`,
+`leading_trailing` (an icon on each side), `switch` (a `SwitchListTile`, off
+as `enabled`, on as `selected`); those four light only.
+
+Parts: `container` (the tile), `title`, `subtitle`, `leading`, `trailing`.
+
+| Measured | ios | macos |
+|---|---|---|
+| height, one / two / three lines | 56 / 72 / 88 | 48 / 64 / 80 |
+| title x with a leading icon | 56 | 52 |
+
+The heights are 56, 72 and 88 plus the density adjustment
+(`list_tile.dart:1499-1506`); the content padding is 16 at the start and 24 at
+the end (`generated/list_tile_defaults_m3.g.dart:13`). The title's text box is
+as wide as the room between leading and trailing (320 without icons), not as
+wide as the word. A selected tile has no fill in Material 3; only the color of
+its title changes. In `switch`, `trailing` is the box of the `Switch`
+including its own tap target padding (60 x 40).
+
+## divider
+
+`horizontal` (light and dark), `indented` (indent 16, end indent 24),
+`vertical`; `macos`. The part `line` is the painted line, the decorated box
+inside the divider's larger layout box (`divider.dart:150-164`): 1 px thick,
+in `outlineVariant` (`generated/divider_defaults_m3.g.dart:17`).
+
+## text_field
+
+Three families, each 280 wide, on `ios` and `macos`:
+
+- `plain`: the package's default decoration, an underline without a fill
+  (`InputDecoration.filled` defaults to false, `input_decorator.dart:3014`).
+- `filled`: `InputDecoration(filled: true)`.
+- `outlined`: `InputDecoration(border: OutlineInputBorder())`.
+
+Per family: the base scene (states `enabled`, `focused`, `disabled`, `error`;
+light and dark; empty with the label "Label"), `_text` (with the text "Input
+text"; `enabled`, `focused`), `_helper` (helper text), `_icons` (prefix and
+suffix icon); those three light only.
+
+Parts: `container` (the box the fill and the border are painted in; it ends
+above the supporting text), `label`, `input` (the editable line),
+`supporting` (helper, or the error text in `error`), `prefix_icon`,
+`suffix_icon`, `indicator`, and `selection` where a selection is painted.
+
+- `indicator` is the underline as a rect at the bottom of the container, 1 px
+  high, 2 px when focused (`input_border.dart`, `UnderlineInputBorder.paint`);
+  for `outlined` it is the outline as one rect, equal to the container.
+- Container height 56 on `ios`, 48 on `macos`; the slot of a prefix or suffix
+  icon is 48 or 40 wide, the glyph 24.
+- Focused, the label floats: it is scaled to 0.75
+  (`input_decorator.dart:44`; measured 12 px line instead of 16) over 167 ms
+  with `Curves.fastOutSlowIn` (lines 42-43). The references show the settled
+  state. In `outlined` the floated label sits in a gap of the outline.
+- The cursor is 2 px wide (`text_field.dart:312`) and captured fully opaque,
+  the start of its blink cycle.
+- Focus comes from the tab key. With text in the field the platforms differ
+  (framework `widgets/editable_text.dart:2120-2126`, read from the platform
+  itself, not from the theme): `macos` selects the whole text and the capture
+  has the part `selection`; `ios` puts the cursor at the end.
+
+## alert_dialog
+
+Opened with `showDialog`, captured settled, in a scene of 360 x 320.
+`actions` (title, content, two text buttons; light and dark; `ios`, `macos`),
+`plain` (title and content; `macos`), `icon` (with an icon above the title;
+`ios`, `macos`). Parts `container`, `icon`, `title`, `content`, `action_0`,
+`action_1` (the buttons' painted boxes). The barrier is in the picture only.
+
+- Width: the dialog keeps 40 px to each side (`dialog.dart:35`) and is at
+  least 280 wide (`dialog.dart:278`), so in a 360 wide scene it is exactly
+  280.
+- It fades in over 150 ms with `Curves.easeOut` (`dialog.dart:1843, 1855`);
+  there is no scaling (`dialog.dart:1357-1364`).
+- Corner 28 and elevation 6 (`generated/dialog_defaults_m3.g.dart:14-15`).
+- The platforms differ by the buttons only: 40 high on `ios`, 32 on `macos`,
+  which makes the container 188 against 172 high in `actions`.
+
+## popup_menu
+
+`PopupMenuButton` with three items, the third disabled, in a scene of
+240 x 240 with the button at the top left. `menu` (light and dark) has the
+states `enabled` (the closed button), `open`, `item_hovered` (open, mouse on
+the second item) and the time points `open-0050`, `open-0100`, `open-0150`,
+`open-0250`. `divider` (state `open`) has a `PopupMenuDivider` before the
+third item. `ios` and `macos`.
+
+Parts: `button`, `container` (the menu surface), `item_0..2`, `label_0..2`,
+`divider`. At a time point only `button` and `container` are measured.
+
+- The button's default icon is `Icons.adaptive.more`: three horizontal dots on
+  `ios` and `macos`, vertical ones elsewhere (`icons.dart:21`).
+- The menu opens over the button (`popup_menu.dart:1696`); it is at least 112
+  wide (two steps of 56, lines 48-49) and an item is 48 high.
+- Opening (`popup_menu.dart`): 300 ms (line 44), linear (line 998). With n
+  entries and `unit = 1 / (n + 1.5)` (line 741), on the route's 0..1 time:
+  the surface fades in over the first third (line 768); its width grows over
+  `[0, unit]` and its height over `[0, unit * n]` (lines 769-770); entry i
+  fades in over `[(i + 1) * unit, (i + 2.5) * unit]` (lines 723-725).
+
+| State | Measured container (w x h) | Surface opacity |
+|---|---|---|
+| `open-0050` | 84 x 40 | 0.5 |
+| `open-0100` | 112 x 80 | 1 |
+| `open-0150` | 112 x 120 | 1 |
+| `open-0250` | 112 x 160 | 1; the last entry is half faded in |
+| `open` | 112 x 160 | 1 |
+
+The container's top left corner stays where it is while it grows.
+
+## snack_bar
+
+In a `Scaffold` of 360 x 160, shown through the `ScaffoldMessenger`. The
+scene is the Scaffold, except `floating`, which has 16 px of air below it
+(360 x 176): the floating bar keeps 10 px to the Scaffold's bottom edge, less
+than its shadow reaches.
+`text` (light and dark; `macos`; states `enabled`, `open-0100`, `open-0175`),
+`action` and `close_icon` (`ios`, `macos`), `floating` (`macos`). Parts
+`container`, `label`, `action` (the painted box of the action's button),
+`close_icon` (the glyph).
+
+- Default behavior is fixed (`generated/snackbar_defaults_m3.g.dart:43`): the
+  bar spans the width and is 48 high. `floating` is inset by 15 px to the
+  left and right (line 46) and has rounded corners.
+- Entrance (`snack_bar.dart`): 250 ms (line 30). The bar rises with
+  `Curves.easeInOutQuart` (line 33); its content fades in over
+  `Interval(0.4, 0.6, curve: Curves.easeInCirc)` (line 36), between 100 and
+  150 ms.
+- Measured top of the container: 130.558 at `open-0100`, 114.966 at
+  `open-0175`, 112 settled. At a time point the part is the rect inside the
+  scene.
+- The bar stays 4000 ms (line 31), counted from the end of the entrance
+  (`scaffold.dart:675-677`); the settled capture is taken before that.
+
+## linear_progress, circular_progress
+
+Per kind: `determinate_25`, `determinate_50` (light and dark),
+`determinate_100`, and `indeterminate` with four time points; `macos`.
+
+Both default to the 2023 look: `year2023` falls back to true
+(`progress_indicator.dart:609, 1162`). No track gap, no stop indicator.
+
+Linear, 200 wide in the scenes:
+
+- A bar 4 px high (`progress_indicator.dart:1600`), the track in
+  `secondaryContainer` (line 1597), the indicator in `primary` (line 1594).
+- Parts: `track` is the whole bar; `indicator` the bar from 0 to the value.
+- Indeterminate: one cycle of 1800 ms (line 25), repeated; two lines whose
+  ends move as fractions of the width (lines 191-210):
+
+| | From (ms) | To (ms) | Curve |
+|---|---|---|---|
+| line 1 head | 0 | 750 | `Cubic(0.2, 0.0, 0.8, 1.0)` |
+| line 1 tail | 333 | 1083 | `Cubic(0.4, 0.0, 1.0, 1.0)` |
+| line 2 head | 1000 | 1567 | `Cubic(0.0, 0.0, 0.65, 1.0)` |
+| line 2 tail | 1267 | 1800 | `Cubic(0.10, 0.0, 0.45, 1.0)` |
+
+  States `indeterminate-0300`, `-0700` (line 1, part `indicator`) and `-1200`,
+  `-1500` (line 2, part `indicator_2`). A line that is not painted at a time
+  point is not listed.
+
+Circular:
+
+- A box of 36 x 36 (`progress_indicator.dart:1584`) with a stroke of 4
+  (line 1578) centered on its edge (line 1581); no track is painted (the 2023
+  defaults name no track color).
+- The part `indicator` is the bounding square of the full circle with its
+  stroke, 40 x 40, whatever part of the circle is painted.
+- Indeterminate: head and tail of the arc each run a cycle of 1333 ms, the
+  head in its first half and the tail in its second, both with
+  `Curves.fastOutSlowIn` (lines 1092-1097); the arc rotates once per 2222 ms
+  (lines 1099-1101). The controller as a whole runs 1333 * 2222 ms (line 28).
+  States `indeterminate-0200`, `-0500`, `-0800`, `-1100`.
+
+## text_selection
+
+The Material text selection of the package on a text field with the text
+"Lorem ipsum dolor".
+
+The scenes with the toolbar above the text, the handles and the magnifier are
+rendered with the platform `android`, where the package uses its Material
+selection controls; the port shows them on `ios` as well
+(`text_field.dart:1630-1633, 1668-1671`;
+`adaptive_text_selection_toolbar.dart:313-322`; `magnifier.dart:47-56`).
+`desktop_toolbar` is rendered with the platform `linux`, where the package
+uses its Material desktop toolbar; the port shows this menu on `macos`,
+because the package gives `macos` only its Cupertino toolbar
+(`adaptive_text_selection_toolbar.dart:329-334`).
+
+| Scene | Reached by | Parts |
+|---|---|---|
+| `toolbar_collapsed` (light, dark) | a tap at the end of "ipsum", then a tap on the cursor's handle; text on the clipboard | `container`, `button_0..1`, `label_0..1` |
+| `toolbar_collapsed_empty_clipboard` | the same with an empty clipboard | `container`, `button_0`, `label_0` |
+| `toolbar_selection` (light, dark) | a long press on "ipsum" | `container`, `button_0..4`, `label_0..4`, `selection` |
+| `toolbar_overflow` | the same in a scene of 280 | `container`, `button_0..3`, `label_0..3`, `overflow`, `selection` |
+| `handles_collapsed` (light, dark) | a tap at the end of "ipsum" | `handle` |
+| `handles_selection` (light, dark) | a long press on "ipsum"; the toolbar it shows is put away | `handle_start`, `handle_end`, `selection` |
+| `magnifier` | the cursor's handle dragged 48 px to the left, pointer down | `container`, `handle` |
+| `desktop_toolbar` (light, dark) | a double click on "ipsum", then a secondary click | `container`, `button_0..3`, `label_0..3`, `selection` |
+
+Which buttons appear is decided by the framework
+(`widgets/editable_text.dart`): the order is cut, copy, paste, share, select
+all (lines 2167-2178). Cut and copy need a selection (2649-2662), paste needs
+text on the clipboard (2665-2669), select all needs text that is not already
+selected entirely and is never offered on macos (2684-2697), share exists on
+android and ios only (2721-2732). So: a cursor gives Paste and Select all, or
+Select all alone with an empty clipboard; a selected word gives Cut, Copy,
+Paste, Share, Select all on `android` and Cut, Copy, Paste, Select all on
+`linux`.
+
+Toolbar (`text_selection_toolbar.dart`,
+`text_selection_toolbar_text_button.dart`):
+
+- 44 high, 8 px above the line and at least 8 px from the scene's edges
+  (lines 24-25, 89); stadium shape, elevation 1 (lines 776-779).
+- Its color is white in light and `0xff424242` in dark as long as the
+  scheme's surface is the default one, else the scheme's surface (lines
+  753-766); the labels are black or white by the same rule (button file,
+  lines 139-158).
+- Buttons are rectangular, at least 48 x 48, with 14.5 px of padding at the
+  toolbar's ends and 9.5 px between them, weight 400 (button file, lines
+  43-44, 169-177). Measured widths: Cut 48, Copy 50.5, Paste 54.581, Share
+  54.656, Select all 80.314; all five 288.052.
+- Where they do not fit, the rest waits behind a "more" button 48 wide; the
+  change of size when that opens is animated over 140 ms (line 184). In the
+  280 wide scene four buttons and the "more" button remain.
+- The labels are set in Roboto by the scene, not by the theme: the buttons
+  set a text style without a font family, which the theme's font family does
+  not reach, so an app shows them in the system's default font (Roboto on
+  android). See "Font" in the README.
+
+Handles (`text_selection.dart`):
+
+- A box of 22 (line 17) painted as a circle with a square over one quarter
+  (lines 290-306) in `primary` (lines 82-83), rotated by 90 degrees for the
+  start handle, 45 for the collapsed one and not at all for the end handle
+  (lines 93-104).
+- The parts are the bounds of the painted drop: 22 x 26.556 collapsed,
+  22 x 22 at the start and the end of a selection. The box that takes the
+  pointer is at least 48 (framework `widgets/text_selection.dart:2084-2087`).
+
+Magnifier (`magnifier.dart`): a lens of 77.37 x 37.9 (line 277) with a corner
+radius of 40 (line 286), magnifying 1.25 times (line 287) the point 22 px
+below it (line 284), under a film of ARGB(8, 158, 158, 158) and with a shadow
+of blur 1.5, offset (0, 2), spread 0.75, ARGB(25, 0, 0, 0) (lines 259-267).
+It appears once a drag of a handle has passed 36 px (framework
+`gestures/constants.dart:76`), without a fade; only a jump to another line is
+animated, over 70 ms (line 63). The part `container` is the lens without the
+shadow.
+
+Toolbar and handles fade in and out over 150 ms (framework
+`widgets/text_selection.dart:1588`).
+
+Desktop toolbar (`desktop_text_selection_toolbar.dart`,
+`desktop_text_selection_toolbar_button.dart`): 222 wide (line 17), corner 7
+and elevation 1 (lines 53, 55), at least 8 px from the edges (line 16), on
+the default `Material` color. Buttons span the width, with a minimum height
+of 36 (button file, line 69) that the compact density of `linux` reduces to
+the measured 28, a padding of 20, 0, 20, 3 (line 19) and labels of 14 px
+with a letter spacing of -0.15 (lines 12-17), black at 87 % in light and
+white in dark (lines 42-43).

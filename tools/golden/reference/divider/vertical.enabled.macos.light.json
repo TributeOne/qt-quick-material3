@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "scene": "divider/vertical",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    48,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "line": {
+      "kind": "surface",
+      "rect": [
+        23.5,
+        16,
+        1,
+        48
+      ]
+    }
+  }
+}

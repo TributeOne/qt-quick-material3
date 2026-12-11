@@ -1,0 +1,6 @@
+.dart_tool/
+build/
+# Output of --font system (pictures in the Mac's system font stay local).
+local/
+# Scratch folder of generate.sh.
+.run/

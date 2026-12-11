@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "scene": "text_selection/toolbar_selection",
+  "state": "enabled",
+  "platform": "android",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    320,
+    200
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        8,
+        38.625,
+        288.052,
+        44
+      ]
+    },
+    "button_0": {
+      "kind": "surface",
+      "rect": [
+        8,
+        38.625,
+        48,
+        44
+      ]
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        22.5,
+        52.625,
+        21.403,
+        16
+      ],
+      "baseline": 65.613
+    },
+    "button_1": {
+      "kind": "surface",
+      "rect": [
+        56,
+        38.625,
+        50.5,
+        44
+      ]
+    },
+    "label_1": {
+      "kind": "text",
+      "rect": [
+        65.5,
+        52.625,
+        31.5,
+        16
+      ],
+      "baseline": 65.613
+    },
+    "button_2": {
+      "kind": "surface",
+      "rect": [
+        106.5,
+        38.625,
+        54.581,
+        44
+      ]
+    },
+    "label_2": {
+      "kind": "text",
+      "rect": [
+        116,
+        52.625,
+        35.581,
+        16
+      ],
+      "baseline": 65.613
+    },
+    "button_3": {
+      "kind": "surface",
+      "rect": [
+        161.081,
+        38.625,
+        54.656,
+        44
+      ]
+    },
+    "label_3": {
+      "kind": "text",
+      "rect": [
+        170.581,
+        52.625,
+        35.656,
+        16
+      ],
+      "baseline": 65.613
+    },
+    "button_4": {
+      "kind": "surface",
+      "rect": [
+        215.737,
+        38.625,
+        80.314,
+        44
+      ]
+    },
+    "label_4": {
+      "kind": "text",
+      "rect": [
+        225.237,
+        52.625,
+        56.314,
+        16
+      ],
+      "baseline": 65.613
+    },
+    "selection": {
+      "kind": "surface",
+      "rect": [
+        72.711,
+        90.625,
+        46.453,
+        21.375
+      ]
+    }
+  }
+}

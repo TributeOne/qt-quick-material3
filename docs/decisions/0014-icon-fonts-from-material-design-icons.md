@@ -119,6 +119,10 @@ between the TrueType and the CFF form of the same curve), more than 12 differs.
   name. A code point alone means nothing: `IconData.codePoint` is not the source's.
 - The 39 names look different from the original. An app that needs the original's drawing
   of one of them brings it as its own image.
+- The reference images of the image comparison (`tools/golden`) are still drawn by the
+  original with its own font, which is not in this repository. For the 39 names, and
+  within the edge pixels for the 77 near ones, an icon in a reference image is not what
+  this port draws.
 - The library ships four font files instead of one: about 1.4 MB of resources instead of
   1.6 MB.
 - `THIRD_PARTY_NOTICES.md` names the repository, the commit, the files and the license.

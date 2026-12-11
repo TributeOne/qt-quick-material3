@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "scene": "snack_bar/action",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    160
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        112,
+        360,
+        48
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        24,
+        126,
+        222.767,
+        20
+      ],
+      "baseline": 140.795
+    },
+    "action": {
+      "kind": "surface",
+      "rect": [
+        258.767,
+        120,
+        89.233,
+        32
+      ]
+    }
+  }
+}

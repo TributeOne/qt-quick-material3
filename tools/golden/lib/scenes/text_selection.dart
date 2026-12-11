@@ -1,0 +1,376 @@
+// The Material text selection of the package: the toolbar above the cursor
+// or the selection, the drop-shaped handles and the magnifier. They are what
+// a TextField gets on android (lib/src/text_field.dart:1668-1671 for the
+// handles, lib/src/adaptive_text_selection_toolbar.dart:321-322 for the
+// toolbar, lib/src/magnifier.dart:50-51 for the magnifier); ios and macos
+// get the Cupertino ones, which this port does not follow.
+//
+// Every state is reached the way a user reaches it, with a touch pointer:
+//   - collapsed cursor: a tap at the end of the second word;
+//   - its toolbar: a tap on the handle of that cursor;
+//   - a selected word: a long press on the second word, which also shows the
+//     toolbar; the handles scene then hides the toolbar again;
+//   - magnifier: the collapsed handle pressed and dragged 48 px to the left,
+//     the pointer still down.
+//
+// The clipboard is answered by the harness: it holds text in every scene but
+// `toolbar_collapsed_empty_clipboard`.
+//
+// Parts: `container` is the toolbar's Material; `button_<n>` and `label_<n>`
+// are the buttons that are painted, in their order, `overflow` the "more"
+// button where the buttons do not fit. `handle`, `handle_start` and
+// `handle_end` are the bounds of the painted drop (a circle of 22 px with a
+// square corner, rotated to point at the text). `selection` is the painted
+// highlight. The magnifier's `container` is its lens, without the shadow.
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../scene.dart';
+import 'text_field.dart' show selectionRect;
+
+/// What index.json says about the scenes with the Material selection controls.
+const String _androidNote =
+    'reference rendered with platform android, where the package uses its '
+    'Material selection controls; the port shows them on ios as well '
+    '(text_field.dart:1630-1633, 1668-1671; '
+    'adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)';
+
+/// What index.json says about the desktop toolbar scene.
+const String _linuxNote =
+    'reference rendered with platform linux, where the package uses its '
+    'Material desktop toolbar; the port shows this menu on macos, because the '
+    'package gives macos only its Cupertino toolbar '
+    '(adaptive_text_selection_toolbar.dart:329-334)';
+
+const String _text = 'Lorem ipsum dolor';
+const TextSelection _word = TextSelection(baseOffset: 6, extentOffset: 11);
+const int _maxButtons = 5;
+
+final Finder _editable = find.byType(EditableText);
+final Finder _toolbar = find.byType(TextSelectionToolbar);
+final Finder _buttons = find.byType(TextSelectionToolbarTextButton);
+final Finder _handles = find.byWidgetPredicate(
+  (Widget widget) =>
+      widget is CustomPaint &&
+      widget.painter.runtimeType.toString() == '_TextSelectionHandlePainter',
+);
+
+RenderEditable _renderEditable(WidgetTester tester) =>
+    tester.state<EditableTextState>(_editable).renderEditable;
+
+/// The middle of the second word, in the view.
+Offset _wordCenter(WidgetTester tester) {
+  final RenderEditable editable = _renderEditable(tester);
+  return editable.localToGlobal(
+    editable.getBoxesForSelection(_word).first.toRect().center,
+  );
+}
+
+/// The end of the second word, in the view.
+Offset _wordEnd(WidgetTester tester) {
+  final RenderEditable editable = _renderEditable(tester);
+  return editable.localToGlobal(
+    editable
+        .getLocalRectForCaret(TextPosition(offset: _word.extentOffset))
+        .center,
+  );
+}
+
+/// The bounds of the painted drop: the circle that fills the handle's 22 px
+/// box and the square over its top left quarter, both under the rotation of
+/// the handle (lib/src/text_selection.dart:290-306 and 93-104).
+Rect _drop(Rect rect, Element element, RenderBox scene) {
+  final box = element.renderObject! as RenderBox;
+  final Matrix4 transform = box.getTransformTo(scene);
+  final double radius = box.size.width / 2;
+  final Offset center = MatrixUtils.transformPoint(
+    transform,
+    Offset(radius, radius),
+  );
+  Rect bounds = Rect.fromCircle(center: center, radius: radius);
+  for (final corner in <Offset>[
+    Offset.zero,
+    Offset(radius, 0),
+    Offset(0, radius),
+    Offset(radius, radius),
+  ]) {
+    final Offset point = MatrixUtils.transformPoint(transform, corner);
+    bounds = bounds.expandToInclude(Rect.fromPoints(point, point));
+  }
+  return bounds;
+}
+
+/// The handle whose painted drop lies furthest left ([index] 0) or right.
+Finder _handle(int index) => index == 0 ? _handles.first : _handles.last;
+
+// Buttons that do not fit are laid out but not painted, and finders do not
+// see them, so a part that finds nothing is simply not in that capture.
+List<Part> _toolbarParts() => <Part>[
+  Part.surface('container', inside(_toolbar, find.byType(Material)).first),
+  for (int i = 0; i < _maxButtons; i++) ...<Part>[
+    Part.surface('button_$i', _At(_buttons, i)).orAbsent(),
+    Part.text('label_$i', _At(_buttons, i)).orAbsent(),
+  ],
+  Part.surface(
+    'overflow',
+    inside(_toolbar, find.byType(IconButton)),
+  ).orAbsent(),
+];
+
+/// The [index]th match of [parent], or nothing where there are fewer.
+class _At extends Finder {
+  _At(this.parent, this.index);
+
+  final Finder parent;
+  final int index;
+
+  @override
+  String get description =>
+      '${parent.describeMatch(Plurality.many)} (number $index)';
+
+  @override
+  Iterable<Element> findInCandidates(Iterable<Element> candidates) =>
+      parent.findInCandidates(candidates).skip(index).take(1);
+}
+
+Future<void> _tapCollapsed(SceneDriver driver) async {
+  await driver.tester.tapAt(_wordEnd(driver.tester));
+  await driver.settle();
+}
+
+Future<void> _selectWord(SceneDriver driver) async {
+  await driver.tester.longPressAt(_wordCenter(driver.tester));
+  await driver.settle();
+}
+
+// The buttons of both Material toolbars set a text style without a font
+// family (lib/src/text_selection_toolbar_text_button.dart:173-177 and
+// lib/src/desktop_text_selection_toolbar_button.dart:12-17), and nothing
+// above them can add one: the theme's fontFamily does not reach their labels.
+// An app shows them in the default font of the system, which on android is
+// Roboto. The test engine's default font is its box font and cannot be
+// replaced, so the scenes build the toolbar the way
+// AdaptiveTextSelectionToolbar.getAdaptiveButtons does
+// (lib/src/adaptive_text_selection_toolbar.dart:267-290), with one change:
+// the label names the family Roboto.
+const TextStyle _systemFont = TextStyle(fontFamily: 'Roboto');
+
+// The label style of the desktop button, copied from
+// lib/src/desktop_text_selection_toolbar_button.dart:12-17.
+const TextStyle _desktopLabel = TextStyle(
+  inherit: false,
+  fontSize: 14.0,
+  letterSpacing: -0.15,
+  fontWeight: FontWeight.w400,
+  fontFamily: 'Roboto',
+);
+
+Widget _toolbarBuilder(BuildContext context, EditableTextState editable) {
+  final List<ContextMenuButtonItem> items = editable.contextMenuButtonItems;
+  final bool desktop = Theme.of(context).platform != TargetPlatform.android;
+  return AdaptiveTextSelectionToolbar(
+    anchors: editable.contextMenuAnchors,
+    children: <Widget>[
+      for (int i = 0; i < items.length; i++)
+        if (desktop)
+          DesktopTextSelectionToolbarButton(
+            onPressed: items[i].onPressed,
+            child: Text(
+              AdaptiveTextSelectionToolbar.getButtonLabel(context, items[i]),
+              overflow: TextOverflow.ellipsis,
+              style: _desktopLabel.copyWith(
+                color:
+                    Theme.of(context).colorScheme.brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black87,
+              ),
+            ),
+          )
+        else
+          TextSelectionToolbarTextButton(
+            padding: TextSelectionToolbarTextButton.getPadding(i, items.length),
+            onPressed: items[i].onPressed,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              AdaptiveTextSelectionToolbar.getButtonLabel(context, items[i]),
+              style: _systemFont,
+            ),
+          ),
+    ],
+  );
+}
+
+Widget _field(SceneContext context, {double width = 280}) => SizedBox(
+  width: width,
+  child: TextField(
+    key: targetKey,
+    controller: TextEditingController(text: _text),
+    contextMenuBuilder: _toolbarBuilder,
+  ),
+);
+
+Scene _scene(
+  String name, {
+  required List<Part> parts,
+  required SceneDrive drive,
+  Size size = const Size(320, 200),
+  List<String> themes = const <String>['light'],
+  String? clipboard = 'Clipboard text',
+}) {
+  return Scene(
+    id: 'text_selection/$name',
+    size: size,
+    platforms: const <String>['android'],
+    platformBound: true,
+    notes: const <String>[_androidNote],
+    themes: themes,
+    clipboard: clipboard,
+    parts: parts,
+    drive: drive,
+    builder: (SceneContext context) => _field(context, width: size.width - 40),
+  );
+}
+
+Future<void> _collapsedToolbar(SceneDriver driver) async {
+  await _tapCollapsed(driver);
+  await driver.tester.tap(_handles);
+}
+
+final List<Scene> textSelectionScenes = <Scene>[
+  _scene(
+    'toolbar_collapsed',
+    themes: const <String>['light', 'dark'],
+    parts: _toolbarParts(),
+    drive: _collapsedToolbar,
+  ),
+  _scene(
+    'toolbar_collapsed_empty_clipboard',
+    clipboard: null,
+    parts: _toolbarParts(),
+    drive: _collapsedToolbar,
+  ),
+  _scene(
+    'toolbar_selection',
+    themes: const <String>['light', 'dark'],
+    parts: <Part>[
+      ..._toolbarParts(),
+      Part.surface('selection', _editable, selectionRect),
+    ],
+    drive: _selectWord,
+  ),
+  // The same selection in a narrower scene: the buttons do not fit and the
+  // last ones move behind the "more" button.
+  _scene(
+    'toolbar_overflow',
+    size: const Size(280, 200),
+    parts: <Part>[
+      ..._toolbarParts(),
+      Part.surface('selection', _editable, selectionRect),
+    ],
+    drive: _selectWord,
+  ),
+  _scene(
+    'handles_collapsed',
+    themes: const <String>['light', 'dark'],
+    parts: <Part>[Part.surface('handle', _handles, _drop)],
+    drive: _tapCollapsed,
+  ),
+  _scene(
+    'handles_selection',
+    themes: const <String>['light', 'dark'],
+    parts: <Part>[
+      Part.surface('handle_start', _handle(0), _drop),
+      Part.surface('handle_end', _handle(1), _drop),
+      Part.surface('selection', _editable, selectionRect),
+    ],
+    drive: (SceneDriver driver) async {
+      await _selectWord(driver);
+      // The long press shows the toolbar too; this scene is about the
+      // handles, so it is put away again (the handles stay).
+      driver.tester.state<EditableTextState>(_editable).hideToolbar(false);
+    },
+  ),
+  _scene(
+    'magnifier',
+    parts: <Part>[
+      Part.surface('container', find.byType(Magnifier)).orAbsent(),
+      Part.surface('handle', _handles, _drop),
+    ],
+    drive: (SceneDriver driver) async {
+      await _tapCollapsed(driver);
+      final TestGesture drag = await driver.press(
+        driver.tester.getCenter(_handles),
+      );
+      await driver.tester.pump();
+      // Past the pan slop of a touch pointer (36 px) in small steps, on to
+      // 48 px left of where the pointer went down, and held there.
+      for (var step = 0; step < 8; step++) {
+        await drag.moveBy(const Offset(-6, 0));
+        await driver.tester.pump();
+      }
+    },
+  ),
+];
+
+/// The package's Material context menu of the desktop,
+/// DesktopTextSelectionToolbar: what the adaptive toolbar builds on linux and
+/// windows (lib/src/adaptive_text_selection_toolbar.dart:329-332), opened by
+/// a secondary click on the selected word. macos gets the Cupertino one.
+///
+/// Captured with the platform `linux`. Its buttons are 28 high there: the
+/// 36 of their minimum size less the compact density of desktop platforms.
+final Scene desktopToolbarScene = Scene(
+  id: 'text_selection/desktop_toolbar',
+  size: const Size(320, 280),
+  alignment: Alignment.topCenter,
+  platforms: const <String>['linux'],
+  platformBound: true,
+  notes: const <String>[_linuxNote],
+  clipboard: 'Clipboard text',
+  parts: <Part>[
+    Part.surface(
+      'container',
+      inside(
+        find.byType(DesktopTextSelectionToolbar),
+        find.byType(Material),
+      ).first,
+    ),
+    for (int i = 0; i < 4; i++) ...<Part>[
+      Part.surface(
+        'button_$i',
+        materialOf(find.byType(DesktopTextSelectionToolbarButton).at(i)),
+      ),
+      Part.text(
+        'label_$i',
+        find.byType(DesktopTextSelectionToolbarButton).at(i),
+      ),
+    ],
+    Part.surface('selection', _editable, selectionRect),
+  ],
+  drive: (SceneDriver driver) async {
+    final WidgetTester tester = driver.tester;
+    // A double click selects the word, a secondary click opens the menu.
+    final Offset word = _wordCenter(tester);
+    for (var click = 0; click < 2; click++) {
+      final TestGesture mouse = await tester.startGesture(
+        word,
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.up();
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await driver.settle();
+    final TestGesture secondary = await tester.startGesture(
+      word,
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await secondary.up();
+    await secondary.removePointer();
+  },
+  builder: (SceneContext context) =>
+      Padding(padding: const EdgeInsets.only(top: 24), child: _field(context)),
+);

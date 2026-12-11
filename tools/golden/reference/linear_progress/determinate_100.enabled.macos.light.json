@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "scene": "linear_progress/determinate_100",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    240,
+    48
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "track": {
+      "kind": "surface",
+      "rect": [
+        20,
+        22,
+        200,
+        4
+      ]
+    },
+    "indicator": {
+      "kind": "surface",
+      "rect": [
+        20,
+        22,
+        200,
+        4
+      ]
+    }
+  }
+}

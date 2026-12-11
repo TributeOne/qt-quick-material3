@@ -18,6 +18,7 @@ before changing it.
 | [0010](0010-theme-propagation-and-popups.md) | Theme is inherited through the item tree; popups follow their window and are items of it |
 | [0011](0011-one-module-made-of-parts.md) | One QML module, its content contributed by parts |
 | [0012](0012-sources-pinned-in-one-file.md) | The sources are pinned in one file; checks against the source are optional tests |
+| [0013](0013-comparison-at-pixel-ratio-3.md) | The image comparison runs at the device pixel ratio 3 |
 | [0014](0014-icon-fonts-from-material-design-icons.md) | Icons: the fonts of Material Design icons, each name drawn by the glyph that has the original's drawing |
 
 ## Adding a record

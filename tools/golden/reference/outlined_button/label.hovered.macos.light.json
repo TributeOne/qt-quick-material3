@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "scene": "outlined_button/label",
+  "state": "hovered",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    160,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        38.691,
+        24,
+        82.618,
+        32
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        62.691,
+        30,
+        34.618,
+        20
+      ],
+      "baseline": 44.795
+    },
+    "tap_target": {
+      "kind": "surface",
+      "rect": [
+        38.691,
+        24,
+        82.618,
+        32
+      ]
+    }
+  }
+}

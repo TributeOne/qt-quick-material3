@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "scene": "list_tile/switch",
+  "state": "selected",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    88
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        16,
+        360,
+        56
+      ]
+    },
+    "title": {
+      "kind": "text",
+      "rect": [
+        16,
+        32,
+        244,
+        24
+      ],
+      "baseline": 49.469
+    },
+    "trailing": {
+      "kind": "surface",
+      "rect": [
+        276,
+        24,
+        60,
+        40
+      ]
+    }
+  }
+}

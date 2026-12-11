@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "scene": "icon/common",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    256,
+    96
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "play_arrow": {
+      "kind": "icon",
+      "rect": [
+        16,
+        16,
+        24,
+        24
+      ]
+    },
+    "pause": {
+      "kind": "icon",
+      "rect": [
+        56,
+        16,
+        24,
+        24
+      ]
+    },
+    "skip_next": {
+      "kind": "icon",
+      "rect": [
+        96,
+        16,
+        24,
+        24
+      ]
+    },
+    "skip_previous": {
+      "kind": "icon",
+      "rect": [
+        136,
+        16,
+        24,
+        24
+      ]
+    },
+    "more_vert": {
+      "kind": "icon",
+      "rect": [
+        176,
+        16,
+        24,
+        24
+      ]
+    },
+    "menu": {
+      "kind": "icon",
+      "rect": [
+        216,
+        16,
+        24,
+        24
+      ]
+    },
+    "close": {
+      "kind": "icon",
+      "rect": [
+        16,
+        56,
+        24,
+        24
+      ]
+    },
+    "check": {
+      "kind": "icon",
+      "rect": [
+        56,
+        56,
+        24,
+        24
+      ]
+    },
+    "add": {
+      "kind": "icon",
+      "rect": [
+        96,
+        56,
+        24,
+        24
+      ]
+    },
+    "delete": {
+      "kind": "icon",
+      "rect": [
+        136,
+        56,
+        24,
+        24
+      ]
+    },
+    "home": {
+      "kind": "icon",
+      "rect": [
+        176,
+        56,
+        24,
+        24
+      ]
+    },
+    "bookmark_border": {
+      "kind": "icon",
+      "rect": [
+        216,
+        56,
+        24,
+        24
+      ]
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "scene": "icon_button/outlined",
+  "state": "hovered",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    96,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        28,
+        20,
+        40,
+        40
+      ]
+    },
+    "icon": {
+      "kind": "icon",
+      "rect": [
+        36,
+        28,
+        24,
+        24
+      ]
+    },
+    "tap_target": {
+      "kind": "surface",
+      "rect": [
+        24,
+        16,
+        48,
+        48
+      ]
+    }
+  }
+}

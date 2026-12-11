@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "scene": "color_roles/surfaces",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    240,
+    144
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "surface": {
+      "kind": "surface",
+      "rect": [
+        12,
+        16,
+        48,
+        32
+      ]
+    },
+    "on_surface": {
+      "kind": "surface",
+      "rect": [
+        68,
+        16,
+        48,
+        32
+      ]
+    },
+    "surface_dim": {
+      "kind": "surface",
+      "rect": [
+        124,
+        16,
+        48,
+        32
+      ]
+    },
+    "surface_bright": {
+      "kind": "surface",
+      "rect": [
+        180,
+        16,
+        48,
+        32
+      ]
+    },
+    "surface_container_lowest": {
+      "kind": "surface",
+      "rect": [
+        12,
+        56,
+        48,
+        32
+      ]
+    },
+    "surface_container_low": {
+      "kind": "surface",
+      "rect": [
+        68,
+        56,
+        48,
+        32
+      ]
+    },
+    "surface_container": {
+      "kind": "surface",
+      "rect": [
+        124,
+        56,
+        48,
+        32
+      ]
+    },
+    "surface_container_high": {
+      "kind": "surface",
+      "rect": [
+        180,
+        56,
+        48,
+        32
+      ]
+    },
+    "surface_container_highest": {
+      "kind": "surface",
+      "rect": [
+        12,
+        96,
+        48,
+        32
+      ]
+    },
+    "on_surface_variant": {
+      "kind": "surface",
+      "rect": [
+        68,
+        96,
+        48,
+        32
+      ]
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "scene": "text_selection/toolbar_collapsed",
+  "state": "enabled",
+  "platform": "android",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    320,
+    200
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        49.216,
+        36,
+        139.896,
+        44
+      ]
+    },
+    "button_0": {
+      "kind": "surface",
+      "rect": [
+        49.216,
+        36,
+        59.581,
+        44
+      ]
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        63.716,
+        50,
+        35.581,
+        16
+      ],
+      "baseline": 62.988
+    },
+    "button_1": {
+      "kind": "surface",
+      "rect": [
+        108.797,
+        36,
+        80.314,
+        44
+      ]
+    },
+    "label_1": {
+      "kind": "text",
+      "rect": [
+        118.297,
+        50,
+        56.314,
+        16
+      ],
+      "baseline": 62.988
+    }
+  }
+}

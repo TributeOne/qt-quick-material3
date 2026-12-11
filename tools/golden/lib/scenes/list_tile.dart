@@ -1,0 +1,103 @@
+// List tiles over the full scene width (360). `container` is the box of the
+// tile; its ink is painted on the scene's Material.
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../scene.dart';
+
+final Finder _tile = find.byKey(targetKey);
+
+const Widget _title = Text('Title');
+
+Part _container() => Part.surface('container', _tile);
+Part _titlePart() => Part.text('title', inside(_tile, find.text('Title')));
+Part _subtitlePart() => Part.text(
+  'subtitle',
+  inside(_tile, find.textContaining('Supporting text')),
+);
+
+final List<Scene> listTileScenes = <Scene>[
+  Scene(
+    id: 'list_tile/one_line',
+    size: const Size(360, 88),
+    states: const <String>[
+      'enabled',
+      'hovered',
+      'focused',
+      'pressed-0150',
+      'disabled',
+      'selected',
+    ],
+    parts: <Part>[_container(), _titlePart()],
+    builder: (SceneContext context) => ListTile(
+      key: targetKey,
+      title: _title,
+      enabled: !context.disabled,
+      selected: context.selected,
+      onTap: () {},
+    ),
+  ),
+  Scene(
+    id: 'list_tile/two_line',
+    size: const Size(360, 104),
+    themes: const <String>['light'],
+    parts: <Part>[_container(), _titlePart(), _subtitlePart()],
+    builder: (SceneContext context) => ListTile(
+      key: targetKey,
+      title: _title,
+      subtitle: const Text('Supporting text'),
+      onTap: () {},
+    ),
+  ),
+  Scene(
+    id: 'list_tile/three_line',
+    size: const Size(360, 120),
+    themes: const <String>['light'],
+    parts: <Part>[_container(), _titlePart(), _subtitlePart()],
+    builder: (SceneContext context) => ListTile(
+      key: targetKey,
+      title: _title,
+      subtitle: const Text('Supporting text\nSecond line'),
+      isThreeLine: true,
+      onTap: () {},
+    ),
+  ),
+  Scene(
+    id: 'list_tile/leading_trailing',
+    size: const Size(360, 88),
+    themes: const <String>['light'],
+    parts: <Part>[
+      _container(),
+      _titlePart(),
+      Part.icon('leading'),
+      Part.icon('trailing'),
+    ],
+    builder: (SceneContext context) => ListTile(
+      key: targetKey,
+      leading: Icon(Icons.bookmark_border, key: partKey('leading')),
+      title: _title,
+      trailing: Icon(Icons.more_vert, key: partKey('trailing')),
+      onTap: () {},
+    ),
+  ),
+  // A SwitchListTile, off (`enabled`) and on (`selected`). `trailing` is the
+  // box of the Switch, which includes its own tap target padding.
+  Scene(
+    id: 'list_tile/switch',
+    size: const Size(360, 88),
+    states: const <String>['enabled', 'selected'],
+    themes: const <String>['light'],
+    parts: <Part>[
+      _container(),
+      _titlePart(),
+      Part.surface('trailing', inside(_tile, find.byType(Switch))),
+    ],
+    builder: (SceneContext context) => SwitchListTile(
+      key: targetKey,
+      title: _title,
+      value: context.selected,
+      onChanged: (bool value) {},
+    ),
+  ),
+];

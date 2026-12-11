@@ -13,10 +13,11 @@ the engine's. The engine has two renderers, and they draw it differently.
 - Impeller, which draws an app on a device, draws one blurred layer.
 
 The reference images of this project are made by `flutter test`, which runs the engine
-with Skia's software renderer. They are made with shadows switched on.
+with Skia's software renderer (`tools/golden/README.md`, "Renderer"). They are made with
+shadows switched on.
 
 Measured, the original against itself in both renderers, with the reference generator at
-the pinned version of the framework, on the scene
+the pinned version of the framework (`tools/golden/generate.sh --impeller`), on the scene
 `elevation/levels`: the sizes are equal. In the light theme the two renderers differ in
 0.01 % of the pixels at the elevation 1, 0.02 % at 3, 0.94 % at 6, 1.92 % at 8 and 3.23 %
 at 12, with a largest channel distance of 13 to 18 and a mean of 0.4 to 1.5 of 255. In

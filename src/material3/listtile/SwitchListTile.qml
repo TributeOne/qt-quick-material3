@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// https://github.com/flutter/packages): its SwitchListTile (switch_list_tile.dart) on its
+// ListTile (list_tile.dart) with the defaults of Material 3.
+// Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
+// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
+
+import QtQuick
+import QtQuick.Templates as T
+import Material3
+
+// A list tile with a switch at its end; a tap anywhere on the tile toggles it. The
+// source's SwitchListTile (switch_list_tile.dart:187), with its names:
+//
+//     SwitchListTile {
+//         width: parent.width
+//         title: "Title"
+//         checked: true
+//         onToggled: console.log(checked)
+//     }
+//
+// From Qt (QtQuick.Templates.SwitchDelegate): checked (the source's value), toggled() (its
+// onChanged, after the user toggled), enabled, and the paddings as in ListTile. Unlike the
+// source's, the tile keeps its state itself, as Qt's controls do: bind checked, or read it
+// in onToggled.
+//
+// The layout, the texts, the states and the keyboard are ListTile's; the differences:
+// - secondary is the item at the start (the source's leading side of the default
+//   controlAffinity, switch_list_tile.dart:644-648); the end belongs to the switch.
+// - The switch is 60 by 40 on every platform: the tile asks for the tap target size
+//   shrinkWrap (switch_list_tile.dart:621).
+// - The texts and icons of a selected tile have the color scheme's secondary
+//   (switch_list_tile.dart:653-657, 660). There are no textColor, iconColor and
+//   selectedColor: the source's SwitchListTile has none.
+//
+// For assistive technology it is a list item with the title as its name, the subtitle as
+// its description, the selected state and the checked state.
+//
+// For measuring and tests, read-only: background is the container, titleItem and
+// subtitleItem as in ListTile, leadingItem is secondary, and trailingItem is the box of
+// the switch (the indicator).
+//
+// Open, as with the Switch of this stage (Switch.qml): only the settled switch, off and
+// on, of an enabled tile is drawn as the source draws it. A disabled tile has the disabled
+// colors of the texts but the enabled look of the switch, and the thumb jumps. Not
+// ported: the switch's own colors and thumb icon, controlAffinity, the adaptive variant,
+// and that the source's switch takes a tap or a drag on itself with its own feedback (here
+// the tile takes every tap).
+T.SwitchDelegate {
+    id: control
+
+    property string title
+    property string subtitle
+    // The item at the start, on the other side of the switch
+    property Item secondary: null
+
+    property bool isThreeLine: false
+    property bool dense: false
+    property bool selected: false
+
+    // As in ListTile
+    property real horizontalTitleGap: 16
+    property real minVerticalPadding: 8
+    property real minLeadingWidth: 24
+    property real minTileHeight: content.defaultTileHeight
+    property color tileColor: "#00000000"
+    property color selectedTileColor: "#00000000"
+
+    readonly property Item titleItem: content.titleItem
+    readonly property Item subtitleItem: content.subtitleItem
+    readonly property Item leadingItem: control.secondary
+    readonly property Item trailingItem: control.indicator
+
+    implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
+    implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
+
+    // generated/list_tile_defaults_m3.g.dart:13
+    leftPadding: control.mirrored ? 24 : 16
+    rightPadding: control.mirrored ? 16 : 24
+    topPadding: 0
+    bottomPadding: 0
+
+    // The source's tile takes the focus from the keyboard, not from a tap
+    // (list_tile.dart:993); a delegate of the templates takes none by itself.
+    focusPolicy: Qt.TabFocus
+
+    Accessible.role: Accessible.ListItem
+    Accessible.name: control.title
+    Accessible.description: control.subtitle
+    Accessible.selectable: true
+    Accessible.selected: control.selected
+    Accessible.checkable: true
+    Accessible.checked: control.checked
+
+    Keys.onReturnPressed: control.click()
+    Keys.onEnterPressed: control.click()
+    onCanceled: container.cancel()
+
+    // The source's Switch inside the tile, with MaterialTapTargetSize.shrinkWrap
+    // (switch_list_tile.dart:621). The content places it as its trailing item.
+    indicator: SwitchIndicator {
+        checked: control.checked
+        mirrored: control.mirrored
+    }
+
+    // the hover of a mouse, never that of a finger
+    HoverSensor {
+        id: sensor
+
+        anchors.fill: parent
+    }
+
+    background: ListTileBackground {
+        id: container
+
+        color: control.selected ? control.selectedTileColor : control.tileColor
+        focused: control.visualFocus
+        hovered: sensor.hovered
+        pressed: control.down
+        pressX: control.pressX
+        pressY: control.pressY
+    }
+
+    contentItem: ListTileContent {
+        id: content
+
+        title: control.title
+        subtitle: control.subtitle
+        leading: control.secondary
+        trailing: control.indicator
+        isThreeLine: control.isThreeLine
+        dense: control.dense
+        selected: control.selected
+        mirrored: control.mirrored
+        horizontalTitleGap: control.horizontalTitleGap
+        minVerticalPadding: control.minVerticalPadding
+        minLeadingWidth: control.minLeadingWidth
+        minTileHeight: control.minTileHeight
+        // switch_list_tile.dart:653-657: no switch theme, so the color scheme's secondary
+        selectedColor: control.Theme.colorScheme.secondary
+    }
+}

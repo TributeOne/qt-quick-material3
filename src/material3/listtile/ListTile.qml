@@ -1,0 +1,181 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// https://github.com/flutter/packages): its ListTile (list_tile.dart) with the defaults of
+// Material 3 (generated/list_tile_defaults_m3.g.dart).
+// Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
+// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
+
+import QtQuick
+import QtQuick.Templates as T
+import Material3
+
+// A row of a list: a title, below it an optional subtitle, and an optional item before and
+// after them. The source's ListTile (list_tile.dart:391), with its names:
+//
+//     ListTile {
+//         width: parent.width
+//         title: "Title"
+//         subtitle: "Supporting text"
+//         leading: Icon {
+//             name: "bookmark_border"
+//         }
+//         trailing: Icon {
+//             name: "more_vert"
+//         }
+//         onClicked: console.log("tapped")
+//     }
+//
+// From Qt (QtQuick.Templates.ItemDelegate): enabled, clicked() (the source's onTap),
+// pressAndHold() (onLongPress), and the paddings, which are the source's contentPadding:
+// 16 at the start and 24 at the end, the other way round in a mirrored layout
+// (LayoutMirroring). text, icon and highlighted of the template are not used.
+//
+// The tile takes the width it is given. Its height follows its content: 56, 72 and 88 for
+// one, two and three lines, 48, 64 and 76 when dense, plus four pixels per step of
+// Theme.visualDensity (so 48, 64 and 80 on the desktop), and more where the texts need it.
+// The texts wrap; the title is meant to be one line, the subtitle one line, or two with
+// isThreeLine.
+//
+// leading and trailing are items of any kind. The tile makes them its children and places
+// them; they keep their size. An Icon among them is drawn in the tile's icon color
+// (iconColor, selectedColor in a selected tile, the theme's disabled color in a disabled
+// one), as the source's icon theme does it, and that holds also when the app sets the
+// Icon's color: the tile's binding is the stronger one. An icon that is to keep a color of
+// its own is put inside an Item, or the color is given to the tile as iconColor.
+//
+// States: hovered, focused (by the keyboard) and pressed are shown over the whole tile in
+// the colors of ListTileBackground. A selected tile has no fill in Material 3; its texts
+// and icons have selectedColor. A disabled tile has the theme's disabled color (black or
+// white at 38 %) for texts and icons, takes no input and shows no state.
+//
+// Keyboard: reached with the Tab key; Space, Return and Enter click it (the source's
+// ActivateIntent, flutter: widgets/app.dart:1346-1348). For assistive technology it is a
+// list item with the title as its name, the subtitle as its description and the selected
+// state.
+//
+// For measuring and tests, read-only: background is the container, titleItem and
+// subtitleItem are the boxes of the two texts (as wide as the room between leading and
+// trailing, as high as their lines; null without the text), leadingItem and trailingItem
+// are the items given as leading and trailing.
+//
+// Not ported: the source's style and shape, titleTextStyle, subtitleTextStyle and
+// leadingAndTrailingTextStyle (so a text item in leading or trailing keeps its own
+// style), titleAlignment (it is ListTileTitleAlignment.threeLine, the default of Material
+// 3), the icon button theme for buttons in the tile, and the limit of the height of
+// leading and trailing (list_tile.dart:1533-1540): an item higher than the tile reaches
+// out of it.
+T.ItemDelegate {
+    id: control
+
+    // The item before the title and the subtitle
+    property Item leading: null
+    property string title
+    property string subtitle
+    // The item after the title and the subtitle
+    property Item trailing: null
+
+    // The subtitle has two lines: a tile of three lines, which is higher and has leading
+    // and trailing at its top (list_tile.dart:1503, 140-148)
+    property bool isThreeLine: false
+    // A lower tile with smaller texts (list_tile.dart:931, 947, 1503-1505)
+    property bool dense: false
+    property bool selected: false
+
+    // The gap between the texts and leading or trailing, before the horizontal density
+    // changes it by two pixels a step (list_tile.dart:1035, 1413)
+    property real horizontalTitleGap: 16
+    // The least distance of the texts from the top and the bottom
+    // (generated/list_tile_defaults_m3.g.dart:15)
+    property real minVerticalPadding: 8
+    // The least width kept for leading (generated/list_tile_defaults_m3.g.dart:14)
+    property real minLeadingWidth: 24
+    // The least height of the tile inside its vertical padding. Bound to the source's
+    // default for the number of lines, dense and the visual density
+    // (list_tile.dart:1499-1509).
+    property real minTileHeight: content.defaultTileHeight
+
+    // generated/list_tile_defaults_m3.g.dart:42
+    property color iconColor: control.Theme.colorScheme.onSurfaceVariant
+    // The color of both texts. Not set, which is the default, the title is onSurface and
+    // the subtitle onSurfaceVariant, the colors of their styles
+    // (generated/list_tile_defaults_m3.g.dart:28, 32).
+    property color textColor
+    // The color of texts and icons in a selected tile
+    // (generated/list_tile_defaults_m3.g.dart:39)
+    property color selectedColor: control.Theme.colorScheme.primary
+    // The fill (generated/list_tile_defaults_m3.g.dart:25)
+    property color tileColor: "#00000000"
+    // The fill of a selected tile. Without it the source takes the default, not tileColor
+    // (list_tile.dart:831-835).
+    property color selectedTileColor: "#00000000"
+
+    readonly property Item titleItem: content.titleItem
+    readonly property Item subtitleItem: content.subtitleItem
+    readonly property Item leadingItem: control.leading
+    readonly property Item trailingItem: control.trailing
+
+    implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
+    implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
+
+    // EdgeInsetsDirectional.only(start: 16.0, end: 24.0)
+    // (generated/list_tile_defaults_m3.g.dart:13)
+    leftPadding: control.mirrored ? 24 : 16
+    rightPadding: control.mirrored ? 16 : 24
+    topPadding: 0
+    bottomPadding: 0
+
+    // The source's tile takes the focus from the keyboard, not from a tap
+    // (list_tile.dart:993); a delegate of the templates takes none by itself.
+    focusPolicy: Qt.TabFocus
+
+    Accessible.role: Accessible.ListItem
+    Accessible.name: control.title
+    Accessible.description: control.subtitle
+    Accessible.selectable: true
+    Accessible.selected: control.selected // list_tile.dart:1003
+
+    // Space comes from the template
+    Keys.onReturnPressed: control.click()
+    Keys.onEnterPressed: control.click()
+    onCanceled: container.cancel()
+
+    // the hover of a mouse, never that of a finger
+    HoverSensor {
+        id: sensor
+
+        anchors.fill: parent
+    }
+
+    background: ListTileBackground {
+        id: container
+
+        // list_tile.dart:836
+        color: control.selected ? control.selectedTileColor : control.tileColor
+        focused: control.visualFocus
+        hovered: sensor.hovered
+        pressed: control.down
+        pressX: control.pressX
+        pressY: control.pressY
+    }
+
+    contentItem: ListTileContent {
+        id: content
+
+        title: control.title
+        subtitle: control.subtitle
+        leading: control.leading
+        trailing: control.trailing
+        isThreeLine: control.isThreeLine
+        dense: control.dense
+        selected: control.selected
+        mirrored: control.mirrored
+        horizontalTitleGap: control.horizontalTitleGap
+        minVerticalPadding: control.minVerticalPadding
+        minLeadingWidth: control.minLeadingWidth
+        minTileHeight: control.minTileHeight
+        textColor: control.textColor
+        iconColor: control.iconColor
+        selectedColor: control.selectedColor
+    }
+}

@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// https://github.com/flutter/packages): its OutlinedButton (outlined_button.dart:95) with the
+// Material 3 defaults (generated/outlined_button_defaults_m3.g.dart) on its
+// ButtonStyleButton (button_style_button.dart).
+// Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
+// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
+
+import QtQuick
+import QtQuick.Templates as T
+import Material3
+
+// A button with an outline and without a fill: the source's OutlinedButton, and with
+// icon.name its OutlinedButton.icon. The outline is the color scheme's outline, primary
+// while the button is focused, and faint while it is disabled.
+//
+// From Qt: text is the label (the source's child), icon.name the icon of the source's
+// icon constructor, by its name as Icon has it, 18 pixels and before the label; enabled,
+// clicked() and pressAndHold() as with every button. The four paddings are the source's
+// padding, bound to its defaults and changed by the visual density; an app may set them.
+//
+// The control is the tap target and the background the container: where the theme pads
+// tap targets (Theme.tapTargetSize) the control is at least Theme.minInteractiveDimension
+// high and wide and the container lies in its middle. A button that is given a size has a
+// container of that size.
+//
+// The colors follow the source's styleFrom (outlined_button.dart:212-262): each is bound to
+// the default and an app overrides it by assigning. The icon follows foregroundColor, and
+// so does the state layer unless overlayColor is set. A backgroundColor without a
+// disabledBackgroundColor holds for the disabled button too (outlined_button.dart:249).
+//
+// Parts, read-only, for measuring and tests: background is the container, labelItem the
+// line of the label and iconItem the square of the icon (null where there is none).
+// contentItem is the room inside the paddings, in whose middle they stand.
+//
+// Known deviations from the source: the focused state is the control's visualFocus, the
+// focus the keyboard gave, where the source takes any focus (ink_well.dart:1200); there
+// a tap gives none, here a click can. The paddings do not follow a text scale of the
+// system (button_style_button.dart:316-328). Not ported: style (ButtonStyle), the themes,
+// iconAlignment, tooltips, the Expressive defaults. See also ButtonContainer.qml and
+// ButtonContent.qml.
+T.Button {
+    id: control
+
+    // The color of the label and the icon (outlined_button_defaults_m3.g.dart:35)
+    property color foregroundColor: control.Theme.colorScheme.primary
+    // The fill: none (outlined_button_defaults_m3.g.dart:27)
+    property color backgroundColor: "#00000000"
+    // outlined_button_defaults_m3.g.dart:33
+    property color disabledForegroundColor: Qt.rgba(control.Theme.colorScheme.onSurface.r, control.Theme.colorScheme.onSurface.g, control.Theme.colorScheme.onSurface.b, 0.38)
+    // outlined_button.dart:249
+    property color disabledBackgroundColor: control.backgroundColor
+
+    // The color of the state layer, styleFrom's overlayColor (outlined_button.dart:252-262):
+    // shown at 0.1 while pressed, 0.08 while hovered and 0.1 while focused, whatever its
+    // own alpha; a fully transparent color switches the state layer off. Follows
+    // foregroundColor.
+    property color overlayColor: control.foregroundColor
+
+    // The parts, for measuring and tests
+    readonly property Item labelItem: content.labelItem
+    readonly property Item iconItem: content.iconItem
+
+    implicitWidth: geometry.implicitWidth
+    implicitHeight: geometry.implicitHeight
+    leftInset: geometry.horizontalInset
+    rightInset: geometry.horizontalInset
+    topInset: geometry.verticalInset
+    bottomInset: geometry.verticalInset
+    leftPadding: geometry.leftPadding
+    rightPadding: geometry.rightPadding
+    topPadding: geometry.topPadding
+    bottomPadding: geometry.bottomPadding
+    // textStyle (outlined_button_defaults_m3.g.dart:22-23)
+    font: control.Theme.textTheme.labelLarge.font
+
+    ButtonGeometry {
+        id: geometry
+
+        control: control
+        // minimumSize (outlined_button_defaults_m3.g.dart:69-70)
+        minimumWidth: 64
+        minimumHeight: 40
+        // padding: 24 to the left and right (outlined_button.dart:534-538); with an icon
+        // 16 at the start and 24 at the end (outlined_button.dart:513)
+        paddingStart: control.icon.name !== "" ? 16 : 24
+        paddingEnd: 24
+    }
+
+    contentItem: ButtonContent {
+        id: content
+
+        text: control.text
+        font: control.font
+        lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.labelLarge.lineHeight)
+        // foregroundColor, which the icon follows (button_style_button.dart:424-432)
+        color: control.enabled ? control.foregroundColor : control.disabledForegroundColor
+        iconName: control.icon.name
+        // iconSize (outlined_button_defaults_m3.g.dart:75)
+        iconSize: 18
+        // Row.spacing (outlined_button.dart:577)
+        spacing: 8
+        mirrored: control.mirrored
+    }
+
+    // The hover of a mouse, never that of a finger, on every platform; the control's own
+    // hovered (and hoverEnabled) is not used
+    HoverSensor {
+        id: sensor
+
+        anchors.fill: parent
+    }
+
+    background: ButtonContainer {
+        control: control
+        hovered: sensor.hovered
+        color: control.enabled ? control.backgroundColor : control.disabledBackgroundColor
+        // The control's overlayColor, opaque, at the opacities of the defaults
+        // (outlined_button_defaults_m3.g.dart:39-51) and of styleFrom
+        // (outlined_button.dart:252-262)
+        overlayColor: control.overlayColor.a > 0 ? Qt.rgba(control.overlayColor.r, control.overlayColor.g, control.overlayColor.b, 1) : "#00000000"
+        pressedOpacity: 0.1
+        hoverOpacity: 0.08
+        focusOpacity: 0.1
+        // side (outlined_button_defaults_m3.g.dart:100-109)
+        outlineColor: !control.enabled ? Qt.rgba(control.Theme.colorScheme.onSurface.r, control.Theme.colorScheme.onSurface.g, control.Theme.colorScheme.onSurface.b, 0.12) : control.visualFocus ? control.Theme.colorScheme.primary : control.Theme.colorScheme.outline
+        // no elevation (outlined_button_defaults_m3.g.dart:62)
+    }
+}

@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// https://github.com/flutter/packages): its FilledButton (filled_button.dart:108, :172) with the
+// Material 3 defaults (generated/filled_button_defaults_m3.g.dart,
+// generated/filled_tonal_button_defaults_m3.g.dart) on its
+// ButtonStyleButton (button_style_button.dart).
+// Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
+// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
+
+import QtQuick
+import QtQuick.Templates as T
+import Material3
+
+// A button with a fill: the source's FilledButton, with tonal its FilledButton.tonal, and
+// with icon.name their icon constructors.
+//
+// From Qt: text is the label (the source's child), icon.name the icon of the source's
+// icon constructor, by its name as Icon has it, 18 pixels and before the label; enabled,
+// clicked() and pressAndHold() as with every button. The four paddings are the source's
+// padding, bound to its defaults and changed by the visual density; an app may set them.
+//
+// The control is the tap target and the background the container: where the theme pads
+// tap targets (Theme.tapTargetSize) the control is at least Theme.minInteractiveDimension
+// high and wide and the container lies in its middle. A button that is given a size has a
+// container of that size.
+//
+// The colors follow the source's styleFrom (filled_button.dart:290-338): each is bound to
+// the default and an app overrides it by assigning. The icon follows foregroundColor, and
+// so does the state layer unless overlayColor is set.
+//
+// Parts, read-only, for measuring and tests: background is the container, labelItem the
+// line of the label and iconItem the square of the icon (null where there is none).
+// contentItem is the room inside the paddings, in whose middle they stand.
+//
+// Known deviations from the source: the focused state is the control's visualFocus, the
+// focus the keyboard gave, where the source takes any focus (ink_well.dart:1200); there
+// a tap gives none, here a click can. The paddings do not follow a text scale of the
+// system (button_style_button.dart:316-328). Not ported: style (ButtonStyle), the themes,
+// iconAlignment, tooltips, the Expressive defaults. See also ButtonContainer.qml and
+// ButtonContent.qml.
+T.Button {
+    id: control
+
+    // FilledButton.tonal (filled_button.dart:172): the fill is the secondary container
+    property bool tonal: false
+
+    // The color of the label and the icon (filled_button_defaults_m3.g.dart:40,
+    // filled_tonal_button_defaults_m3.g.dart:40)
+    property color foregroundColor: control.tonal ? control.Theme.colorScheme.onSecondaryContainer : control.Theme.colorScheme.onPrimary
+    // The fill (filled_button_defaults_m3.g.dart:31, filled_tonal_button_defaults_m3.g.dart:31)
+    property color backgroundColor: control.tonal ? control.Theme.colorScheme.secondaryContainer : control.Theme.colorScheme.primary
+    // filled_button_defaults_m3.g.dart:38
+    property color disabledForegroundColor: Qt.rgba(control.Theme.colorScheme.onSurface.r, control.Theme.colorScheme.onSurface.g, control.Theme.colorScheme.onSurface.b, 0.38)
+    // filled_button_defaults_m3.g.dart:29
+    property color disabledBackgroundColor: Qt.rgba(control.Theme.colorScheme.onSurface.r, control.Theme.colorScheme.onSurface.g, control.Theme.colorScheme.onSurface.b, 0.12)
+
+    // The color of the state layer, styleFrom's overlayColor (filled_button.dart:323-333):
+    // shown at 0.1 while pressed, 0.08 while hovered and 0.1 while focused, whatever its
+    // own alpha; a fully transparent color switches the state layer off. Follows
+    // foregroundColor.
+    property color overlayColor: control.foregroundColor
+
+    // The parts, for measuring and tests
+    readonly property Item labelItem: content.labelItem
+    readonly property Item iconItem: content.iconItem
+
+    implicitWidth: geometry.implicitWidth
+    implicitHeight: geometry.implicitHeight
+    leftInset: geometry.horizontalInset
+    rightInset: geometry.horizontalInset
+    topInset: geometry.verticalInset
+    bottomInset: geometry.verticalInset
+    leftPadding: geometry.leftPadding
+    rightPadding: geometry.rightPadding
+    topPadding: geometry.topPadding
+    bottomPadding: geometry.bottomPadding
+    // textStyle (filled_button_defaults_m3.g.dart,
+    // filled_tonal_button_defaults_m3.g.dart:22-23)
+    font: control.Theme.textTheme.labelLarge.font
+
+    ButtonGeometry {
+        id: geometry
+
+        control: control
+        // minimumSize (filled_button_defaults_m3.g.dart,
+        // filled_tonal_button_defaults_m3.g.dart:88-89)
+        minimumWidth: 64
+        minimumHeight: 40
+        // padding: 24 to the left and right (filled_button.dart:625-627); with an icon
+        // 16 at the start and 24 at the end (filled_button.dart:594)
+        paddingStart: control.icon.name !== "" ? 16 : 24
+        paddingEnd: 24
+    }
+
+    contentItem: ButtonContent {
+        id: content
+
+        text: control.text
+        font: control.font
+        lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.labelLarge.lineHeight)
+        // foregroundColor, which the icon follows (button_style_button.dart:424-432)
+        color: control.enabled ? control.foregroundColor : control.disabledForegroundColor
+        iconName: control.icon.name
+        // iconSize (filled_button_defaults_m3.g.dart,
+        // filled_tonal_button_defaults_m3.g.dart:94)
+        iconSize: 18
+        // Row.spacing (filled_button.dart:668)
+        spacing: 8
+        mirrored: control.mirrored
+    }
+
+    // The hover of a mouse, never that of a finger, on every platform; the control's own
+    // hovered (and hoverEnabled) is not used
+    HoverSensor {
+        id: sensor
+
+        anchors.fill: parent
+    }
+
+    background: ButtonContainer {
+        control: control
+        hovered: sensor.hovered
+        color: control.enabled ? control.backgroundColor : control.disabledBackgroundColor
+        // The control's overlayColor, opaque, at the opacities of the defaults
+        // (filled_button_defaults_m3.g.dart:44-56) and of styleFrom
+        // (filled_button.dart:323-333)
+        overlayColor: control.overlayColor.a > 0 ? Qt.rgba(control.overlayColor.r, control.overlayColor.g, control.overlayColor.b, 1) : "#00000000"
+        pressedOpacity: 0.1
+        hoverOpacity: 0.08
+        focusOpacity: 0.1
+        // elevation: 1 while hovered and neither disabled nor pressed, else 0
+        // (filled_button_defaults_m3.g.dart:66-81)
+        elevation: control.enabled && !control.down && sensor.hovered ? 1 : 0
+        // shadowColor (filled_button_defaults_m3.g.dart:59)
+        shadowColor: control.Theme.colorScheme.shadow
+    }
+}

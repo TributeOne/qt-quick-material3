@@ -23,12 +23,13 @@ ApplicationWindow {
 
 ## Status
 
-Early: the scaffold and the foundation. Nothing is stable and nothing is packaged.
+Early: the scaffold, the foundation and the first components. Nothing is stable and nothing is packaged.
 
 | Part | State |
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
-| Controls of the style | `ApplicationWindow` and `Label`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
+| Controls of the style | `ApplicationWindow`, `Label` and `Switch` in its first cut (off and on, enabled). Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -283,6 +284,68 @@ ElevationShadow {
 The module also registers `IconData`, `InkFeatures` and `ShadowLayers`. They are the
 insides of the three items, not for apps, and may change at any time.
 
+### Components
+
+The components are extra types of `import Material3`, named like the widgets of the
+original and built on Qt's templates, so they behave like Qt's controls: `clicked()`,
+`enabled`, `text`, `icon.name`, `checked`, focus and keyboard are Qt's. Every other
+property has the original's name, meaning and default
+([decision 0015](docs/decisions/0015-extra-types-named-after-the-original.md)). Each file
+documents its properties and names the lines of the source its values come from.
+
+```qml
+import QtQuick
+import Material3
+
+Column {
+    FilledButton { text: qsTr("Save"); icon.name: "add"; onClicked: console.log("save") }
+    FilledButton { text: qsTr("Later"); tonal: true }
+    OutlinedButton { text: qsTr("Cancel") }
+    TextButton { text: qsTr("Details") }
+    IconButton {
+        variant: IconButton.FilledTonal
+        text: qsTr("Bookmark")              // the accessible name, not drawn
+        icon.name: "bookmark_border"
+        selectedIcon: "bookmark"
+        checkable: true
+    }
+
+    ListTile {
+        width: 360
+        title: qsTr("Title")
+        subtitle: qsTr("Supporting text")
+        leading: Icon { name: "person" }
+        onClicked: console.log("tapped")
+    }
+    SwitchListTile { width: 360; title: qsTr("Notifications"); checked: true }
+    Divider { width: 360; indent: 16 }
+
+    LinearProgressIndicator { width: 360; value: 0.4 }
+    CircularProgressIndicator { indeterminate: true }
+}
+```
+
+- A button is its tap target: where the theme pads tap targets (phones) it is at least
+  48 high and wide, and its `background` is the smaller container.
+- `Divider`, `ListTile` and `LinearProgressIndicator` have no width of their own; give
+  them one. A divider is one logical pixel thick, a `thickness` of 0 is a hairline of one
+  screen pixel ([decision 0016](docs/decisions/0016-divider-thickness.md)).
+- A progress indicator without a value is `indeterminate: true`.
+- An `Icon` in `leading` or `trailing` of a tile gets the tile's icon color.
+- `Switch` and `SwitchListTile` show off and on of an enabled switch only so far; the
+  other states and the motion of the thumb follow.
+- A file that sets a property this style adds to one of Qt's controls imports
+  `Material3`; with `import QtQuick.Controls` alone it runs, but qmllint reports the
+  property as missing.
+- The read-only properties whose names end in `Item` (`labelItem`, `iconItem`, ...) are
+  the parts the image comparison measures.
+- Accessibility comes from Qt's templates: a button has the role of a button and its
+  `text` as its name (an `IconButton` draws no text, its `text` is only the name), a
+  checkable `IconButton` is a button that is selected while checked, a tile has the role
+  of a list item with its title as name, a progress indicator the role of a progress bar
+  with its value (an indeterminate one has none), a divider the role of a separator.
+  Apps can set `Accessible.name` and `Accessible.description` on these.
+
 ### Controls that are not ported yet
 
 The style's `qmldir` names no fallback style, so the app chooses one at run time. Without
@@ -304,9 +367,12 @@ QQuickStyle::setFallbackStyle("Material");
 
 Each is stated where the code is, with its sources; the file is named here.
 
-- **Letter spacing** is kept in 64ths of a pixel by Qt: 0.4 becomes 25/64, 0.15 becomes
-  9/64, 0.1 becomes 6/64. A text is at most 0.24 % narrower
-  (`src/material3/typography/textstyle.h`).
+- **Letter spacing and glyph advances** are kept in 64ths of a pixel by Qt, and the rest
+  is cut off: 0.4 becomes 25/64, 0.15 becomes 9/64, 0.1 becomes 6/64, and each glyph's
+  advance loses up to 1/64. At 12 px a text is up to 0.33 % narrower ('Supporting text' in
+  bodySmall: 87.406 against 87.697). What is sized by its label follows: a button with the
+  label "Label" is 0.087 narrower, which moves the rounded ends of an outlined button's
+  outline by a fraction of a pixel (`src/material3/typography/textstyle.h`).
 - **The place of the glyphs in a line** is computed from the line height in whole pixels,
   where the source computes it from the product before rounding: the baseline differs by
   at most 0.1 pixels in the fifteen styles (`textstyle.h`).
@@ -336,6 +402,9 @@ Each is stated where the code is, with its sources; the file is named here.
   theme (`#dd000000`) and white on a dark one, as the source sets it in Material 3 too
   (`theme_data.dart:620-622`, `constants.dart:63` and `:69`, cited in
   `src/material3/icons/Icon.qml`). A control sets the color its defaults name.
+- **A checkable `IconButton`** is a button that is selected while it is checked, as in the
+  source. Qt also reports it as checkable, so iOS reads its state as checked or unchecked
+  besides the trait "selected", and macOS gives the button the value 1 or 0.
 - **No `draggedOpacity`** in `StateLayers` and **no `Shapes.largeTop`**: the Material 3
   code of the pinned source uses neither (`src/material3/state/statelayers.h`,
   `src/material3/shape/shapes.h`).

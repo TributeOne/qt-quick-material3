@@ -1,0 +1,845 @@
+// SPDX-License-Identifier: BSD-3-Clause
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtTest
+import Material3
+
+// ListTile: its rectangles against those the reference measured on the original
+// (tools/golden/reference/list_tile/*.json), its colors by state in both themes, and what
+// it does with the mouse, a touch, the keyboard and for assistive technology. The layout as
+// a function of numbers is tested in tst_listtilelayout.cpp.
+TestCase {
+    id: testCase
+
+    // A press in a real window is given up when another application becomes active
+    // meanwhile (the window loses its activation and with it the grab): a disturbance of
+    // the test, not a wrong result. The state is watched from the start of each test; a
+    // test that presses calls skipIfActivationLost() after the press, before what it
+    // asserts about it. Offscreen the application stays active.
+    property bool activationLost: false
+
+    function init() {
+        testCase.activationLost = Application.state !== Qt.ApplicationActive;
+    }
+
+    function skipIfActivationLost() {
+        if (testCase.activationLost)
+            skip("The application lost the activation during the press; rerun.");
+    }
+
+    // The reference scenes are set in Roboto. Where a place depends on the baselines of the
+    // texts, the test needs that font; it is the one the reference generator uses.
+    readonly property bool hasRoboto: roboto.status === FontLoader.Ready
+
+    function createStage(platform: int, sceneHeight: real): Stage {
+        const stage = createTemporaryObject(stageComponent, testCase.parent, {
+            height: sceneHeight
+        }) as Stage;
+        verify(stage);
+        stage.Theme.platform = platform;
+        stage.Theme.brightness = Theme.Light;
+        if (testCase.hasRoboto)
+            stage.Theme.fontFamily = roboto.font.family;
+        return stage;
+    }
+
+    function createIcon(stage: Item, name: string): Icon {
+        return createTemporaryObject(iconComponent, stage, {
+            name: name
+        }) as Icon;
+    }
+
+    // The rectangle of an item in the stage's coordinates, as the reference lists it
+    function rectOf(item: Item, stage: Item): rect {
+        const at = item.mapToItem(stage, 0, 0);
+        return Qt.rect(at.x, at.y, item.width, item.height);
+    }
+
+    function compareRect(actual: rect, expected: var, tolerance: real, what: string) {
+        fuzzyCompare(actual.x, expected[0], tolerance, what + " x");
+        fuzzyCompare(actual.y, expected[1], tolerance, what + " y");
+        fuzzyCompare(actual.width, expected[2], tolerance, what + " width");
+        fuzzyCompare(actual.height, expected[3], tolerance, what + " height");
+    }
+
+    function centerPixel(stage: Item): color {
+        const image = grabImage(stage);
+        return image.pixel(Math.floor(image.width / 2), Math.floor(image.height / 2));
+    }
+
+    function near(actual: color, r: int, g: int, b: int): bool {
+        return Math.abs(actual.r * 255 - r) <= 1.5 && Math.abs(actual.g * 255 - g) <= 1.5 && Math.abs(actual.b * 255 - b) <= 1.5;
+    }
+
+    // The Tab key goes to the item: pressed where the system lets it reach every control,
+    // and given as the key would give it where the system keeps it to text fields and
+    // lists (a setting of macOS)
+    function tabTo(item: Item) {
+        if (Application.styleHints.tabFocusBehavior === Qt.TabFocusAllControls)
+            keyClick(Qt.Key_Tab);
+        else
+            item.forceActiveFocus(Qt.TabFocusReason);
+    }
+
+    // Puts the mouse pointer of the test into the stage beside the tile. Qt Quick hovers
+    // what lies where it last saw a pointer, and before the first event of a test that is
+    // where the pointer of the desktop happens to be.
+    function parkPointer(stage: Item) {
+        mouseMove(stage, stage.width - 2, 1);
+    }
+
+    function test_defaults() {
+        const stage = createStage(Theme.IOS, 88);
+        const tile = stage.tile;
+        compare(tile.leading, null);
+        compare(tile.trailing, null);
+        compare(tile.title, "");
+        compare(tile.subtitle, "");
+        verify(!tile.isThreeLine);
+        verify(!tile.dense);
+        verify(!tile.selected);
+        compare(tile.horizontalTitleGap, 16); // list_tile.dart:1035
+        compare(tile.minVerticalPadding, 8); // generated/list_tile_defaults_m3.g.dart:15
+        compare(tile.minLeadingWidth, 24); // generated/list_tile_defaults_m3.g.dart:14
+        compare(tile.minTileHeight, 56); // list_tile.dart:1505
+        // generated/list_tile_defaults_m3.g.dart:13
+        compare(tile.leftPadding, 16);
+        compare(tile.rightPadding, 24);
+        compare(tile.topPadding, 0);
+        compare(tile.bottomPadding, 0);
+        // generated/list_tile_defaults_m3.g.dart:42, 39, 25
+        compare(tile.iconColor, stage.Theme.colorScheme.onSurfaceVariant);
+        compare(tile.selectedColor, stage.Theme.colorScheme.primary);
+        verify(!tile.textColor.valid);
+        compare(tile.tileColor.a, 0);
+        compare(tile.selectedTileColor.a, 0);
+        // no parts without content
+        compare(tile.titleItem, null);
+        compare(tile.subtitleItem, null);
+        compare(tile.leadingItem, null);
+        compare(tile.trailingItem, null);
+        verify(tile.background);
+        // a tile without a title is as high as one with a title
+        compare(tile.height, 56);
+    }
+
+    // Every scene of the reference: the tile over the full width of a scene 360 wide,
+    // centered vertically. Rectangles are [x, y, width, height] in the scene.
+    function test_reference_data(): var {
+        return [
+            {
+                // one_line.enabled.ios.light.json (the same in every state and theme)
+                tag: "one_line ios",
+                platform: Theme.IOS,
+                sceneHeight: 88,
+                container: [0, 16, 360, 56],
+                title: [16, 32, 320, 24]
+            },
+            {
+                // one_line.enabled.macos.light.json
+                tag: "one_line macos",
+                platform: Theme.MacOS,
+                sceneHeight: 88,
+                container: [0, 20, 360, 48],
+                title: [16, 32, 320, 24]
+            },
+            {
+                // two_line.enabled.ios.light.json
+                tag: "two_line ios",
+                platform: Theme.IOS,
+                sceneHeight: 104,
+                subtitleText: "Supporting text",
+                needsRoboto: true,
+                container: [0, 16, 360, 72],
+                title: [16, 29.868, 320, 24],
+                subtitle: [16, 53.868, 320, 20]
+            },
+            {
+                // two_line.enabled.macos.light.json
+                tag: "two_line macos",
+                platform: Theme.MacOS,
+                sceneHeight: 104,
+                subtitleText: "Supporting text",
+                needsRoboto: true,
+                container: [0, 20, 360, 64],
+                title: [16, 31.868, 320, 24],
+                subtitle: [16, 55.868, 320, 20]
+            },
+            {
+                // three_line.enabled.ios.light.json
+                tag: "three_line ios",
+                platform: Theme.IOS,
+                sceneHeight: 120,
+                subtitleText: "Supporting text\nSecond line",
+                isThreeLine: true,
+                needsRoboto: true,
+                container: [0, 16, 360, 88],
+                title: [16, 25.868, 320, 24],
+                subtitle: [16, 49.868, 320, 40]
+            },
+            {
+                // three_line.enabled.macos.light.json
+                tag: "three_line macos",
+                platform: Theme.MacOS,
+                sceneHeight: 120,
+                subtitleText: "Supporting text\nSecond line",
+                isThreeLine: true,
+                needsRoboto: true,
+                container: [0, 20, 360, 80],
+                title: [16, 28, 320, 24],
+                subtitle: [16, 52, 320, 40]
+            },
+            {
+                // leading_trailing.enabled.ios.light.json
+                tag: "leading_trailing ios",
+                platform: Theme.IOS,
+                sceneHeight: 88,
+                icons: true,
+                container: [0, 16, 360, 56],
+                title: [56, 32, 240, 24],
+                leading: [16, 32, 24, 24],
+                trailing: [312, 32, 24, 24]
+            },
+            {
+                // leading_trailing.enabled.macos.light.json
+                tag: "leading_trailing macos",
+                platform: Theme.MacOS,
+                sceneHeight: 88,
+                icons: true,
+                container: [0, 20, 360, 48],
+                title: [52, 32, 248, 24],
+                leading: [16, 32, 24, 24],
+                trailing: [312, 32, 24, 24]
+            }
+        ];
+    }
+
+    function test_reference(data: var) {
+        // the font lies in the repository and must always load
+        if (data.needsRoboto)
+            tryVerify(() => testCase.hasRoboto, 5000, "The font of the reference could not be loaded.");
+        const stage = createStage(data.platform, data.sceneHeight);
+        const tile = stage.tile;
+        tile.title = "Title";
+        if (data.subtitleText)
+            tile.subtitle = data.subtitleText;
+        if (data.isThreeLine)
+            tile.isThreeLine = true;
+        if (data.icons) {
+            tile.leading = createIcon(stage, "bookmark_border");
+            tile.trailing = createIcon(stage, "more_vert");
+        }
+
+        // The measures have three decimals. A baseline here is at most 0.01 pixels off the
+        // source's in these two styles (textstyle.h), and the texts move by half of it.
+        const tolerance = 0.02;
+        compareRect(rectOf(tile.background, stage), data.container, tolerance, "container");
+        compareRect(rectOf(tile, stage), data.container, tolerance, "tile");
+        compareRect(rectOf(tile.titleItem, stage), data.title, tolerance, "title");
+        if (data.subtitle)
+            compareRect(rectOf(tile.subtitleItem, stage), data.subtitle, tolerance, "subtitle");
+        else
+            compare(tile.subtitleItem, null);
+        if (data.leading) {
+            compare(tile.leadingItem, tile.leading);
+            compare(tile.trailingItem, tile.trailing);
+            compareRect(rectOf(tile.leadingItem, stage), data.leading, tolerance, "leading");
+            compareRect(rectOf(tile.trailingItem, stage), data.trailing, tolerance, "trailing");
+        }
+    }
+
+    // The baselines the reference measured, with its font: 49.469 for the title of every
+    // scene of one line, 68.663 for the subtitle of two_line.enabled.ios.light.json
+    function test_baselines() {
+        tryVerify(() => testCase.hasRoboto, 5000, "The font of the reference could not be loaded.");
+        const oneLine = createStage(Theme.IOS, 88);
+        oneLine.tile.title = "Title";
+        fuzzyCompare(rectOf(oneLine.tile.titleItem, oneLine).y + (oneLine.tile.titleItem as Text).baselineOffset, 49.469, 0.02);
+
+        const stage = createStage(Theme.IOS, 104);
+        const tile = stage.tile;
+        tile.title = "Title";
+        tile.subtitle = "Supporting text";
+        fuzzyCompare(rectOf(tile.titleItem, stage).y + (tile.titleItem as Text).baselineOffset, 47.337, 0.02);
+        fuzzyCompare(rectOf(tile.subtitleItem, stage).y + (tile.subtitleItem as Text).baselineOffset, 68.663, 0.02);
+    }
+
+    // What holds with any font: the heights by lines and platform (tools/golden/SCENES.md),
+    // and that the texts are as wide as the room and as high as their lines
+    function test_heights_data(): var {
+        return [
+            {
+                tag: "ios",
+                platform: Theme.IOS,
+                heights: [56, 72, 88],
+                dense: [48, 64, 0]
+            },
+            {
+                tag: "macos",
+                platform: Theme.MacOS,
+                heights: [48, 64, 80],
+                dense: [40, 0, 0]
+            }
+        ];
+    }
+
+    function test_heights(data: var) {
+        const stage = createStage(data.platform, 120);
+        const tile = stage.tile;
+        tile.title = "Title";
+        compare(tile.implicitHeight, data.heights[0]);
+        compare(tile.height, data.heights[0]);
+        compare(tile.titleItem.width, 320);
+        compare(tile.titleItem.height, 24);
+        tile.subtitle = "Supporting text";
+        compare(tile.height, data.heights[1]);
+        compare(tile.subtitleItem.width, 320);
+        compare(tile.subtitleItem.height, 20);
+        tile.subtitle = "Supporting text\nSecond line";
+        tile.isThreeLine = true;
+        compare(tile.height, data.heights[2]);
+        compare(tile.subtitleItem.height, 40);
+
+        // list_tile.dart:1503-1505 and the sizes 13 and 12 of the texts (:931, :947)
+        tile.dense = true;
+        compare((tile.titleItem as Text).font.pixelSize, 13);
+        compare((tile.subtitleItem as Text).font.pixelSize, 12);
+        // 13 * 1.5 = 19.5 and 12 * 1.43 = 17.16, in whole pixels
+        compare(tile.titleItem.height, 20);
+        compare(tile.subtitleItem.height, 34);
+        tile.isThreeLine = false;
+        tile.subtitle = "Supporting text";
+        // on the desktop the baselines of a dense tile of two lines come so close that the
+        // texts are stacked between the paddings (list_tile.dart:1631-1648), and how high
+        // that is depends on the font
+        if (data.dense[1] > 0)
+            compare(tile.height, data.dense[1]);
+        tile.subtitle = "";
+        compare(tile.height, data.dense[0]);
+        compare(tile.minTileHeight, data.dense[0]);
+    }
+
+    function test_minTileHeight() {
+        const stage = createStage(Theme.IOS, 120);
+        const tile = stage.tile;
+        tile.title = "Title";
+        tile.minTileHeight = 100;
+        compare(tile.height, 100);
+        compare(tile.titleItem.y, 38);
+        tile.minTileHeight = 0;
+        // the title between the smallest paddings (list_tile.dart:1611)
+        compare(tile.height, 40);
+    }
+
+    function test_measuresOfTheApp() {
+        const stage = createStage(Theme.IOS, 88);
+        const tile = stage.tile;
+        tile.title = "Title";
+        tile.leading = createIcon(stage, "bookmark_border");
+        tile.trailing = createIcon(stage, "more_vert");
+        tile.horizontalTitleGap = 8;
+        compare(rectOf(tile.titleItem, stage).x, 16 + 24 + 8);
+        compare(tile.titleItem.width, 320 - 32 - 32);
+        tile.minLeadingWidth = 40;
+        compare(rectOf(tile.titleItem, stage).x, 16 + 40 + 8);
+        tile.leftPadding = 0;
+        tile.rightPadding = 0;
+        compare(rectOf(tile.titleItem, stage).x, 40 + 8);
+        compare(rectOf(tile.trailingItem, stage).x, 360 - 24);
+        tile.topPadding = 10;
+        compare(tile.height, 66);
+    }
+
+    // A text that is too long wraps, and the tile grows (list_tile.dart:1611)
+    function test_longTitleWraps() {
+        const stage = createStage(Theme.IOS, 200);
+        stage.width = 120;
+        const tile = stage.tile;
+        tile.title = "Title";
+        compare(tile.height, 56);
+        tile.title = "A title that is much too long for a tile this narrow";
+        verify((tile.titleItem as Text).lineCount > 2);
+        compare(tile.titleItem.width, 80);
+        compare(tile.titleItem.height, (tile.titleItem as Text).lineCount * 24);
+        compare(tile.height, tile.titleItem.height + 16);
+    }
+
+    function test_implicitWidth() {
+        const stage = createStage(Theme.IOS, 88);
+        const tile = stage.tile;
+        tile.title = "Title";
+        const titleWidth = tile.titleItem.implicitWidth;
+        verify(titleWidth > 0);
+        compare(tile.implicitWidth, 16 + titleWidth + 24);
+        tile.leading = createIcon(stage, "bookmark_border");
+        tile.trailing = createIcon(stage, "more_vert");
+        compare(tile.implicitWidth, 16 + 40 + titleWidth + 40 + 24);
+    }
+
+    function test_mirrored() {
+        const stage = createStage(Theme.IOS, 88);
+        const tile = stage.tile;
+        tile.title = "Title";
+        tile.leading = createIcon(stage, "bookmark_border");
+        stage.LayoutMirroring.enabled = true;
+        stage.LayoutMirroring.childrenInherit = true;
+        verify(tile.mirrored);
+        compare(tile.leftPadding, 24);
+        compare(tile.rightPadding, 16);
+        compare(rectOf(tile.leadingItem, stage).x, 360 - 16 - 24);
+        compare(rectOf(tile.titleItem, stage).x, 24);
+        compare(tile.titleItem.width, 360 - 24 - 16 - 40);
+        compare((tile.titleItem as Text).horizontalAlignment, Text.AlignRight);
+        tile.trailing = createIcon(stage, "more_vert");
+        compare(rectOf(tile.trailingItem, stage).x, 24);
+        compare(rectOf(tile.titleItem, stage).x, 24 + 40);
+    }
+
+    function test_threeLineItemsAtTheTop() {
+        const stage = createStage(Theme.IOS, 120);
+        const tile = stage.tile;
+        tile.title = "Title";
+        tile.subtitle = "Supporting text\nSecond line";
+        tile.isThreeLine = true;
+        tile.leading = createIcon(stage, "bookmark_border");
+        tile.trailing = createIcon(stage, "more_vert");
+        // list_tile.dart:140-148, 163
+        compare(tile.leadingItem.y, 8);
+        compare(tile.trailingItem.y, 8);
+    }
+
+    function test_colors_data(): var {
+        return [
+            {
+                tag: "light",
+                brightness: Theme.Light,
+                disabled: "#61000000" // Colors.black38, theme_data.dart:594
+            },
+            {
+                tag: "dark",
+                brightness: Theme.Dark,
+                disabled: "#62ffffff" // Colors.white38
+            }
+        ];
+    }
+
+    function test_colors(data: var) {
+        const stage = createStage(Theme.IOS, 104);
+        stage.Theme.brightness = data.brightness;
+        const scheme = stage.Theme.colorScheme;
+        const tile = stage.tile;
+        tile.title = "Title";
+        tile.subtitle = "Supporting text";
+        const icon = createIcon(stage, "bookmark_border");
+        tile.leading = icon;
+
+        // enabled: generated/list_tile_defaults_m3.g.dart:28, 32, 42, 25
+        compare((tile.titleItem as Text).color, scheme.onSurface);
+        compare((tile.subtitleItem as Text).color, scheme.onSurfaceVariant);
+        compare(icon.color, scheme.onSurfaceVariant);
+        compare((tile.background as ListTileBackground).color.a, 0);
+
+        // selected: generated/list_tile_defaults_m3.g.dart:39 for the texts and the
+        // icon, and no fill
+        tile.selected = true;
+        compare((tile.titleItem as Text).color, scheme.primary);
+        compare((tile.subtitleItem as Text).color, scheme.primary);
+        compare(icon.color, scheme.primary);
+        compare((tile.background as ListTileBackground).color.a, 0);
+        tile.selectedColor = "#ff0000";
+        compare((tile.titleItem as Text).color, "#ff0000");
+        compare(icon.color, "#ff0000");
+        tile.selectedTileColor = "#00ff00";
+        compare((tile.background as ListTileBackground).color, "#00ff00");
+        tile.selected = false;
+        compare((tile.background as ListTileBackground).color.a, 0);
+
+        // the colors of the app
+        tile.textColor = "#0000ff";
+        tile.iconColor = "#00ffff";
+        tile.tileColor = "#ffff00";
+        compare((tile.titleItem as Text).color, "#0000ff");
+        compare((tile.subtitleItem as Text).color, "#0000ff");
+        compare(icon.color, "#00ffff");
+        compare((tile.background as ListTileBackground).color, "#ffff00");
+        // the fill of a selected tile is not tileColor (list_tile.dart:831-835)
+        tile.selected = true;
+        compare((tile.background as ListTileBackground).color, "#00ff00");
+        tile.selected = false;
+
+        // disabled: the theme's disabled color, whatever the app's colors are
+        // (list_tile.dart:1228-1230)
+        tile.enabled = false;
+        compare((tile.titleItem as Text).color, data.disabled);
+        compare((tile.subtitleItem as Text).color, data.disabled);
+        compare(icon.color, data.disabled);
+        tile.selected = true;
+        compare((tile.titleItem as Text).color, data.disabled);
+        compare(icon.color, data.disabled);
+    }
+
+    // An Icon in the tile has the tile's icon color also when the app gave it one; any
+    // other item is left alone. An item that is replaced is let go.
+    function test_iconsFollowTheTile() {
+        const stage = createStage(Theme.IOS, 88);
+        const tile = stage.tile;
+        tile.title = "Title";
+        const icon = createIcon(stage, "bookmark_border");
+        icon.color = "#ff0000";
+        tile.trailing = icon;
+        compare(icon.color, stage.Theme.colorScheme.onSurfaceVariant);
+        compare(icon.parent, tile.contentItem);
+        compare(icon.width, 24);
+        compare(icon.height, 24);
+
+        const box = createTemporaryObject(boxComponent, stage);
+        tile.trailing = box;
+        compare(tile.trailingItem, box);
+        compare(box.parent, tile.contentItem);
+        compare(box.color, "#008000");
+        compare(box.width, 40);
+        compare(rectOf(box, stage).x, 360 - 24 - 40);
+        compare(tile.titleItem.width, 320 - 40 - 16);
+        verify(icon.parent !== tile.contentItem);
+
+        tile.trailing = null;
+        compare(tile.trailingItem, null);
+        verify(box.parent !== tile.contentItem);
+        compare(tile.titleItem.width, 320);
+    }
+
+    // The feedback of the states, in the middle of the container on the surface color. The
+    // source's ListTile has the highlight colors of the theme (theme_data.dart:561-562,
+    // 595): the reference shows (223, 217, 224) for the focused tile in the light theme
+    // (one_line.focused.ios.light.png, the surface (254, 247, 255) under black at 0.12).
+    // The states are set on the container itself: a press that is held by the test would
+    // be given up whenever the desktop takes the window's pointer away.
+    function test_containerStates_data(): var {
+        return [
+            {
+                tag: "light",
+                brightness: Theme.Light,
+                overlay: 0 // black, theme_data.dart:561-562
+                ,
+                highlight: 188 // #bcbcbc, theme_data.dart:595
+                ,
+                splash: 200 // #c8c8c8, theme_data.dart:596
+                ,
+                highlightAlpha: 0x66
+            },
+            {
+                tag: "dark",
+                brightness: Theme.Dark,
+                overlay: 255 // white
+                ,
+                highlight: 204 // #cccccc
+                ,
+                splash: 204 // #cccccc
+                ,
+                highlightAlpha: 0x40
+            }
+        ];
+    }
+
+    function test_containerStates(data: var) {
+        const stage = createTemporaryObject(containerComponent, testCase.parent) as ContainerStage;
+        verify(stage);
+        stage.Theme.brightness = data.brightness;
+        const container = stage.container;
+        const surface = stage.Theme.colorScheme.surface;
+        const over = (color, value, alpha) => Qt.rgba(color.r + (value / 255 - color.r) * alpha, color.g + (value / 255 - color.g) * alpha, color.b + (value / 255 - color.b) * alpha, 1);
+        // The state layer is drawn by a shader, which the software renderer leaves out
+        // (it is what the platform plugin offscreen has): there the states are checked and
+        // the pixels are not.
+        const drawn = stage.GraphicsInfo.api !== GraphicsInfo.Software;
+        const shows = expected => !drawn || near(centerPixel(stage), Math.round(expected.r * 255), Math.round(expected.g * 255), Math.round(expected.b * 255));
+        parkPointer(stage);
+        verify(shows(surface));
+        if (data.brightness === Theme.Light)
+            verify(near(centerPixel(stage), 254, 247, 255));
+
+        // focused: black or white at 0.12
+        container.focused = true;
+        tryVerify(() => shows(over(surface, data.overlay, 0.12)));
+        if (drawn && data.brightness === Theme.Light)
+            verify(near(centerPixel(stage), 223, 217, 224));
+        container.focused = false;
+        tryVerify(() => shows(surface));
+
+        // hovered (by a mouse, which the tile's HoverSensor finds): black or white at 0.04
+        container.hovered = true;
+        tryVerify(() => shows(over(surface, data.overlay, 0.04)));
+        container.hovered = false;
+        tryVerify(() => shows(surface));
+
+        // pressed: the highlight, and once it has grown the ripple in the splash color over
+        // it (ink_well.dart:1073-1078, 1132-1135)
+        const alpha = data.highlightAlpha / 255;
+        container.pressed = true;
+        tryVerify(() => shows(over(over(surface, data.highlight, alpha), data.splash, alpha)), 3000);
+        container.pressed = false;
+        tryVerify(() => shows(surface), 3000);
+
+        // nothing in a disabled tile
+        container.enabled = false;
+        container.hovered = true;
+        container.focused = true;
+        container.pressed = true;
+        wait(100);
+        verify(shows(surface));
+        if (!drawn)
+            skip("The pixels of the state layer need a window that draws shaders.");
+    }
+
+    // The tile hands its states to its container
+    function test_stateFeedback() {
+        const stage = createStage(Theme.IOS, 88);
+        const tile = stage.tile;
+        const container = tile.background as ListTileBackground;
+        tile.title = "Title";
+        parkPointer(stage);
+        verify(!container.hovered);
+        verify(!container.focused);
+        verify(!container.pressed);
+
+        tile.forceActiveFocus(Qt.TabFocusReason);
+        verify(tile.visualFocus);
+        verify(container.focused);
+        // a focus that is not from the keyboard is not shown
+        stage.before.forceActiveFocus();
+        tile.forceActiveFocus(Qt.MouseFocusReason);
+        verify(tile.activeFocus);
+        verify(!container.focused);
+        stage.before.forceActiveFocus();
+
+        mouseMove(tile, 300, 28);
+        verify(container.hovered);
+        mousePress(tile, 120, 20);
+        testCase.skipIfActivationLost();
+        verify(tile.down);
+        verify(container.pressed);
+        compare(container.pressX, 120);
+        compare(container.pressY, 20);
+        // a mouse hovers while it presses
+        verify(container.hovered);
+        mouseRelease(tile, 120, 20);
+        testCase.skipIfActivationLost();
+        verify(!container.pressed);
+        parkPointer(stage);
+        verify(!container.hovered);
+    }
+
+    // A touch is no hover
+    function test_touchDoesNotHover() {
+        const stage = createStage(Theme.IOS, 88);
+        const tile = stage.tile;
+        const container = tile.background as ListTileBackground;
+        tile.title = "Title";
+        parkPointer(stage);
+        clickSpy.target = tile;
+        clickSpy.clear();
+        const touch = touchEvent(tile);
+        touch.press(0, tile, 100, 28).commit();
+        testCase.skipIfActivationLost();
+        verify(container.pressed);
+        verify(!container.hovered);
+        touch.release(0, tile, 100, 28).commit();
+        testCase.skipIfActivationLost();
+        verify(!container.hovered);
+        compare(clickSpy.count, 1);
+        // and none while a mouse rests over the tile
+        mouseMove(tile, 300, 28);
+        verify(container.hovered);
+        touch.press(0, tile, 100, 28).commit();
+        testCase.skipIfActivationLost();
+        verify(container.pressed);
+        verify(!container.hovered);
+        touch.release(0, tile, 100, 28).commit();
+        testCase.skipIfActivationLost();
+        compare(clickSpy.count, 2);
+    }
+
+    function test_disabledShowsNoState() {
+        const stage = createStage(Theme.IOS, 88);
+        const tile = stage.tile;
+        tile.title = "Title";
+        tile.enabled = false;
+        clickSpy.target = tile;
+        clickSpy.clear();
+        mouseMove(tile, 300, 28);
+        verify(!(tile.background as ListTileBackground).hovered);
+        mouseClick(tile, 180, 28);
+        compare(clickSpy.count, 0);
+        wait(100);
+        verify(near(centerPixel(stage), 254, 247, 255));
+    }
+
+    function test_click() {
+        const stage = createStage(Theme.IOS, 88);
+        const tile = stage.tile;
+        tile.title = "Title";
+        clickSpy.target = tile;
+        clickSpy.clear();
+        mouseClick(tile);
+        testCase.skipIfActivationLost();
+        compare(clickSpy.count, 1);
+
+        // pressAndHold() is the template's, after its delay on the clock of the desktop
+        holdSpy.target = tile;
+        verify(holdSpy.valid);
+    }
+
+    function test_keyboard() {
+        const stage = createStage(Theme.IOS, 88);
+        const tile = stage.tile;
+        tile.title = "Title";
+        verify(tile.focusPolicy & Qt.TabFocus);
+        verify(tile.activeFocusOnTab);
+        stage.before.forceActiveFocus();
+        verify(stage.before.activeFocus);
+        testCase.tabTo(tile);
+        verify(tile.activeFocus);
+        verify(tile.visualFocus);
+
+        clickSpy.target = tile;
+        clickSpy.clear();
+        keyClick(Qt.Key_Space);
+        compare(clickSpy.count, 1);
+        keyClick(Qt.Key_Return);
+        compare(clickSpy.count, 2);
+        keyClick(Qt.Key_Enter);
+        compare(clickSpy.count, 3);
+
+        // a disabled tile is not reached
+        stage.before.forceActiveFocus();
+        tile.enabled = false;
+        verify(!tile.activeFocusOnTab || !tile.enabled);
+        keyClick(Qt.Key_Tab);
+        verify(!tile.activeFocus);
+    }
+
+    function test_accessibility() {
+        const stage = createStage(Theme.IOS, 104);
+        const tile = stage.tile;
+        tile.title = "Title";
+        tile.subtitle = "Supporting text";
+        compare(tile.Accessible.role, Accessible.ListItem);
+        compare(tile.Accessible.name, "Title");
+        compare(tile.Accessible.description, "Supporting text");
+        verify(tile.Accessible.selectable);
+        verify(!tile.Accessible.selected);
+        tile.selected = true;
+        verify(tile.Accessible.selected);
+        // the texts are not items of their own for assistive technology
+        verify(tile.titleItem.Accessible.ignored);
+        verify(tile.subtitleItem.Accessible.ignored);
+    }
+
+    name: "ListTile"
+    when: windowShown
+    width: 400
+    height: 240
+
+    FontLoader {
+        id: roboto
+
+        source: "../../../tools/golden/fonts/Roboto-Regular.ttf"
+    }
+
+    component Stage: FocusScope {
+        id: stage
+
+        property alias tile: tile
+        property alias before: before
+
+        width: 360
+        height: 88
+
+        Rectangle {
+            anchors.fill: parent
+            color: stage.Theme.colorScheme.surface
+        }
+
+        Item {
+            id: before
+
+            activeFocusOnTab: true
+        }
+
+        ListTile {
+            id: tile
+
+            anchors.alignWhenCentered: false
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+        }
+    }
+
+    Component {
+        id: stageComponent
+
+        Stage {}
+    }
+
+    component ContainerStage: Rectangle {
+        id: containerStage
+
+        property alias container: container
+
+        width: 100
+        height: 100
+        color: containerStage.Theme.colorScheme.surface
+
+        ListTileBackground {
+            id: container
+
+            y: 20
+            width: 100
+            height: 60
+        }
+    }
+
+    Component {
+        id: containerComponent
+
+        ContainerStage {}
+    }
+
+    Component {
+        id: iconComponent
+
+        Icon {}
+    }
+
+    Component {
+        id: boxComponent
+
+        Rectangle {
+            width: 40
+            height: 20
+            color: "#008000"
+        }
+    }
+
+    SignalSpy {
+        id: clickSpy
+
+        signalName: "clicked"
+    }
+
+    SignalSpy {
+        id: holdSpy
+
+        signalName: "pressAndHold"
+    }
+
+    Connections {
+        function onStateChanged() {
+            if (Application.state !== Qt.ApplicationActive)
+                testCase.activationLost = true;
+        }
+
+        target: Application
+    }
+}

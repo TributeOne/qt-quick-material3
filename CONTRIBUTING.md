@@ -121,9 +121,19 @@ every one:
 - One file on the type of the same name in `QtQuick.Templates`
   (`import QtQuick.Templates as T`, `T.Button { ... }`). It reads what it needs from
   `Theme` and the token singletons.
-- `background` and `contentItem` are the control's measurable parts: they are assigned
-  directly and are not wrapped in an anonymous intermediate item. The image comparison
-  addresses them by these names to measure the port against the original.
+- A component that has no counterpart of the same name among the templates is an extra
+  type named like the original's widget, on the template that gives it its behavior
+  ([decision 0015](docs/decisions/0015-extra-types-named-after-the-original.md)). The
+  rules below hold for it too.
+- The parts the image comparison measures are reachable as items: `background` is the
+  container, assigned directly and not wrapped in an anonymous intermediate item; the
+  control itself is the tap target; every other part is a read-only property
+  `<part>Item` of the type `Item`, named after the part in the reference (`labelItem`,
+  `iconItem`, `titleItem`), null while the part does not exist. `contentItem` is not a
+  part: a control stretches it over the whole area inside its paddings. Parts are never
+  found by `objectName`.
+- A text part is exactly its line (see the next rule), an icon part the square of the
+  icon's size.
 - Text in a control has a style of `Theme.textTheme`: its `font`, `Text.FixedHeight` with
   the style's `pixelLineHeight`, and the paddings of `TextLeading`
   ([decision 0009](docs/decisions/0009-text-in-whole-pixel-lines.md)). `Label` does this by
@@ -230,6 +240,11 @@ The existing parts:
 | `icons` | `Icon`, the table of icon names and the icon fonts |
 | `ink` | `StateLayer`, with the ripple (`rippleColor` for a splash color of its own); `HoverSensor`, the hover of a mouse and never of a finger |
 | `shadow` | `ElevationShadow` |
+| `buttons` | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton` |
+| `listtile` | `ListTile`, `SwitchListTile`, with the layout of a tile as a function (`listtilelayout.h`) |
+| `switch` | The style's `Switch` (so far: off and on, enabled) |
+| `divider` | `Divider` and `VerticalDivider` |
+| `progress` | `LinearProgressIndicator` and `CircularProgressIndicator`, with what they paint as functions of time (`progressmotion.h`) |
 | `outline` | `Outline`, the stroke of a rounded rectangle as the original's renderer draws it, with its coverage as a function (`outlinecoverage.h`) |
 
 ## Code derived from other projects
@@ -303,7 +318,8 @@ The existing parts:
   `ShaderEffect` and antialiases shapes and text differently. These fail there and pass
   in a window: `ink/statelayer`, `ink/statelayer.qml`, `shadow/elevationshadow`,
   `shadow/elevationshadow.qml`, `outline/outline` (shaders; `outline/outline` skips there
-  instead of failing) and `icons/icon.qml` (the pixels of a mirrored glyph).
+  instead of failing), `progress/progressanimation` (the edge of the
+  arc drawn by Qt Quick Shapes) and `icons/icon.qml` (the pixels of a mirrored glyph).
   A test that skips as a whole for want of such a window skips in its `initTestCase` with
   the text `needs a window that draws with the graphics card`, verbatim (`QSKIP` in C++,
   `skip` in QML), and CTest then shows it as skipped instead of passed

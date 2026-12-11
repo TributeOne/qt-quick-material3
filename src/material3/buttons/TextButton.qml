@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// https://github.com/flutter/packages): its TextButton (text_button.dart:97) with the
+// Material 3 defaults (generated/text_button_defaults_m3.g.dart) on its
+// ButtonStyleButton (button_style_button.dart).
+// Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
+// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
+
+import QtQuick
+import QtQuick.Templates as T
+import Material3
+
+// A button without a fill and without an outline: the source's TextButton, and with
+// icon.name its TextButton.icon.
+//
+// From Qt: text is the label (the source's child), icon.name the icon of the source's
+// icon constructor, by its name as Icon has it, 18 pixels and before the label; enabled,
+// clicked() and pressAndHold() as with every button. The four paddings are the source's
+// padding, bound to its defaults and changed by the visual density; an app may set them.
+//
+// The control is the tap target and the background the container: where the theme pads
+// tap targets (Theme.tapTargetSize) the control is at least Theme.minInteractiveDimension
+// high and wide and the container lies in its middle. A button that is given a size has a
+// container of that size.
+//
+// The colors follow the source's styleFrom (text_button.dart:198-250): each is bound to
+// the default and an app overrides it by assigning. The icon follows foregroundColor, and
+// so does the state layer unless overlayColor is set. A backgroundColor without a
+// disabledBackgroundColor holds for the disabled button too (text_button.dart:233).
+//
+// Parts, read-only, for measuring and tests: background is the container, labelItem the
+// line of the label and iconItem the square of the icon (null where there is none).
+// contentItem is the room inside the paddings, in whose middle they stand.
+//
+// Known deviations from the source: the focused state is the control's visualFocus, the
+// focus the keyboard gave, where the source takes any focus (ink_well.dart:1200); there
+// a tap gives none, here a click can. The paddings do not follow a text scale of the
+// system (button_style_button.dart:316-328). Not ported: style (ButtonStyle), the themes,
+// iconAlignment, tooltips, the Expressive defaults. See also ButtonContainer.qml and
+// ButtonContent.qml.
+T.Button {
+    id: control
+
+    // The color of the label and the icon (text_button_defaults_m3.g.dart:35)
+    property color foregroundColor: control.Theme.colorScheme.primary
+    // The fill: none (text_button_defaults_m3.g.dart:27)
+    property color backgroundColor: "#00000000"
+    // text_button_defaults_m3.g.dart:33
+    property color disabledForegroundColor: Qt.rgba(control.Theme.colorScheme.onSurface.r, control.Theme.colorScheme.onSurface.g, control.Theme.colorScheme.onSurface.b, 0.38)
+    // text_button.dart:233
+    property color disabledBackgroundColor: control.backgroundColor
+
+    // The color of the state layer, styleFrom's overlayColor (text_button.dart:240-250):
+    // shown at 0.1 while pressed, 0.08 while hovered and 0.1 while focused, whatever its
+    // own alpha; a fully transparent color switches the state layer off. Follows
+    // foregroundColor.
+    property color overlayColor: control.foregroundColor
+
+    // The parts, for measuring and tests
+    readonly property Item labelItem: content.labelItem
+    readonly property Item iconItem: content.iconItem
+
+    implicitWidth: geometry.implicitWidth
+    implicitHeight: geometry.implicitHeight
+    leftInset: geometry.horizontalInset
+    rightInset: geometry.horizontalInset
+    topInset: geometry.verticalInset
+    bottomInset: geometry.verticalInset
+    leftPadding: geometry.leftPadding
+    rightPadding: geometry.rightPadding
+    topPadding: geometry.topPadding
+    bottomPadding: geometry.bottomPadding
+    // textStyle (text_button_defaults_m3.g.dart:22-23)
+    font: control.Theme.textTheme.labelLarge.font
+
+    ButtonGeometry {
+        id: geometry
+
+        control: control
+        // minimumSize (text_button_defaults_m3.g.dart:69-70)
+        minimumWidth: 64
+        minimumHeight: 40
+        // padding: 12 to the left and right, 8 above and below (text_button.dart:465);
+        // with an icon 12 at the start and 16 at the end (text_button.dart:437)
+        paddingStart: 12
+        paddingEnd: control.icon.name !== "" ? 16 : 12
+        paddingTop: 8
+        paddingBottom: 8
+    }
+
+    contentItem: ButtonContent {
+        id: content
+
+        text: control.text
+        font: control.font
+        lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.labelLarge.lineHeight)
+        // foregroundColor, which the icon follows (button_style_button.dart:424-432)
+        color: control.enabled ? control.foregroundColor : control.disabledForegroundColor
+        iconName: control.icon.name
+        // iconSize (text_button_defaults_m3.g.dart:75)
+        iconSize: 18
+        // Row.spacing (text_button.dart:500)
+        spacing: 8
+        mirrored: control.mirrored
+    }
+
+    // The hover of a mouse, never that of a finger, on every platform; the control's own
+    // hovered (and hoverEnabled) is not used
+    HoverSensor {
+        id: sensor
+
+        anchors.fill: parent
+    }
+
+    background: ButtonContainer {
+        control: control
+        hovered: sensor.hovered
+        color: control.enabled ? control.backgroundColor : control.disabledBackgroundColor
+        // The control's overlayColor, opaque, at the opacities of the defaults
+        // (text_button_defaults_m3.g.dart:39-51) and of styleFrom
+        // (text_button.dart:240-250)
+        overlayColor: control.overlayColor.a > 0 ? Qt.rgba(control.overlayColor.r, control.overlayColor.g, control.overlayColor.b, 1) : "#00000000"
+        pressedOpacity: 0.1
+        hoverOpacity: 0.08
+        focusOpacity: 0.1
+        // no elevation and no side (text_button_defaults_m3.g.dart:62, 99)
+    }
+}

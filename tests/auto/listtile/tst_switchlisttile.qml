@@ -1,0 +1,345 @@
+// SPDX-License-Identifier: BSD-3-Clause
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtTest
+import Material3
+
+// SwitchListTile: its rectangles against the reference
+// (tools/golden/reference/list_tile/switch.*.json), that it toggles, and what it shares
+// with ListTile, whose tests cover the layout and the states (tst_listtile.qml).
+TestCase {
+    id: testCase
+
+    // A press in a real window is given up when another application becomes active
+    // meanwhile (the window loses its activation and with it the grab): a disturbance of
+    // the test, not a wrong result. The state is watched from the start of each test; a
+    // test that presses calls skipIfActivationLost() after the press, before what it
+    // asserts about it. Offscreen the application stays active.
+    property bool activationLost: false
+
+    function init() {
+        testCase.activationLost = Application.state !== Qt.ApplicationActive;
+    }
+
+    function skipIfActivationLost() {
+        if (testCase.activationLost)
+            skip("The application lost the activation during the press; rerun.");
+    }
+
+    function createStage(platform: int): Stage {
+        const stage = createTemporaryObject(stageComponent, testCase.parent) as Stage;
+        verify(stage);
+        stage.Theme.platform = platform;
+        stage.Theme.brightness = Theme.Light;
+        return stage;
+    }
+
+    function rectOf(item: Item, stage: Item): rect {
+        const at = item.mapToItem(stage, 0, 0);
+        return Qt.rect(at.x, at.y, item.width, item.height);
+    }
+
+    function compareRect(actual: rect, expected: var, what: string) {
+        compare(actual.x, expected[0], what + " x");
+        compare(actual.y, expected[1], what + " y");
+        compare(actual.width, expected[2], what + " width");
+        compare(actual.height, expected[3], what + " height");
+    }
+
+    // The Tab key goes to the item: pressed where the system lets it reach every control,
+    // and given as the key would give it where the system keeps it to text fields and
+    // lists (a setting of macOS)
+    function tabTo(item: Item) {
+        if (Application.styleHints.tabFocusBehavior === Qt.TabFocusAllControls)
+            keyClick(Qt.Key_Tab);
+        else
+            item.forceActiveFocus(Qt.TabFocusReason);
+    }
+
+    function test_defaults() {
+        const stage = createStage(Theme.IOS);
+        const tile = stage.tile;
+        compare(tile.title, "");
+        compare(tile.subtitle, "");
+        compare(tile.secondary, null);
+        verify(!tile.checked);
+        verify(tile.checkable);
+        verify(!tile.isThreeLine);
+        verify(!tile.dense);
+        verify(!tile.selected);
+        compare(tile.horizontalTitleGap, 16);
+        compare(tile.minVerticalPadding, 8);
+        compare(tile.minLeadingWidth, 24);
+        compare(tile.minTileHeight, 56);
+        compare(tile.leftPadding, 16);
+        compare(tile.rightPadding, 24);
+        compare(tile.tileColor.a, 0);
+        compare(tile.selectedTileColor.a, 0);
+        compare(tile.titleItem, null);
+        compare(tile.leadingItem, null);
+        verify(tile.trailingItem);
+        compare(tile.trailingItem, tile.indicator);
+    }
+
+    // Rectangles are [x, y, width, height] in a scene of 360 by 88 with the tile over the
+    // full width, centered vertically; off is the state enabled, on the state selected
+    function test_reference_data(): var {
+        return [
+            {
+                // switch.enabled.ios.light.json
+                tag: "off ios",
+                platform: Theme.IOS,
+                checked: false,
+                container: [0, 16, 360, 56],
+                title: [16, 32, 244, 24],
+                trailing: [276, 24, 60, 40]
+            },
+            {
+                // switch.selected.ios.light.json
+                tag: "on ios",
+                platform: Theme.IOS,
+                checked: true,
+                container: [0, 16, 360, 56],
+                title: [16, 32, 244, 24],
+                trailing: [276, 24, 60, 40]
+            },
+            {
+                // switch.enabled.macos.light.json
+                tag: "off macos",
+                platform: Theme.MacOS,
+                checked: false,
+                container: [0, 20, 360, 48],
+                title: [16, 32, 248, 24],
+                trailing: [276, 24, 60, 40]
+            },
+            {
+                // switch.selected.macos.light.json
+                tag: "on macos",
+                platform: Theme.MacOS,
+                checked: true,
+                container: [0, 20, 360, 48],
+                title: [16, 32, 248, 24],
+                trailing: [276, 24, 60, 40]
+            }
+        ];
+    }
+
+    function test_reference(data: var) {
+        const stage = createStage(data.platform);
+        const tile = stage.tile;
+        tile.title = "Title";
+        tile.checked = data.checked;
+        compareRect(rectOf(tile.background, stage), data.container, "container");
+        compareRect(rectOf(tile, stage), data.container, "tile");
+        compareRect(rectOf(tile.titleItem, stage), data.title, "title");
+        compareRect(rectOf(tile.trailingItem, stage), data.trailing, "trailing");
+    }
+
+    // The switch in the tile: the track and the thumb of the Switch (tst_switch.qml), in
+    // the box of the tap target size shrinkWrap on every platform
+    // (switch_list_tile.dart:621)
+    function test_switchInTheTile() {
+        const stage = createStage(Theme.IOS);
+        const scheme = stage.Theme.colorScheme;
+        const tile = stage.tile;
+        const box = tile.trailingItem as SwitchIndicator;
+        verify(box);
+        verify(!box.padded);
+        verify(!box.checked);
+        compare((box.trackItem as Rectangle).color, scheme.surfaceContainerHighest);
+        compare((box.thumbItem as Rectangle).color, scheme.outline);
+        compare(box.thumbItem.width, 16);
+        tile.checked = true;
+        verify(box.checked);
+        compare((box.trackItem as Rectangle).color, scheme.primary);
+        compare((box.thumbItem as Rectangle).color, scheme.onPrimary);
+        compare(box.thumbItem.width, 24);
+    }
+
+    function test_secondary() {
+        const stage = createStage(Theme.IOS);
+        const tile = stage.tile;
+        tile.title = "Title";
+        const icon = createTemporaryObject(iconComponent, stage) as Icon;
+        tile.secondary = icon;
+        compare(tile.leadingItem, icon);
+        compareRect(rectOf(icon, stage), [16, 32, 24, 24], "secondary");
+        compare(rectOf(tile.titleItem, stage).x, 56);
+        compare(tile.titleItem.width, 320 - 40 - 76);
+        compare(icon.color, stage.Theme.colorScheme.onSurfaceVariant);
+    }
+
+    // switch_list_tile.dart:653-660: the texts and icons of a selected tile have the color
+    // scheme's secondary
+    function test_selected() {
+        const stage = createStage(Theme.IOS);
+        const scheme = stage.Theme.colorScheme;
+        const tile = stage.tile;
+        tile.title = "Title";
+        tile.subtitle = "Supporting text";
+        const icon = createTemporaryObject(iconComponent, stage) as Icon;
+        tile.secondary = icon;
+        compare((tile.titleItem as Text).color, scheme.onSurface);
+        compare((tile.subtitleItem as Text).color, scheme.onSurfaceVariant);
+        tile.selected = true;
+        compare((tile.titleItem as Text).color, scheme.secondary);
+        compare((tile.subtitleItem as Text).color, scheme.secondary);
+        compare(icon.color, scheme.secondary);
+        compare((tile.background as ListTileBackground).color.a, 0);
+        tile.selectedTileColor = "#00ff00";
+        compare((tile.background as ListTileBackground).color, "#00ff00");
+        // selected says nothing about the switch
+        verify(!tile.checked);
+    }
+
+    function test_mirrored() {
+        const stage = createStage(Theme.IOS);
+        const tile = stage.tile;
+        tile.title = "Title";
+        stage.LayoutMirroring.enabled = true;
+        stage.LayoutMirroring.childrenInherit = true;
+        verify(tile.mirrored);
+        compare(rectOf(tile.trailingItem, stage).x, 24);
+        compare(rectOf(tile.titleItem, stage).x, 24 + 76);
+        const box = tile.trailingItem as SwitchIndicator;
+        verify(box.mirrored);
+        // the thumb of a switch that is off is at the right
+        verify(box.thumbItem.x > box.width / 2);
+    }
+
+    function test_tapToggles() {
+        const stage = createStage(Theme.IOS);
+        const tile = stage.tile;
+        tile.title = "Title";
+        toggledSpy.target = tile;
+        toggledSpy.clear();
+        clickSpy.target = tile;
+        clickSpy.clear();
+
+        // anywhere on the tile
+        mouseClick(tile, 40, 28);
+        testCase.skipIfActivationLost();
+        verify(tile.checked);
+        compare(toggledSpy.count, 1);
+        compare(clickSpy.count, 1);
+        // and on the switch
+        mouseClick(tile, 306, 28);
+        testCase.skipIfActivationLost();
+        verify(!tile.checked);
+        compare(toggledSpy.count, 2);
+
+        // setting it is no toggling by the user
+        tile.checked = true;
+        compare(toggledSpy.count, 2);
+
+        tile.enabled = false;
+        mouseClick(tile, 40, 28);
+        verify(tile.checked);
+        compare(toggledSpy.count, 2);
+    }
+
+    function test_keyboard() {
+        const stage = createStage(Theme.IOS);
+        const tile = stage.tile;
+        tile.title = "Title";
+        verify(tile.activeFocusOnTab);
+        stage.before.forceActiveFocus();
+        testCase.tabTo(tile);
+        verify(tile.activeFocus);
+        verify(tile.visualFocus);
+
+        toggledSpy.target = tile;
+        toggledSpy.clear();
+        keyClick(Qt.Key_Space);
+        verify(tile.checked);
+        compare(toggledSpy.count, 1);
+        keyClick(Qt.Key_Return);
+        verify(!tile.checked);
+        compare(toggledSpy.count, 2);
+        keyClick(Qt.Key_Enter);
+        verify(tile.checked);
+        compare(toggledSpy.count, 3);
+    }
+
+    function test_accessibility() {
+        const stage = createStage(Theme.IOS);
+        const tile = stage.tile;
+        tile.title = "Title";
+        tile.subtitle = "Supporting text";
+        compare(tile.Accessible.role, Accessible.ListItem);
+        compare(tile.Accessible.name, "Title");
+        compare(tile.Accessible.description, "Supporting text");
+        verify(tile.Accessible.checkable);
+        verify(!tile.Accessible.checked);
+        tile.checked = true;
+        verify(tile.Accessible.checked);
+        verify(!tile.Accessible.selected);
+        tile.selected = true;
+        verify(tile.Accessible.selected);
+    }
+
+    name: "SwitchListTile"
+    when: windowShown
+    width: 400
+    height: 240
+
+    component Stage: FocusScope {
+        id: stage
+
+        property alias tile: tile
+        property alias before: before
+
+        width: 360
+        height: 88
+
+        Item {
+            id: before
+
+            activeFocusOnTab: true
+        }
+
+        SwitchListTile {
+            id: tile
+
+            anchors.alignWhenCentered: false
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+        }
+    }
+
+    Component {
+        id: stageComponent
+
+        Stage {}
+    }
+
+    Component {
+        id: iconComponent
+
+        Icon {
+            name: "bookmark_border"
+        }
+    }
+
+    SignalSpy {
+        id: toggledSpy
+
+        signalName: "toggled"
+    }
+
+    SignalSpy {
+        id: clickSpy
+
+        signalName: "clicked"
+    }
+
+    Connections {
+        function onStateChanged() {
+            if (Application.state !== Qt.ApplicationActive)
+                testCase.activationLost = true;
+        }
+
+        target: Application
+    }
+}

@@ -24,6 +24,9 @@ private slots:
     void highlightFadesWithTheClock();
     void rippleAtAMoment();
     void rippleAfterTheRelease();
+    void rippleInItsOwnColor_data();
+    void rippleInItsOwnColor();
+    void rippleColorOfTheLayerByDefault();
     void sameMomentSamePixels();
     void nothingWhenDisabled();
     void restsWhenNothingMoves();
@@ -301,6 +304,88 @@ void tst_StateLayer::rippleAfterTheRelease()
     QVERIFY(isWhite(layerColorAt(scene.grab(), 60.0, 40.0)));
     QVERIFY(!ink->isDrawn());
     QVERIFY(!ink->isAnimating());
+}
+
+void tst_StateLayer::rippleInItsOwnColor_data()
+{
+    QTest::addColumn<QByteArray>("rippleColor");
+    QTest::addColumn<int>("rippleAlpha");
+
+    // pressedOpacity 0.4: the alpha (255 * 0.4).round() = 102 for the highlight, and for
+    // the ripple the same share of its color's alpha
+    QTest::newRow("opaque") << QByteArray("#c08040") << 102;
+    // (255 * 0.4 * 0.5).round() = 51
+    QTest::newRow("half transparent") << QByteArray("#80c08040") << 51;
+}
+
+void tst_StateLayer::rippleInItsOwnColor()
+{
+    // A ripple with a color of its own, as the source's splash color beside its highlight
+    // color (ink_well.dart:1073-1078, 1132-1135): the pressed highlight in color, the
+    // ripple over it in rippleColor.
+    QFETCH(QByteArray, rippleColor);
+    QFETCH(int, rippleAlpha);
+
+    SteppedScene scene(sceneWith("color: \"#204080\"; rippleColor: \"" + rippleColor
+                                 + "\"\npressedOpacity: 0.4; pressX: 30; pressY: 40"));
+    QVERIFY(scene.isValid());
+    if (!scene.drawsShaders())
+        QSKIP("A ShaderEffect is not drawn by the software renderer.");
+    QQuickItem *layer = scene.find("layer");
+    layer->setProperty("pressed", true);
+    // a held press after its second: the highlight stands, and the ripple covers the item
+    // (target radius plus 5 around its middle, ink_ripple.dart:240-244)
+    scene.step(1200);
+    auto *ink = layer->findChild<InkFeatures *>();
+    QVERIFY(!ink->isAnimating());
+    QCOMPARE(ink->ripple0().w(), float(rippleAlpha / 255.0));
+
+    const QImage image = scene.grab();
+    const double highlight = 102 / 255.0;
+    const double ripple = rippleAlpha / 255.0;
+    // the highlight on white, and the ripple on that
+    const auto expected = [&](int ink, int splash) {
+        const double underRipple = onWhite(ink, highlight);
+        return underRipple - (underRipple - splash) * ripple;
+    };
+    for (const QPointF point : { QPointF(60.0, 40.0), QPointF(4.0, 4.0), QPointF(116.0, 76.0) }) {
+        const QColor color = layerColorAt(image, point.x(), point.y());
+        QVERIFY2(qAbs(color.red() - expected(0x20, 0xc0)) <= 1.0, qPrintable(color.name()));
+        QVERIFY2(qAbs(color.green() - expected(0x40, 0x80)) <= 1.0, qPrintable(color.name()));
+        QVERIFY2(qAbs(color.blue() - expected(0x80, 0x40)) <= 1.0, qPrintable(color.name()));
+    }
+    QVERIFY(isWhite(layerColorAt(image, -2.0, 40.0)));
+}
+
+void tst_StateLayer::rippleColorOfTheLayerByDefault()
+{
+    // Without an assignment the ripple has the layer's color: the same picture as with
+    // rippleColor set to that color, pixel for pixel, and it follows a change of color.
+    const auto capture = [](const QByteArray &properties, const QByteArray &laterColor) {
+        SteppedScene scene(sceneWith("pressX: 100; pressY: 10; radius: 16; hovered: true\n"
+                                     + properties));
+        QQuickItem *layer = scene.find("layer");
+        layer->setProperty("pressed", true);
+        scene.step(140);
+        if (!laterColor.isEmpty()) {
+            layer->setProperty("color", QColor(QString::fromLatin1(laterColor)));
+            if (properties.contains("rippleColor"))
+                layer->setProperty("rippleColor", QColor(QString::fromLatin1(laterColor)));
+        }
+        layer->setProperty("pressed", false);
+        scene.step(120);
+        return std::make_pair(scene.grab(), scene.drawsShaders());
+    };
+    const auto [plain, drawn] = capture("color: \"#204080\"", {});
+    if (!drawn)
+        QSKIP("A ShaderEffect is not drawn by the software renderer.");
+    QCOMPARE(capture("color: \"#204080\"; rippleColor: \"#204080\"", {}).first, plain);
+    QVERIFY(!isWhite(layerColorAt(plain, 60.0, 40.0)));
+
+    const QImage changed = capture("color: \"#204080\"", "#c08040").first;
+    QCOMPARE(capture("color: \"#204080\"; rippleColor: \"#204080\"", "#c08040").first,
+             changed);
+    QVERIFY(changed != plain);
 }
 
 void tst_StateLayer::sameMomentSamePixels()

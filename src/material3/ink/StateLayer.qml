@@ -36,7 +36,7 @@ import Material3
 //   over 200 ms for pressed (ink_well.dart:1033-1041). The highlights of states that hold
 //   together lie over each other (ink_well.dart:889, 1436-1438): a control that is hovered
 //   and focused shows both.
-// - For every press a ripple in color at pressedOpacity, over the highlights: a circle
+// - For every press a ripple in rippleColor at pressedOpacity, over the highlights: a circle
 //   that begins at the point of the press with 0.3 of its target radius, grows to the
 //   target radius plus 5 and moves to the middle of the item meanwhile, both with the
 //   curve Curves.ease (ink_ripple.dart:158, 240-244). The target radius is half of the
@@ -60,6 +60,14 @@ Item {
     // The color of the layer: the color of the control's content (onSurface, onPrimary,
     // ...). The opacities below are shares of its alpha.
     property color color: "#00000000"
+
+    // The color of the ripple. Bound to color, which is what most components have: their
+    // overlay color is one for all states (ink_well.dart:1132-1135). A component whose
+    // source gives the splash a color of its own beside the highlight color sets it, as a
+    // bare InkWell does with the theme's splashColor (ink_well.dart:1073-1078, 1132-1135;
+    // theme_data.dart:595-596). The opacities below are shares of its alpha for the ripple
+    // in the same way as of color's alpha for the highlights.
+    property color rippleColor: root.color
 
     // The states of the control. focused is meant as the source shows the focus, for
     // keyboard navigation only: a control's visualFocus, not its activeFocus.
@@ -105,6 +113,7 @@ Item {
         pressed: root.pressed
         size: Qt.size(root.width, root.height)
         colorAlpha: root.color.a
+        rippleColorAlpha: root.rippleColor.a
         hoverOpacity: root.hoverOpacity
         focusOpacity: root.focusOpacity
         pressedOpacity: root.pressedOpacity
@@ -125,6 +134,7 @@ Item {
 
     ShaderEffect {
         readonly property vector4d inkColor: Qt.vector4d(root.color.r, root.color.g, root.color.b, 1)
+        readonly property vector4d rippleColor: Qt.vector4d(root.rippleColor.r, root.rippleColor.g, root.rippleColor.b, 1)
         readonly property size itemSize: Qt.size(root.width, root.height)
         readonly property vector4d cornerRadii: ink.cornerRadii(itemSize, root.topLeftRadius, root.topRightRadius, root.bottomLeftRadius, root.bottomRightRadius)
         readonly property real highlightOpacity: ink.highlightOpacity

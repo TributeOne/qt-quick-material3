@@ -1,6 +1,6 @@
 # 0010. Theme is inherited through the item tree; popups follow their window and are items of it
 
-Status: accepted (2026-12-11)
+Status: superseded by 0017
 
 ## Context
 

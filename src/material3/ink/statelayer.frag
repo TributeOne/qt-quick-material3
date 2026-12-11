@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// The fragment shader of StateLayer: one color, clipped to a rounded rectangle, with the
-// opacity of the highlights everywhere and that of each ripple inside its circle. The
-// lengths are in the item's own units, with the origin in its top left corner.
+// The fragment shader of StateLayer: clipped to a rounded rectangle, the highlights in the
+// layer's color with their opacity everywhere, and over them each ripple in the ripple's
+// color with its opacity inside its circle. The lengths are in the item's own units, with
+// the origin in its top left corner.
 #version 440
 
 layout(location = 0) in vec2 qt_TexCoord0;
@@ -12,6 +13,9 @@ layout(std140, binding = 0) uniform buf {
     float qt_Opacity;
     // the red, green and blue of the layer, not premultiplied
     vec4 inkColor;
+    // the red, green and blue of the ripples, not premultiplied: inkColor unless the
+    // ripples have a color of their own
+    vec4 rippleColor;
     vec2 itemSize;
     // the corner radii: top left, top right, bottom left, bottom right
     vec4 cornerRadii;
@@ -52,9 +56,15 @@ void main()
     float clip = coverage(roundedRectangleDistance(point - 0.5 * itemSize, 0.5 * itemSize,
                                                    cornerRadii));
     // Layers of one color drawn over each other are one layer of that color: what is left
-    // to see through all of them is the product of what each one leaves.
-    float through = (1.0 - highlightOpacity) * rest(ripple0, point) * rest(ripple1, point)
-            * rest(ripple2, point) * rest(ripple3, point);
+    // to see through all of them is the product of what each one leaves. The ripples lie
+    // over the highlights: of the highlights, what the ripples leave is seen.
+    float ripplesThrough = rest(ripple0, point) * rest(ripple1, point) * rest(ripple2, point)
+            * rest(ripple3, point);
+    float through = (1.0 - highlightOpacity) * ripplesThrough;
     float alpha = (1.0 - through) * clip * qt_Opacity;
-    fragColor = vec4(inkColor.rgb * alpha, alpha);
+    // premultiplied: the ripples' color with their share, the layer's with what is seen of
+    // the highlights; of one color both, this is that color times alpha
+    vec3 color = rippleColor.rgb * (1.0 - ripplesThrough)
+            + inkColor.rgb * (highlightOpacity * ripplesThrough);
+    fragColor = vec4(color * clip * qt_Opacity, alpha);
 }

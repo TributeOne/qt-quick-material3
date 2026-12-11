@@ -20,6 +20,7 @@ before changing it.
 | [0012](0012-sources-pinned-in-one-file.md) | The sources are pinned in one file; checks against the source are optional tests |
 | [0013](0013-comparison-at-pixel-ratio-3.md) | The image comparison runs at the device pixel ratio 3 |
 | [0014](0014-icon-fonts-from-material-design-icons.md) | Icons: the fonts of Material Design icons, each name drawn by the glyph that has the original's drawing |
+| [0017](0017-popups-follow-their-parent.md) | A popup takes its theme from its parent item, before and after it opens |
 
 ## Adding a record
 

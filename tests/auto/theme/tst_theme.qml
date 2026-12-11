@@ -204,26 +204,27 @@ TestCase {
         verify(!tree.Theme.colorSchemeSeed.valid);
     }
 
-    // A popup takes its values from its window, once it is open: Qt hangs an open popup
-    // into the window's overlay, not below the item that declares it.
-    function test_popupInheritsFromItsWindow() {
+    // A popup takes its values from its parent item, the item that declares it, also once
+    // it is open and Qt has hung it into the window's overlay (decision 0017). More cases
+    // in tst_popuptheme.qml.
+    function test_popupInheritsFromItsParentItem() {
         const window = createTemporaryObject(windowComponent, testCase) as PopupWindow;
         verify(window);
         window.Theme.brightness = Theme.Dark;
         window.Theme.platform = Theme.Fuchsia;
         window.Theme.fontFamily = "Family A";
         window.Theme.colorSchemeSeed = "#336699";
-        // not what the popup follows
+        // what the popup follows, and its content with it
         window.pane.Theme.platform = Theme.Windows;
 
         window.popup.open();
         compare(window.popup.Theme.brightness, Theme.Dark);
-        compare(window.popup.Theme.platform, Theme.Fuchsia);
+        compare(window.popup.Theme.platform, Theme.Windows);
         compare(window.popup.Theme.fontFamily, "Family A");
         verify(Qt.colorEqual(window.popup.Theme.colorSchemeSeed, "#336699"));
         compare(window.popup.Theme.dark, true);
         compare(window.popupContent.Theme.brightness, Theme.Dark);
-        compare(window.popupContent.Theme.platform, Theme.Fuchsia);
+        compare(window.popupContent.Theme.platform, Theme.Windows);
         compare(window.popupContent.Theme.dark, true);
 
         window.Theme.brightness = Theme.Light;

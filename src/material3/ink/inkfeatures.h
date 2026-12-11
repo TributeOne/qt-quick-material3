@@ -29,7 +29,10 @@ namespace Material3 {
 // is the current one while its press lasts. The highlights fade on their own and are
 // painted over each other; with one color for all of them that is one layer whose opacity
 // is highlightOpacity. A ripple is a circle (x, y, radius, opacity) that is painted over
-// the highlights.
+// the highlights. The highlights are weighed by colorAlpha, the alpha of the layer's
+// color, and the ripples by rippleColorAlpha, that of the ripple's color, which is the
+// same unless the ripple has a color of its own (the source's splash color beside its
+// highlight color, ink_well.dart:1073-1078, 1132-1135).
 //
 // Time comes in through the property clock, in whole milliseconds, which an animation of
 // StateLayer.qml writes while animating is set. There is no other clock: between two
@@ -45,6 +48,8 @@ class InkFeatures : public QObject
     Q_PROPERTY(qreal pressY READ pressY WRITE setPressY NOTIFY inputsChanged FINAL)
     Q_PROPERTY(QSizeF size READ size WRITE setSize NOTIFY inputsChanged FINAL)
     Q_PROPERTY(qreal colorAlpha READ colorAlpha WRITE setColorAlpha NOTIFY inputsChanged FINAL)
+    Q_PROPERTY(qreal rippleColorAlpha READ rippleColorAlpha WRITE setRippleColorAlpha
+               NOTIFY inputsChanged FINAL)
     Q_PROPERTY(qreal hoverOpacity READ hoverOpacity WRITE setHoverOpacity NOTIFY inputsChanged
                FINAL)
     Q_PROPERTY(qreal focusOpacity READ focusOpacity WRITE setFocusOpacity NOTIFY inputsChanged
@@ -85,6 +90,8 @@ public:
     void setSize(QSizeF size);
     qreal colorAlpha() const { return m_colorAlpha; }
     void setColorAlpha(qreal alpha);
+    qreal rippleColorAlpha() const { return m_rippleColorAlpha; }
+    void setRippleColorAlpha(qreal alpha);
     qreal hoverOpacity() const { return m_opacities[Hover]; }
     void setHoverOpacity(qreal opacity);
     qreal focusOpacity() const { return m_opacities[Focus]; }
@@ -144,6 +151,7 @@ private:
     void setOpacity(HighlightType type, qreal opacity);
     void setHighlightActive(HighlightType type, bool active);
     int alphaOf(HighlightType type) const;
+    int rippleAlpha() const;
     void endCurrentRipple(InkRipple::End end);
     void advance(double elapsed);
     void update();
@@ -155,6 +163,7 @@ private:
     QPointF m_pressPoint;
     QSizeF m_size;
     qreal m_colorAlpha = 1.0;
+    qreal m_rippleColorAlpha = 1.0;
     std::array<qreal, HighlightTypeCount> m_opacities {};
 
     qreal m_clock = 0.0;

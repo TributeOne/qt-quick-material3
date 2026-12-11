@@ -98,6 +98,13 @@ New top-level directories need a reason that none of the above covers.
   - qmllint silently skips a whole file, with exit code 0 and no output, when an arrow
     function with a block body declares `const` or `let`. After adding a QML file, plant
     a wrong property once and see that qmllint reports it.
+  - A local value or a parameter that an arrow function captures is not checked anywhere
+    in its function, inside the arrow function or outside it, typed or not
+    (`function waitFor(x: Text) { tryVerify(() => !x.wrongName) }` passes qmllint). A
+    local value that no arrow function captures is checked, as are ids and the arrow
+    function's own parameters. Let the arrow function only hand values on, to a member
+    function that reads them (`tryVerify(() => testCase.lineCountAtLeast(label, 3))`).
+  - qmllint does not check writes to a property that does not exist (`item.wrongName = 1`).
   - A function typed `: list<string>` turns an empty array into `[""]`, a list of one
     empty string, when its result is assigned to a `list<string>` property. Return `var`
     (`examples/gallery/pages/IconsPage.qml`).
@@ -121,13 +128,18 @@ every one:
   the style's `pixelLineHeight`, and the paddings of `TextLeading`
   ([decision 0009](docs/decisions/0009-text-in-whole-pixel-lines.md)). `Label` does this by
   itself.
+- Hover is for the mouse only: nothing shows hover under a finger. A control's state layer
+  takes `hovered` from a `HoverSensor`, never from the control's own `hovered`.
 - State feedback (hovered, focused, pressed, the ripple) is a `StateLayer` over the
   container. Elevation is an `ElevationShadow` behind it.
 - Sizes follow `Theme.visualDensity` (`adjustedWidth()`, `adjustedHeight()`) and
   `Theme.tapTargetSize` with `Theme.minInteractiveDimension`.
 - A popup is `popupType: Popup.Item`
   ([decision 0010](docs/decisions/0010-theme-propagation-and-popups.md)). A popup follows
-  the theme of its window; one that must differ sets `Theme` on itself:
+  the theme of its parent item, before and after it opens, and the window's when its
+  parent is null or the window's overlay
+  ([decision 0017](docs/decisions/0017-popups-follow-their-parent.md)); one that must
+  differ sets `Theme` on itself:
 
   ```qml
   Popup {
@@ -216,8 +228,9 @@ The existing parts:
 | `elevation` | The singleton `Elevations` |
 | `state` | The singleton `StateLayers` |
 | `icons` | `Icon`, the table of icon names and the icon fonts |
-| `ink` | `StateLayer`, with the ripple |
+| `ink` | `StateLayer`, with the ripple (`rippleColor` for a splash color of its own); `HoverSensor`, the hover of a mouse and never of a finger |
 | `shadow` | `ElevationShadow` |
+| `outline` | `Outline`, the stroke of a rounded rectangle as the original's renderer draws it, with its coverage as a function (`outlinecoverage.h`) |
 
 ## Code derived from other projects
 
@@ -285,6 +298,31 @@ The existing parts:
   the table of icon names follows from the lists in `tools/icons` and that their numbers
   are the ones written down in the script. A number that changes with a new pin is
   reviewed and then changed there and in the decision record.
+- Tests that look at pixels drawn by the graphics card need a real window: under
+  `-platform offscreen` Qt Quick draws with its software renderer, which draws no
+  `ShaderEffect` and antialiases shapes and text differently. These fail there and pass
+  in a window: `ink/statelayer`, `ink/statelayer.qml`, `shadow/elevationshadow`,
+  `shadow/elevationshadow.qml`, `outline/outline` (shaders; `outline/outline` skips there
+  instead of failing) and `icons/icon.qml` (the pixels of a mirrored glyph).
+  A test that skips as a whole for want of such a window skips in its `initTestCase` with
+  the text `needs a window that draws with the graphics card`, verbatim (`QSKIP` in C++,
+  `skip` in QML), and CTest then shows it as skipped instead of passed
+  (`tests/auto/CMakeLists.txt`). In QML a `skip` in `initTestCase` does not stop the test
+  functions (Qt 6.11.3, `QtTest/TestCase.qml`): such a test also skips in `init()`, with
+  the same text. Every other test also passes with `QT_QPA_PLATFORM=offscreen`. Tests
+  with windows disturb each other when several run at once on one desktop (focus, the
+  pointer): run one `ctest` at a time.
+- A pixel test with a window does not depend on the screen its window lands on: the
+  device pixel ratio changes what is drawn. It either runs every ratio it claims itself
+  (`tests/auto/outline/tst_outline.cpp` starts itself once per ratio 1, 2 and 3 with
+  `QT_SCALE_FACTOR` and checks the ratio its window got), or it checks the ratio it
+  needs and fails with a message when the window has another one. A test that holds a
+  press skips, and does not fail, when the application loses its activation meanwhile
+  (`SKIP_IF_ACTIVATION_LOST` in `tests/auto/ink/steppedscene.h`, `skipIfActivationLost()`
+  in the Qt Quick tests); such a skip is no pass, run the test again.
+- A part that adds a header with `Q_OBJECT` to an existing build folder can fail to link
+  there (`staticMetaObject` undefined). Delete
+  `<build>/src/material3/Material3_autogen/timestamp` and build again.
 - `enable_testing()` is called in the top-level `CMakeLists.txt`, before any directory
   adds a test. A part or a directory of tests that adds a test does not call it.
 - Pixel tests of animations use `tests/auto/ink/steppedscene.h`: a scene in a window

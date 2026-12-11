@@ -9,6 +9,18 @@
 #                    style: the CTest entry <part>/<name>.qml
 find_package(Qt6 6.8 REQUIRED COMPONENTS Test QuickTest)
 
+# A test program that skips as a whole because it needs a window that draws with the
+# graphics card (with the platform plugin offscreen it has none) says so in its
+# initTestCase with this text, verbatim: QSKIP(...) in C++, skip(...) in QML. CTest then
+# shows it as skipped and not as passed. Qt Test prints the skip as the line
+# "SKIP   : <test case>::initTestCase() <text>"; the expression also wants the totals with
+# no failure after it, so that a QML test, whose functions run after a skip in
+# initTestCase, still fails when one of them fails. A test that skips only some of its
+# functions uses another text and stays passed.
+set(MATERIAL3_WINDOW_SKIP_TEXT "needs a window that draws with the graphics card")
+set(window_skip_expression
+    "SKIP   : [^\n]*::initTestCase\\(\\) ${MATERIAL3_WINDOW_SKIP_TEXT}.*Totals: [0-9]+ passed, 0 failed")
+
 file(GLOB cpp_tests CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/*/tst_*.cpp")
 foreach(file IN LISTS cpp_tests)
@@ -19,6 +31,8 @@ foreach(file IN LISTS cpp_tests)
     qt_add_executable(${target} "${file}")
     target_link_libraries(${target} PRIVATE Qt6::Test Material3::Material3)
     add_test(NAME ${part}/${name} COMMAND ${target})
+    set_tests_properties(${part}/${name} PROPERTIES
+        SKIP_REGULAR_EXPRESSION "${window_skip_expression}")
 endforeach()
 
 qt_add_executable(Material3QuickTests quicktestmain.cpp)
@@ -37,6 +51,8 @@ foreach(file IN LISTS qml_tests)
     string(REGEX REPLACE "^tst_" "" name "${name}")
     add_test(NAME ${part}/${name}.qml
         COMMAND Material3QuickTests -input "${CMAKE_CURRENT_SOURCE_DIR}/${file}")
+    set_tests_properties(${part}/${name}.qml PROPERTIES
+        SKIP_REGULAR_EXPRESSION "${window_skip_expression}")
     list(APPEND qml_test_files "${CMAKE_CURRENT_SOURCE_DIR}/${file}")
 endforeach()
 

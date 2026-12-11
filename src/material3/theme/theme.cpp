@@ -9,9 +9,13 @@
 
 #include "typography/typography.h"
 
+#include <QtQuick/QQuickItem>
+#include <QtQuick/QQuickWindow>
+#include <QtQml/qqml.h>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QStyleHints>
 #include <QtCore/QList>
+#include <QtCore/QMetaProperty>
 #include <QtCore/QMutex>
 
 #include <utility>
@@ -83,6 +87,48 @@ static ColorScheme seedColorScheme(const QColor &seed, bool dark)
     return scheme;
 }
 
+// The classes of Qt Quick Controls a popup and the window's overlay are, by name: their
+// headers are private. Were they renamed, popups would follow their window again
+// (decision 0017); tst_popuptheme.qml fails then.
+static constexpr char popupClassName[] = "QQuickPopup";
+static constexpr char overlayClassName[] = "QQuickOverlay";
+
+// The Theme attached to an object, made if it has none
+static Theme *themeOf(const QObject *object)
+{
+    return object ? qobject_cast<Theme *>(qmlAttachedPropertiesObject<Theme>(object, true))
+                  : nullptr;
+}
+
+// The window of the place a popup is declared: the window of the first item among its
+// object ancestors, or the first window among them when no item comes before. A popup
+// without a parent item, or with one inside itself, follows it (decision 0017). The first
+// item ends the search also when it is in no window: an item leaves its window before it
+// is deleted, and a popup that goes with it takes nothing from a window then.
+static const QQuickWindow *declaringWindow(const QObject *popup)
+{
+    for (const QObject *object = popup ? popup->parent() : nullptr; object;
+         object = object->parent()) {
+        if (const auto *window = qobject_cast<const QQuickWindow *>(object))
+            return window;
+        if (const auto *item = qobject_cast<const QQuickItem *>(object))
+            return item->window();
+    }
+    return nullptr;
+}
+
+// The popup an item lies in: the first popup that owns the item or one of its parent items
+// (the popup's own item, its content item), or null
+static const QObject *popupContaining(const QObject *object)
+{
+    for (const QQuickItem *item = qobject_cast<const QQuickItem *>(object); item;
+         item = item->parentItem()) {
+        if (const QObject *owner = item->parent(); owner && owner->inherits(popupClassName))
+            return owner;
+    }
+    return nullptr;
+}
+
 Theme::Inputs::Inputs()
     : platform(hostPlatform())
 {
@@ -100,8 +146,48 @@ Theme::Theme(QObject *parent)
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this,
             &Theme::resolve);
     resolve();
+    ensurePopupTheme(parent);
+    if (parent && parent->inherits(popupClassName)) {
+        // follows the popup's parent item, through the property's change signal
+        m_popup = parent;
+        const QMetaObject *popupMeta = parent->metaObject();
+        const QMetaProperty parentProperty =
+                popupMeta->property(popupMeta->indexOfProperty("parent"));
+        if (parentProperty.hasNotifySignal()) {
+            connect(parent, parentProperty.notifySignal(), this,
+                    metaObject()->method(metaObject()->indexOfSlot("popupParentChange()")));
+        }
+        popupParentChange();
+    }
     // finds the attached parent, which calls attachedParentChange()
     initialize();
+}
+
+// Qt's propagator looks for the attached parent of an item in a popup only among the
+// attached objects that exist: up to the popup, whose own it takes, or none
+// (qquickattachedpropertypropagator.cpp:131-163 in qtdeclarative 6.11.3). Nor does a
+// popup's object, made later, find the objects of the items in it. The popup's Theme is
+// made first, so that what is in a popup follows the popup from the start and not, from
+// its opening on, the window.
+void Theme::ensurePopupTheme(QObject *object)
+{
+    const QQuickItem *item = qobject_cast<QQuickItem *>(object);
+    if (!item)
+        return;
+    // the popup's own item, or its content item
+    if (const QObject *owner = item->parent(); owner && owner->inherits(popupClassName)) {
+        themeOf(owner);
+        return;
+    }
+    // the way Qt's propagator goes up: the first parent item with a Theme, or the popup
+    for (const QQuickItem *parent = item->parentItem(); parent; parent = parent->parentItem()) {
+        if (qmlAttachedPropertiesObject<Theme>(parent, false))
+            return;
+        if (const QObject *owner = parent->parent(); owner && owner->inherits(popupClassName)) {
+            themeOf(owner);
+            return;
+        }
+    }
 }
 
 Theme *Theme::qmlAttachedProperties(QObject *object)
@@ -193,9 +279,101 @@ void Theme::attachedParentChange(QQuickAttachedPropertyPropagator *newParent,
                                  QQuickAttachedPropertyPropagator *oldParent)
 {
     Q_UNUSED(oldParent);
+    // A popup that follows its parent item ignores the window Qt finds for it.
+    if (m_source)
+        return;
     // Without a new parent the values stay as they are, as in Qt's own styles.
     if (const Theme *parent = qobject_cast<Theme *>(newParent))
         setInputs(inheritedInputs(parent));
+}
+
+Theme *Theme::inheritanceSource() const
+{
+    return m_source ? m_source.data() : qobject_cast<Theme *>(attachedParent());
+}
+
+// Takes over the values of the source, those not set on this object. Without a source
+// the values stay as they are.
+void Theme::inheritFromSource()
+{
+    if (const Theme *source = inheritanceSource())
+        setInputs(inheritedInputs(source));
+}
+
+// Whether the given parent item of this object's popup leads back to the popup: it lies
+// inside the popup, or inside another popup whose parent item leads back, and so on. The
+// popup would follow itself, and making the parent's Theme would make the popup's again
+// while it is being made, without end.
+bool Theme::leadsBackToPopup(const QObject *item) const
+{
+    QList<const QObject *> passed;
+    while (const QObject *popup = popupContaining(item)) {
+        if (popup == m_popup)
+            return true;
+        // a cycle of other popups, which each of them breaks for itself
+        if (passed.contains(popup))
+            return false;
+        passed.append(popup);
+        item = popup->property("parent").value<QObject *>();
+    }
+    return false;
+}
+
+// What a popup follows (theme.h): the Theme of its parent item, of the window when the
+// parent is the window's overlay; without a parent, or with one that leads back to the
+// popup, the window of the place it is declared
+Theme *Theme::popupSource() const
+{
+    if (!m_popup)
+        return nullptr;
+    const QObject *item = m_popup->property("parent").value<QObject *>();
+    if (item && item->inherits(overlayClassName)) {
+        const QQuickItem *overlay = qobject_cast<const QQuickItem *>(item);
+        return overlay ? themeOf(overlay->window()) : nullptr;
+    }
+    if (item && !leadsBackToPopup(item)) {
+        if (Theme *theme = themeOf(item); theme != this)
+            return theme;
+    }
+    return themeOf(declaringWindow(m_popup));
+}
+
+void Theme::popupParentChange()
+{
+    setSource(popupSource());
+    inheritFromSource();
+}
+
+// A popup's source is not its attached parent and does not push its changes to it: the
+// popup listens to the source's inputs instead. A change the attached parent pushes too
+// (the window, when the parent is the overlay) finds the values already taken and ends
+// in setInputs().
+void Theme::setSource(Theme *source)
+{
+    if (source == m_source)
+        return;
+    for (const QMetaObject::Connection &connection : std::as_const(m_sourceConnections))
+        disconnect(connection);
+    m_sourceConnections.clear();
+    m_source = source;
+    if (!source)
+        return;
+    using Signal = void (Theme::*)();
+    for (const Signal signal : { &Theme::brightnessChanged, &Theme::platformChanged,
+                                 &Theme::fontFamilyChanged, &Theme::colorSchemeSeedChanged })
+        m_sourceConnections.append(connect(source, signal, this, &Theme::inheritFromSource));
+    // The item or window the source is attached to goes before the source; the popup's
+    // parent property is not read again while it goes.
+    if (source->parent()) {
+        m_sourceConnections.append(connect(source->parent(), &QObject::destroyed, this,
+                                           &Theme::sourceItemDestroyed));
+    }
+}
+
+void Theme::sourceItemDestroyed()
+{
+    setSource(nullptr);
+    inheritFromSource();
 }
 
 // The values of this object when it follows parent in everything not set on it. Without a
@@ -227,11 +405,11 @@ void Theme::resetInput(Input input)
     if (!(m_explicit & input))
         return;
     m_explicit &= ~input;
-    setInputs(inheritedInputs(qobject_cast<Theme *>(attachedParent())));
+    setInputs(inheritedInputs(inheritanceSource()));
 }
 
-// The one path every change of an input takes: a setter, a reset, a new attached parent
-// and a change inherited from the parent.
+// The one path every change of an input takes: a setter, a reset, a new attached parent or
+// source and a change inherited from either.
 void Theme::setInputs(const Inputs &inputs)
 {
     if (inputs == m_inputs)
@@ -253,8 +431,9 @@ void Theme::setInputs(const Inputs &inputs)
 
     const auto children = attachedChildren();
     for (QQuickAttachedPropertyPropagator *child : children) {
+        // a popup child that follows another source takes nothing from here
         if (Theme *theme = qobject_cast<Theme *>(child))
-            theme->setInputs(theme->inheritedInputs(this));
+            theme->inheritFromSource();
     }
 }
 

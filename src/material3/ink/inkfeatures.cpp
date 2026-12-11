@@ -73,11 +73,7 @@ void InkFeatures::setPressed(bool pressed)
             ripple.pressedAt = m_now;
             ripple.position = m_pressPoint;
             ripple.targetRadius = InkRipple::targetRadius(m_size);
-            ripple.colorAlpha = overlayAlpha(overlayOpacity(true, m_hovered, m_focused,
-                                                            m_opacities[Pressed],
-                                                            m_opacities[Hover],
-                                                            m_opacities[Focus]),
-                                             m_colorAlpha);
+            ripple.colorAlpha = rippleAlpha();
             if (m_ripples.size() >= maxRipples)
                 m_ripples.removeFirst();
             m_ripples.append(ripple);
@@ -144,6 +140,15 @@ void InkFeatures::setColorAlpha(qreal alpha)
     update();
 }
 
+void InkFeatures::setRippleColorAlpha(qreal alpha)
+{
+    if (m_rippleColorAlpha == alpha)
+        return;
+    m_rippleColorAlpha = alpha;
+    emit inputsChanged();
+    update();
+}
+
 void InkFeatures::setHoverOpacity(qreal opacity)
 {
     setOpacity(Hover, opacity);
@@ -200,6 +205,15 @@ int InkFeatures::alphaOf(HighlightType type) const
     return overlayAlpha(m_opacities[type], m_colorAlpha);
 }
 
+// The alpha of the color of a ripple: the overlay color of the states of the moment, with
+// pressed among them (ink_well.dart:1132-1135, 1440-1443), in the ripple's color
+int InkFeatures::rippleAlpha() const
+{
+    return overlayAlpha(overlayOpacity(true, m_hovered, m_focused, m_opacities[Pressed],
+                                       m_opacities[Hover], m_opacities[Focus]),
+                        m_rippleColorAlpha);
+}
+
 void InkFeatures::endCurrentRipple(InkRipple::End end)
 {
     // _currentSplash is the last ripple, and only while it is held (ink_well.dart:1268,
@@ -248,11 +262,7 @@ void InkFeatures::update()
         Ripple &ripple = m_ripples[index];
         if (ripple.end == InkRipple::Held) {
             // the color of the current ripple follows the states (ink_well.dart:1440-1443)
-            ripple.colorAlpha = overlayAlpha(overlayOpacity(true, m_hovered, m_focused,
-                                                            m_opacities[Pressed],
-                                                            m_opacities[Hover],
-                                                            m_opacities[Focus]),
-                                             m_colorAlpha);
+            ripple.colorAlpha = rippleAlpha();
         }
         const InkRipple::Frame frame =
                 InkRipple::frame(m_now - ripple.pressedAt, m_now - ripple.endedAt, ripple.end,

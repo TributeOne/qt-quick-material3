@@ -3,6 +3,7 @@
 
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickView>
+#include <QtQuick/QSGRendererInterface>
 #include <QtQml/QQmlComponent>
 #include <QtQml/QQmlEngine>
 #include <QtTest/QTest>
@@ -21,6 +22,14 @@
 // A test program that uses it has the main function steppedSceneMain(), which chooses the
 // render loop that draws in the thread of the program and installs the driver before the
 // first window.
+//
+// A press of a control in a real window is given up when another application becomes
+// active meanwhile: the application turns inactive, the window loses its activation and
+// with it the grab, and the control is no longer pressed. That is a disturbance of the
+// test, not a wrong result. A scene watches the application's state from its creation on,
+// and a test that presses checks SKIP_IF_ACTIVATION_LOST(scene) after the press and before
+// what it asserts about it: the test is skipped, to be run again, instead of failing.
+// Offscreen the application stays active, and nothing changes.
 
 class SteppedAnimationDriver : public QAnimationDriver
 {
@@ -50,6 +59,11 @@ public:
     // started around the animations a test looks at.
     explicit SteppedScene(const QByteArray &qml)
     {
+        m_lostActivation = QGuiApplication::applicationState() != Qt::ApplicationActive;
+        m_stateWatch = QObject::connect(qGuiApp, &QGuiApplication::applicationStateChanged,
+                                        [this](Qt::ApplicationState state) {
+                                            applicationStateChanged(state);
+                                        });
         m_view.setColor(Qt::white);
         m_view.setFlag(Qt::FramelessWindowHint);
         QQmlComponent component(m_view.engine());
@@ -75,7 +89,23 @@ public:
         step(0);
     }
 
+    ~SteppedScene() { QObject::disconnect(m_stateWatch); }
+    SteppedScene(const SteppedScene &) = delete;
+    SteppedScene &operator=(const SteppedScene &) = delete;
+
     bool isValid() const { return m_root && m_keeper; }
+
+    // A new state of the application. Connected to QGuiApplication's signal of the same
+    // name; a test of the guard calls it itself.
+    void applicationStateChanged(Qt::ApplicationState state)
+    {
+        if (state != Qt::ApplicationActive)
+            m_lostActivation = true;
+    }
+
+    // Whether the application was not the active one at some moment since the scene was
+    // made (see SKIP_IF_ACTIVATION_LOST)
+    bool lostActivation() const { return m_lostActivation; }
     QQuickItem *root() const { return m_root; }
 
     template <typename T = QQuickItem>
@@ -83,6 +113,13 @@ public:
     {
         return m_root->objectName() == objectName ? qobject_cast<T *>(m_root)
                                                   : m_root->findChild<T *>(objectName);
+    }
+
+    // Whether the window draws with a graphics API, not with the software renderer, which
+    // leaves out a ShaderEffect (it is what the platform plugin offscreen has)
+    bool drawsShaders() const
+    {
+        return m_view.rendererInterface()->graphicsApi() != QSGRendererInterface::Software;
     }
 
     // Lets the given time pass for every animation of the scene
@@ -107,10 +144,20 @@ public:
     }
 
 private:
+    QMetaObject::Connection m_stateWatch;
+    bool m_lostActivation = false;
     QQuickView m_view;
     QQuickItem *m_root = nullptr;
     std::unique_ptr<QObject> m_keeper;
 };
+
+// Ends the test as skipped when the application lost its activation while the scene
+// existed, which gives up a press (see above)
+#define SKIP_IF_ACTIVATION_LOST(scene)                                                        \
+    do {                                                                                      \
+        if ((scene).lostActivation())                                                         \
+            QSKIP("The application lost the activation during the press; rerun.");            \
+    } while (false)
 
 template <typename Test>
 int steppedSceneMain(int argc, char *argv[])

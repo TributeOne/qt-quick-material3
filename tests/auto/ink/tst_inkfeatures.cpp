@@ -28,6 +28,7 @@ private slots:
     void disabled();
     void clockRestarts();
     void colorAlpha();
+    void rippleColorAlpha();
 };
 
 static void setUp(InkFeatures &ink)
@@ -309,6 +310,32 @@ void tst_InkFeatures::colorAlpha()
     ink.setClock(50.0);
     // (255 * 0.08 * 0.5).round() = 10
     QVERIFY(near(ink.highlightOpacity(), 10 / 255.0));
+}
+
+void tst_InkFeatures::rippleColorAlpha()
+{
+    // The ripple may have a color of its own (the source's splash color, ink_well.dart:
+    // 1132-1135, beside the highlight color, 1073-1078): its alpha weighs the ripple's
+    // opacity, and the highlights keep the alpha of the layer's color.
+    InkFeatures ink;
+    setUp(ink);
+    // by default the ripple has the alpha of the layer's color
+    QCOMPARE(ink.rippleColorAlpha(), 1.0);
+    ink.setColorAlpha(0.5);
+    ink.setRippleColorAlpha(0.4);
+    ink.setPressedOpacity(1.0);
+    ink.setClock(0.0);
+    ink.setPressed(true);
+    ink.setClock(1000.0);
+    // a held press after its second: the ripple at (255 * 1 * 0.4).round() = 102, the
+    // pressed highlight at (255 * 1 * 0.5).round() = 128
+    QCOMPARE(ink.ripple0().w(), float(102 / 255.0));
+    QVERIFY(near(ink.highlightOpacity(), 128 / 255.0));
+
+    // a change while the press is held reaches the held ripple (ink_well.dart:1440-1443)
+    ink.setRippleColorAlpha(0.2);
+    QCOMPARE(ink.ripple0().w(), float(51 / 255.0));
+    QVERIFY(near(ink.highlightOpacity(), 128 / 255.0));
 }
 
 QTEST_APPLESS_MAIN(tst_InkFeatures)

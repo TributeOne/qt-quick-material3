@@ -33,7 +33,7 @@ Early: the scaffold and the foundation. Nothing is stable and nothing is package
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Shapes`, `Elevations`, `StateLayers` |
-| Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `ElevationShadow` |
+| Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline` |
 | Gallery | One page per subject in `examples/gallery` |
 
 Why things are the way they are is recorded in [docs/decisions](docs/decisions/README.md).
@@ -121,10 +121,10 @@ What follows from that, read-only:
 | `Theme.tapTargetSize` | `Theme.Padded` (Android, Fuchsia, iOS: a small control takes taps in at least `Theme.minInteractiveDimension` in both directions) or `Theme.ShrinkWrap` (Linux, macOS, Windows) |
 | `Theme.minInteractiveDimension` | 48, the smallest width and height of what takes taps when `tapTargetSize` is `Theme.Padded` |
 
-A popup gets its theme from its window, from the moment it opens, and not from the item
-that declares it. That is how Qt Quick Controls places popups, and the same as with the
-attached types of Qt's own styles. A popup that is to differ from its window sets `Theme`
-on itself:
+A popup gets its theme from its parent item (`Popup.parent`, by default the item that
+declares it), before and after it opens, so what it shows has the theme of the place it
+is declared from the first frame on. With `parent: Overlay.overlay`, or no parent, it gets
+the window's. A popup that is to differ sets `Theme` on itself:
 
 ```qml
 Popup {
@@ -218,7 +218,7 @@ background: Rectangle {
         anchors.fill: parent
         radius: parent.radius
         color: control.Theme.colorScheme.onPrimary
-        hovered: control.hovered
+        hovered: sensor.hovered
         focused: control.visualFocus
         pressed: control.down
         pressX: control.pressX
@@ -226,6 +226,46 @@ background: Rectangle {
     }
 }
 ```
+
+`hovered` comes from a `HoverSensor`, a child of the control (`HoverSensor { id: sensor;
+anchors.fill: parent }`), not from the control's own `hovered`, which turns true under a
+finger too. The sensor is true while a mouse pointer is over the control and no finger lies
+on it, on every platform; it is passive (the control keeps its presses and clicks) and
+false while the control is disabled.
+
+The ripple has the layer's color unless it gets its own: `rippleColor` defaults to `color`.
+A component whose original paints the splash in a color of its own sets it; the ripple's
+opacity is `pressedOpacity` as a share of the alpha of `rippleColor`. Colors that carry
+their alpha themselves, as the theme's legacy ink colors do, go with an opacity of 1:
+
+```qml
+StateLayer {
+    color: "#66bcbcbc"          // the pressed highlight
+    rippleColor: "#66c8c8c8"    // the splash
+    pressedOpacity: 1
+}
+```
+
+`Outline` draws the outline of a rounded rectangle as the original's outlined buttons and
+text fields have it: a stroke inside the item's box, no fill, with an optional gap in the
+top edge for a floating label. `radius` (or a radius per corner) is the outer radius,
+`strokeWidth` may be fractional and animated, `gapStart` and `gapExtent` are in pixels from
+the item's left edge. A `strokeWidth` of 0 draws nothing.
+
+```qml
+Outline {
+    anchors.fill: parent
+    radius: 4
+    strokeWidth: field.activeFocus ? 2 : 1
+    color: field.activeFocus ? Theme.colorScheme.primary : Theme.colorScheme.outline
+    gapStart: 12
+    gapExtent: 38.861
+}
+```
+
+The original's renderer strokes the corners wider than their geometry, with straight
+pieces along the arc; `Outline` covers its pixels the same way, so that its edges match
+the reference images (`src/material3/outline/outlinecoverage.h`).
 
 `ElevationShadow` is the shadow of a surface at an elevation. It lies behind the surface,
 fills it and is given its shape (`radius` or a radius per corner), the `elevation` and the
@@ -407,8 +447,8 @@ Parts that come from elsewhere, each described in
 - The icon fonts: four font files of Google's Material Design icons, unchanged, in
   `src/material3/icons/`, under the Apache License 2.0
   (`src/material3/icons/MaterialDesignIcons_LICENSE.txt`).
-- Constants and re-implemented calculations from Skia (BSD 3-Clause), in the shadow and in
-  the layout of text lines.
+- Constants and re-implemented calculations from Skia (BSD 3-Clause), in the shadow, in
+  the stroke of an outline and in the layout of text lines.
 - Two Roboto font files under `tools/golden/fonts/`, used only by the image comparison and
   not part of the library.
 

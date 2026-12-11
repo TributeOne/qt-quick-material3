@@ -17,6 +17,8 @@
 #include <QtQuickControls2/QQuickAttachedPropertyPropagator>
 #include <QtQml/qqmlregistration.h>
 #include <QtGui/QColor>
+#include <QtCore/QList>
+#include <QtCore/QPointer>
 #include <QtCore/QString>
 
 namespace Material3 {
@@ -24,9 +26,16 @@ namespace Material3 {
 // The attached type Theme: what an app sets to choose how the controls look, and what the
 // controls read. A value set on an item or a window holds for it and everything below it
 // until an item below sets its own; resetting a property (assigning undefined in QML) makes
-// it follow the parent again. A popup follows its window, from the moment it opens, and not
-// the item that declares it: that is how Qt Quick Controls places popups, and the same as
-// with the attached types of Qt's own styles.
+// it follow the parent again.
+//
+// A popup follows its parent item (Popup.parent), before and after it opens, and not the
+// window Qt Quick Controls hangs it into once it is open: what it shows has the theme of
+// the place it was declared from the first frame on, as in the source (decision 0017).
+// With the parent the window's overlay (parent: Overlay.overlay) it follows the window;
+// with the parent null, or one that lies inside the popup itself (or inside another popup
+// whose parent leads back), the window of the place it is declared. A popup in a window
+// of its own (Popup.Window, Popup.Native) follows its parent too. Popups and the overlay are recognized by the class names of Qt Quick Controls,
+// without its private API; a test guards against a rename.
 //
 // To add a resolved value (the color scheme, the text theme, ...): a read-only property
 // with its own change signal, computed in resolve() from m_inputs. resolve() runs whenever
@@ -153,6 +162,10 @@ protected:
     void attachedParentChange(QQuickAttachedPropertyPropagator *newParent,
                               QQuickAttachedPropertyPropagator *oldParent) override;
 
+private slots:
+    // The popup this object is attached to has another parent item
+    void popupParentChange();
+
 private:
     // What can be set, and is inherited
     struct Inputs
@@ -175,6 +188,15 @@ private:
     // the property is named like the constant, which a member function cannot be
     qreal minimumInteractiveDimension() const { return minInteractiveDimension; }
     Inputs inheritedInputs(const Theme *parent) const;
+    // Where this object takes the values not set on it from: the Theme of the parent item
+    // of the popup it is attached to, otherwise the attached parent Qt found
+    Theme *inheritanceSource() const;
+    void inheritFromSource();
+    bool leadsBackToPopup(const QObject *item) const;
+    Theme *popupSource() const;
+    void setSource(Theme *source);
+    void sourceItemDestroyed();
+    static void ensurePopupTheme(QObject *object);
     void setExplicit(Input input, const Inputs &inputs);
     void resetInput(Input input);
     void setInputs(const Inputs &inputs);
@@ -182,6 +204,12 @@ private:
 
     Inputs m_inputs;
     int m_explicit = 0; // the Input flags of the values set on this object
+    // Set when this object is attached to a popup (QQuickPopup)
+    QPointer<QObject> m_popup;
+    // The Theme of the popup's parent item, or of the window of the overlay, which this
+    // object follows instead of its attached parent; null: the attached parent
+    QPointer<Theme> m_source;
+    QList<QMetaObject::Connection> m_sourceConnections;
     bool m_dark = false;
     ColorScheme m_colorScheme;
     TextTheme m_textTheme;

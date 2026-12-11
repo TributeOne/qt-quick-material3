@@ -121,7 +121,7 @@ changed: `cpp/utils/utils.cc` no longer uses the Abseil library (`HexFromArgb()`
 copied files are unchanged. `third_party/material_color_utilities/CMakeLists.txt` is not
 upstream's but part of this project. `third_party/README.md` lists what was copied.
 
-## Skia (the shadow of an elevated surface)
+## Skia (the shadow of an elevated surface, the stroke of an outline, text lines)
 
 No file of Skia is copied. Constants and calculations are re-implemented, with the file
 and line of each in the code.
@@ -166,6 +166,14 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+The same revision of Skia strokes the outline of the original's outlined buttons and
+text fields. How its stroker puts quadratic pieces along the offset curves of a rounded
+corner and how its scan converter covers them with chords (`src/core/SkStroke.cpp`,
+`src/core/SkAnalyticEdge.cpp` and `SkAnalyticEdge.h`, `src/core/SkDraw.cpp`, Copyright
+2006 and 2008 The Android Open Source Project) is re-implemented in
+`src/material3/outline/outlinecoverage.h`, `src/material3/outline/outlinecoverage.cpp`
+and `src/material3/outline/outline.frag`, which carry a header saying so.
 
 The same revision of Skia lays out the text of the original. Its rules for the height of
 a line and the place of the glyphs in it (`modules/skparagraph/src/Run.h` and `Run.cpp`,

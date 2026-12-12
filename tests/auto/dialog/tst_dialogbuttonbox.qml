@@ -21,6 +21,42 @@ TestCase {
         Theme.brightness: Theme.Light
     }
 
+    // A footer whose first button changes the buttons once, as change says, the moment it
+    // has a new width
+    component ChangingButtons: DialogButtonBox {
+        id: changing
+
+        property string change: ""
+        property int changes: 0
+
+        function changeNow() {
+            const what = changing.change;
+            if (what === "")
+                return;
+            changing.change = "";
+            ++changing.changes;
+            if (what === "add")
+                changing.addItem(extraButtonComponent.createObject(changing.contentItem) as Item);
+            else if (what === "remove")
+                changing.removeItem(changing.itemAt(1));
+            else
+                changing.itemAt(2).destroy();
+        }
+
+        TextButton {
+            text: "One"
+            onWidthChanged: changing.changeNow()
+        }
+
+        TextButton {
+            text: "Two"
+        }
+
+        TextButton {
+            text: "Three"
+        }
+    }
+
     // A press in a real window is given up when another application becomes active
     // meanwhile: a disturbance of the test, not a wrong result (as in tests/auto/ink).
     // A test that presses calls skipIfActivationLost() after the press, before what it
@@ -187,6 +223,46 @@ TestCase {
         compare(dialog.implicitFooterHeight, 0);
     }
 
+    // An app may add, remove or delete a button when another one tells its new size, which
+    // the box does while it places its buttons: all the buttons of then are placed
+    function test_buttonsChangeDuringTheLayout_data(): list<var> {
+        return [
+            {
+                "tag": "add",
+                "texts": "Longer,Two,Three,Four"
+            },
+            {
+                "tag": "remove",
+                "texts": "Longer,Three"
+            },
+            {
+                "tag": "delete",
+                "texts": "Longer,Two"
+            }
+        ];
+    }
+
+    function test_buttonsChangeDuringTheLayout(data: var) {
+        const dialog = openDialog(changingButtonsComponent, {});
+        const footer = dialog.footer as ChangingButtons;
+        compare(textsOf(footer), "One,Two,Three");
+        footer.change = data.tag;
+        (footer.itemAt(0) as TextButton).text = "Longer";
+        tryVerify(() => footer.changes === 1);
+        compare(footer.change, "");
+        tryVerify(() => textsOf(footer) === data.texts, 5000, textsOf(footer));
+        wait(0);
+
+        // at the end edge, 8 apart, each in its own size
+        let end = box(dialog.background).x + dialog.width - 24;
+        for (let i = footer.count - 1; i >= 0; --i) {
+            const button = footer.itemAt(i) as TextButton;
+            compare(button.width, button.implicitWidth, button.text);
+            fuzzyCompare(box(button).x + button.width, end, 0.01, button.text);
+            end = box(button).x - 8;
+        }
+    }
+
     // A standard button is the style's TextButton; a button with a role closes the dialog
     // as in every style of Qt
     function test_standardButtonsCloseTheDialog() {
@@ -280,6 +356,25 @@ TestCase {
                     text: "Three"
                 }
             }
+        }
+    }
+
+    Component {
+        id: changingButtonsComponent
+
+        PlainDialog {
+            title: "Title"
+            width: 340
+
+            footer: ChangingButtons {}
+        }
+    }
+
+    Component {
+        id: extraButtonComponent
+
+        TextButton {
+            text: "Four"
         }
     }
 

@@ -115,6 +115,8 @@ private slots:
     void arrange();
 
 private:
+    void arrangeAgain();
+
     QPointer<QQuickItem> m_box;
     QList<QPointer<QQuickItem>> m_buttons;
     qreal m_spacing = 0.0;
@@ -125,6 +127,8 @@ private:
     bool m_overflowing = false;
     int m_buttonCount = 0;
     bool m_arranging = false;
+    // The buttons changed while they were being placed
+    bool m_rescanned = false;
 };
 
 } // namespace Material3

@@ -101,6 +101,8 @@ void DialogButtonBoxLayout::rescan()
         }
     }
     m_buttons = buttons;
+    // a button came or went while the buttons are placed: they are placed once more then
+    m_rescanned = m_arranging;
     arrange();
 }
 
@@ -110,20 +112,27 @@ void DialogButtonBoxLayout::arrange()
     if (m_arranging || !isComponentComplete())
         return;
     m_arranging = true;
+    m_rescanned = false;
 
     // A button an app hides is none of the buttons. isVisible() is false below a hidden
     // parent too, whatever the button itself says, so while the box is not shown (in a
     // closed dialog) every button counts; they are told apart again when it is shown.
     const bool boxShown = isVisible();
-    QList<QQuickItem *> shown;
+    // A button tells its new size at once, and an app may answer by adding, removing or
+    // deleting a button, which makes m_buttons anew: the loop goes over a copy, and the
+    // buttons are held by guarded pointers
+    const QList<QPointer<QQuickItem>> buttons = m_buttons;
+    QList<QPointer<QQuickItem>> shown;
     shown.reserve(m_buttons.size());
     qreal widths = 0.0;
     qreal heights = 0.0;
     qreal maxHeight = 0.0;
-    for (const QPointer<QQuickItem> &button : std::as_const(m_buttons)) {
+    for (const QPointer<QQuickItem> &button : buttons) {
         if (!button || (boxShown && !button->isVisible()))
             continue;
         button->setSize(QSizeF(button->implicitWidth(), button->implicitHeight()));
+        if (m_rescanned)
+            return arrangeAgain();
         shown.append(button);
         widths += button->width();
         heights += button->height();
@@ -139,7 +148,8 @@ void DialogButtonBoxLayout::arrange()
     // are stacked in the box's order, so that they are read as they stand
     for (qsizetype i = 1; i < shown.size(); ++i) {
         const QList<QQuickItem *> siblings = childItems();
-        if (shown.at(i)->parentItem() == this && shown.at(i - 1)->parentItem() == this
+        if (shown.at(i) && shown.at(i - 1) && shown.at(i)->parentItem() == this
+            && shown.at(i - 1)->parentItem() == this
             && siblings.indexOf(shown.at(i)) < siblings.indexOf(shown.at(i - 1)))
             shown.at(i)->stackAfter(shown.at(i - 1));
     }
@@ -148,22 +158,30 @@ void DialogButtonBoxLayout::arrange()
         // flutter: widgets/overflow_bar.dart:524-539, the alignment end, downwards, with
         // nothing between the buttons (dialog.dart:898-900)
         qreal y = 0.0;
-        for (QQuickItem *button : std::as_const(shown)) {
+        for (const QPointer<QQuickItem> &button : std::as_const(shown)) {
+            if (m_rescanned || !button)
+                return arrangeAgain();
+            const qreal height = button->height();
             button->setPosition(QPointF(m_mirrored ? 0.0 : width() - button->width(), y));
-            y += button->height();
+            y += height;
         }
     } else {
         // flutter: widgets/overflow_bar.dart:543-578, MainAxisAlignment.end
         // (dialog.dart:896): the row ends at the end edge, and each button stands in the
         // middle of the height of the highest
         qreal x = m_mirrored ? rowWidth : width() - rowWidth;
-        for (QQuickItem *button : std::as_const(shown)) {
+        for (const QPointer<QQuickItem> &button : std::as_const(shown)) {
+            if (m_rescanned || !button)
+                return arrangeAgain();
+            const qreal buttonWidth = button->width();
             if (m_mirrored)
-                x -= button->width();
+                x -= buttonWidth;
             button->setPosition(QPointF(x, (maxHeight - button->height()) / 2));
-            x += m_mirrored ? -m_spacing : button->width() + m_spacing;
+            x += m_mirrored ? -m_spacing : buttonWidth + m_spacing;
         }
     }
+    if (m_rescanned)
+        return arrangeAgain();
 
     const bool rowWidthWas = m_rowWidth != rowWidth;
     const bool rowHeightWas = m_rowHeight != maxHeight;
@@ -189,6 +207,13 @@ void DialogButtonBoxLayout::arrange()
         emit overflowingChanged();
     if (buttonCountWas)
         emit buttonCountChanged();
+}
+
+// The buttons changed while they were being placed: from the start, with those of now
+void DialogButtonBoxLayout::arrangeAgain()
+{
+    m_arranging = false;
+    arrange();
 }
 
 void DialogButtonBoxLayout::itemChange(ItemChange change, const ItemChangeData &value)

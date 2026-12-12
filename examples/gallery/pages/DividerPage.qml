@@ -8,6 +8,17 @@ import Material3
 Item {
     id: root
 
+    // The long text between the vertical dividers: as wide as its line, narrower and
+    // wrapped when the row does not fit the window (rounded up: the layout gives whole
+    // pixels, and a line one fraction too narrow would wrap)
+    component RowText: PageText {
+        id: rowText
+
+        Layout.fillWidth: true
+        Layout.maximumWidth: Math.ceil(rowText.implicitWidth)
+        wrapMode: Text.Wrap
+    }
+
     Flickable {
         anchors.fill: parent
         contentHeight: content.implicitHeight + 32
@@ -54,6 +65,8 @@ Item {
             }
 
             PageText {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
                 text: qsTr("thickness 0: a hairline, one pixel of the screen")
             }
 
@@ -68,6 +81,7 @@ Item {
             }
 
             RowLayout {
+                Layout.fillWidth: true
                 Layout.topMargin: 8
                 spacing: 0
 
@@ -81,7 +95,7 @@ Item {
                     Layout.preferredHeight: 48
                 }
 
-                PageText {
+                RowText {
                     text: qsTr("indent 8, end indent 8")
                 }
 

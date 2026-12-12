@@ -28,6 +28,8 @@ Item {
             spacing: 8
 
             PageText {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
                 text: qsTr("Each button shows its bar; the others close first.")
             }
 

@@ -5,9 +5,11 @@ import QtQuick.Layouts
 import Material3
 
 // ListTile and SwitchListTile: tiles of one, two and three lines, with icons before and
-// after the texts, selected and disabled, one in colors of the app, one that takes no
-// tap, one with buttons as its subtitle, one with a drag handle, and one with a switch. A
-// tap on the selectable tile selects it; a tap on the switch tile toggles its switch.
+// after the texts, selected and disabled, one in colors of the app, one that only shows
+// something, one with buttons as its subtitle, one with a drag handle, and one with a
+// switch. A tap on the selectable tile selects it; a tap on the switch tile toggles its
+// switch. A tile that does nothing on a tap is not interactive: the source gives a tile
+// without onTap no feedback.
 // Below them the style's ItemDelegate: with a text, with an icon, highlighted (a tap
 // changes it), disabled, and one with content of its own.
 Item {
@@ -28,12 +30,14 @@ Item {
             ListTile {
                 objectName: "oneLineTile"
                 Layout.fillWidth: true
+                interactive: false
                 title: qsTr("One line")
             }
 
             ListTile {
                 objectName: "twoLineTile"
                 Layout.fillWidth: true
+                interactive: false
                 title: qsTr("Two lines")
                 subtitle: qsTr("Supporting text")
             }
@@ -41,6 +45,7 @@ Item {
             ListTile {
                 objectName: "threeLineTile"
                 Layout.fillWidth: true
+                interactive: false
                 isThreeLine: true
                 title: qsTr("Three lines")
                 subtitle: qsTr("Supporting text\nSecond line")
@@ -49,6 +54,7 @@ Item {
             ListTile {
                 objectName: "iconsTile"
                 Layout.fillWidth: true
+                interactive: false
                 title: qsTr("Leading and trailing")
                 subtitle: qsTr("An icon on each side")
 
@@ -78,6 +84,7 @@ Item {
             ListTile {
                 objectName: "denseTile"
                 Layout.fillWidth: true
+                interactive: false
                 dense: true
                 title: qsTr("Dense")
                 subtitle: qsTr("Supporting text")
@@ -122,6 +129,7 @@ Item {
             ListTile {
                 objectName: "buttonsTile"
                 Layout.fillWidth: true
+                interactive: false
                 title: qsTr("With buttons")
 
                 // items in place of the subtitle: a row of buttons, placed by the baseline
@@ -145,6 +153,7 @@ Item {
             ListTile {
                 objectName: "reorderTile"
                 Layout.fillWidth: true
+                interactive: false
                 title: qsTr("Reorder")
                 subtitle: qsTr("A handle at the end")
 

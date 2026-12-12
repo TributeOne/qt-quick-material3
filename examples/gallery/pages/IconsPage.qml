@@ -6,11 +6,15 @@ import QtQuick.Layouts
 import Material3
 
 // Every icon of the fonts with its name, filtered by the text in the field. The grid makes
-// only the items it shows.
+// only the items it shows; the field and the size are its header.
 Item {
     id: root
 
-    readonly property list<string> names: root.namesContaining(searchField.text)
+    // the text of the search field and the value of the size slider, both in the grid's
+    // header
+    property string searchText: ""
+    property int iconSize: 24
+    readonly property list<string> names: root.namesContaining(root.searchText)
 
     // Returns var, not list<string>: with that return type Qt 6.11 turns an empty array
     // into a list of one empty string.
@@ -21,93 +25,100 @@ Item {
         return IconData.names.filter(name => name.includes(wanted));
     }
 
-    ColumnLayout {
+    GridView {
+        id: grid
+
+        objectName: "iconGrid"
         anchors.fill: parent
-        anchors.margins: 16
-        spacing: 12
+        anchors.leftMargin: 16
+        anchors.rightMargin: 16
+        clip: true
+        // as many columns of at least 88 as fit, sharing the width
+        cellWidth: Math.floor(width / Math.max(1, Math.floor(width / 88)))
+        cellHeight: 96
+        model: root.names
 
-        TextField {
-            id: searchField
-
-            objectName: "searchField"
-            Layout.fillWidth: true
-            placeholderText: qsTr("Search by name")
-            inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
+        // The search and the size scroll away with the grid, as the other pages scroll
+        // as a whole: on a low window the grid keeps its room
+        header: ColumnLayout {
+            width: grid.width
             spacing: 12
 
-            PageText {
-                text: qsTr("Size")
-            }
-
-            Slider {
-                id: sizeSlider
-
-                objectName: "sizeSlider"
+            TextField {
+                objectName: "searchField"
                 Layout.fillWidth: true
-                from: 18
-                to: 48
-                stepSize: 1
-                snapMode: Slider.SnapAlways
-                value: 24
+                Layout.topMargin: 16
+                placeholderText: qsTr("Search by name")
+                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                onTextChanged: root.searchText = text
             }
 
-            PageText {
-                objectName: "sizeValue"
-                text: sizeSlider.value
-            }
-        }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
 
-        PageText {
-            objectName: "countValue"
-            text: qsTr("%1 of %2 icons").arg(root.names.length).arg(IconData.names.length)
-        }
+                PageText {
+                    text: qsTr("Size")
+                }
 
-        GridView {
-            id: grid
-
-            objectName: "iconGrid"
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            clip: true
-            // as many columns of at least 88 as fit, sharing the width
-            cellWidth: Math.floor(width / Math.max(1, Math.floor(width / 88)))
-            cellHeight: 96
-            model: root.names
-
-            delegate: Item {
-                id: cell
-
-                required property string modelData
-
-                width: grid.cellWidth
-                height: grid.cellHeight
-
-                Icon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    // the middle of the room the largest size takes
-                    y: (48 - height) / 2
-                    name: cell.modelData
-                    size: sizeSlider.value
+                Slider {
+                    objectName: "sizeSlider"
+                    Layout.fillWidth: true
+                    from: 18
+                    to: 48
+                    stepSize: 1
+                    snapMode: Slider.SnapAlways
+                    value: root.iconSize
+                    onMoved: root.iconSize = value
                 }
 
                 PageText {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 2
-                    anchors.topMargin: 52
-                    height: 40
-                    text: cell.modelData
-                    font.pixelSize: 10
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WrapAnywhere
-                    maximumLineCount: 3
-                    elide: Text.ElideRight
+                    objectName: "sizeValue"
+                    text: root.iconSize
                 }
+            }
+
+            PageText {
+                objectName: "countValue"
+                Layout.bottomMargin: 12
+                text: qsTr("%1 of %2 icons").arg(root.names.length).arg(IconData.names.length)
+            }
+        }
+
+        footer: Item {
+            width: grid.width
+            height: 16
+        }
+
+        delegate: Item {
+            id: cell
+
+            required property string modelData
+
+            width: grid.cellWidth
+            height: grid.cellHeight
+
+            Icon {
+                anchors.horizontalCenter: parent.horizontalCenter
+                // the middle of the room the largest size takes
+                y: (48 - height) / 2
+                name: cell.modelData
+                size: root.iconSize
+            }
+
+            PageText {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: 2
+                anchors.topMargin: 52
+                height: 40
+                text: cell.modelData
+                font.pixelSize: 10
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WrapAnywhere
+                maximumLineCount: 3
+                elide: Text.ElideRight
             }
         }
     }

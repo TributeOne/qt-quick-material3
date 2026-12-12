@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import Material3
 
 // The motion tokens: every curve of Easings moves a dot along a track, all with the
-// duration chosen at the top, and the durations of Durations as a list.
+// duration chosen at the top, and the durations of Durations as a table.
 Item {
     id: root
 
@@ -113,13 +113,27 @@ Item {
                 text: qsTr("Durations in milliseconds")
             }
 
+            // A row for each kind (short, medium, long, extralong), or two rows for each
+            // when four columns of the widest cell do not fit the window
             GridLayout {
+                id: durations
+
+                // the widest of the cells, each as wide as its longer line
+                readonly property real widestCell: {
+                    let widest = 0;
+                    for (let i = 0; i < durationCells.count; ++i)
+                        widest = Math.max(widest, durationCells.itemAt(i)?.implicitWidth ?? 0);
+                    return widest;
+                }
+
                 Layout.fillWidth: true
-                columns: 4
+                columns: durations.width >= 4 * durations.widestCell + 3 * durations.columnSpacing ? 4 : 2
                 columnSpacing: 24
                 rowSpacing: 4
 
                 Repeater {
+                    id: durationCells
+
                     model: root.durationNames
 
                     PageText {

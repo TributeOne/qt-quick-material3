@@ -12,64 +12,72 @@ Item {
     readonly property list<string> elevationNames: ["level0", "level1", "level2", "level3", "level4", "level5"]
     readonly property list<string> opacityNames: ["hoverOpacity", "focusOpacity", "pressedOpacity", "disabledContentOpacity", "disabledContainerOpacity"]
 
-    ColumnLayout {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: 16
-        spacing: 8
+    Flickable {
+        anchors.fill: parent
+        contentHeight: content.implicitHeight + 32
+        clip: true
 
-        PageText {
-            text: "Elevations"
-            font.bold: true
-        }
+        ColumnLayout {
+            id: content
 
-        Repeater {
-            model: root.elevationNames
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 16
+            spacing: 8
 
-            RowLayout {
-                id: elevationRow
+            PageText {
+                text: "Elevations"
+                font.bold: true
+            }
 
-                required property string modelData
+            Repeater {
+                model: root.elevationNames
 
-                Layout.fillWidth: true
+                RowLayout {
+                    id: elevationRow
 
-                PageText {
+                    required property string modelData
+
                     Layout.fillWidth: true
-                    text: elevationRow.modelData
-                }
 
-                PageText {
-                    objectName: elevationRow.modelData + "Value"
-                    text: Elevations[elevationRow.modelData]
+                    PageText {
+                        Layout.fillWidth: true
+                        text: elevationRow.modelData
+                    }
+
+                    PageText {
+                        objectName: elevationRow.modelData + "Value"
+                        text: Elevations[elevationRow.modelData]
+                    }
                 }
             }
-        }
 
-        PageText {
-            Layout.topMargin: 16
-            text: "StateLayers"
-            font.bold: true
-        }
+            PageText {
+                Layout.topMargin: 16
+                text: "StateLayers"
+                font.bold: true
+            }
 
-        Repeater {
-            model: root.opacityNames
+            Repeater {
+                model: root.opacityNames
 
-            RowLayout {
-                id: opacityRow
+                RowLayout {
+                    id: opacityRow
 
-                required property string modelData
+                    required property string modelData
 
-                Layout.fillWidth: true
-
-                PageText {
                     Layout.fillWidth: true
-                    text: opacityRow.modelData
-                }
 
-                PageText {
-                    objectName: opacityRow.modelData + "Value"
-                    text: StateLayers[opacityRow.modelData]
+                    PageText {
+                        Layout.fillWidth: true
+                        text: opacityRow.modelData
+                    }
+
+                    PageText {
+                        objectName: opacityRow.modelData + "Value"
+                        text: StateLayers[opacityRow.modelData]
+                    }
                 }
             }
         }

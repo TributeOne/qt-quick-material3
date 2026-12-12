@@ -12,51 +12,59 @@ Item {
     readonly property list<string> brightnessNames: ["System", "Light", "Dark"]
     readonly property list<string> platformNames: ["Android", "Fuchsia", "IOS", "Linux", "MacOS", "Windows"]
 
-    GridLayout {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: 16
-        columns: 2
-        columnSpacing: 24
-        rowSpacing: 8
+    Flickable {
+        anchors.fill: parent
+        contentHeight: content.implicitHeight + 32
+        clip: true
 
-        PageText {
-            text: "brightness"
-        }
+        GridLayout {
+            id: content
 
-        PageText {
-            objectName: "brightnessValue"
-            text: root.brightnessNames[root.Theme.brightness]
-        }
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 16
+            columns: 2
+            columnSpacing: 24
+            rowSpacing: 8
 
-        PageText {
-            text: "dark"
-        }
+            PageText {
+                text: "brightness"
+            }
 
-        PageText {
-            objectName: "darkValue"
-            text: root.Theme.dark
-        }
+            PageText {
+                objectName: "brightnessValue"
+                text: root.brightnessNames[root.Theme.brightness]
+            }
 
-        PageText {
-            text: "platform"
-        }
+            PageText {
+                text: "dark"
+            }
 
-        PageText {
-            objectName: "platformValue"
-            text: root.platformNames[root.Theme.platform]
-        }
+            PageText {
+                objectName: "darkValue"
+                text: root.Theme.dark
+            }
 
-        PageText {
-            text: "fontFamily"
-        }
+            PageText {
+                text: "platform"
+            }
 
-        PageText {
-            objectName: "fontFamilyValue"
-            Layout.fillWidth: true
-            text: root.Theme.fontFamily !== "" ? root.Theme.fontFamily : qsTr("(empty: the platform's family)")
-            wrapMode: Text.Wrap
+            PageText {
+                objectName: "platformValue"
+                text: root.platformNames[root.Theme.platform]
+            }
+
+            PageText {
+                text: "fontFamily"
+            }
+
+            PageText {
+                objectName: "fontFamilyValue"
+                Layout.fillWidth: true
+                text: root.Theme.fontFamily !== "" ? root.Theme.fontFamily : qsTr("(empty: the platform's family)")
+                wrapMode: Text.Wrap
+            }
         }
     }
 }

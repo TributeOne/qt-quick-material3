@@ -54,6 +54,8 @@ Item {
 
             PageText {
                 Layout.topMargin: 8
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
                 text: qsTr("linear, minHeight 8, borderRadius 4")
             }
 
@@ -97,6 +99,8 @@ Item {
 
             PageText {
                 Layout.topMargin: 8
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
                 text: qsTr("circular, with a track and round ends")
             }
 

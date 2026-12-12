@@ -8,19 +8,21 @@ import Material3
 // of IconButton. Each row of label buttons has the button with and without an icon,
 // enabled and disabled; below the outlined ones, one in the error color of the scheme
 // (foregroundColor and sideColor). The last row of icon buttons are toggle buttons: a
-// click checks them. The line at the top counts the clicks.
+// click checks them. The line at the top counts the clicks. The rows wrap when the window
+// is narrower than a row, as on a phone.
 Item {
     id: root
 
     property int clicks: 0
 
     // The four variants of the icon button
-    component IconRow: RowLayout {
+    component IconRow: Flow {
         id: iconRow
 
         property bool checkable: false
         property bool buttonsEnabled: true
 
+        Layout.fillWidth: true
         spacing: 16
 
         Repeater {
@@ -82,7 +84,8 @@ Item {
                 text: qsTr("TextButton")
             }
 
-            RowLayout {
+            Flow {
+                Layout.fillWidth: true
                 spacing: 16
 
                 TextButton {
@@ -117,7 +120,8 @@ Item {
                 text: qsTr("FilledButton")
             }
 
-            RowLayout {
+            Flow {
+                Layout.fillWidth: true
                 spacing: 16
 
                 FilledButton {
@@ -152,7 +156,8 @@ Item {
                 text: qsTr("FilledButton, tonal")
             }
 
-            RowLayout {
+            Flow {
+                Layout.fillWidth: true
                 spacing: 16
 
                 FilledButton {
@@ -191,7 +196,8 @@ Item {
                 text: qsTr("OutlinedButton")
             }
 
-            RowLayout {
+            Flow {
+                Layout.fillWidth: true
                 spacing: 16
 
                 OutlinedButton {
@@ -231,6 +237,8 @@ Item {
 
             PageText {
                 Layout.topMargin: 8
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
                 text: qsTr("IconButton: Standard, Filled, FilledTonal, Outlined")
             }
 
@@ -250,6 +258,8 @@ Item {
 
             PageText {
                 Layout.topMargin: 8
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
                 text: qsTr("IconButton, checkable (a toggle button)")
             }
 

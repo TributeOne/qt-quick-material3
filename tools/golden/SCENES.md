@@ -266,7 +266,10 @@ Scenes 360 wide, the tile over the full width; `ios` and `macos`.
 `one_line` (states `enabled`, `hovered`, `focused`, `pressed-0150`,
 `disabled`, `selected`; light and dark), `two_line`, `three_line`,
 `leading_trailing` (an icon on each side), `switch` (a `SwitchListTile`, off
-as `enabled`, on as `selected`); those four light only.
+as `enabled`, on as `selected`), `checkbox` and `checkbox_leading` (a
+`CheckboxListTile`, off as `enabled`, on as `selected`; the check box at the
+end, and at the start with `contentPadding: EdgeInsets.zero`); those six light
+only.
 
 Parts: `container` (the tile), `title`, `subtitle`, `leading`, `trailing`.
 
@@ -281,7 +284,62 @@ the end (`generated/list_tile_defaults_m3.g.dart:13`). The title's text box is
 as wide as the room between leading and trailing (320 without icons), not as
 wide as the word. A selected tile has no fill in Material 3; only the color of
 its title changes. In `switch`, `trailing` is the box of the `Switch`
-including its own tap target padding (60 x 40).
+including its own tap target padding (60 x 40). In `checkbox`, `trailing`
+(`leading` in `checkbox_leading`) is the box of the `Checkbox`, 40 x 40 on
+both platforms: the tile asks for the shrink-wrapped tap target size
+(`checkbox_list_tile.dart:561`) and the check box's density is the standard
+one (`generated/checkbox_defaults_m3.g.dart:130`). The affinity: the default
+`platform` is the end (`checkbox_list_tile.dart:597-602`). Without content
+padding the check box starts at 0 and the title at 56 (`ios`) or 52
+(`macos`).
+
+## checkbox
+
+`unchecked` (value false) and `checked` (value true): states `enabled`,
+`focused`, `pressed-0150`, `disabled` and `error` (`isError`), light and
+dark; `unchecked_hovered` and `checked_hovered`: the same check boxes in the
+state `hovered`, light and dark, `macos` only; `indeterminate` (tristate,
+value null): `enabled`, `disabled`, light. Scenes 96 x 80, `ios` and `macos`
+unless said otherwise.
+
+Why `hovered` is not captured on `ios`: the source's `Checkbox` shows the
+hover of a mouse only in the traditional focus highlight mode (framework
+`widgets/actions.dart:1270-1280, 1333-1334`, used through
+`widgets/toggleable.dart:378-385`). The detector reads the mode once after
+its first frame (`actions.dart:1255-1261`) and again only when the mode
+changes. On `ios` the mode starts as touch unless a mouse is connected at
+that moment (`widgets/focus_manager.dart:2373-2393`); a touch keeps it there,
+only a key event makes it traditional, and mouse events never change it
+(lines 2191-2238). The harness adds its mouse after the first frame, so the
+`ios` pictures of `hovered` were those of `enabled`: a moment of the mode's
+history, not a property of the check box. The port keeps a mouse's hover on
+every platform (a known deviation in `CheckBox.qml`). Only the toggleables
+(`Checkbox`, and `Switch`, `Radio`, `Slider` when they are compared hovered)
+depend on the mode; an `InkWell`'s hover does not (`ink_well.dart:1379-1395`),
+so the buttons, list tiles and menus keep `hovered` on `ios`.
+
+Parts: `tap_target` is the `Checkbox` itself, 48 x 48 on `ios` and 40 x 40 on
+`macos` (the tap target size of the theme, `checkbox.dart:549-559`,
+`generated/checkbox_defaults_m3.g.dart:127`; density standard, line 130).
+`box` is the painted box of 18 (`checkbox.dart:438`), which the painter draws
+in the middle of that box (`checkbox.dart:873`) without a widget of its own:
+the scene takes the middle 18 x 18.
+
+- Box: radius 2 (`generated/checkbox_defaults_m3.g.dart:133-134`); side 2 in
+  `onSurfaceVariant`, `onSurface` while hovered or focused, `error` with an
+  error, `onSurface` at 0.38 when disabled, none when checked (lines 19-44).
+  Fill `primary`, `error`, or `onSurface` at 0.38 when disabled (lines
+  47-62); check mark and dash `onPrimary`, `onError`, `surface` when disabled
+  (lines 66-82), a stroke of 2 (`checkbox.dart:687, 818-866`).
+- Reaction: a circle of radius 20 (line 124) around the middle, below the
+  box: hovered and focused at once (framework `widgets/toggleable.dart:640-642`),
+  pressed after 100 ms of growth (`toggleable.dart:106, 162-163`), so
+  `pressed-0150` shows the full circle. Overlay colors lines 85-121: checked
+  hovered `primary` 0.08, focused `primary` 0.1, pressed `onSurface` 0.1;
+  unchecked hovered `onSurface` 0.08, focused `onSurface` 0.1, pressed
+  `primary` 0.1; with an error `error` at 0.08 / 0.1.
+- A press does not change the value; the tap does, at the release
+  (`toggleable.dart:228-259`).
 
 ## divider
 

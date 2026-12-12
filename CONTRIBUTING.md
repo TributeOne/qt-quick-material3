@@ -244,8 +244,9 @@ The existing parts:
 | `shadow` | `ElevationShadow` |
 | `buttons` | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton` |
 | `segmentedbutton` | The extra type `SegmentedButton` with its segments declared as `ButtonSegment`. Parts: `background` (the outline), `itemAt(i)` the button of a segment with its `background` (the fill as clipped), `labelItem`, `iconItem`; `dividerAt(i)`. Not for apps: `SegmentedButtonSegment` |
-| `listtile` | `ListTile`, `SwitchListTile`, with the layout of a tile as a function (`listtilelayout.h`) |
+| `listtile` | `ListTile`, `SwitchListTile`, `CheckboxListTile`, with the layout of a tile as a function (`listtilelayout.h`) |
 | `switch` | The style's `Switch` (off and on, enabled and disabled; hovered, focused, pressed, thumb motion and icons still open). Parts of `SwitchIndicator`: `trackItem`, `outlineItem`, `thumbItem` |
+| `checkbox` | The style's `CheckBox`: the box, the check mark and the dash, the error colors, the toggle animation and the radial reaction. Parts of `CheckBoxIndicator`: `boxItem`, `sideItem`, `checkItem`, `reactionItem` |
 | `itemdelegate` | The style's `ItemDelegate`: the row of a one-line `ListTile` with the template's `text` and `icon.name` (container `ListTileBackground`, content `ListTileContent` of the part `listtile`). Parts: `background`, `labelItem`, `iconItem` (both null when an app replaced `contentItem`) |
 | `divider` | `Divider` and `VerticalDivider` |
 | `progress` | `LinearProgressIndicator` and `CircularProgressIndicator`, with what they paint as functions of time (`progressmotion.h`) |

@@ -100,4 +100,46 @@ final List<Scene> listTileScenes = <Scene>[
       onChanged: (bool value) {},
     ),
   ),
+  // A CheckboxListTile, off (`enabled`) and on (`selected`), with the
+  // default affinity: the check box at the end. `trailing` is the box of the
+  // Checkbox, 40 x 40 with the shrink-wrapped tap target size the tile asks
+  // for (checkbox_list_tile.dart:561).
+  Scene(
+    id: 'list_tile/checkbox',
+    size: const Size(360, 88),
+    states: const <String>['enabled', 'selected'],
+    themes: const <String>['light'],
+    parts: <Part>[
+      _container(),
+      _titlePart(),
+      Part.surface('trailing', inside(_tile, find.byType(Checkbox))),
+    ],
+    builder: (SceneContext context) => CheckboxListTile(
+      key: targetKey,
+      title: _title,
+      value: context.selected,
+      onChanged: (bool? value) {},
+    ),
+  ),
+  // The same with the check box at the start and no content padding, as in a
+  // dialog: `leading` is the box of the Checkbox.
+  Scene(
+    id: 'list_tile/checkbox_leading',
+    size: const Size(360, 88),
+    states: const <String>['enabled', 'selected'],
+    themes: const <String>['light'],
+    parts: <Part>[
+      _container(),
+      _titlePart(),
+      Part.surface('leading', inside(_tile, find.byType(Checkbox))),
+    ],
+    builder: (SceneContext context) => CheckboxListTile(
+      key: targetKey,
+      title: _title,
+      value: context.selected,
+      onChanged: (bool? value) {},
+      controlAffinity: ListTileControlAffinity.leading,
+      contentPadding: EdgeInsets.zero,
+    ),
+  ),
 ];

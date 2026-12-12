@@ -102,8 +102,15 @@ Item {
         return item.baselineOffset > 0 ? item.baselineOffset : item.height;
     }
 
+    // Whether the item is in one of the slots now
+    function holds(item: Item): bool {
+        return item === root.leading || item === root.trailing || item === root.titleContent || item === root.subtitleContent;
+    }
+
+    // An item that only moved to another slot (the check box of CheckboxListTile from the
+    // end to the start) stays
     function adopt(item: Item, adopted: Item): Item {
-        if (adopted !== item && adopted !== null && adopted.parent === root)
+        if (adopted !== item && adopted !== null && adopted.parent === root && !root.holds(adopted))
             adopted.parent = null;
         if (item !== null)
             item.parent = root;
@@ -153,12 +160,16 @@ Item {
         mirrored: root.mirrored
     }
 
-    // The place of the leading and the trailing item. They keep their size.
+    // The place of the leading and the trailing item. They keep their size. An item that
+    // moves from one side to the other (the check box of CheckboxListTile) keeps the place
+    // the binding of its new side gives it: the binding of its old side lets go of it
+    // without putting back the value the item had before.
     Binding {
         target: root.leading
         property: "x"
         value: layout.leadingX
         when: root.leading !== null
+        restoreMode: Binding.RestoreNone
     }
 
     Binding {
@@ -166,6 +177,7 @@ Item {
         property: "y"
         value: layout.leadingY
         when: root.leading !== null
+        restoreMode: Binding.RestoreNone
     }
 
     Binding {
@@ -173,6 +185,7 @@ Item {
         property: "x"
         value: layout.trailingX
         when: root.trailing !== null
+        restoreMode: Binding.RestoreNone
     }
 
     Binding {
@@ -180,6 +193,7 @@ Item {
         property: "y"
         value: layout.trailingY
         when: root.trailing !== null
+        restoreMode: Binding.RestoreNone
     }
 
     // The place of the content items: as wide as the room of the texts, at the place of

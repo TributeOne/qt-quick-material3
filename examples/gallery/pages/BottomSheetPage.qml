@@ -310,9 +310,13 @@ Item {
                 text: qsTr("The songs in the queue are removed.")
             }
 
-            // replaced by a CheckboxListTile in the check box patch
-            Label {
-                text: qsTr("Don't ask again")
+            // the app's row: leading box, no padding (as on the Checkbox page)
+            CheckboxListTile {
+                Layout.fillWidth: true
+                controlAffinity: CheckboxListTile.Leading
+                leftPadding: 0
+                rightPadding: 0
+                title: qsTr("Don't ask again")
             }
         }
 

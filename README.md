@@ -28,8 +28,8 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Part | State |
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
-| Controls of the style | `ApplicationWindow`, `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), and `Switch` in its first cut (off and on, enabled and disabled). Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`: extra types named like the original's widgets, see [Components](#components) |
+| Controls of the style | `ApplicationWindow`, `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, and `Switch` in its first cut (off and on, enabled and disabled). Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -319,6 +319,7 @@ Column {
         onClicked: console.log("tapped")
     }
     SwitchListTile { width: 360; title: qsTr("Notifications"); checked: true }
+    CheckboxListTile { width: 360; title: qsTr("Downloads"); onToggled: console.log(checked) }
     Divider { width: 360; indent: 16 }
 
     SegmentedButton {
@@ -365,6 +366,10 @@ Column {
   only shows something: enabled colors, but no tap, focus or state.
 - `Switch` and `SwitchListTile` show off and on of an enabled and a disabled switch so far;
   the hovered, focused and pressed states and the motion of the thumb follow.
+- `CheckBox` and `CheckboxListTile` are the source's check box with its animations, the
+  error colors (`isError`) and `tristate`; the tile places the check box at the end
+  (`controlAffinity`, `CheckboxListTile.Leading` puts it at the start), and the tile takes
+  every tap, on the check box too.
 - A file that sets a property this style adds to one of Qt's controls imports
   `Material3`; with `import QtQuick.Controls` alone it runs, but qmllint reports the
   property as missing.
@@ -498,6 +503,9 @@ Each is stated where the code is, with its sources; the file is named here.
 - **A checkable `IconButton`** is a button that is selected while it is checked, as in the
   source. Qt also reports it as checkable, so iOS reads its state as checked or unchecked
   besides the trait "selected", and macOS gives the button the value 1 or 0.
+- **CheckBox:** a mouse's hover shows on every platform. On ios and android the source
+  shows it only after a key was pressed (or with a mouse connected from the start): its
+  focus highlight mode, which the style does not have (`src/material3/checkbox/CheckBox.qml`).
 - **TextField:** the selection toolbar, handles, magnifier, the counter of `maximumLength`
   and more than one line are not ported. A focus an app gives with `forceActiveFocus`
   selects nothing; only the tab key selects all, on desktop platforms (`TextField.qml`).

@@ -30,6 +30,10 @@ import Material3
 //         }
 //     }
 //
+// A button of Qt's is no longer down when its press is released, when a list takes it and
+// when the finger leaves it; only the first is a tap. The style's controls call cancel()
+// and confirm() for that, see there.
+//
 // What it draws, as the source does:
 // - One highlight per state, in color at the state's opacity. A highlight fades in when
 //   its state begins and out when it ends, linearly: over 50 ms for hovered and focused,
@@ -103,10 +107,20 @@ Item {
     property real pressedOpacity: StateLayers.pressedOpacity
 
     // The press was given up without a release, for example because it became a drag:
-    // the ripple fades at once, over 75 ms (ink_ripple.dart:23, 208-218). Called before or
-    // instead of setting pressed to false; a control's canceled signal is the place.
+    // the ripple fades at once, over 75 ms (ink_ripple.dart:23, 208-218). Called in the
+    // moment in which pressed becomes false, before it or after it, or instead of it; a
+    // control's canceled signal is the place, which Qt emits after it.
     function cancel() {
         ink.cancel();
+    }
+
+    // The press ended as a tap, which pressed turning false says as well. For a control whose
+    // pressed turns false also when the finger leaves it, where the source's tap is canceled
+    // (it moved beyond the touch slop, flutter 3.47.9: gestures/tap.dart:212,
+    // recognizer.dart:721-737): cancel() when pressed turns false, and confirm() when the
+    // release is told in the same moment. The last of the two counts.
+    function confirm() {
+        ink.confirm();
     }
 
     InkFeatures {

@@ -214,7 +214,12 @@ T.ItemDelegate {
     Keys.onEnterPressed: control.activate()
     Keys.onPressed: event => control.blockActivationKey(event)
     Keys.onReleased: event => control.blockActivationKey(event)
-    onCanceled: container.cancel()
+    // only a release is a tap (StateLayer.confirm)
+    onDownChanged: {
+        if (!control.down)
+            container.cancel();
+    }
+    onReleased: container.confirm()
 
     // the hover of a mouse, never that of a finger
     HoverSensor {

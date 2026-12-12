@@ -154,7 +154,12 @@ T.CheckDelegate {
 
     Keys.onReturnPressed: control.click()
     Keys.onEnterPressed: control.click()
-    onCanceled: container.cancel()
+    // only a release is a tap (StateLayer.confirm)
+    onDownChanged: {
+        if (!control.down)
+            container.cancel();
+    }
+    onReleased: container.confirm()
 
     // The source's Checkbox inside the tile, with MaterialTapTargetSize.shrinkWrap
     // (checkbox_list_tile.dart:561). The content places it as its leading or trailing

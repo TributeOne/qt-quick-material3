@@ -90,10 +90,29 @@ void InkFeatures::setPressed(bool pressed)
 
 void InkFeatures::cancel()
 {
-    // handleTapCancel (ink_well.dart:1285-1290)
+    // handleTapCancel (ink_well.dart:1285-1290). Whether a press ended as a tap is known only
+    // in the moment after Qt's buttons say that they are no longer pressed: the last word of
+    // the moment counts (see confirm())
+    turnLastRipple(InkRipple::Confirmed, InkRipple::Canceled);
     endCurrentRipple(InkRipple::Canceled);
     setHighlightActive(Pressed, false);
     update();
+}
+
+void InkFeatures::confirm()
+{
+    // handleTap (ink_well.dart:1273-1276)
+    turnLastRipple(InkRipple::Canceled, InkRipple::Confirmed);
+    endCurrentRipple(InkRipple::Confirmed);
+    setHighlightActive(Pressed, false);
+    update();
+}
+
+// The last ripple, when it ended in this moment in one way, has ended in the other
+void InkFeatures::turnLastRipple(InkRipple::End from, InkRipple::End to)
+{
+    if (!m_ripples.isEmpty() && m_ripples.last().end == from && m_ripples.last().endedAt == m_now)
+        m_ripples.last().end = to;
 }
 
 QVector4D InkFeatures::cornerRadii(QSizeF size, qreal topLeft, qreal topRight, qreal bottomLeft,
@@ -286,11 +305,13 @@ void InkFeatures::update()
                 InkRipple::frame(m_now - ripple.pressedAt, m_now - ripple.endedAt, ripple.end,
                                  ripple.colorAlpha, ripple.targetRadius,
                                  ripple.position - box.topLeft(), box.size());
-        if (frame.finished) {
+        // one that ended in this moment stays until the next: it may have ended otherwise
+        const bool endedNow = ripple.end != InkRipple::Held && ripple.endedAt == m_now;
+        if (frame.finished && !endedNow) {
             m_ripples.removeAt(index);
             continue;
         }
-        animating = animating || !frame.settled;
+        animating = animating || !frame.settled || endedNow;
         const QPointF center = frame.center + box.topLeft();
         rippleValues[slot++] = QVector4D(float(center.x()), float(center.y()),
                                          float(frame.radius), float(frame.alpha / 255.0));

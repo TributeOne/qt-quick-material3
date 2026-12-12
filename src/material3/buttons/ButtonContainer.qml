@@ -160,9 +160,17 @@ Rectangle {
     }
 
     Connections {
-        function onCanceled() {
+        // only a release is a tap (StateLayer.confirm)
+        function onDownChanged() {
+            if (root.control.down)
+                return;
             layer.cancel();
             pressLayer.cancel();
+        }
+
+        function onReleased() {
+            layer.confirm();
+            pressLayer.confirm();
         }
 
         target: root.control

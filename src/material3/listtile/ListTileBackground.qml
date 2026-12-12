@@ -54,6 +54,11 @@ Rectangle {
         pressLayer.cancel();
     }
 
+    // The press was released (StateLayer.confirm)
+    function confirm() {
+        pressLayer.confirm();
+    }
+
     // Colors.transparent (generated/list_tile_defaults_m3.g.dart:25)
     color: "#00000000"
 

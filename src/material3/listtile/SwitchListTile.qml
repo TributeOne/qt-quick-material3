@@ -103,7 +103,12 @@ T.SwitchDelegate {
 
     Keys.onReturnPressed: control.click()
     Keys.onEnterPressed: control.click()
-    onCanceled: container.cancel()
+    // only a release is a tap (StateLayer.confirm)
+    onDownChanged: {
+        if (!control.down)
+            container.cancel();
+    }
+    onReleased: container.confirm()
 
     // The source's Switch inside the tile, with MaterialTapTargetSize.shrinkWrap
     // (switch_list_tile.dart:621). The content places it as its trailing item.

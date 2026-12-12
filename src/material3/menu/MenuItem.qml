@@ -76,7 +76,12 @@ T.MenuItem {
     // hovered, and what the pointer does reaches what is below the menu (MenuEntries.qml)
     containmentMask: (control.ListView.view as MenuEntries)?.pointerMask ?? null
 
-    onCanceled: pressLayer.cancel()
+    // only a release is a tap (StateLayer.confirm)
+    onDownChanged: {
+        if (!control.down)
+            pressLayer.cancel();
+    }
+    onReleased: pressLayer.confirm()
 
     contentItem: Item {
         implicitWidth: label.implicitWidth

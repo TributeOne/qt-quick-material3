@@ -123,6 +123,10 @@ public:
     // The press was given up without a release: the ripple that is held is canceled
     // (ink_well.dart:1285-1290). Nothing happens when none is held.
     Q_INVOKABLE void cancel();
+    // The press ended as a tap. pressed turning false says the same; this is for a control
+    // that learns only after it whether the press was released or given up: of cancel() and
+    // confirm() in one moment the last one counts.
+    Q_INVOKABLE void confirm();
 
     // The corner radii as they are drawn in an item of the given size, for the shader:
     // top left, top right, bottom left, bottom right (scaledCornerRadii in inkripple.h)
@@ -162,6 +166,7 @@ private:
     int rippleAlpha() const;
     QRectF effectiveRippleRect() const;
     void endCurrentRipple(InkRipple::End end);
+    void turnLastRipple(InkRipple::End from, InkRipple::End to);
     void advance(double elapsed);
     void update();
 

@@ -594,6 +594,40 @@ leading, the title, an `IconButton` with `bookmark_border` and a
   reads before its scroll listener (`app_bar.dart:941-945`); the Qt scene sets
   `scrolledUnder`.
 
+## tooltip
+
+`Tooltip` with the message "Settings" around a box of 40 x 40 (the size of an
+icon button) in the horizontal middle of a scene of 240 x 120, shown with
+`TooltipState.ensureTooltipVisible` when the scene starts and captured
+settled. `below` (the box 16 from the top) and `above` (the box 16 from the
+bottom); light and dark; `ios` and `macos`. Parts `target` (the box),
+`container` (the tooltip's decorated box), `label` (the line of the
+message).
+
+- No Material 3 defaults exist for the tooltip; its look is chosen by the
+  theme's brightness and platform (`tooltip.dart:492-581`): the fill is
+  `Colors.grey[700]` at 90 % in light and `Colors.white` at 90 % in dark
+  (`withOpacity(0.9)`, alpha 230), radius 4; the message is `bodyMedium` in
+  white (light) or black (dark), 12 on `macos` and 14 on `ios`
+  (lines 510-515); the padding is 8 x 4 on `macos` and 16 x 4 on `ios`
+  (lines 499-508); the box is at least 24 high on `macos` and 32 on `ios`
+  (lines 492-497), with the line in the middle (`Center`, lines 672-676).
+  Here the platform changes more than the two theme values named above.
+- The line is the font size times `bodyMedium`'s multiple 20/14, rounded:
+  17 on `macos`, 20 on `ios`. So the container is 25 high on `macos` (17 + 8)
+  and 32 on `ios` (20 + 8 is less than the minimum), as wide as the line plus
+  16 or 32.
+- Place (`tooltip.dart:517-538`; framework `painting/geometry.dart:41-67`):
+  24 from the center of the target (line 426), below where it fits with 10
+  to the scene's bottom edge, else above (`preferBelow` true, line 427),
+  centered on the target. `below`: the target's center is at y 36, the
+  container's top at 60. `above`: the center is at y 84; below there is no
+  room (84 + 24 + 25 > 110), so the container's bottom is at 60, its top at
+  35 on `macos` and 28 on `ios`.
+- It fades in over 150 ms on `Curves.fastOutSlowIn` (framework
+  `widgets/raw_tooltip.dart:26-30`); `ensureTooltipVisible` sets no timer, so
+  it stays (lines 771-789). No time point is captured.
+
 ## linear_progress, circular_progress
 
 Per kind: `determinate_25`, `determinate_50` (light and dark),

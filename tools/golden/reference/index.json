@@ -1728,6 +1728,42 @@
       ]
     },
     {
+      "id": "tooltip/below",
+      "size": [
+        240,
+        120
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "tooltip/above",
+      "size": [
+        240,
+        120
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "linear_progress/determinate_25",
       "size": [
         240,

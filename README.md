@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, and `Switch` in its first cut (off and on, enabled and disabled). Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -421,8 +421,19 @@ Column {
   `backRequested()`. The title is centered on iOS and macOS with fewer than two actions.
   `scrolledUnder`, or a `scrollTarget` Flickable that is scrolled, tints the bar. Icon
   buttons in it get the bar's icon colors unless they have their own.
-- Popups (dialogs, menus, snack bars) take the theme of the item they are declared in, see
-  [Theme](#theme).
+- **Tooltip:** declared in the item it explains (its `target`), with a `message`. A mouse
+  shows it at once while it rests on the target and hides it 100 ms after it left
+  (`waitDuration`, `exitDuration`); a finger shows it by a long press of 500 ms that does
+  not click the button below, and it stays 1.5 s after the finger is lifted
+  (`showDuration`); `triggerMode: Tooltip.Tap` shows it by a tap, `Tooltip.Manual` only by
+  the mouse or `open()`. A press anywhere hides it (`enableTapToDismiss`), Escape hides
+  every tooltip when nothing with the focus takes the key, and a mouse shows one at a
+  time. It lies 24 below the target's center, above where there is no room, 10 from the
+  window's edges, takes no pointer, and fades in in 150 ms and out in 75 ms. The message
+  is the target's `Accessible.description` unless `excludeFromSemantics`. Qt's attached
+  `ToolTip` is not styled and stays Qt's.
+- Popups (dialogs, menus, snack bars, tooltips) take the theme of the item they are
+  declared in, see [Theme](#theme).
 - Accessibility comes from Qt's templates: a button has the role of a button and its
   `text` as its name (an `IconButton` draws no text, its `text` is only the name), a
   checkable `IconButton` is a button that is selected while checked, a segment of a
@@ -525,6 +536,11 @@ Each is stated where the code is, with its sources; the file is named here.
 - **BottomSheet:** as wide as the room whatever its content; the velocity at the end of a
   drag is Qt's estimate; it closes where material_ui asks a `PopScope` first; no
   `DraggableScrollableSheet`, shape, elevation or animation style (`BottomSheet.qml`).
+- **Tooltip:** not moved while shown when an ancestor of the target moves; nothing over a
+  disabled target (Qt Quick gives it no pointer); the press of a button below a long press
+  is canceled when the finger is lifted, not when the long press is recognized; nested
+  tooltips both show for the mouse; no rich message, decoration, text style, constraints,
+  theme or haptic feedback (`src/material3/tooltip/Tooltip.qml`).
 - **Few texts of the library:** it carries the source's English texts, marked for
   translation, only where a part needs a name: "Back" and "Close" of `BackButton` and
   `CloseButton`, "Dismiss" of the bottom sheet's drag handle (docs/decisions/0018). The

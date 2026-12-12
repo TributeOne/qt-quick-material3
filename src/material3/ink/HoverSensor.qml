@@ -73,8 +73,9 @@ Item {
     id: root
 
     // Whether a mouse pointer is over the parent, no finger lies on it, and the sensor is
-    // enabled
-    readonly property bool hovered: root.enabled && mouse.hovered && !finger.active
+    // enabled. The watchers are null for a moment when a sensor outlives its parent (that
+    // of a Tooltip), whose children they became.
+    readonly property bool hovered: root.enabled && (mouse?.hovered ?? false) && !(finger?.active ?? false)
 
     // Over the other children of the parent, so that the finger's handler sees a touch
     // before a child that takes it and ends its delivery; it draws nothing and takes no
@@ -87,8 +88,15 @@ Item {
     height: root.parent ? root.parent.height - 2 * finger.reach : 0
 
     // The mouse watcher became a child of the parent with its parent: a sensor that is
-    // destroyed before its parent takes it back, to be destroyed with the sensor
-    Component.onDestruction: mouse.parent = root
+    // destroyed before its parent takes it back, to be destroyed with the sensor. A sensor
+    // that its owner deletes directly (a Tooltip, which holds it in a property) is half gone
+    // when this runs and cannot be a parent any more (Qt 6.11.3: the assignment throws);
+    // its watcher stays with the parent then.
+    Component.onDestruction: {
+        try {
+            mouse.parent = root;
+        } catch (error) {}
+    }
 
     // The mouse, on the parent below its children, where it takes no hover from them;
     // disabled with the sensor, so that a disabled sensor blocks nothing

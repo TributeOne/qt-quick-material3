@@ -23,6 +23,7 @@ import 'scenes/snack_bar.dart';
 import 'scenes/text_button.dart';
 import 'scenes/text_field.dart';
 import 'scenes/text_selection.dart';
+import 'scenes/tooltip.dart';
 import 'scenes/type_scale.dart';
 
 final List<Scene> allScenes = <Scene>[
@@ -46,6 +47,7 @@ final List<Scene> allScenes = <Scene>[
   ...popupMenuScenes,
   ...snackBarScenes,
   ...appBarScenes,
+  ...tooltipScenes,
   ...progressScenes,
   ...textSelectionScenes,
   desktopToolbarScene,

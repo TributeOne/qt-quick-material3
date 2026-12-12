@@ -138,17 +138,15 @@ Item {
 
     // A text entered in a dialog, as an app's rename does: with the keyboard up the dialog
     // keeps above it (ViewInsets)
-    Dialog {
+    AlertDialog {
         id: textInputDialog
 
         title: qsTr("Rename")
         onAccepted: root.lastResult = qsTr("saved")
         onRejected: root.lastResult = qsTr("rejected")
 
-        TextField {
+        contentContent: TextField {
             objectName: "nameField"
-            anchors.left: parent.left
-            anchors.right: parent.right
             labelText: qsTr("Name")
             border: TextField.Outline
         }

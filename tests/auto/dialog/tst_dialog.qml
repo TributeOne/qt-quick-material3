@@ -512,6 +512,134 @@ TestCase {
         tryCompare(dialog, "width", 280);
     }
 
+    // contentContent stands where the text would, with its paddings (dialog.dart:860-882),
+    // as wide as the room between them and as high as it asks to be
+    function test_contentItem() {
+        const dialog = openScene({
+            "content": ""
+        }, Theme.MacOS, false);
+        // 24 + 32 + 20 + 32 + 24
+        compare(dialog.height, 132);
+        const item = createTemporaryObject(blockComponent, testCase) as Item;
+        dialog.contentContent = item;
+        // 24 + 32 + 16 + 50 + 24 + 32 + 24
+        tryCompare(dialog, "height", 202);
+        compare(dialog.width, 280);
+        const top = (320 - 202) / 2;
+        compareExactBox(dialog.titleItem, [64, top + 24, 232, 32], "title");
+        compareExactBox(item, [64, top + 72, 232, 50], "content");
+        compareExactBox(dialog.okButton, [240, top + 146, 56, 32], "OK");
+        compare(dialog.contentTextItem, null);
+
+        // it may grow while the dialog is open
+        item.implicitHeight = 80;
+        tryCompare(dialog, "height", 232);
+        compare(item.height, 80);
+
+        // taken away, the dialog has no content again and the item is no child
+        dialog.contentContent = null;
+        tryCompare(dialog, "height", 132);
+        verify(item.parent === null);
+    }
+
+    // Without a title the item has the text's 16 above it
+    function test_contentItemWithoutTitle() {
+        const item = createTemporaryObject(blockComponent, testCase) as Item;
+        const dialog = openScene({
+            "title": "",
+            "content": "",
+            "actions": false,
+            "contentContent": item
+        }, Theme.MacOS, false);
+        // 16 + 50 + 24
+        compare(dialog.height, 90);
+        compareExactBox(item, [64, 115 + 16, 232, 50], "content");
+    }
+
+    // Where both are set the item wins, as with titleContent of a ListTile, and the text is
+    // back when the item goes
+    function test_contentItemWinsOverTheText() {
+        const dialog = openScene({}, Theme.MacOS, false);
+        const label = dialog.contentTextItem as Text;
+        verify(label);
+        const item = createTemporaryObject(blockComponent, testCase) as Item;
+        dialog.contentContent = item;
+        compare(dialog.contentTextItem, null);
+        compare(label.text, "");
+        verify(item.visible);
+        tryCompare(dialog, "height", 202);
+        dialog.contentContent = null;
+        compare(dialog.contentTextItem, label);
+        compare(label.text, "Supporting text");
+        tryCompare(dialog, "height", 172);
+    }
+
+    // Another item takes the place of the first, which is let go
+    function test_contentItemReplaced() {
+        const first = createTemporaryObject(blockComponent, testCase) as Item;
+        const second = createTemporaryObject(blockComponent, testCase, {
+            "implicitHeight": 30
+        }) as Item;
+        const dialog = openScene({
+            "contentContent": first
+        }, Theme.MacOS, false);
+        compare(dialog.height, 202);
+        dialog.contentContent = second;
+        tryCompare(dialog, "height", 182);
+        verify(first.parent === null);
+        compareExactBox(second, [64, 69 + 72, 232, 30], "content");
+    }
+
+    // The item's own width counts for the dialog's: at least 280, at most the window less
+    // 40 on each side (dialog.dart:277-278, 930, 35)
+    function test_contentItemWidth() {
+        const item = createTemporaryObject(blockComponent, testCase, {
+            "implicitWidth": 300
+        }) as Item;
+        const dialog = openScene({
+            "contentContent": item
+        }, Theme.MacOS, false);
+        compare(dialog.width, 280);
+        compare(item.width, 232);
+        testCase.Window.window.width = 500;
+        tryCompare(dialog, "width", 348);
+        compare(item.width, 300);
+        testCase.Window.window.width = 360;
+        tryCompare(dialog, "width", 280);
+    }
+
+    // An item that asks for more than the window has gets the room that the title and the
+    // actions leave (Flexible, dialog.dart:925)
+    function test_contentItemIsLimitedByTheWindow() {
+        const item = createTemporaryObject(blockComponent, testCase, {
+            "implicitHeight": 1000
+        }) as Item;
+        const dialog = openScene({
+            "contentContent": item
+        }, Theme.MacOS, false);
+        compare(dialog.height, 320 - 48);
+        // 272 less 24 + 32 + 16 above it and 24 + 32 + 24 below
+        compareExactBox(item, [64, 24 + 72, 232, 120], "content");
+    }
+
+    // What the item is for: a field that takes the keys. Its text has the dialog's font.
+    function test_contentItemTakesText() {
+        const field = createTemporaryObject(fieldComponent, testCase) as TextField;
+        const dialog = openScene({
+            "title": "Rename",
+            "contentContent": field
+        }, Theme.MacOS, false);
+        compare(field.width, 232);
+        compare(field.height, field.implicitHeight);
+        field.forceActiveFocus();
+        tryCompare(field, "activeFocus", true);
+        keyClick(Qt.Key_A);
+        compare(field.text, "a");
+        dialog.close();
+        tryCompare(dialog, "visible", false);
+        compare(field.text, "a");
+    }
+
     // An app that reads the implicit size before open() gets what the open dialog has:
     // the header counts with its title and icon. Buttons the app hides: see
     // test_hiddenButtonCountsBeforeOpen().
@@ -762,6 +890,24 @@ TestCase {
             icon: "favorite"
             title: "Title"
             content: "Supporting text"
+        }
+    }
+
+    Component {
+        id: blockComponent
+
+        Rectangle {
+            implicitWidth: 100
+            implicitHeight: 50
+        }
+    }
+
+    Component {
+        id: fieldComponent
+
+        TextField {
+            labelText: "Name"
+            border: TextField.Outline
         }
     }
 

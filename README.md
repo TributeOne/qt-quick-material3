@@ -396,7 +396,8 @@ Column {
   fade (`barrierColor` sets another). A tap beside it, when released, or Escape closes it
   unless `barrierDismissible: false`. While the on-screen keyboard is up it stands in the
   middle of the room above it and is not higher than that room. `AlertDialog` adds `icon`,
-  `iconColor` and `content`. Buttons are children of a `DialogButtonBox` in `footer`, or
+  `iconColor` and `content`, a text, or `contentContent`, an item in its place (a
+  `TextField`, say). Buttons are children of a `DialogButtonBox` in `footer`, or
   `standardButtons`. They keep their order on every platform, stand at the end edge 8
   apart, and stack when they do not fit.
 - **BottomSheet:** the source's modal bottom sheet: it rises from the window's bottom edge

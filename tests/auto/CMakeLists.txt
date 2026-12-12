@@ -21,6 +21,13 @@ set(MATERIAL3_WINDOW_SKIP_TEXT "needs a window that draws with the graphics card
 set(window_skip_expression
     "SKIP   : [^\n]*::initTestCase\\(\\) ${MATERIAL3_WINDOW_SKIP_TEXT}.*Totals: [0-9]+ passed, 0 failed")
 
+# A test fails when a file of the style prints a TypeError or a ReferenceError, whatever its
+# functions say: QML goes on after one with a value missing, so a test that does not look at
+# that value passes. Asked of the whole output of the program, so also of what is printed
+# between the functions and while the scenes go. CTest does this: a test program that is
+# started by hand only prints the line.
+set(qml_error_expression "/Material3/[^\n]*: (TypeError|ReferenceError)")
+
 file(GLOB cpp_tests CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/*/tst_*.cpp")
 foreach(file IN LISTS cpp_tests)
@@ -32,6 +39,7 @@ foreach(file IN LISTS cpp_tests)
     target_link_libraries(${target} PRIVATE Qt6::Test Material3::Material3)
     add_test(NAME ${part}/${name} COMMAND ${target})
     set_tests_properties(${part}/${name} PROPERTIES
+        FAIL_REGULAR_EXPRESSION "${qml_error_expression}"
         SKIP_REGULAR_EXPRESSION "${window_skip_expression}")
 endforeach()
 
@@ -52,6 +60,7 @@ foreach(file IN LISTS qml_tests)
     add_test(NAME ${part}/${name}.qml
         COMMAND Material3QuickTests -input "${CMAKE_CURRENT_SOURCE_DIR}/${file}")
     set_tests_properties(${part}/${name}.qml PROPERTIES
+        FAIL_REGULAR_EXPRESSION "${qml_error_expression}"
         SKIP_REGULAR_EXPRESSION "${window_skip_expression}")
     list(APPEND qml_test_files "${CMAKE_CURRENT_SOURCE_DIR}/${file}")
 endforeach()

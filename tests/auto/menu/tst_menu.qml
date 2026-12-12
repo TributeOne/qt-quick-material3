@@ -587,11 +587,27 @@ TestCase {
         compare(menu.height, 400 - 16);
         compare(menu.background.height, 400 - 16);
         const list = menu.contentItem as ListView;
-        compare(list.height, 400 - 32);
         compare(list.interactive, true);
         compare(list.contentHeight, 12 * 48);
         // the short menu does not scroll
         compare((scene.menu.contentItem as ListView).interactive, false);
+
+        // The padding of 8 above and below the entries is inside what scrolls
+        // (SingleChildScrollView with the menu's padding, popup_menu.dart:784-787;
+        // flutter 3.47.9: widgets/single_child_scroll_view.dart:250-252): the list is the
+        // whole surface and clips there, the first entry is 8 below its top, and
+        // scrolled to the end the last entry ends 8 above its bottom
+        const surface = sceneRect(menu.background);
+        compareRect(sceneRect(list), surface.x, surface.y, surface.width, surface.height, "list");
+        verify(list.clip);
+        compare(sceneRect(menu.itemAt(0)).y, surface.y + 8);
+        // to the end by the wheel, as far as it goes
+        for (let i = 0; i < 4; ++i)
+            mouseWheel(list, list.width / 2, list.height / 2, 0, -1200);
+        tryCompare(list, "moving", false);
+        verify(list.atYEnd);
+        const last = sceneRect(menu.itemAt(11));
+        compare(last.y + last.height, surface.y + surface.height - 8);
     }
 
     // The arrow keys of the template, in a menu that scrolls: the current entry is
@@ -603,7 +619,8 @@ TestCase {
         const menu = scene.longMenu;
         const list = menu.contentItem as ListView;
         compare(list.currentIndex, -1);
-        compare(list.contentY, 0);
+        // the padding above the first entry is in the list (Menu.qml)
+        compare(list.contentY, -list.topMargin);
         for (let i = 0; i < 12; ++i) {
             keyClick(Qt.Key_Down);
             testCase.skipIfActivationLost();

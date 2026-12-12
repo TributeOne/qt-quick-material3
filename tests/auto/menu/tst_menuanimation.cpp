@@ -185,7 +185,7 @@ void tst_MenuAnimation::opening()
     QCOMPARE(menu->property("width").toDouble(), 112.0);
     QCOMPARE(menu->property("height").toDouble(), height);
     QCOMPARE(menu->property("implicitHeight").toDouble(), 160.0);
-    QCOMPARE(menu->property("contentItem").value<QQuickItem *>()->height(), 144.0);
+    QCOMPARE(menu->property("contentItem").value<QQuickItem *>()->height(), 160.0);
 }
 
 // The opacity the glyphs of each entry's label are drawn with: the product of the
@@ -555,7 +555,8 @@ void tst_MenuAnimation::longMenuGrowsFromItsAnchor()
     // and the list keeps the full height: the source lays its child out at the full size
     // and only the Align is smaller (flutter 3.47.9: rendering/shifted_box.dart:478-489)
     const QQuickItem *list = menu->property("contentItem").value<QQuickItem *>();
-    QCOMPARE(list->height(), qMin(entries * 48.0, 384.0 - 16.0));
+    // (the padding of 8 above and below the entries is in the list, Menu.qml)
+    QCOMPARE(list->height(), qMin(entries * 48.0 + 16.0, 384.0));
     // the menu itself is the surface of the moment: a press below it is beside the menu,
     // as the source's Align is hit only within its size (flutter 3.47.9:
     // rendering/box.dart:2916, 2952-2958)

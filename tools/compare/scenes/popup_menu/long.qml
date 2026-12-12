@@ -11,10 +11,14 @@
 // inside the scene and the surface, as the original measures it: label_0 at
 // open-0050, label_0 to label_2 at open-0100, label_0 to label_3 at
 // open-0150, label_0 to label_5 at open-0200, label_0 to label_6 at
-// open-0250 and label_0 to label_7 in the settled open.
+// open-0250, label_0 to label_7 in the settled open and label_4 to label_11
+// in scrolled.
 //
 // States: the scene opens the menu when it is created. open-0050 to open-0250
-// are time points of the opening, open the settled menu.
+// are time points of the opening, open the settled menu, scrolled the settled
+// menu scrolled to its end, as far as its list goes (the original jumps to its
+// maxScrollExtent). The padding of 8 is inside what scrolls, so the last entry
+// ends 8 above the surface's bottom.
 
 import QtQuick
 import QtQuick.Controls
@@ -24,8 +28,10 @@ import Material3Compare
 Scene {
     id: scene
 
-    // How many lines lie wholly inside the scene and the surface
-    readonly property int labelsInView: {
+    // The first line and the one after the last that lie wholly inside the scene and
+    // the surface
+    readonly property int firstLabel: scene.sceneState === "scrolled" ? 4 : 0
+    readonly property int endLabel: {
         switch (scene.sceneState) {
         case "open-0050":
             return 1;
@@ -37,6 +43,8 @@ Scene {
             return 6;
         case "open-0250":
             return 7;
+        case "scrolled":
+            return 12;
         default:
             return 8;
         }
@@ -49,8 +57,8 @@ Scene {
         };
         // The Repeater makes the entries after the scene's first evaluation of its parts:
         // the count brings this up again once they are there
-        const count = Math.min(scene.labelsInView, button.menu.count);
-        for (let i = 0; i < count; ++i) {
+        const end = Math.min(scene.endLabel, button.menu.count);
+        for (let i = scene.firstLabel; i < end; ++i) {
             const entry = button.menu.itemAt(i) as MenuItem;
             if (entry)
                 measured["label_" + i] = text(entry.labelItem);
@@ -59,6 +67,19 @@ Scene {
     }
 
     Component.onCompleted: button.showButtonMenu()
+
+    // To the end of the list once the menu has opened: the largest contentY of the
+    // Flickable, its content and its bottom margin less its height
+    Connections {
+        target: button.menu
+
+        function onOpened() {
+            if (scene.sceneState !== "scrolled")
+                return;
+            const list = button.menu.contentItem as ListView;
+            list.contentY = list.originY + list.contentHeight + list.bottomMargin - list.height;
+        }
+    }
 
     Rectangle {
         anchors.fill: parent

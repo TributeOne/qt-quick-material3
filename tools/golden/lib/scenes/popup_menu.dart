@@ -129,19 +129,26 @@ Scene _popupMenu(
 // label_0..2, at open-0150 label_0..3, at open-0200 label_0..5, at open-0250
 // label_0..6, settled label_0..7. So their glyphs are compared by box and
 // ink, not pixel by pixel, as in bottom_sheet.
-const List<int> _longLabelCounts = <int>[1, 3, 4, 6, 7, 8];
-const List<String> _longStates = <String>[
-  'open-0050',
-  'open-0100',
-  'open-0150',
-  'open-0200',
-  'open-0250',
-  'open',
-];
+//
+// `scrolled` is the settled menu scrolled to its end. The menu's padding of
+// 8 is inside what scrolls (the SingleChildScrollView with menuPadding, lines
+// 784-787; flutter: widgets/single_child_scroll_view.dart:250-252), so the
+// last item ends 8 above the surface's bottom and the items above it reach up
+// to the surface's top edge, where the viewport clips them. The scroll extent
+// is 12 x 48 + 16 - 384 = 208: label_4..11 lie wholly inside.
+const Map<String, (int, int)> _longLabels = <String, (int, int)>{
+  'open-0050': (0, 1),
+  'open-0100': (0, 3),
+  'open-0150': (0, 4),
+  'open-0200': (0, 6),
+  'open-0250': (0, 7),
+  'open': (0, 8),
+  'scrolled': (4, 12),
+};
 
 Set<String> _longLabelStates(int index) => <String>{
-  for (int s = 0; s < _longStates.length; s++)
-    if (index < _longLabelCounts[s]) _longStates[s],
+  for (final MapEntry<String, (int, int)> entry in _longLabels.entries)
+    if (index >= entry.value.$1 && index < entry.value.$2) entry.key,
 };
 
 Scene _longMenu() {
@@ -149,16 +156,29 @@ Scene _longMenu() {
     id: 'popup_menu/long',
     size: const Size(240, 400),
     alignment: Alignment.topLeft,
-    states: _longStates,
+    states: _longLabels.keys.toList(),
     parts: <Part>[
       Part.surface('button', materialOf(_button)),
       Part.surface('container', _menu.first),
-      for (int i = 0; i < 8; i++)
+      for (int i = 0; i < 12; i++)
         Part.text(
           'label_$i',
           find.text('Item ${i + 1}'),
         ).only(_longLabelStates(i)),
     ],
+    drive: (SceneDriver driver) async {
+      if (driver.state == 'scrolled') {
+        await driver.settle();
+        final ScrollableState scrollable = driver.tester.state(
+          find.ancestor(
+            of: find.byKey(_itemKey(0)),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+        await driver.settle();
+      }
+    },
     builder: (SceneContext context) {
       final key = GlobalKey<PopupMenuButtonState<int>>();
       return Padding(

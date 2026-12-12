@@ -27,7 +27,13 @@ import Material3
 // The surface (background, the part the reference calls container):
 // - the color surfaceContainer without a tint, the corner radius 4, the elevation 3 with
 //   the shadow color of the scheme (popup_menu_defaults_m3.g.dart:11, 31-41)
-// - 8 above and below the entries (popup_menu_defaults_m3.g.dart:46)
+// - 8 above and below the entries (popup_menu_defaults_m3.g.dart:46), inside what scrolls:
+//   the source's SingleChildScrollView takes the padding into its scrolled content
+//   (popup_menu.dart:784-787; flutter 3.47.9: widgets/single_child_scroll_view.dart:
+//   250-252). The list is the whole surface and clips at its edges; the padding is its
+//   topMargin and bottomMargin (MenuEntries.qml), so a menu that scrolls shows entries up
+//   to the surface's edges while it is scrolled, and the last entry ends 8 above the
+//   bottom when it is scrolled to the end.
 // - as wide as its widest entry asks, rounded up to steps of 56, at least 112 and at most
 //   280 (popup_menu.dart:47-49, 772-777)
 // - as high as its entries; where the window is too low for that, the menu is as high as
@@ -73,8 +79,8 @@ import Material3
 // there, grows downwards and is pushed up only once its growing height no longer fits
 // below; while it closes it goes back down. The full height is the height of the entries,
 // at most the window's less the margins (popup_menu.dart:859-864). The list of the
-// entries keeps the full height and the bottom padding reaches below the popup by the
-// part the surface has not reached yet: the source lays its list out at the full size and
+// entries keeps the full height and the bottom padding of the popup reaches below it by
+// the part the surface has not reached yet: the source lays its list out at the full size and
 // only the Align around it is smaller (flutter 3.47.9: rendering/shifted_box.dart:
 // 478-489). The source's menu does not clip (clipBehavior Clip.none, popup_menu.dart:1195,
 // 1394), so entries that have begun to fade in show below the surface while it grows, in
@@ -161,11 +167,11 @@ T.Menu {
 
     // The insets are not part of the implicit size, unlike in Qt's styles: they are the
     // part of the menu the surface has not reached yet. The implicit height is the full
-    // one, with the padding of popup_menu_defaults_m3.g.dart:46 above and below as a
-    // number: the popup tells verticalPadding changed whenever bottomPadding changes,
-    // which made a binding loop of it (Qt 6.11.3, found by test).
+    // one, the list's with its margins; it does not read the paddings: the popup tells
+    // verticalPadding changed whenever bottomPadding changes, which made a binding loop
+    // of it (Qt 6.11.3, found by test).
     implicitWidth: MenuMotion.width(entries.entryImplicitWidth) + leftPadding + rightPadding
-    implicitHeight: implicitContentHeight + 2 * 8 // popup_menu_defaults_m3.g.dart:46
+    implicitHeight: implicitContentHeight
     // The surface of the moment (popup_menu.dart:770, 812), placed by Qt in every frame
     height: control.fullHeight * control.heightFactor
 
@@ -174,10 +180,11 @@ T.Menu {
     modal: !control.closing
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnReleaseOutside
     margins: 8 // _kMenuScreenPadding, popup_menu.dart:50
-    verticalPadding: 8 // popup_menu_defaults_m3.g.dart:46
+    // The padding of popup_menu_defaults_m3.g.dart:46 is the list's (see above)
+    verticalPadding: 0
     // The list keeps the full height: the bottom padding reaches below the popup by what
     // the surface has not reached yet (see above)
-    bottomPadding: 8 + control.height - control.fullHeight // popup_menu_defaults_m3.g.dart:46
+    bottomPadding: control.height - control.fullHeight
     horizontalPadding: 0 // popup_menu_defaults_m3.g.dart:46
 
     // popup_menu.dart:768, 795-797: the surface fades with its shadow and its entries

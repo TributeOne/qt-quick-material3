@@ -525,8 +525,8 @@ downwards and is pushed up once its height no longer fits below. Its full
 height is the window's less 2 x 8 (lines 859-864), 384, and it scrolls; the
 height grows over `[0, 12 / 13.5]` of the time, 1.44 px per ms.
 
-Parts `button`, `container` and `label_0` to `label_7` (the lines of the
-items 1 to 8). A label is a part where it lies wholly inside the scene and
+Parts `button`, `container` and `label_0` to `label_11` (the lines of the
+items 1 to 12). A label is a part where it lies wholly inside the scene and
 the surface; each of them has faded in fully by then (lines 723-725). That
 keeps their glyphs out of the pixel comparison, as in `bottom_sheet`: the
 renderer of the reference rounds a glyph's baseline to a whole device pixel
@@ -542,6 +542,15 @@ gives.
 | `open-0200` | 16, 104, 112 x 288 | `label_0..5` |
 | `open-0250` | 16, 32, 112 x 360 | `label_0..6` |
 | `open` | 16, 8, 112 x 384 | `label_0..7` |
+| `scrolled` | 16, 8, 112 x 384 | `label_4..11` |
+
+`scrolled` is the settled menu scrolled to its end: the scene jumps the
+menu's `Scrollable` to its `maxScrollExtent`, 12 x 48 + 16 - 384 = 208. The
+menu's padding of 8 is inside what scrolls (the `SingleChildScrollView` with
+`menuPadding`, `popup_menu.dart:784-787`; flutter:
+`widgets/single_child_scroll_view.dart:250-252`), so the last item ends 8
+above the surface's bottom, and the items above reach up to the surface's top
+edge, where the viewport clips them.
 
 ## snack_bar
 

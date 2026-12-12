@@ -1612,7 +1612,8 @@
         "open-0150",
         "open-0200",
         "open-0250",
-        "open"
+        "open",
+        "scrolled"
       ],
       "platforms": [
         "ios",

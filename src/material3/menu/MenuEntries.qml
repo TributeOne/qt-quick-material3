@@ -48,10 +48,15 @@ ListView {
         return MenuMotion.entryOpacity(root.time, shown, tracker.count);
     }
 
-    implicitHeight: root.contentHeight
+    // The padding above and below the entries scrolls with them: the source's
+    // SingleChildScrollView puts it into its scrolled content (popup_menu.dart:784-787;
+    // flutter 3.47.9: widgets/single_child_scroll_view.dart:250-252)
+    topMargin: 8 // popup_menu_defaults_m3.g.dart:46
+    bottomMargin: 8 // popup_menu_defaults_m3.g.dart:46
+    implicitHeight: root.contentHeight + root.topMargin + root.bottomMargin
 
     // Scrolling only when the entries do not fit (the source's SingleChildScrollView)
-    interactive: root.contentHeight > root.height
+    interactive: root.implicitHeight > root.height
     boundsBehavior: Flickable.StopAtBounds
     clip: true
 

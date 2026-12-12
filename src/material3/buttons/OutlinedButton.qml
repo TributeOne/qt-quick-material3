@@ -117,8 +117,6 @@ T.Button {
     // hovered (and hoverEnabled) is not used
     HoverSensor {
         id: sensor
-
-        anchors.fill: parent
     }
 
     background: ButtonContainer {

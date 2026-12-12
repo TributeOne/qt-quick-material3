@@ -224,8 +224,6 @@ T.TextField {
     // The hover that is shown is a mouse's, never a finger's (HoverSensor.qml)
     HoverSensor {
         id: sensor
-
-        anchors.fill: parent
     }
 
     FontMetrics {

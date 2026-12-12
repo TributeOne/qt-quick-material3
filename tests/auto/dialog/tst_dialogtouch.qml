@@ -61,6 +61,12 @@ TestCase {
         const layer = stateLayerOf(cancel.background);
         verify(layer);
         verify(!layer.hovered, "hover left by a finger");
+        // The tap rejected the dialog, and its buttons take no pointer while it closes
+        // (DialogButtonBox.qml), the hover of a mouse neither: the later mouse move goes
+        // to the dialog opened again
+        tryCompare(dialog, "visible", false);
+        dialog.open();
+        tryCompare(dialog, "opened", true);
         const okMiddle = ok.mapToItem(testCase.parent, ok.width / 2, ok.height / 2);
         mouseMove(testCase.parent, okMiddle.x, okMiddle.y);
         tryVerify(() => stateLayerOf(ok.background).hovered);

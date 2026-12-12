@@ -106,8 +106,6 @@ T.ItemDelegate {
     // the hover of a mouse, never that of a finger
     HoverSensor {
         id: sensor
-
-        anchors.fill: parent
     }
 
     // Holds the Icon of icon.name while the content does not show it: the content takes it

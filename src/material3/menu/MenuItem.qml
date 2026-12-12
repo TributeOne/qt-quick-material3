@@ -115,15 +115,12 @@ T.MenuItem {
         }
     }
 
-    // The hover that is shown (see HoverSensor.qml). None while the menu closes, and the
-    // sensor is not found under the pointer then either: a sensor that is only disabled
-    // still keeps the hover from what lies below it (Qt 6.11.3, found by test).
+    // The hover that is shown (see HoverSensor.qml). None while the menu closes; a
+    // disabled sensor keeps no hover from what lies below it.
     HoverSensor {
         id: sensor
 
-        anchors.fill: parent
         enabled: !((control.ListView.view as MenuEntries)?.closing ?? false)
-        containmentMask: control.containmentMask
     }
 
     background: Item {

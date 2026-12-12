@@ -143,8 +143,6 @@ T.ItemDelegate {
     // the hover of a mouse, never that of a finger
     HoverSensor {
         id: sensor
-
-        anchors.fill: parent
     }
 
     background: ListTileBackground {

@@ -228,11 +228,12 @@ background: Rectangle {
 }
 ```
 
-`hovered` comes from a `HoverSensor`, a child of the control (`HoverSensor { id: sensor;
-anchors.fill: parent }`), not from the control's own `hovered`, which turns true under a
-finger too. The sensor is true while a mouse pointer is over the control and no finger lies
-on it, on every platform; it is passive (the control keeps its presses and clicks) and
-false while the control is disabled.
+`hovered` comes from a `HoverSensor`, a child of the control (`HoverSensor { id: sensor }`,
+without anchors: it always covers its whole parent), not from the control's own `hovered`,
+which turns true under a finger too. The sensor is true while a mouse pointer is over the
+control and no finger lies on it, on every platform; it is passive (the control keeps its
+presses, clicks and hover, and so do the items in it) and false while the control is
+disabled.
 
 The ripple has the layer's color unless it gets its own: `rippleColor` defaults to `color`.
 A component whose original paints the splash in a color of its own sets it; the ripple's

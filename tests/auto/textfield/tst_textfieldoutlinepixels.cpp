@@ -4,6 +4,7 @@
 #include <QtQuick/QQuickView>
 #include <QtQml/QQmlComponent>
 #include <QtQml/QQmlEngine>
+#include <QtGui/QCursor>
 #include <QtGui/QFontDatabase>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QImage>
@@ -159,6 +160,15 @@ void tst_TextFieldOutlinePixels::againstTheOriginal()
     QVERIFY2(root, qPrintable(component.errorString()));
     view.setContent(QUrl(), nullptr, root.get());
     view.resize(320, 112);
+    // The window opens where the system's pointer is not: a pointer that rests where the
+    // window would open hovers the field, whose outline is then the hovered one, whatever
+    // the test's own moves do. A corner of the screen that is clear of the pointer.
+    const QRect screen = view.screen()->availableGeometry();
+    const QPoint pointer = QCursor::pos(view.screen());
+    QRect place(screen.topLeft(), QSize(320, 112));
+    if (place.adjusted(-8, -8, 8, 8).contains(pointer))
+        place.moveBottomRight(screen.bottomRight());
+    view.setPosition(place.topLeft());
     view.show();
     QVERIFY(QTest::qWaitForWindowExposed(&view));
     auto *textField = root->findChild<QQuickItem *>(QStringLiteral("field"));

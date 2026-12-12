@@ -64,6 +64,11 @@ ApplicationWindow {
         }
     }
 
+    // Gives the pages' and the popups' Flickables another scroller when the gallery is built
+    // for it, and does nothing otherwise (galleryscrollers.h, docs/decisions/0020): the open
+    // page whenever it changes, and the overlay once, where the popups open
+    Component.onCompleted: GalleryScrollers.attach(window.Overlay.overlay)
+
     PageList {
         id: pageList
     }
@@ -72,6 +77,10 @@ ApplicationWindow {
         id: stack
 
         anchors.fill: parent
+        onCurrentItemChanged: {
+            if (stack.currentItem !== null)
+                GalleryScrollers.attach(stack.currentItem);
+        }
         initialItem: StartPage {
             titles: pageList.titles
             onBrightnessSelected: brightness => window.Theme.brightness = brightness

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#include "galleryscrollers.h"
 #include "icons/icondata.h"
 
 #include <QtGui/QGuiApplication>
@@ -18,6 +19,8 @@ int main(int argc, char *argv[])
     // application object, which creates Qt's display link (ios/refreshrate.mm)
     Gallery::requestHighRefreshRate();
 #endif
+    // Before the application object as well (galleryscrollers.h)
+    Gallery::GalleryScrollers::prepareApplication();
     QGuiApplication app(argc, argv);
     // This project's style, and no fallback style on purpose: a control that is not ported
     // yet shows up as Qt's Basic one, which keeps visible what is missing. An app sets

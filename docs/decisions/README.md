@@ -25,6 +25,7 @@ before changing it.
 | [0017](0017-popups-follow-their-parent.md) | A popup takes its theme from its parent item, before and after it opens |
 | [0018](0018-english-default-strings.md) | The library carries the original's English texts, marked for translation |
 | [0019](0019-counter-gallery-from-the-original.md) | A counter gallery built from the original, kept in sync with the gallery by a test |
+| [0020](0020-gallery-scrolling-as-a-build-setting.md) | The gallery can scroll with the original's physics, as a build setting of its own |
 
 ## Adding a record
 

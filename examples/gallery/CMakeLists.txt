@@ -44,6 +44,34 @@ QtObject {
 ")
 set_source_files_properties("${page_list}" PROPERTIES QT_RESOURCE_ALIAS PageList.qml)
 
+# The scrolling of the pages (docs/decisions/0020). Empty, the default: the pages scroll with
+# their Flickables. Set to the source directory of the project qt-native-extras, every
+# Flickable of the gallery scrolls with its PlatformScroller instead, with the original's
+# scroll physics, as the counter gallery does: -DMATERIAL3_GALLERY_NATIVEEXTRAS=<directory>.
+# The gallery alone links it; the style and its tests do not. GalleryScrollers is the one
+# type in between, from one of two sources (galleryscrollers.h).
+set(MATERIAL3_GALLERY_NATIVEEXTRAS "" CACHE PATH
+    "Source directory of qt-native-extras: the gallery scrolls with its PlatformScroller")
+if(MATERIAL3_GALLERY_NATIVEEXTRAS)
+    if(NOT EXISTS "${MATERIAL3_GALLERY_NATIVEEXTRAS}/src/physics/platformscroller.h")
+        message(FATAL_ERROR "MATERIAL3_GALLERY_NATIVEEXTRAS: no qt-native-extras in "
+            "'${MATERIAL3_GALLERY_NATIVEEXTRAS}' (src/physics/platformscroller.h)")
+    endif()
+    # Its backends are Objective-C++ (and Swift on iOS): CMake wants the languages enabled in
+    # the highest directory whose targets use them, through linking too, which is this one
+    if(IOS)
+        enable_language(OBJCXX Swift)
+    elseif(APPLE)
+        enable_language(OBJCXX)
+    endif()
+    # Not part of "all": only the modules the gallery links are built
+    add_subdirectory("${MATERIAL3_GALLERY_NATIVEEXTRAS}" "${CMAKE_CURRENT_BINARY_DIR}/nativeextras"
+        EXCLUDE_FROM_ALL)
+    set(gallery_scrollers galleryscrollers_nativeextras.cpp)
+else()
+    set(gallery_scrollers galleryscrollers_plain.cpp)
+endif()
+
 qt_add_library(Material3GalleryQml STATIC)
 qt_add_qml_module(Material3GalleryQml
     URI Material3Gallery
@@ -55,6 +83,7 @@ qt_add_qml_module(Material3GalleryQml
         SectionTitle.qml
         ${gallery_pages}
         "${page_list}"
+    SOURCES galleryscrollers.h ${gallery_scrollers}
     # the pages import Material3: naming the target is what lets qmllint and the QML tooling
     # find the module in the build directory
     DEPENDENCIES TARGET Material3
@@ -65,6 +94,11 @@ target_link_libraries(Material3GalleryQml PUBLIC
     Qt6::QuickLayouts
     Material3::Material3
 )
+# the generated type registration includes galleryscrollers.h by its name
+target_include_directories(Material3GalleryQml PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+if(MATERIAL3_GALLERY_NATIVEEXTRAS)
+    target_link_libraries(Material3GalleryQml PRIVATE NativeExtras::Physics)
+endif()
 
 qt_add_executable(Material3Gallery main.cpp)
 # the plugin target registers the module's types in the app
@@ -95,8 +129,14 @@ if(IOS)
         # Qt's template plus the key for 120 Hz (ios/Info.plist.in)
         MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/ios/Info.plist.in
     )
-    # the request for the display's high refresh rate, called in main.cpp
-    target_sources(Material3Gallery PRIVATE ios/refreshrate.h ios/refreshrate.mm)
-    set_source_files_properties(ios/refreshrate.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+    # the request for the display's high refresh rate, called in main.cpp; with
+    # qt-native-extras its own request (one method swap, and it knows the display links)
+    if(MATERIAL3_GALLERY_NATIVEEXTRAS)
+        target_sources(Material3Gallery PRIVATE ios/refreshrate.h ios/refreshrate_nativeextras.cpp)
+        target_link_libraries(Material3Gallery PRIVATE NativeExtras::Core)
+    else()
+        target_sources(Material3Gallery PRIVATE ios/refreshrate.h ios/refreshrate.mm)
+        set_source_files_properties(ios/refreshrate.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+    endif()
     target_link_libraries(Material3Gallery PRIVATE "-framework QuartzCore")
 endif()

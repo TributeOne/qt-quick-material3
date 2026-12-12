@@ -585,6 +585,23 @@ for it before its application object exists (`examples/gallery/ios/refreshrate.m
 its Info.plist carries `CADisableMinimumFrameDurationOnPhone` (`examples/gallery/ios/Info.plist.in`).
 The style itself sets no frame rate.
 
+### The gallery with the original's scrolling
+
+For a comparison with the counter gallery (`tools/gallery_reference`) on a phone, the
+gallery can scroll its pages with the scroll physics of the original instead of Qt Quick's
+`Flickable` ([decision 0020](docs/decisions/0020-gallery-scrolling-as-a-build-setting.md)):
+configure it with the source directory of the related project qt-native-extras, whose
+`PlatformScroller` then scrolls every list of the gallery, popups included:
+
+```sh
+~/Qt/6.11.3/macos/bin/qt-cmake -S . -B build-macos -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+  -DMATERIAL3_GALLERY_NATIVEEXTRAS=<directory of qt-native-extras>
+```
+
+The same option works for iOS. At its start the gallery then logs a line per page and popup
+with the scrollers it gave it (`GalleryScrollers: 1 scroller on AppBarPage`). Only the
+gallery links the other project; the style and its tests never do.
+
 ### CMake options
 
 | Option | Default | Effect |
@@ -595,6 +612,7 @@ The style itself sets no frame rate.
 | `MATERIAL3_SOURCE_DIR` | empty | An unpacked `material_ui` at the pinned version (the directory that holds its `pubspec.yaml`), for the tests that check values against the source. The build does not need it |
 | `MATERIAL3_DEVELOPMENT_TEAM` | empty | iOS: Apple Development team ID for signing the gallery |
 | `MATERIAL3_GALLERY_BUNDLE_ID` | `com.example.material3.gallery` | Bundle identifier of the gallery |
+| `MATERIAL3_GALLERY_NATIVEEXTRAS` | empty | The source directory of qt-native-extras: the gallery scrolls with its `PlatformScroller` (decision 0020) |
 
 ### Checks against the source
 

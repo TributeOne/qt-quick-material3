@@ -150,9 +150,12 @@ import Material3
 //   area, by drawing it there, a translation of the popup's item, since Qt centers a popup
 //   only in the whole window or in its parent: its x and y and its place for Qt stay
 //   those of the middle of the window. The keyboard's inset is taken from
-//   Qt's report of the keyboard's height (see ViewInsets), and the dialog moves after the
-//   keyboard began to, in its own 100 ms, where the source's insets follow the keyboard
-//   frame by frame.
+//   Qt's report of the keyboard's height (see ViewInsets), which comes in one step: the
+//   dialog moves in its own 100 ms, whatever the keyboard takes. The source gets the inset
+//   frame by frame, and its dialog follows a few frames behind, since each value begins
+//   the 100 ms anew from where the dialog is (flutter 3.47.9: widgets/
+//   implicit_animations.dart:387-407). With an app that gives ViewInsets.bottom frame by
+//   frame the dialog does the same here, at most a frame apart.
 // - Not ported: useSafeArea (dialog.dart:1835, it is always on), elevation, shadowColor,
 //   surfaceTintColor, backgroundColor, shape, alignment, insetPadding, constraints,
 //   clipBehavior, the fullscreen dialog, the adaptive constructors, scrollable.
@@ -270,19 +273,51 @@ T.Dialog {
 
     // The keyboard's inset as the dialog follows it: ViewInsets.bottom in an
     // AnimatedPadding of insetAnimationDuration, 100 ms, and insetAnimationCurve,
-    // Curves.decelerate (dialog.dart:86-87, 328-331). decelerate is 1 - (1 - t)^2 (flutter
-    // 3.47.9: animation/curves.dart:1266-1272, 1486), which is Qt's OutQuad. The room
-    // above the keyboard is what room has of the window.
+    // Curves.decelerate (dialog.dart:86-87, 328-331), which is 1 - (1 - t)^2 (flutter
+    // 3.47.9: animation/curves.dart:1266-1272, 1486). A new value begins the 100 ms anew from
+    // where the inset is. The room above the keyboard is what room has of the window.
+    //
+    // The time is that of a clock that runs on while the values come. A Behavior would
+    // start its animation anew with each: where an animation of the app gives a new value in
+    // every frame, it never gets beyond its first moment and the dialog stands still until
+    // the values end (Qt 6.11.3, found by test).
     QtObject {
         id: keyboard
 
-        property real inset: ViewInsets.bottom
+        readonly property real target: ViewInsets.bottom
+        property real inset: 0
+        // where the inset was at the last new value, and when that came
+        property real from: 0
+        property real start: 0
+        // the clock's milliseconds, in the time of the animations
+        property real now: 0
 
-        Behavior on inset {
-            NumberAnimation {
-                duration: 100
-                easing.type: Easing.OutQuad
+        readonly property NumberAnimation clock: NumberAnimation {
+            target: keyboard
+            property: "now"
+            from: 0
+            to: 3600000
+            duration: 3600000
+        }
+
+        onNowChanged: {
+            const t = Math.max(0, Math.min(1, (keyboard.now - keyboard.start) / 100));
+            keyboard.inset = keyboard.from + (keyboard.target - keyboard.from) * (1 - (1 - t) * (1 - t));
+            if (t >= 1)
+                keyboard.clock.stop();
+        }
+        onTargetChanged: {
+            keyboard.from = keyboard.inset;
+            if (!keyboard.clock.running) {
+                keyboard.now = 0;
+                keyboard.clock.start();
             }
+            keyboard.start = keyboard.now;
+        }
+        // a dialog that is made while the keyboard is up has its inset from the start
+        Component.onCompleted: {
+            keyboard.clock.stop();
+            keyboard.inset = keyboard.target;
         }
     }
 

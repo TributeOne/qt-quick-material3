@@ -36,12 +36,17 @@ private slots:
     void heightIsLimitedByTheRoom();
     void pressesFollowTheDialog();
     void ownPlaceIsKept();
+    void insetOfEveryFrame_data();
+    void insetOfEveryFrame();
 };
 
 static QByteArray dialogScene(const QByteArray &content = "Supporting text")
 {
     return QByteArray("import QtQuick.Controls\n"
                       "Item { id: root; width: 360; height: 320\n"
+                      "property bool driven: false\n"
+                      "FrameAnimation { running: root.driven\n"
+                      "onTriggered: ViewInsets.bottom = Math.min(100, ViewInsets.bottom + 10) }\n"
                       "function openDialog() { dialog.open() }\n"
                       "function centerInHolder() { dialog.anchors.centerIn = holder }\n"
                       "Item { id: holder; objectName: \"holder\"\n"
@@ -249,6 +254,56 @@ void tst_DialogKeyboard::ownPlaceIsKept()
     scene.step(0);
     scene.step(100);
     QCOMPARE(boxOf(dialog), before);
+}
+
+void tst_DialogKeyboard::insetOfEveryFrame_data()
+{
+    QTest::addColumn<bool>("byAnimation");
+
+    QTest::newRow("from outside") << false;
+    QTest::newRow("by an animation of the scene") << true;
+}
+
+// An inset that is given anew in every frame, as an app gives it that follows the keyboard
+// frame by frame: the source's AnimatedPadding begins its 100 ms anew with every value, from
+// where it is (flutter 3.47.9: widgets/implicit_animations.dart, didUpdateWidget), and so
+// follows it a few frames behind. It does not stand still until the values end, whoever
+// gives them.
+void tst_DialogKeyboard::insetOfEveryFrame()
+{
+    QFETCH(bool, byAnimation);
+
+    SteppedScene scene(dialogScene());
+    QVERIFY(scene.isValid());
+    openDialog(scene);
+    QObject *dialog = dialogOf(scene);
+    ViewInsets *insets = insetsOf(scene);
+    if (byAnimation) {
+        QVERIFY(scene.root()->setProperty("driven", true));
+        scene.step(0);
+    }
+
+    // What the dialog follows with: a frame is 16 ms of the 100 from where it was. A value
+    // given while the frame's animations run has its first step in the next frame.
+    qreal followed = 0;
+    qreal before = 0;
+    for (int frame = 1; frame <= 10; ++frame) {
+        if (!byAnimation)
+            insets->setBottom(10 * frame);
+        scene.step(16);
+        before = followed;
+        followed += (insets->bottom() - followed) * decelerate(0.16);
+        const qreal least = byAnimation ? before - 10 * decelerate(0.16) : followed - 0.5;
+        const qreal inset = 320 - dialogHeight - 2 * boxOf(dialog).y();
+        QVERIFY2(inset >= least && inset <= insets->bottom(),
+                 qPrintable(QStringLiteral("frame %1: follows with %2, at least %3 of %4")
+                                    .arg(frame).arg(inset).arg(least).arg(insets->bottom())));
+    }
+    QCOMPARE(insets->bottom(), 100.0);
+    scene.root()->setProperty("driven", false);
+    scene.step(0);
+    scene.step(100);
+    QVERIFY(std::abs(boxOf(dialog).y() - centeredTop(100)) < placeTolerance);
 }
 
 int main(int argc, char *argv[])

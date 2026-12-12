@@ -836,10 +836,12 @@ TestCase {
         compare(menu.bottomInset, 0);
         menu.close();
         tryCompare(menu, "visible", false);
-        // closed, the surface is nothing: all of the menu is inset
+        // closed, the surface is nothing: all of the menu's width is inset, and its
+        // height is the surface's (Menu.qml)
         compare(menu.rightInset, 112);
         compare(menu.leftInset, 0);
-        compare(menu.bottomInset, 160);
+        compare(menu.bottomInset, 0);
+        compare(menu.height, 0);
 
         menu.growsFromRight = true;
         compare(menu.rightInset, 0);

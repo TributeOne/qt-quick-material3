@@ -115,6 +115,73 @@ Scene _popupMenu(
   );
 }
 
+// `long`: a menu of twelve entries opened by a button in the middle of a
+// window of 240 x 400, higher than the room below the button. The route lays
+// the menu out at its size of the moment in every frame (the Align with
+// heightFactor, lines 809-813, in a CustomSingleChildLayout; flutter:
+// rendering/shifted_box.dart:1513-1524) and keeps that size 8 inside the
+// window (lines 908-925): the menu begins at the button's top, grows
+// downwards and is pushed up once its height no longer fits below. Its full
+// height is the window's less 2 x 8 (lines 859-864), 384, and it scrolls.
+// Parts `button`, `container` and `label_<i>`, the line of item i + 1, where
+// it lies wholly inside the scene and the surface (each of them has faded in
+// fully by then, lines 723-725): at open-0050 label_0, at open-0100
+// label_0..2, at open-0150 label_0..3, at open-0200 label_0..5, at open-0250
+// label_0..6, settled label_0..7. So their glyphs are compared by box and
+// ink, not pixel by pixel, as in bottom_sheet.
+const List<int> _longLabelCounts = <int>[1, 3, 4, 6, 7, 8];
+const List<String> _longStates = <String>[
+  'open-0050',
+  'open-0100',
+  'open-0150',
+  'open-0200',
+  'open-0250',
+  'open',
+];
+
+Set<String> _longLabelStates(int index) => <String>{
+  for (int s = 0; s < _longStates.length; s++)
+    if (index < _longLabelCounts[s]) _longStates[s],
+};
+
+Scene _longMenu() {
+  return Scene(
+    id: 'popup_menu/long',
+    size: const Size(240, 400),
+    alignment: Alignment.topLeft,
+    states: _longStates,
+    parts: <Part>[
+      Part.surface('button', materialOf(_button)),
+      Part.surface('container', _menu.first),
+      for (int i = 0; i < 8; i++)
+        Part.text(
+          'label_$i',
+          find.text('Item ${i + 1}'),
+        ).only(_longLabelStates(i)),
+    ],
+    builder: (SceneContext context) {
+      final key = GlobalKey<PopupMenuButtonState<int>>();
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 200, 16, 16),
+        child: AtStart(
+          onStart: (BuildContext _) => key.currentState!.showButtonMenu(),
+          child: PopupMenuButton<int>(
+            key: key,
+            itemBuilder: (BuildContext context) => <PopupMenuEntry<int>>[
+              for (int i = 0; i < 12; i++)
+                PopupMenuItem<int>(
+                  key: _itemKey(i),
+                  value: i,
+                  child: Text('Item ${i + 1}'),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
 final List<Scene> popupMenuScenes = <Scene>[
   _popupMenu(
     'menu',
@@ -131,4 +198,5 @@ final List<Scene> popupMenuScenes = <Scene>[
     themes: const <String>['light', 'dark'],
   ),
   _popupMenu('divider', states: const <String>['open'], divider: true),
+  _longMenu(),
 ];

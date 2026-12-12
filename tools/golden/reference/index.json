@@ -1601,6 +1601,29 @@
       ]
     },
     {
+      "id": "popup_menu/long",
+      "size": [
+        240,
+        400
+      ],
+      "states": [
+        "open-0050",
+        "open-0100",
+        "open-0150",
+        "open-0200",
+        "open-0250",
+        "open"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "snack_bar/text",
       "size": [
         360,

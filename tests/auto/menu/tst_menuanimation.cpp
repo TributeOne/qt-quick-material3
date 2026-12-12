@@ -36,6 +36,9 @@ private slots:
     void closing();
     void closingWhileOpening();
     void growsFromTheRight();
+    void longMenuGrowsFromItsAnchor_data();
+    void longMenuGrowsFromItsAnchor();
+    void longMenuClosesTowardsItsAnchor();
     void hiddenEntriesAreNotCounted();
     void closingMenuLetsThePointerThrough_data();
     void closingMenuLetsThePointerThrough();
@@ -176,9 +179,13 @@ void tst_MenuAnimation::opening()
     // the entries are where they end up from the beginning
     COMPARE_RECT(sceneRect(scene.find(QStringLiteral("item0"))), 16, 24, 112, 48);
     COMPARE_RECT(sceneRect(scene.find(QStringLiteral("item2"))), 16, 120, 112, 48);
-    // and so is the menu itself: only its surface grows
+    // the menu has its full width from the beginning; its height is the surface's of the
+    // moment, as the source lays the menu out at its size of the moment
+    // (popup_menu.dart:809-813, 867-925), while the list keeps the full height
     QCOMPARE(menu->property("width").toDouble(), 112.0);
-    QCOMPARE(menu->property("height").toDouble(), 160.0);
+    QCOMPARE(menu->property("height").toDouble(), height);
+    QCOMPARE(menu->property("implicitHeight").toDouble(), 160.0);
+    QCOMPARE(menu->property("contentItem").value<QQuickItem *>()->height(), 144.0);
 }
 
 // The opacity the glyphs of each entry's label are drawn with: the product of the
@@ -465,6 +472,123 @@ void tst_MenuAnimation::growsFromTheRight()
     COMPARE_RECT(sceneRect(backgroundOf(menu)), 16, 16, 112, 80);
 }
 
+// A menu higher than the room below the place it is opened at. The source lays the menu
+// out at its size of the moment in every frame (Align with heightFactor,
+// popup_menu.dart:809-813, inside a CustomSingleChildLayout, flutter 3.47.9:
+// rendering/shifted_box.dart:1513-1524) and moves it up only as far as that size needs
+// to stay 8 above the bottom of the window (popup_menu.dart:867-925). So the menu
+// begins at the place it was opened at, grows downwards, and is pushed up once its
+// growing height no longer fits below.
+//
+// The scene: a window of 240 x 400, an anchor of 40 x 40 at (16, 200), and the menu opened
+// at the anchor's bottom, (16, 240). Six entries make a menu of 6 * 48 + 16 = 304; twelve
+// make one of 592, which is as high as fits, 400 - 16 = 384, and scrolls
+// (popup_menu.dart:859-864). With n entries the height grows over [0, n / (n + 1.5)] of
+// the time (popup_menu.dart:719-721, 770).
+static const QByteArray longMenuScene =
+        "import QtQuick.Controls\n"
+        "Item { id: root; width: 240; height: 400\n"
+        "property int entries: 6\n"
+        "function openMenu() { menu.popup(anchor, 0, 40) }\n"
+        "function closeMenu() { menu.close() }\n"
+        "Item { id: anchor; x: 16; y: 200; width: 40; height: 40 }\n"
+        "Menu { id: menu; objectName: \"menu\"\n"
+        "Theme.brightness: Theme.Light; Theme.platform: Theme.MacOS\n"
+        "Repeater { model: root.entries\n"
+        "MenuItem { required property int index\n"
+        "text: \"Entry \" + (index + 1) } }\n"
+        "} }";
+
+// Where the source has the surface at a time of the opening: its height the share
+// heightFactor of the full height, its top where the menu was opened unless that height
+// reaches lower than 8 above the bottom of the window of 400 (popup_menu.dart:920-922)
+static qreal sourceTop(qreal height)
+{
+    return qMin(240.0, 400.0 - 8.0 - height);
+}
+
+void tst_MenuAnimation::longMenuGrowsFromItsAnchor_data()
+{
+    QTest::addColumn<int>("entries");
+    QTest::addColumn<int>("milliseconds");
+    QTest::addColumn<qreal>("height");
+
+    // six entries: unit = 1 / 7.5, the height grows over [0, 0.8]; the menu is pushed up
+    // from 240 once it is higher than 392 - 240 = 152
+    QTest::newRow("6, 50") << 6 << 50 << 304 * (50.0 / 300) / 0.8;
+    QTest::newRow("6, 100") << 6 << 100 << 304 * (100.0 / 300) / 0.8;
+    QTest::newRow("6, 150") << 6 << 150 << 304 * (150.0 / 300) / 0.8;
+    QTest::newRow("6, 200") << 6 << 200 << 304 * (200.0 / 300) / 0.8;
+    QTest::newRow("6, 300") << 6 << 300 << 304.0;
+    // twelve entries: unit = 1 / 13.5, the height grows over [0, 12 / 13.5] to 384
+    QTest::newRow("12, 100") << 12 << 100 << 384 * (100.0 / 300) / (12 / 13.5);
+    QTest::newRow("12, 150") << 12 << 150 << 384 * (150.0 / 300) / (12 / 13.5);
+    QTest::newRow("12, 250") << 12 << 250 << 384 * (250.0 / 300) / (12 / 13.5);
+    QTest::newRow("12, 300") << 12 << 300 << 384.0;
+}
+
+void tst_MenuAnimation::longMenuGrowsFromItsAnchor()
+{
+    QFETCH(int, entries);
+    QFETCH(int, milliseconds);
+    QFETCH(qreal, height);
+
+    SteppedScene scene(longMenuScene);
+    QVERIFY(scene.isValid());
+    QVERIFY(scene.root()->setProperty("entries", entries));
+    QObject *menu = menuOf(scene);
+    call(scene, "openMenu");
+    scene.step(0);
+    frame(scene);
+    scene.step(milliseconds);
+    frame(scene);
+
+    const qreal top = sourceTop(height);
+    COMPARE_RECT(sceneRect(backgroundOf(menu)), 16, top, 112, height);
+    // the entries move with the top of the surface (Align with topEnd,
+    // popup_menu.dart:809-813), the first one 8 below it (popup_menu_defaults_m3.g.dart:46)
+    QQuickItem *first = nullptr;
+    QVERIFY(QMetaObject::invokeMethod(menu, "itemAt", Q_RETURN_ARG(QQuickItem *, first),
+                                      Q_ARG(int, 0)));
+    QVERIFY(first);
+    QCOMPARE(sceneRect(first).y(), top + 8);
+    // and the list keeps the full height: the source lays its child out at the full size
+    // and only the Align is smaller (flutter 3.47.9: rendering/shifted_box.dart:478-489)
+    const QQuickItem *list = menu->property("contentItem").value<QQuickItem *>();
+    QCOMPARE(list->height(), qMin(entries * 48.0, 384.0 - 16.0));
+    // the menu itself is the surface of the moment: a press below it is beside the menu,
+    // as the source's Align is hit only within its size (flutter 3.47.9:
+    // rendering/box.dart:2916, 2952-2958)
+    QCOMPARE(menu->property("height").toDouble(), height);
+}
+
+// The closing runs the opening backwards (popup_menu.dart:999-1000): the menu shrinks
+// and goes back down to where it was opened. Six entries, closed when open: at m ms after
+// close(), from 100 ms on, the opening is at 300 - (m - 100) * 1.5 ms.
+void tst_MenuAnimation::longMenuClosesTowardsItsAnchor()
+{
+    SteppedScene scene(longMenuScene);
+    QVERIFY(scene.isValid());
+    QObject *menu = menuOf(scene);
+    call(scene, "openMenu");
+    scene.step(0);
+    frame(scene);
+    scene.step(MenuMotion::duration);
+    frame(scene);
+    COMPARE_RECT(sceneRect(backgroundOf(menu)), 16, 400 - 8 - 304, 112, 304);
+
+    call(scene, "closeMenu");
+    scene.step(0);
+    scene.step(200); // the opening at 150 ms
+    frame(scene);
+    qreal height = 304 * (150.0 / 300) / 0.8;
+    COMPARE_RECT(sceneRect(backgroundOf(menu)), 16, sourceTop(height), 112, height);
+    scene.step(50); // at 75 ms
+    frame(scene);
+    height = 304 * (75.0 / 300) / 0.8;
+    COMPARE_RECT(sceneRect(backgroundOf(menu)), 16, 240, 112, height);
+}
+
 // With the second entry hidden the menu has two entries: unit = 1 / 3.5, 112 x 112
 void tst_MenuAnimation::hiddenEntriesAreNotCounted()
 {
@@ -475,7 +599,7 @@ void tst_MenuAnimation::hiddenEntriesAreNotCounted()
     call(scene, "openMenu");
     scene.step(0);
     frame(scene);
-    QCOMPARE(menu->property("height").toDouble(), 112.0);
+    QCOMPARE(menu->property("implicitHeight").toDouble(), 112.0);
     // 60 ms are 0.2 of the time: 0.7 of the width, 0.35 of the height
     scene.step(60);
     COMPARE_RECT(sceneRect(backgroundOf(menu)), 16, 16, 112 * 0.7, 112 * 0.35);

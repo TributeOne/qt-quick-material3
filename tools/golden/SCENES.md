@@ -514,6 +514,35 @@ Parts: `button`, `container` (the menu surface), `item_0..2`, `label_0..2`,
 
 The container's top left corner stays where it is while it grows.
 
+`long` (light and dark, `ios` and `macos`): the same button 16 from the left
+and 200 from the top of a scene of 240 x 400, with a menu of twelve items,
+higher than the room below the button. The route lays the menu out at its
+size of the moment in every frame (the `Align` with `heightFactor`,
+`popup_menu.dart:809-813`, in a `CustomSingleChildLayout`; flutter:
+`rendering/shifted_box.dart:1513-1524`) and keeps that size 8 inside the
+window (lines 908-925). So the menu begins at the button's top, grows
+downwards and is pushed up once its height no longer fits below. Its full
+height is the window's less 2 x 8 (lines 859-864), 384, and it scrolls; the
+height grows over `[0, 12 / 13.5]` of the time, 1.44 px per ms.
+
+Parts `button`, `container` and `label_0` to `label_7` (the lines of the
+items 1 to 8). A label is a part where it lies wholly inside the scene and
+the surface; each of them has faded in fully by then (lines 723-725). That
+keeps their glyphs out of the pixel comparison, as in `bottom_sheet`: the
+renderer of the reference rounds a glyph's baseline to a whole device pixel
+(framework `engine/src/flutter/impeller/entity/contents/text_contents.cc:
+170-178, 222-225`), Qt Quick draws it at the fractional place the moving menu
+gives.
+
+| State | Measured container (x, y, w x h) | Labels |
+|---|---|---|
+| `open-0050` | 16, 200, 112 x 72 | `label_0` |
+| `open-0100` | 16, 200, 112 x 144 | `label_0..2` |
+| `open-0150` | 16, 176, 112 x 216 | `label_0..3` |
+| `open-0200` | 16, 104, 112 x 288 | `label_0..5` |
+| `open-0250` | 16, 32, 112 x 360 | `label_0..6` |
+| `open` | 16, 8, 112 x 384 | `label_0..7` |
+
 ## snack_bar
 
 In a `Scaffold` of 360 x 160, shown through the `ScaffoldMessenger`. The

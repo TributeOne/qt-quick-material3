@@ -59,12 +59,28 @@ import Material3
 // is 100 ms of nothing and then the opening backwards within 200 ms. A menu closed before
 // it has opened fully runs its opening backwards from where it is, in the time it took to
 // get there: the source's curve keeps the direction its animation began with until the
-// animation ends (flutter 3.47.9: animation/animations.dart:429-435). The surface is
-// sized by the insets of the popup, so the menu itself has its final size and place from
-// the beginning. growsFromRight says which upper corner stays where it is: the left one,
-// or the right one in a mirrored layout. The source decides it by the place of the button
-// (popup_menu.dart:875-887): something that opens the menu aligned with its own right
-// edge sets growsFromRight.
+// animation ends (flutter 3.47.9: animation/animations.dart:429-435). growsFromRight says
+// which upper corner stays where it is: the left one, or the right one in a mirrored
+// layout. The source decides it by the place of the button (popup_menu.dart:875-887):
+// something that opens the menu aligned with its own right edge sets growsFromRight.
+//
+// The height of the menu is the height of the surface at the moment, and the popup is
+// placed with it in every frame: the source lays its menu out at its size of the moment
+// (Align with heightFactor, popup_menu.dart:809-813, inside a CustomSingleChildLayout,
+// flutter 3.47.9: rendering/shifted_box.dart:1513-1524) and keeps that size 8 away from
+// the edges (popup_menu.dart:908-925), which is what the margins make Qt do with the
+// popup. A menu higher than the room below the place it is opened at therefore begins
+// there, grows downwards and is pushed up only once its growing height no longer fits
+// below; while it closes it goes back down. The full height is the height of the entries,
+// at most the window's less the margins (popup_menu.dart:859-864). The list of the
+// entries keeps the full height and the bottom padding reaches below the popup by the
+// part the surface has not reached yet: the source lays its list out at the full size and
+// only the Align around it is smaller (flutter 3.47.9: rendering/shifted_box.dart:
+// 478-489). The source's menu does not clip (clipBehavior Clip.none, popup_menu.dart:1195,
+// 1394), so entries that have begun to fade in show below the surface while it grows, in
+// both; in a menu that scrolls those are several, as its surface grows by the share of
+// the window's height while the entries fade in by the share of their number. The width
+// is the full width from the beginning and the surface is narrowed by the insets.
 //
 // An entry with visible: false is none of the menu's entries: it is not counted for the
 // animation and does not make the menu wider. It still takes its height in the list, as
@@ -83,8 +99,10 @@ import Material3
 // - While the surface grows, the source keeps the entries at its end side, so that they
 //   move with the growing edge; here they are at their final places. They are
 //   transparent during that time in both.
-// - The whole final rectangle of the menu belongs to the menu from the first frame, also
-//   where the growing surface has not arrived yet.
+// - The full width of the menu belongs to the menu from the first frame, also where the
+//   growing surface has not arrived yet, and the menu is kept inside the window by that
+//   width: the source places it by its width of the moment (popup_menu.dart:913-916),
+//   which reaches the full width after 1 / (entries + 1.5) of the time.
 // - A menu that is opened again while it closes goes on closing: the template does not
 //   run the opening while the closing runs (Qt 6.11.3, found by test). The source's
 //   showMenu() pushes a new route, which opens.
@@ -130,10 +148,26 @@ T.Menu {
     readonly property real widthFactor: MenuMotion.widthFactor(control.motionTime, entries.entryCount)
     readonly property real heightFactor: MenuMotion.heightFactor(control.motionTime, entries.entryCount)
 
+    // The height of the menu once it has opened: that of its entries, at most that of the
+    // window less the margins, which the source takes as the largest size of its menu
+    // (popup_menu.dart:859-864). A margin below 0 keeps nothing free, as for Qt's popups.
+    readonly property real fullHeight: {
+        const overlay = control.T.Overlay.overlay;
+        if (!overlay)
+            return control.implicitHeight;
+        const room = overlay.height - Math.max(0, control.topMargin) - Math.max(0, control.bottomMargin);
+        return Math.min(control.implicitHeight, Math.max(0, room));
+    }
+
     // The insets are not part of the implicit size, unlike in Qt's styles: they are the
-    // part of the menu the surface has not reached yet
+    // part of the menu the surface has not reached yet. The implicit height is the full
+    // one, with the padding of popup_menu_defaults_m3.g.dart:46 above and below as a
+    // number: the popup tells verticalPadding changed whenever bottomPadding changes,
+    // which made a binding loop of it (Qt 6.11.3, found by test).
     implicitWidth: MenuMotion.width(entries.entryImplicitWidth) + leftPadding + rightPadding
-    implicitHeight: implicitContentHeight + topPadding + bottomPadding
+    implicitHeight: implicitContentHeight + 2 * 8 // popup_menu_defaults_m3.g.dart:46
+    // The surface of the moment (popup_menu.dart:770, 812), placed by Qt in every frame
+    height: control.fullHeight * control.heightFactor
 
     popupType: T.Popup.Item // docs/decisions/0010
     // The barrier takes no pointer while the menu closes (see above)
@@ -141,14 +175,16 @@ T.Menu {
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnReleaseOutside
     margins: 8 // _kMenuScreenPadding, popup_menu.dart:50
     verticalPadding: 8 // popup_menu_defaults_m3.g.dart:46
+    // The list keeps the full height: the bottom padding reaches below the popup by what
+    // the surface has not reached yet (see above)
+    bottomPadding: 8 + control.height - control.fullHeight // popup_menu_defaults_m3.g.dart:46
     horizontalPadding: 0 // popup_menu_defaults_m3.g.dart:46
 
     // popup_menu.dart:768, 795-797: the surface fades with its shadow and its entries
     opacity: MenuMotion.surfaceOpacity(control.motionTime)
-    // popup_menu.dart:769-770, 809-814
+    // popup_menu.dart:769, 809-814
     leftInset: control.growsFromRight ? control.width * (1 - control.widthFactor) : 0
     rightInset: control.growsFromRight ? 0 : control.width * (1 - control.widthFactor)
-    bottomInset: control.height * (1 - control.heightFactor)
 
     delegate: MenuItem {}
 

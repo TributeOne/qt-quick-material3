@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), and `Switch` in its first cut (off and on, enabled and disabled). Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -403,6 +403,13 @@ Column {
   floating, with an optional action and close icon. `open()` and `close()` animate as
   Material 3 does. It stays `duration` ms after entering unless `persist`, which defaults
   to true when it has an action. It takes no focus and blocks nothing outside its box.
+- **AppBar:** the bar at the top of a page, for `ApplicationWindow.header` or `Page.header`:
+  56 high, a `title` in titleLarge (or `titleContent`), a `leading` item and `actions` as
+  its children. With `canPop: true` (the app's route state) and no `leading` it shows a
+  `BackButton`, or a `CloseButton` with `fullscreenDialog: true`, and emits
+  `backRequested()`. The title is centered on iOS and macOS with fewer than two actions.
+  `scrolledUnder`, or a `scrollTarget` Flickable that is scrolled, tints the bar. Icon
+  buttons in it get the bar's icon colors unless they have their own.
 - Popups (dialogs, menus, snack bars) take the theme of the item they are declared in, see
   [Theme](#theme).
 - Accessibility comes from Qt's templates: a button has the role of a button and its
@@ -501,19 +508,22 @@ Each is stated where the code is, with its sources; the file is named here.
   floating-button handling; its buttons are not in the window's Tab order (once focused,
   Tab and Backtab lead back out); no swipe to dismiss; the floating margin always takes
   presses.
-- **No texts of the library:** the source's "Show menu", "Popup menu", "Dismiss" and
-  "Close" are left out. An app sets `Accessible.name` or `text` where it needs them; the
-  snack bar's close icon is named through the button that `closeIconItem` lies in.
+- **Few texts of the library:** it carries the source's English texts, marked for
+  translation, only where a part needs a name: "Back" and "Close" of `BackButton` and
+  `CloseButton` (docs/decisions/0018). The source's "Show menu", "Popup menu", "Dismiss"
+  and the snack bar's "Close" are not added yet. An app sets `Accessible.name` or `text`
+  where it needs them; the snack bar's close icon is named through the button that
+  `closeIconItem` lies in.
 - **No `draggedOpacity`** in `StateLayers` and **no `Shapes.largeTop`**: the Material 3
   code of the pinned source uses neither (`src/material3/state/statelayers.h`,
   `src/material3/shape/shapes.h`).
 
 ## Build and test
 
-Requirements: Qt 6.8 or later with Qt Quick Controls and Qt Shader Tools, CMake 3.21 or
+Requirements: Qt 6.9 or later with Qt Quick Controls and Qt Shader Tools, CMake 3.21 or
 later, Ninja; for iOS, Xcode. Tested with Qt 6.11.3 only, on macOS and in the iOS
-Simulator; 6.8 is the minimum the build declares and is not tested. The paths below assume
-Qt in `~/Qt/6.11.3`.
+Simulator; 6.9, which brought `SafeArea`, is the minimum the build declares and is not
+tested. The paths below assume Qt in `~/Qt/6.11.3`.
 
 ### macOS
 

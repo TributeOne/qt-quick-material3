@@ -118,7 +118,7 @@ import Material3
 //   plays the system's alert sound (flutter: widgets/modal_barrier.dart:225-234).
 // - The barrier is nothing for assistive technology; the source's is a button named
 //   "Dismiss" on some platforms (dialog.dart:1842), and its dialog has the name "Alert"
-//   on others (dialog.dart:779-785). The library has no user-visible strings yet.
+//   on others (dialog.dart:779-785). These texts are not added yet (docs/decisions/0018).
 // - The dialog's element has no description, and an app names it only through title:
 //   it is an item of Qt's own popup, which a style cannot reach, and Accessible set on a
 //   dialog does nothing ("Accessible attached property must be attached to an object

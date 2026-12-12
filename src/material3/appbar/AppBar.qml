@@ -1,0 +1,415 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// https://github.com/flutter/packages): its AppBar (app_bar.dart) with the defaults of
+// Material 3 (generated/app_bar_defaults_m3.g.dart), laid out as its NavigationToolbar
+// (flutter 3.47.9: widgets/navigation_toolbar.dart) lays out leading, title and actions.
+// Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
+// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
+
+import QtQuick
+import QtQuick.Templates as T
+import Material3
+
+// The bar at the top of a page: the source's AppBar (app_bar.dart:215), an extra type of
+// this style (docs/decisions/0015) on the template ToolBar, so that it is what
+// ApplicationWindow.header and Page.header take:
+//
+//     ApplicationWindow {
+//         header: AppBar {
+//             title: qsTr("Settings")
+//             canPop: stack.depth > 1
+//             onBackRequested: stack.pop()
+//
+//             IconButton { icon.name: "search"; text: qsTr("Search") }
+//             PopupMenuButton {
+//                 Accessible.name: qsTr("More")
+//                 MenuItem { text: qsTr("Help") }
+//             }
+//         }
+//     }
+//
+// Short references in this file: AB app_bar.dart, ABD generated/app_bar_defaults_m3.g.dart,
+// NT flutter 3.47.9: widgets/navigation_toolbar.dart.
+//
+// The bar is 56 high, kToolbarHeight (AB:951-952, constants.dart:30), on every platform:
+// the defaults' toolbarHeight 64 (ABD:16) is never read, because the build takes the
+// widget's value, then the theme's, then the constant. Its fill is backgroundColor, at
+// elevation 0 (ABD:13) and without a shadow (shadowColor transparent, ABD:31, AB:1261).
+//
+// title is a string, shown in titleLarge (ABD:46) in foregroundColor (AB:1006-1009), one
+// line ending in an ellipsis (AB:1110-1115). titleContent is an item in its place, as
+// ListTile's titleContent: the source's title is a widget. The bar makes the item its
+// child; the item keeps its height and its implicitWidth, cut to the room the title has.
+// The font the bar's children inherit is bodyMedium (ABD:43, AB:1001-1004, 1186): the
+// bar's font, which Qt Quick Controls hands on to the controls in it; the text color of
+// the source's toolbarTextStyle is not handed on, Qt has no inherited text color.
+//
+// leading is the item before the title. Without it, and with automaticallyImplyLeading,
+// the bar puts a BackButton there while canPop is true, or a CloseButton while
+// fullscreenDialog is true as well (AB:1035-1042, 949). canPop and fullscreenDialog are
+// the app's route state, which the source reads from its ModalRoute
+// (impliesAppBarDismissal, fullscreenDialog); a press on that button is backRequested(),
+// the source's Navigator.maybePop (action_buttons.dart:197, 266). The leading slot is
+// 56 wide (AB:45, 1077-1082) and as high as the bar (NT:105-115): an IconButton stands in
+// its middle (AB:1071), any other item is sized to the slot.
+//
+// actions, the default property, are the items after the title, in a row in the vertical
+// middle (AB:1129-1138, NT:118-128), without a padding (ABD:52). The bar makes them its
+// children.
+//
+// The icon buttons in leading and actions get the bar's icon colors, as the source's
+// IconTheme around them gives them (AB:984-996, 1163-1166, 1184-1186; icon_button.dart:
+// 1190-1205): leading foregroundColor, onSurface by default (ABD:37), actions
+// onSurfaceVariant (ABD:40), and foregroundColor where the app set one (AB:989-995). The
+// bar sets the color of an IconButton (variant Standard, not checkable) or a
+// PopupMenuButton that it holds directly, and only while the button has its default
+// color: a color the app gave the button stays (the widget's color wins over the theme's
+// style, icon_button.dart:1190-1205), and a PopupMenuButton's default is the theme's icon
+// color (popup_menu.dart:1831). Icon size 24 (ABD:37, 40) is IconButton's own. A button
+// the bar colored keeps that color when it leaves the bar. The style has no counterpart
+// of the source's IconTheme, an icon color its items inherit; telling the default color
+// from an app's stands in for it until a second part needs an inherited icon color.
+//
+// centerTitle: the platform's default (AB:807-819): centered on iOS and macOS with
+// fewer than two actions, not centered elsewhere; an app's value wins (AB:818). The
+// title is laid out as NavigationToolbar does it (NT:130-158): at most as wide as the
+// bar less leading, actions and 16 on each side (titleSpacing, NT:39, AB:1174-1175);
+// 16 after the leading slot, or 16 from the start without one; centered, in the middle of
+// the bar, moved to 16 before the actions where it would reach them, otherwise moved to
+// 16 after the leading slot where it would reach that; in the vertical middle. A mirrored
+// layout mirrors it all (NT:111-114, 121-124, 152-155).
+//
+// scrolledUnder is the source's WidgetState.scrolledUnder (AB:851-877, 961-982): the
+// fill is surfaceContainer (or backgroundColor where the app set one) with the color
+// scheme's surfaceTint laid over it at the elevation 3 (ABD:14, AB:1262-1269;
+// material.dart:506-513), which is 8 % (elevation_overlay.dart:166). It changes at once:
+// the source animates no color (animateColor false, AB:255; flutter 3.47.9:
+// widgets/implicit_animations.dart:2298), and its elevation draws no shadow. The app sets
+// scrolledUnder, or names a Flickable as scrollTarget: the bar is then scrolled under
+// while the Flickable's content is moved up, contentY above originY (extentBefore > 0,
+// AB:861-862).
+//
+// primary: the bar reaches under the window's top inset and keeps its toolbar out of the
+// top, start and end insets (SafeArea(bottom: false), AB:1216-1218): SafeArea.margins as
+// its paddings, as Qt's own tool bars do.
+//
+// backgroundColor and foregroundColor are bound to the defaults, surface and onSurface
+// (ABD:25, 28); an app overrides them by assigning. That a color was assigned is seen by
+// its difference from the default, as with IconButton.color.
+//
+// For assistive technology the bar is a tool bar (Semantics(container: true),
+// AB:1253-1254) and its title a heading (AB:1097-1107).
+//
+// Parts, read-only, for measuring and tests: background is the fill; titleItem is the
+// title's line (the box of the text, as wide as the text or the room) or the titleContent
+// item, null without either; leadingItem the item in the leading slot (the app's leading
+// or the bar's own BackButton or CloseButton), null without one; actionsItem the row of
+// the actions, null without actions.
+//
+// Not ported: SliverAppBar and its medium and large variants, flexibleSpace, bottom,
+// toolbarOpacity, bottomOpacity, shape, elevation, scrolledUnderElevation, shadowColor,
+// surfaceTintColor, iconTheme, actionsIconTheme, titleTextStyle, toolbarTextStyle,
+// toolbarHeight, leadingWidth, titleSpacing, actionsPadding, AppBarTheme, tooltips,
+// animateColor, the drawer and end drawer buttons and automaticallyImplyActions,
+// notificationPredicate (scrollTarget is one Flickable, vertical, not reversed),
+// systemOverlayStyle, forceMaterialTransparency, clipBehavior, excludeHeaderSemantics,
+// useDefaultSemanticsOrder, and the clamp of the title's text scale to 1.34 (AB:46,
+// 1121-1124): the style has no text scale. Icon buttons nested deeper than directly in
+// leading or actions keep their own colors, where the source's icon theme reaches them.
+T.ToolBar {
+    id: control
+
+    property string title
+    // An item in place of the title text, the source's title widget
+    property Item titleContent: null
+    // The item before the title
+    property Item leading: null
+    property bool automaticallyImplyLeading: true
+    // The app's route state: a page lies below this one (the source's
+    // ModalRoute.impliesAppBarDismissal, AB:1039)
+    property bool canPop: false
+    // The page is a fullscreen dialog: the automatic button closes it (AB:949, 1040)
+    property bool fullscreenDialog: false
+    // AB:807-819
+    property bool centerTitle: (control.Theme.platform === Theme.IOS || control.Theme.platform === Theme.MacOS) && control.actions.length < 2
+    // The items after the title
+    default property list<Item> actions
+    property bool scrolledUnder: false
+    // A Flickable whose scrolled content sets scrolledUnder
+    property Flickable scrollTarget: null
+    property bool primary: true
+    // ABD:25, 28
+    property color backgroundColor: control.Theme.colorScheme.surface
+    property color foregroundColor: control.Theme.colorScheme.onSurface
+
+    // The parts, for measuring and tests
+    readonly property Item titleItem: control.titleContent ?? (control.title !== "" ? titleLabel : null)
+    readonly property Item leadingItem: content.leadingItem
+    readonly property Item actionsItem: control.actions.length > 0 ? actionsRow : null
+
+    // The automatic back or close button was pressed
+    signal backRequested
+
+    // Makes the actions the children of the row, in their order
+    function adoptActions(): void {
+        for (let i = 0; i < content.adoptedActions.length; ++i) {
+            const old = content.adoptedActions[i] as Item;
+            if (old.parent === actionsRow)
+                old.parent = null;
+        }
+        for (let i = 0; i < control.actions.length; ++i) {
+            const item = control.actions[i] as Item;
+            item.parent = actionsRow;
+            content.centerInRow(item);
+        }
+        content.adoptedActions = control.actions;
+        if (content.completed)
+            control.colorButtons();
+    }
+
+    // Gives the icon buttons in leading and actions the bar's colors (see the top of the
+    // file)
+    function colorButtons(): void {
+        for (const item of control.actions) {
+            const button = item as IconButton;
+            if (button !== null && content.hasDefaultColor(button))
+                button.color = Qt.binding(() => content.actionsColor);
+        }
+        const leadingButton = control.leading as IconButton;
+        if (leadingButton !== null && content.hasDefaultColor(leadingButton))
+            leadingButton.color = Qt.binding(() => content.leadingColor);
+    }
+
+    implicitWidth: content.implicitWidth + leftPadding + rightPadding
+    // kToolbarHeight (AB:951-952, constants.dart:30)
+    implicitHeight: 56 + topPadding + bottomPadding
+
+    // SafeArea(bottom: false) while primary (AB:1216-1218)
+    topPadding: control.primary ? control.SafeArea.margins.top : 0
+    leftPadding: control.primary ? control.SafeArea.margins.left : 0
+    rightPadding: control.primary ? control.SafeArea.margins.right : 0
+    bottomPadding: 0
+
+    // toolbarTextStyle, the style the bar's children inherit (ABD:43, AB:1186)
+    font: control.Theme.textTheme.bodyMedium.font
+
+    onActionsChanged: control.adoptActions()
+    onLeadingChanged: {
+        content.adoptedLeading = content.adopt(control.leading, content.adoptedLeading);
+        if (content.completed)
+            control.colorButtons();
+    }
+    onTitleContentChanged: content.adoptedTitleContent = content.adopt(control.titleContent, content.adoptedTitleContent)
+    Component.onCompleted: {
+        content.adoptedLeading = content.adopt(control.leading, content.adoptedLeading);
+        content.adoptedTitleContent = content.adopt(control.titleContent, content.adoptedTitleContent);
+        control.adoptActions();
+        content.completed = true;
+        control.colorButtons();
+    }
+
+    background: Rectangle {
+        // AB:954-970, 1258-1269; material.dart:506-513
+        color: ElevationOverlay.applySurfaceTint(content.baseColor, control.Theme.colorScheme.surfaceTint, control.scrolledUnder ? Elevations.level2 : 0)
+    }
+
+    // The toolbar: NavigationToolbar's box (NT:100-159), in a mirrored layout with every
+    // item in it mirrored, as the source's Directionality reaches them all
+    contentItem: Item {
+        id: content
+
+        // The items the bar has made its children, to let go of them when they are replaced
+        property Item adoptedLeading: null
+        property Item adoptedTitleContent: null
+        property list<Item> adoptedActions
+        // Set once the app's values are there: what is the default color of a button
+        // can only be told then
+        property bool completed: false
+
+        // The automatic button (AB:1035-1042)
+        readonly property bool impliesLeading: control.leading === null && control.automaticallyImplyLeading && control.canPop
+        readonly property Item leadingItem: control.leading ?? (content.impliesLeading ? (control.fullscreenDialog ? closeButton : backButton) : null)
+        readonly property bool leadingIsIconButton: (content.leadingItem as IconButton) !== null
+        // _kLeadingWidth (AB:45, 1077-1082)
+        readonly property real leadingWidth: content.leadingItem !== null ? 56 : 0
+        readonly property real actionsWidth: control.actions.length > 0 ? actionsRow.width : 0
+
+        // The colors: leading in foregroundColor (AB:984-987), actions in onSurfaceVariant
+        // (ABD:40) unless the app set foregroundColor (AB:989-995)
+        readonly property bool ownForeground: !Qt.colorEqual(control.foregroundColor, control.Theme.colorScheme.onSurface)
+        readonly property color leadingColor: control.foregroundColor
+        readonly property color actionsColor: content.ownForeground ? control.foregroundColor : control.Theme.colorScheme.onSurfaceVariant
+        // The fill before the tint: surfaceContainer while scrolled under unless the app
+        // set a backgroundColor, which holds in both states (AB:954-970)
+        readonly property bool ownBackground: !Qt.colorEqual(control.backgroundColor, control.Theme.colorScheme.surface)
+        readonly property color baseColor: control.scrolledUnder && !content.ownBackground ? control.Theme.colorScheme.surfaceContainer : control.backgroundColor
+
+        // The title (NT:130-158); titleSpacing 16 (NT:39, AB:1174-1175)
+        readonly property real titleSpacing: 16
+        readonly property real titleRoom: Math.max(content.width - content.leadingWidth - content.actionsWidth - content.titleSpacing * 2, 0)
+        readonly property real titleWidth: control.titleItem?.width ?? 0
+        readonly property real titleHeight: control.titleItem?.height ?? 0
+        readonly property real titleStart: {
+            const margin = content.leadingWidth + content.titleSpacing;
+            if (!control.centerTitle)
+                return margin;
+            const start = (content.width - content.titleWidth) / 2;
+            if (start + content.titleWidth > content.width - content.actionsWidth)
+                return content.width - content.actionsWidth - content.titleWidth - content.titleSpacing;
+            return Math.max(start, margin);
+        }
+        readonly property real titleX: control.mirrored ? content.width - content.titleWidth - content.titleStart : content.titleStart
+        readonly property real titleY: (content.height - content.titleHeight) / 2
+
+        // The leading item: an IconButton in the middle of the slot, any other item over
+        // the whole slot (AB:1071-1082, NT:105-115)
+        // (the item itself is asked, not leadingIsIconButton: the two change one after the
+        // other when the automatic button goes, and in between the item is already null)
+        readonly property real leadingX: {
+            const start = control.mirrored ? content.width - content.leadingWidth : 0;
+            const button = content.leadingItem as IconButton;
+            return button !== null ? start + (content.leadingWidth - button.width) / 2 : start;
+        }
+        readonly property real leadingY: {
+            const button = content.leadingItem as IconButton;
+            return button !== null ? (content.height - button.height) / 2 : 0;
+        }
+
+        // Whether the bar may give the button its color: it has its default one
+        function hasDefaultColor(button: IconButton): bool {
+            // the theme's icon color (popup_menu.dart:1831; theme_data.dart:620-622;
+            // constants.dart:63, 69), as PopupMenuButton.qml has it
+            if ((button as PopupMenuButton) !== null)
+                return Qt.colorEqual(button.color, button.Theme.dark ? "#ffffff" : "#dd000000");
+            // _IconButtonDefaultsM3.foregroundColor of a plain standard button
+            // (generated/icon_button_defaults_m3.g.dart:34-37)
+            return button.variant === IconButton.Standard && !button.checkable && Qt.colorEqual(button.color, button.Theme.colorScheme.onSurfaceVariant);
+        }
+
+        function adopt(item: Item, adopted: Item): Item {
+            if (adopted !== item && adopted !== null && adopted.parent === content)
+                adopted.parent = null;
+            if (item !== null)
+                item.parent = content;
+            return item;
+        }
+
+        // CrossAxisAlignment.center of the actions' row (AB:1133-1135)
+        function centerInRow(item: Item): void {
+            item.y = Qt.binding(() => content.centeredY(item));
+        }
+
+        function centeredY(item: Item): real {
+            return (actionsRow.height - item.height) / 2;
+        }
+
+        implicitWidth: content.leadingWidth + (control.titleItem !== null ? control.titleItem.implicitWidth + content.titleSpacing * 2 : 0) + actionsRow.implicitWidth
+
+        LayoutMirroring.enabled: control.mirrored
+        LayoutMirroring.childrenInherit: true
+
+        // scrollTarget: extentBefore > 0 of a list that scrolls down (AB:861-862)
+        Binding {
+            control.scrolledUnder: (control.scrollTarget?.contentY ?? 0) > (control.scrollTarget?.originY ?? 0)
+            when: control.scrollTarget !== null
+        }
+
+        Binding {
+            target: content.leadingItem
+            property: "x"
+            value: content.leadingX
+            when: content.leadingItem !== null
+        }
+
+        Binding {
+            target: content.leadingItem
+            property: "y"
+            value: content.leadingY
+            when: content.leadingItem !== null
+        }
+
+        Binding {
+            target: content.leadingItem
+            property: "width"
+            value: content.leadingWidth
+            when: content.leadingItem !== null && !content.leadingIsIconButton
+        }
+
+        Binding {
+            target: content.leadingItem
+            property: "height"
+            value: content.height
+            when: content.leadingItem !== null && !content.leadingIsIconButton
+        }
+
+        Binding {
+            target: control.titleContent
+            property: "x"
+            value: content.titleX
+            when: control.titleContent !== null
+        }
+
+        Binding {
+            target: control.titleContent
+            property: "y"
+            value: content.titleY
+            when: control.titleContent !== null
+        }
+
+        // loose constraints of the room's width (NT:131-136)
+        Binding {
+            target: control.titleContent
+            property: "width"
+            value: Math.min(control.titleContent?.implicitWidth ?? 0, content.titleRoom)
+            when: control.titleContent !== null
+        }
+
+        BackButton {
+            id: backButton
+
+            visible: content.leadingItem === backButton
+            color: content.leadingColor
+            onClicked: control.backRequested()
+        }
+
+        CloseButton {
+            id: closeButton
+
+            visible: content.leadingItem === closeButton
+            color: content.leadingColor
+            onClicked: control.backRequested()
+        }
+
+        Label {
+            id: titleLabel
+
+            x: content.titleX
+            y: content.titleY
+            // as wide as the text, at most the room (NT:131-136; flutter 3.47.9:
+            // painting/text_painter.dart:417)
+            width: Math.min(titleLabel.implicitWidth, content.titleRoom)
+            visible: control.titleContent === null && control.title !== ""
+            text: control.title
+            textFormat: Text.PlainText
+            // softWrap false and TextOverflow.ellipsis (AB:1110-1115)
+            wrapMode: Text.NoWrap
+            elide: Text.ElideRight
+            maximumLineCount: 1
+            // titleLarge in the foreground color (ABD:46, AB:1006-1009)
+            color: control.foregroundColor
+            font: control.Theme.textTheme.titleLarge.font
+            lineHeight: control.Theme.textTheme.titleLarge.pixelLineHeight
+            // header: true (AB:1097-1107)
+            Accessible.role: Accessible.Heading
+            Accessible.name: control.title
+        }
+
+        Row {
+            id: actionsRow
+
+            x: control.mirrored ? 0 : content.width - actionsRow.width
+            y: (content.height - actionsRow.height) / 2
+        }
+    }
+}

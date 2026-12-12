@@ -7,7 +7,7 @@
 #   tst_<name>.qml   a Qt Quick Test file, run by the one runner program Material3QuickTests
 #                    (quicktestmain.cpp), which selects the style Material3 and no fallback
 #                    style: the CTest entry <part>/<name>.qml
-find_package(Qt6 6.8 REQUIRED COMPONENTS Test QuickTest)
+find_package(Qt6 6.9 REQUIRED COMPONENTS Test QuickTest)
 
 # A test program that skips as a whole because it needs a window that draws with the
 # graphics card (with the platform plugin offscreen it has none) says so in its
@@ -58,7 +58,7 @@ endforeach()
 
 # qmllint over the test files, which belong to no QML module and so get no lint target from
 # Qt. Part of all_qmllint.
-find_package(Qt6 6.8 REQUIRED COMPONENTS QmlTools)
+find_package(Qt6 6.9 REQUIRED COMPONENTS QmlTools)
 add_custom_target(Material3QuickTests_qmllint
     COMMAND Qt6::qmllint -I "${MATERIAL3_QML_IMPORT_PATH}" ${qml_test_files}
     DEPENDS Material3 Material3plugin

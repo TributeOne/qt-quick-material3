@@ -3,6 +3,7 @@
 
 import 'scene.dart';
 import 'scenes/alert_dialog.dart';
+import 'scenes/app_bar.dart';
 import 'scenes/color_roles.dart';
 import 'scenes/divider.dart';
 import 'scenes/elevation.dart';
@@ -40,6 +41,7 @@ final List<Scene> allScenes = <Scene>[
   ...alertDialogScenes,
   ...popupMenuScenes,
   ...snackBarScenes,
+  ...appBarScenes,
   ...progressScenes,
   ...textSelectionScenes,
   desktopToolbarScene,

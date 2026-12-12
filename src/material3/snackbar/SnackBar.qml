@@ -114,9 +114,8 @@ import Material3
 //   lets them through (deferToChild). What lies outside the box is reached as before.
 // - Not ported: swiping the bar away (Dismissible, snack_bar.dart:855-868), the dismiss
 //   action for assistive technology (snack_bar.dart:852-854), the tooltip and the name
-//   "Close" of the close icon (snack_bar.dart:729; the library has no user-visible strings
-//   yet), the bar without animation under accessibleNavigation (snack_bar.dart:872-873),
-//   the Hero (snack_bar.dart:898-900), width, padding, shape, hitTestBehavior,
+//   "Close" of the close icon (snack_bar.dart:729; not added yet, docs/decisions/0018),
+//   the bar without animation under accessibleNavigation (snack_bar.dart:872-873), the Hero (snack_bar.dart:898-900), width, padding, shape, hitTestBehavior,
 //   dismissDirection, actionOverflowThreshold, onVisible (Qt's opened() is emitted at the
 //   same moment), the colors of SnackBarAction, the themes, clipBehavior of the Material.
 // - The popup's own paddings and insets are in use for the animation and are not for apps.

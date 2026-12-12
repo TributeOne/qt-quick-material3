@@ -23,6 +23,7 @@ before changing it.
 | [0015](0015-extra-types-named-after-the-original.md) | Components are extra types named after the original's widgets, on Qt's templates; their parts are properties |
 | [0016](0016-divider-thickness.md) | A divider is one logical pixel thick; only a thickness of 0 is a hairline |
 | [0017](0017-popups-follow-their-parent.md) | A popup takes its theme from its parent item, before and after it opens |
+| [0018](0018-english-default-strings.md) | The library carries the original's English texts, marked for translation |
 
 ## Adding a record
 

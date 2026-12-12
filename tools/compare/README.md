@@ -32,7 +32,7 @@ cmake --build tools/compare/capture/build-plain
 ctest --test-dir tools/compare/capture/build-plain
 ```
 
-Qt 6.8 or newer, with its private headers: the program links `Qt6::GuiPrivate` and uses
+Qt 6.9 or newer, with its private headers: the program links `Qt6::GuiPrivate` and uses
 two headers of Qt's platform abstraction, `qpa/qwindowsysteminterface.h` and
 `qpa/qwindowsysteminterface_p.h`, for two things. It gives
 its window the focus inside the process (`QWindowSystemInterface::handleFocusWindowChanged`

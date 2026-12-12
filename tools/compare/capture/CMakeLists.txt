@@ -21,8 +21,8 @@ project(material3_capture LANGUAGES CXX)
 option(MATERIAL3_CAPTURE_PLAIN "Build the capture program without the Material3 style" OFF)
 option(MATERIAL3_CAPTURE_TESTS "Build the self-test of the capture program" ${PROJECT_IS_TOP_LEVEL})
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick Test)
-qt_standard_project_setup(REQUIRES 6.8)
+find_package(Qt6 6.9 REQUIRED COMPONENTS Quick Test)
+qt_standard_project_setup(REQUIRES 6.9)
 
 if(NOT MATERIAL3_CAPTURE_PLAIN AND NOT TARGET Material3::Material3)
     # Inside another project the library builds neither its tests nor its gallery.
@@ -108,7 +108,7 @@ endif()
 # (QWindowSystemEventHandler). Since Qt 6.10 the private module is a package of its own;
 # before, it comes with Qt6::Gui.
 set(QT_NO_PRIVATE_MODULE_WARNING ON) # a tool of this repository, built with the Qt at hand
-find_package(Qt6 6.8 QUIET OPTIONAL_COMPONENTS GuiPrivate)
+find_package(Qt6 6.9 QUIET OPTIONAL_COMPONENTS GuiPrivate)
 if(NOT TARGET Qt6::GuiPrivate)
     message(FATAL_ERROR
         "material3_capture needs the private headers of Qt Gui (Qt6::GuiPrivate), which this "
@@ -118,7 +118,7 @@ endif()
 target_link_libraries(material3_capture PRIVATE Qt6::Quick Qt6::Test Qt6::GuiPrivate)
 
 if(NOT MATERIAL3_CAPTURE_PLAIN)
-    find_package(Qt6 6.8 REQUIRED COMPONENTS QuickControls2)
+    find_package(Qt6 6.9 REQUIRED COMPONENTS QuickControls2)
     target_link_libraries(material3_capture PRIVATE Qt6::QuickControls2 Material3::Material3)
     target_compile_definitions(material3_capture PRIVATE MATERIAL3_CAPTURE_STYLED)
     message(STATUS "material3_capture: styled flavor (Material3::Material3)")

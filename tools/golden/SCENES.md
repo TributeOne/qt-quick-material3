@@ -455,6 +455,39 @@ than its shadow reaches.
 - The bar stays 4000 ms (line 31), counted from the end of the entrance
   (`scaffold.dart:675-677`); the settled capture is taken before that.
 
+## app_bar
+
+`AppBar` over the whole scene, 360 x 56. `title` (the title "Title" alone;
+light and dark; `ios` and `android`), `leading_actions` (a `BackButton` as
+leading, the title, an `IconButton` with `bookmark_border` and a
+`PopupMenuButton` with its default icon; light; `ios` and `android`),
+`scrolled_under` (the bar of `title`, scrolled under; light and dark;
+`android`). Parts `container`, `title`, and in `leading_actions` the icons
+`leading`, `action_0`, `action_1`.
+
+- The bar is 56 high, `kToolbarHeight` (`app_bar.dart:951-952`,
+  `constants.dart:30`); the defaults' `toolbarHeight` 64
+  (`generated/app_bar_defaults_m3.g.dart:16`) is not read. Fill `surface`
+  (line 25), no shadow (line 31).
+- The title is `titleLarge` in `onSurface` (lines 46, 28), one line with an
+  ellipsis (`app_bar.dart:1110-1115`), in the vertical middle. It is centered
+  on `ios` with fewer than two actions, 16 from the start on `android`
+  (`app_bar.dart:807-819`); in `leading_actions` it starts 16 after the
+  56-wide leading slot on both (`app_bar.dart:45`; framework
+  `widgets/navigation_toolbar.dart:39, 138`).
+- The back icon is `arrow_back_ios_new_rounded` on `ios` and `arrow_back` on
+  `android` (`action_buttons.dart:138-147`), in `onSurface`
+  (`generated/app_bar_defaults_m3.g.dart:37`), centered in the leading slot
+  (`app_bar.dart:1071`). The actions' icons are `onSurfaceVariant` (line 40);
+  the menu button's default icon is `Icons.adaptive.more` (`icons.dart:21`).
+- Scrolled under, the fill is `surfaceContainer` with the scheme's
+  `surfaceTint` at the elevation 3 (`app_bar.dart:961-982, 1262-1269`;
+  `generated/app_bar_defaults_m3.g.dart:14`), which is 8 %
+  (`elevation_overlay.dart:166`). The scene sets the state through
+  `FlexibleSpaceBar.createSettings(isScrolledUnder: true)`, which the bar
+  reads before its scroll listener (`app_bar.dart:941-945`); the Qt scene sets
+  `scrolledUnder`.
+
 ## linear_progress, circular_progress
 
 Per kind: `determinate_25`, `determinate_50` (light and dark),

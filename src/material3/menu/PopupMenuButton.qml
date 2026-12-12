@@ -53,7 +53,7 @@ import Material3
 //
 // Known deviations from the source:
 // - The tooltip "Show menu" (popup_menu.dart:1832) and every other text of the source are
-//   not there: the library has no user-visible strings yet. The button has no name for
+//   not added yet (docs/decisions/0018). The button has no name for
 //   assistive technology of its own; the app gives it one with Accessible.name or text.
 // - The expanded state for assistive technology while the menu is open
 //   (popup_menu.dart:1827) is not told: Qt Quick's Accessible has no such property.

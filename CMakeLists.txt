@@ -26,11 +26,11 @@ option(MATERIAL3_BUILD_COMPARE "Build the capture program of the image compariso
 # The versions of the sources this project is ported from
 include(cmake/SourcePin.cmake)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickControls2)
+find_package(Qt6 6.9 REQUIRED COMPONENTS Quick QuickControls2)
 # A tool of the build only: qt_add_shaders() compiles the module's shaders with qsb. Nothing
 # links the ShaderTools library.
-find_package(Qt6 6.8 REQUIRED COMPONENTS ShaderTools)
-qt_standard_project_setup(REQUIRES 6.8)
+find_package(Qt6 6.9 REQUIRED COMPONENTS ShaderTools)
+qt_standard_project_setup(REQUIRES 6.9)
 
 # Before any directory adds a test: CTest drops tests added while testing is off. The module
 # (the check of the icon table) and the comparison tool (its self-test) add tests too.

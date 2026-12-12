@@ -1,0 +1,244 @@
+// SPDX-License-Identifier: BSD-3-Clause
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Material3
+
+// AppBar: a title alone, the back and close buttons, one, two and many actions,
+// text buttons as actions, a centered and a start title, and a bar over a list that is
+// scrolled under while the list is scrolled. The leading buttons are set by the page, not
+// implied from a route; the gallery's header shows the automatic one. The platform chosen on the start page decides where the title stands and which back
+// icon is shown. The sections and their texts are the same in the counter gallery.
+Item {
+    id: root
+
+    Flickable {
+        anchors.fill: parent
+        contentHeight: content.implicitHeight + 32
+        clip: true
+
+        ColumnLayout {
+            id: content
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.topMargin: 16
+            spacing: 8
+
+            Heading {
+                text: qsTr("Title only")
+            }
+
+            AppBar {
+                objectName: "titleOnlyBar"
+                Layout.fillWidth: true
+                primary: false
+                title: qsTr("Title")
+            }
+
+            Heading {
+                text: qsTr("Back button")
+            }
+
+            AppBar {
+                objectName: "backButtonBar"
+                Layout.fillWidth: true
+                primary: false
+                title: qsTr("Details")
+
+                leading: BackButton {}
+            }
+
+            Heading {
+                text: qsTr("Close button")
+            }
+
+            AppBar {
+                objectName: "closeButtonBar"
+                Layout.fillWidth: true
+                primary: false
+                title: qsTr("Edit")
+
+                leading: CloseButton {}
+            }
+
+            Heading {
+                text: qsTr("One action")
+            }
+
+            AppBar {
+                objectName: "oneActionBar"
+                Layout.fillWidth: true
+                primary: false
+                title: qsTr("Album")
+                leading: BackButton {}
+
+                IconButton {
+                    text: qsTr("Settings")
+                    icon.name: "settings"
+                }
+            }
+
+            Heading {
+                text: qsTr("Two actions")
+            }
+
+            AppBar {
+                objectName: "twoActionsBar"
+                Layout.fillWidth: true
+                primary: false
+                title: qsTr("Album")
+                leading: BackButton {}
+
+                IconButton {
+                    text: qsTr("Bookmark")
+                    icon.name: "bookmark_border"
+                }
+
+                PopupMenuButton {
+                    Accessible.name: qsTr("More")
+                    icon.name: "more_vert"
+
+                    MenuItem {
+                        text: qsTr("Rename")
+                    }
+
+                    MenuItem {
+                        text: qsTr("Delete")
+                    }
+                }
+            }
+
+            Heading {
+                text: qsTr("Many actions")
+            }
+
+            AppBar {
+                objectName: "manyActionsBar"
+                Layout.fillWidth: true
+                primary: false
+                title: qsTr("A long album title that does not fit")
+                leading: BackButton {}
+
+                IconButton {
+                    text: qsTr("Play")
+                    icon.name: "play_arrow"
+                }
+
+                IconButton {
+                    text: qsTr("Shuffle")
+                    icon.name: "shuffle"
+                }
+
+                IconButton {
+                    text: qsTr("Queue")
+                    icon.name: "queue_music"
+                }
+
+                IconButton {
+                    text: qsTr("Add to playlist")
+                    icon.name: "playlist_add"
+                }
+
+                IconButton {
+                    text: qsTr("Info")
+                    icon.name: "info_outline"
+                }
+            }
+
+            Heading {
+                text: qsTr("Text actions")
+            }
+
+            AppBar {
+                objectName: "textActionsBar"
+                Layout.fillWidth: true
+                primary: false
+                automaticallyImplyLeading: false
+                title: qsTr("Edit lyrics")
+
+                TextButton {
+                    text: qsTr("Cancel")
+                }
+
+                TextButton {
+                    text: qsTr("Save")
+                }
+            }
+
+            Heading {
+                text: qsTr("Centred title")
+            }
+
+            AppBar {
+                objectName: "centredTitleBar"
+                Layout.fillWidth: true
+                primary: false
+                title: qsTr("Centred")
+                centerTitle: true
+            }
+
+            Heading {
+                text: qsTr("Start title")
+            }
+
+            AppBar {
+                objectName: "startTitleBar"
+                Layout.fillWidth: true
+                primary: false
+                title: qsTr("Start")
+                centerTitle: false
+            }
+
+            Heading {
+                text: qsTr("Scrolled under")
+            }
+
+            // the bar over its list, 240 high together
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 240
+                clip: true
+
+                AppBar {
+                    id: scrolledUnderBar
+
+                    objectName: "scrolledUnderBar"
+                    width: parent.width
+                    primary: false
+                    title: qsTr("Scroll the list")
+                    scrollTarget: rowList
+                }
+
+                ListView {
+                    id: rowList
+
+                    objectName: "scrolledUnderList"
+                    anchors.top: scrolledUnderBar.bottom
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    clip: true
+                    model: 30
+                    delegate: ListTile {
+                        required property int index
+
+                        width: ListView.view.width
+                        title: qsTr("Row %1").arg(index + 1)
+                    }
+                }
+            }
+        }
+    }
+
+    // The heading of a section: titleSmall
+    component Heading: PageText {
+        Layout.fillWidth: true
+        Layout.leftMargin: 16
+        Layout.rightMargin: 16
+        Layout.topMargin: 8
+        font: Theme.textTheme.titleSmall.font
+        lineHeight: Theme.textTheme.titleSmall.pixelLineHeight
+    }
+}

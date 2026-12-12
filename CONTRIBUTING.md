@@ -254,6 +254,7 @@ The existing parts:
 | `dialog` | The style's `Dialog` and `DialogButtonBox`, the extra type `AlertDialog`. Parts: `background`, `iconItem`, `titleItem`, `contentTextItem`; buttons through `footer.itemAt(i)`. Not for apps: `DialogHeader`, `DialogBarrier`, `DialogButtonBoxLayout` |
 | `menu` | The style's `Menu`, `MenuItem`, `MenuSeparator`, the extra type `PopupMenuButton`. Parts: the menu's `background`, `MenuItem.labelItem`, `MenuSeparator.dividerItem`, the button's `background`. Not for apps: `MenuEntries`, `MenuMotion`, `MenuEntryTracker` |
 | `snackbar` | The extra type `SnackBar` on `T.Popup`. Parts: `background` (the sliding surface at a moment), `labelItem`, `actionItem` (the painted box of the action), `closeIconItem` (the 24 square). Not for apps: `SnackBarMargin`, `SnackBarMotion` |
+| `appbar` | The extra type `AppBar` on `T.ToolBar`, and the extra types `BackButton` and `CloseButton` (`IconButton`s). Parts: `background`, `titleItem`, `leadingItem`, `actionsItem` |
 
 ## Code derived from other projects
 

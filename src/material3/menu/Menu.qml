@@ -96,9 +96,9 @@ import Material3
 // - The arrow keys do not go around the ends, and Tab moves on some platforms only (see
 //   above); the source's menu cycles its focus (popup_menu.dart:969-971).
 // - The texts the source has for assistive technology, "Popup menu" for the menu and
-//   "Dismiss menu" for the barrier (popup_menu.dart:1207-1216, 1231), are not there: the
-//   library has no user-visible strings yet. The menu has the template's role, a popup
-//   menu, and no name.
+//   "Dismiss menu" for the barrier (popup_menu.dart:1207-1216, 1231), are not added
+//   yet (docs/decisions/0018). The menu has the template's role, a popup menu, and no
+//   name.
 // - Not ported: initialValue (popup_menu.dart:754-757, 1006-1012), constraints,
 //   clipBehavior, the safe-area padding and display features of the position
 //   (popup_menu.dart:859-864, 889-895), the scroll bar a desktop platform shows in a

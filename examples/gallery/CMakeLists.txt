@@ -10,7 +10,7 @@
 # pages/<Name>Page.qml, and no list changes. The start page's list (PageList.qml) is
 # generated here, when CMake configures; a page's title is its file name without "Page",
 # with a space before each further capital letter (ColorSchemePage.qml: "Color Scheme").
-find_package(Qt6 6.8 REQUIRED COMPONENTS QuickLayouts)
+find_package(Qt6 6.9 REQUIRED COMPONENTS QuickLayouts)
 
 file(GLOB gallery_pages CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/pages/*Page.qml")

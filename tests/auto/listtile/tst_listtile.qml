@@ -1182,16 +1182,6 @@ TestCase {
         tryVerify(() => testCase.hasDelegate(view, index));
     }
 
-    // The MouseArea with which a tile that is not interactive keeps the presses from itself
-    function blockingArea(tile: ListTile): MouseArea {
-        for (let i = 0; i < tile.children.length; ++i) {
-            const area = tile.children[i] as MouseArea;
-            if (area !== null && area.visible)
-                return area;
-        }
-        return null;
-    }
-
     function isScrolled(view: ListView): bool {
         return view.contentY > 0;
     }
@@ -1219,11 +1209,6 @@ TestCase {
         verify(list.hover.hovered);
         verify(list.area.containsMouse);
         verify(!(tile.background as ListTileBackground).hovered);
-        // the area that keeps the presses from the tile takes no hover
-        const area = testCase.blockingArea(tile);
-        verify(area);
-        verify(!area.hoverEnabled);
-        verify(!area.containsMouse);
         const onBox = box.mapToItem(tile, box.width / 2, box.height / 2);
         mouseMove(tile, onBox.x, onBox.y);
         verify((box as HoverBox).hover.hovered);

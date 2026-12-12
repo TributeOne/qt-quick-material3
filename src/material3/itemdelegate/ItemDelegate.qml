@@ -58,6 +58,7 @@ import Material3
 // - interactive false is a ListTile without onTap and onLongPress (list_tile.dart:989-990):
 //   the delegate stays enabled with its enabled colors, but takes no tap, long press,
 //   toggle, focus or key and shows no state; the items of its content keep their own input.
+//   A press beside them goes to what lies behind the delegate, as with ListTile.
 //   An extra of the style, so an app that sets it imports Material3.
 // - For assistive technology it is a list item with text as its name and highlighted as
 //   its selected state (list_tile.dart:1003); the line of the text and the icon are no
@@ -138,21 +139,12 @@ T.ItemDelegate {
         enabled: control.interactive
     }
 
-    // A delegate that is not interactive takes no press of a mouse or a finger: this area
-    // takes every press before the template sees it, and is no part of an interactive
-    // delegate. It lies over the delegate and below the content item, also an app's, which
-    // Qt Quick Controls makes a child of the delegate after this area, so that the items of
-    // the content keep their presses. Neither a handler nor an item with a negative z can
-    // do it: the template takes a press after a handler of the delegate has grabbed it, and
-    // an item with a negative z gets a press only after the delegate.
-    // It takes no hover and sets no cursor, so that what lies around and in the delegate
-    // keeps both, and it lets the wheel through to a list around it (a MouseArea accepts
-    // the wheel only with a handler of it).
-    MouseArea {
-        anchors.fill: parent
-        visible: !control.interactive
-        hoverEnabled: false
-        cursorShape: undefined
+    // A delegate that is not interactive takes no press of a mouse or a finger, nor does it
+    // look as if it did (pressblocker.h): what is in it keeps its presses, and the others go
+    // to what lies behind it, the list for example
+    PressBlocker {
+        target: control
+        active: !control.interactive
     }
 
     // Holds the Icon of icon.name while the content does not show it: the content takes it

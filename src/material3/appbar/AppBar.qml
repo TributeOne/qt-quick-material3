@@ -111,6 +111,11 @@ import Material3
 // or the bar's own BackButton or CloseButton), null without one; actionsItem the row of
 // the actions, null without actions.
 //
+// Known deviation from the source: the bar takes every press that its items do not, as Qt's
+// tool bar does, so that none reaches what lies under it. The source's bar has no gesture
+// recognizer, so a drag that begins on a bar inside a scrolling list is the list's at once;
+// a scroller that asks what takes the press finds the bar here.
+//
 // Not ported: SliverAppBar and its medium and large variants, flexibleSpace, bottom,
 // toolbarOpacity, bottomOpacity, shape, elevation, scrolledUnderElevation, shadowColor,
 // surfaceTintColor, iconTheme, actionsIconTheme, titleTextStyle, toolbarTextStyle,

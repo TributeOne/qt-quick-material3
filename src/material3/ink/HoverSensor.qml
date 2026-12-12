@@ -106,13 +106,17 @@ Item {
     }
 
     // The mouse, on the parent below its children, where it takes no hover from them;
-    // disabled with the sensor, so that a disabled sensor blocks nothing
+    // disabled with the sensor, so that a disabled sensor blocks nothing. It is the parent's
+    // only while it watches: a handler, also a disabled one, makes its item accept every
+    // mouse button (Qt 6.11.3, QQuickItemPrivate::addPointerHandler()).
     HoverHandler {
         id: mouse
 
-        parent: root.parent
+        readonly property bool watches: root.parent !== null && (root.enabled || root.whileDisabled)
+
         // without a parent it is disabled, which ends its hover
-        enabled: root.parent !== null && (root.enabled || root.whileDisabled)
+        parent: mouse.watches ? root.parent : root
+        enabled: mouse.watches
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
     }
 

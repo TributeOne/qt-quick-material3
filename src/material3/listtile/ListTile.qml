@@ -71,7 +71,9 @@ import Material3
 // white at 38 %) for texts and icons, takes no input and shows no state. A tile with
 // interactive false is the source's tile without onTap and onLongPress
 // (list_tile.dart:989-990): it keeps the colors of an enabled tile, but takes no tap, long
-// press, focus or key and shows no state; the items in it keep their own input.
+// press, focus or key and shows no state; the items in it keep their own input. A press
+// beside them goes to what lies behind the tile, the list for example (pressblocker.h); the
+// source's tile keeps it from what lies behind and gives it to what is around it only.
 //
 // Keyboard: reached with the Tab key; Space, Return and Enter click it (the source's
 // ActivateIntent, flutter: widgets/app.dart:1346-1348). For assistive technology it is a
@@ -221,20 +223,12 @@ T.ItemDelegate {
         enabled: control.interactive
     }
 
-    // A tile that is not interactive takes no press of a mouse or a finger: this area takes
-    // every press before the template sees it, and is no part of an interactive tile. It
-    // lies over the tile and below the content item (z: 1 there), so that the items in the
-    // tile keep their presses. Neither a handler nor an item with a negative z can do it:
-    // the template takes a press after a handler of the tile has grabbed it, and an item
-    // with a negative z gets a press only after the tile.
-    // It takes no hover and sets no cursor, so that what lies around and in the tile
-    // keeps both, and it lets the wheel through to a list around it (a MouseArea accepts
-    // the wheel only with a handler of it).
-    MouseArea {
-        anchors.fill: parent
-        visible: !control.interactive
-        hoverEnabled: false
-        cursorShape: undefined
+    // A tile that is not interactive takes no press of a mouse or a finger, nor does it look
+    // as if it did (pressblocker.h): what is in it keeps its presses, and the others go to
+    // what lies behind it, the list for example
+    PressBlocker {
+        target: control
+        active: !control.interactive
     }
 
     background: ListTileBackground {
@@ -252,9 +246,6 @@ T.ItemDelegate {
 
     contentItem: ListTileContent {
         id: content
-
-        // over the area that keeps the presses from a tile that is not interactive
-        z: 1
 
         title: control.title
         subtitle: control.subtitle

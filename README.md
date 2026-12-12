@@ -402,7 +402,8 @@ Column {
   color stays the tile's), and
   `titleElide`, `subtitleElide` and `subtitleMaximumLineCount` cut the texts, which wrap
   by default. `interactive: false` on a `ListTile` or an `ItemDelegate` makes a row that
-  only shows something: enabled colors, but no tap, focus or state.
+  only shows something: enabled colors, but no tap, focus or state. A press on such a
+  row goes to what lies behind it, in a list to the list.
 - `Switch` and `SwitchListTile` show off and on of an enabled and a disabled switch so far;
   the hovered, focused and pressed states and the motion of the thumb follow.
 - `CheckBox` and `CheckboxListTile` are the source's check box with its animations, the

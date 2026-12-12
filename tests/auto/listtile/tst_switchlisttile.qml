@@ -237,6 +237,33 @@ TestCase {
         verify(!tile.checked);
     }
 
+    // ListTile's titleElide, subtitleElide and subtitleMaximumLineCount (tst_listtile.qml
+    // has the rest)
+    function test_elide() {
+        const stage = createStage(Theme.IOS);
+        stage.height = 200;
+        stage.width = 160;
+        const tile = stage.tile;
+        tile.title = "A title that is much too long for a tile this narrow";
+        tile.subtitle = "A subtitle that is much too long for a tile this narrow";
+        tile.isThreeLine = true;
+        const titleText = tile.titleItem as Text;
+        const subtitleText = tile.subtitleItem as Text;
+        compare(tile.titleElide, Text.ElideNone);
+        compare(tile.subtitleElide, Text.ElideNone);
+        compare(tile.subtitleMaximumLineCount, 2147483647);
+        verify(titleText.lineCount >= 2);
+        verify(subtitleText.lineCount > 2);
+        tile.titleElide = Text.ElideRight;
+        tile.subtitleElide = Text.ElideRight;
+        tile.subtitleMaximumLineCount = 2;
+        compare(titleText.lineCount, 1);
+        verify(titleText.truncated);
+        compare(subtitleText.lineCount, 2);
+        verify(subtitleText.truncated);
+        compare(tile.height, 88); // list_tile.dart:1503
+    }
+
     function test_mirrored() {
         const stage = createStage(Theme.IOS);
         const tile = stage.tile;

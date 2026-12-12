@@ -32,6 +32,9 @@ Item {
     property real minVerticalPadding: 8
     property real minLeadingWidth: 24
     property real minTileHeight: root.defaultTileHeight
+    property int titleElide: Text.ElideNone
+    property int subtitleElide: Text.ElideNone
+    property int subtitleMaximumLineCount: 2147483647
 
     // Not set (an invalid color): each text has the color of its style
     property color textColor
@@ -70,6 +73,9 @@ Item {
     property textStyle subtitleStyle: root.Theme.textTheme.bodyMedium
     readonly property real titleLineHeight: root.dense ? TextLeading.pixelLineHeight(13, root.titleStyle.lineHeight) : root.titleStyle.pixelLineHeight
     readonly property real subtitleLineHeight: root.dense ? TextLeading.pixelLineHeight(12, root.subtitleStyle.lineHeight) : root.subtitleStyle.pixelLineHeight
+
+    // An ellipsis without a limit of the lines makes the subtitle one line, as the title
+    readonly property bool subtitleOneLine: root.subtitleElide !== Text.ElideNone && root.subtitleMaximumLineCount === 2147483647
 
     // The items the content has made its children, to let go of them when they are replaced
     property Item adoptedLeading: null
@@ -182,8 +188,11 @@ Item {
         text: root.title
         textFormat: Text.PlainText
         // a Text of the source wraps unless it is told otherwise (flutter:
-        // widgets/text.dart:67)
-        wrapMode: Text.Wrap
+        // widgets/text.dart:67); with an ellipsis and no maxLines it is the first line,
+        // cut (flutter 3.47.9: painting/text_painter.dart:928-943)
+        wrapMode: root.titleElide === Text.ElideNone ? Text.Wrap : Text.NoWrap
+        elide: root.titleElide
+        maximumLineCount: root.titleElide === Text.ElideNone ? 2147483647 : 1
         horizontalAlignment: root.mirrored ? Text.AlignRight : Text.AlignLeft
         color: root.titleColor
         font: root.dense ? root.sized(root.titleStyle.font, 13) : root.titleStyle.font
@@ -203,7 +212,12 @@ Item {
         visible: root.subtitle !== ""
         text: root.subtitle
         textFormat: Text.PlainText
-        wrapMode: Text.Wrap
+        // as the title, and with maxLines the last line allowed is the one that is cut
+        // (painting/text_painter.dart:928-943); Text.elide cuts a line of a wrapped text
+        // only with Text.ElideRight
+        wrapMode: root.subtitleOneLine ? Text.NoWrap : Text.Wrap
+        elide: root.subtitleElide
+        maximumLineCount: root.subtitleOneLine ? 1 : root.subtitleMaximumLineCount
         horizontalAlignment: root.mirrored ? Text.AlignRight : Text.AlignLeft
         color: root.subtitleColor
         font: root.dense ? root.sized(root.subtitleStyle.font, 12) : root.subtitleStyle.font

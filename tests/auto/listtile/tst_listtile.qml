@@ -365,6 +365,99 @@ TestCase {
         compare(tile.height, tile.titleItem.height + 16);
     }
 
+    // titleElide, subtitleElide and subtitleMaximumLineCount are what an app's Text in the
+    // source has as overflow and maxLines (list_tile.dart:440-441, 451-453): an ellipsis
+    // without maxLines cuts the first line that is too wide, with maxLines the last line
+    // allowed (flutter 3.47.9: painting/text_painter.dart:928-943). The tile's height
+    // follows the lines that are left.
+    function test_elide() {
+        const stage = createStage(Theme.IOS, 200);
+        stage.width = 120;
+        const tile = stage.tile;
+        const title = "A title that is much too long for a tile this narrow";
+        const subtitle = "A subtitle that is much too long for a tile this narrow";
+        compare(tile.titleElide, Text.ElideNone);
+        compare(tile.subtitleElide, Text.ElideNone);
+        // no limit: the largest int, as Text.maximumLineCount has it
+        compare(tile.subtitleMaximumLineCount, 2147483647);
+
+        // the default wraps, and the tile grows (list_tile.dart:1611)
+        tile.title = title;
+        const titleText = tile.titleItem as Text;
+        verify(titleText.lineCount >= 2);
+        verify(!titleText.truncated);
+        verify(tile.height > 56);
+
+        // one line ending in an ellipsis, the tile at its height of one line
+        tile.titleElide = Text.ElideRight;
+        compare(titleText.lineCount, 1);
+        verify(titleText.truncated);
+        compare(titleText.width, 80);
+        compare(titleText.height, 24);
+        compare(tile.height, 56);
+
+        // the subtitle of a tile of three lines in at most two lines, the second one cut
+        tile.isThreeLine = true;
+        tile.subtitle = subtitle;
+        const subtitleText = tile.subtitleItem as Text;
+        verify(subtitleText.lineCount > 2);
+        verify(!subtitleText.truncated);
+        verify(tile.height > 88);
+        tile.subtitleMaximumLineCount = 2;
+        tile.subtitleElide = Text.ElideRight;
+        compare(subtitleText.lineCount, 2);
+        verify(subtitleText.truncated);
+        compare(subtitleText.height, 40);
+        compare(tile.height, 88); // list_tile.dart:1503
+
+        // maxLines alone cuts after the last line, without an ellipsis (TextOverflow.clip)
+        tile.subtitleElide = Text.ElideNone;
+        compare(subtitleText.lineCount, 2);
+        verify(subtitleText.truncated);
+        compare(subtitleText.height, 40);
+
+        // an ellipsis without a limit: one line
+        tile.subtitleMaximumLineCount = 2147483647;
+        tile.subtitleElide = Text.ElideRight;
+        compare(subtitleText.lineCount, 1);
+        verify(subtitleText.truncated);
+        compare(subtitleText.height, 20);
+
+        // back to wrapping
+        tile.titleElide = Text.ElideNone;
+        tile.subtitleElide = Text.ElideNone;
+        verify(titleText.lineCount >= 2);
+        verify(subtitleText.lineCount > 2);
+        verify(!titleText.truncated);
+        verify(!subtitleText.truncated);
+    }
+
+    function test_elideMirrored() {
+        const stage = createStage(Theme.IOS, 200);
+        stage.width = 120;
+        stage.LayoutMirroring.enabled = true;
+        stage.LayoutMirroring.childrenInherit = true;
+        const tile = stage.tile;
+        tile.title = "A title that is much too long for a tile this narrow";
+        tile.subtitle = "A subtitle that is much too long for a tile this narrow";
+        tile.isThreeLine = true;
+        tile.titleElide = Text.ElideRight;
+        tile.subtitleElide = Text.ElideRight;
+        tile.subtitleMaximumLineCount = 2;
+        const titleText = tile.titleItem as Text;
+        const subtitleText = tile.subtitleItem as Text;
+        verify(tile.mirrored);
+        compare(titleText.horizontalAlignment, Text.AlignRight);
+        compare(titleText.lineCount, 1);
+        verify(titleText.truncated);
+        compare(subtitleText.lineCount, 2);
+        verify(subtitleText.truncated);
+        // the room between the paddings 24 and 16 of a mirrored tile
+        compare(rectOf(titleText, stage).x, 24);
+        compare(titleText.width, 80);
+        compare(tile.height, 88);
+    }
+
     // titleTextStyle and subtitleTextStyle give the font and the height of a line; the color
     // stays the tile's, and a dense tile keeps its sizes 13 and 12 (list_tile.dart:927-955)
     function test_textStyles() {

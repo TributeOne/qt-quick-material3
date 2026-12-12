@@ -35,7 +35,8 @@ import Material3
 // one, two and three lines, 48, 64 and 76 when dense, plus four pixels per step of
 // Theme.visualDensity (so 48, 64 and 80 on the desktop), and more where the texts need it.
 // The texts wrap; the title is meant to be one line, the subtitle one line, or two with
-// isThreeLine.
+// isThreeLine (list_tile.dart:440-441, 451-453), and titleElide, subtitleElide and
+// subtitleMaximumLineCount keep them to that.
 //
 // leading and trailing are items of any kind. The tile makes them its children and places
 // them; they keep their size. An Icon among them is drawn in the tile's icon color
@@ -93,6 +94,20 @@ T.ItemDelegate {
     // default for the number of lines, dense and the visual density
     // (list_tile.dart:1499-1509).
     property real minTileHeight: content.defaultTileHeight
+
+    // How the title and the subtitle are cut where they do not fit: the source's
+    // TextOverflow of the app's Text (list_tile.dart:440-441, 451-453). Text.ElideNone,
+    // the default, wraps them and the tile grows; Text.ElideRight is the source's
+    // TextOverflow.ellipsis: without a limit of the lines the text is one line, the first,
+    // ending in an ellipsis (flutter 3.47.9: painting/text_painter.dart:928-943). The
+    // other values of Text.elide cut one line as Qt does.
+    property int titleElide: Text.ElideNone
+    property int subtitleElide: Text.ElideNone
+    // The most lines of the subtitle, the source's Text.maxLines. The default is the
+    // largest int, which is no limit, as Text.maximumLineCount has it. With
+    // subtitleElide Text.ElideRight the last of these lines ends in an ellipsis, without
+    // it the lines after them are left out. The tile's height follows the lines shown.
+    property int subtitleMaximumLineCount: 2147483647
 
     // generated/list_tile_defaults_m3.g.dart:42
     property color iconColor: control.Theme.colorScheme.onSurfaceVariant
@@ -178,6 +193,9 @@ T.ItemDelegate {
         minVerticalPadding: control.minVerticalPadding
         minLeadingWidth: control.minLeadingWidth
         minTileHeight: control.minTileHeight
+        titleElide: control.titleElide
+        subtitleElide: control.subtitleElide
+        subtitleMaximumLineCount: control.subtitleMaximumLineCount
         titleStyle: control.titleTextStyle
         subtitleStyle: control.subtitleTextStyle
         textColor: control.textColor

@@ -63,6 +63,9 @@ T.SwitchDelegate {
     property real minVerticalPadding: 8
     property real minLeadingWidth: 24
     property real minTileHeight: content.defaultTileHeight
+    property int titleElide: Text.ElideNone
+    property int subtitleElide: Text.ElideNone
+    property int subtitleMaximumLineCount: 2147483647
     property color tileColor: "#00000000"
     property color selectedTileColor: "#00000000"
 
@@ -134,6 +137,9 @@ T.SwitchDelegate {
         minVerticalPadding: control.minVerticalPadding
         minLeadingWidth: control.minLeadingWidth
         minTileHeight: control.minTileHeight
+        titleElide: control.titleElide
+        subtitleElide: control.subtitleElide
+        subtitleMaximumLineCount: control.subtitleMaximumLineCount
         // switch_list_tile.dart:653-657: no switch theme, so the color scheme's secondary
         selectedColor: control.Theme.colorScheme.secondary
     }

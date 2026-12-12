@@ -33,6 +33,9 @@ import Material3
 // - The texts and icons of a selected tile have the color scheme's secondary
 //   (switch_list_tile.dart:653-657, 660). There are no textColor, iconColor and
 //   selectedColor: the source's SwitchListTile has none.
+// - There is no interactive: the source's SwitchListTile has no such case, and a switch
+//   tile without onChanged is a disabled one (switch_list_tile.dart:81, 668), which is
+//   enabled false here.
 //
 // For assistive technology it is a list item with the title as its name, the subtitle as
 // its description, the selected state and the checked state.

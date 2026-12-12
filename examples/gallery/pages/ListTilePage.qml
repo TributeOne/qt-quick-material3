@@ -5,11 +5,10 @@ import QtQuick.Layouts
 import Material3
 
 // ListTile and SwitchListTile: tiles of one, two and three lines, with icons before and
-// after the texts, selected and disabled, one in colors of the app, and one with a switch.
-// A tap on the selectable tile selects it; a tap on the switch tile toggles its switch.
-// Below them the style's
-// ItemDelegate: with a text, with an icon, highlighted (a tap changes it), disabled, and
-// one with content of its own.
+// after the texts, selected and disabled, one in colors of the app, one that takes no
+// tap, and one with a switch. A tap on the selectable tile selects it; a tap on the switch
+// tile toggles its switch. Below them the style's ItemDelegate: with a text, with an
+// icon, highlighted (a tap changes it), disabled, and one with content of its own.
 Item {
     id: root
 
@@ -108,6 +107,15 @@ Item {
                 leading: Icon {
                     name: "delete"
                 }
+            }
+
+            ListTile {
+                objectName: "detailTile"
+                Layout.fillWidth: true
+                // a row that only shows something: no tap, no state, enabled colors
+                interactive: false
+                title: qsTr("Format")
+                subtitle: qsTr("Lossless, 24-bit")
             }
 
             SwitchListTile {

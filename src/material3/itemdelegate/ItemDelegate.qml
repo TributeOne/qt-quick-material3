@@ -55,6 +55,10 @@ import Material3
 //   mirrored with LayoutMirroring.
 // - Keyboard: reached with the Tab key, not by a tap (list_tile.dart:993); Space, Return
 //   and Enter click it (flutter: widgets/app.dart:1346-1348).
+// - interactive false is a ListTile without onTap and onLongPress (list_tile.dart:989-990):
+//   the delegate stays enabled with its enabled colors, but takes no tap, long press,
+//   toggle, focus or key and shows no state; the items of its content keep their own input.
+//   An extra of the style, so an app that sets it imports Material3.
 // - For assistive technology it is a list item with text as its name and highlighted as
 //   its selected state (list_tile.dart:1003); the line of the text and the icon are no
 //   elements of their own.
@@ -73,6 +77,27 @@ T.ItemDelegate {
     readonly property Item labelItem: (control.contentItem as ListTileContent)?.titleItem ?? null
     readonly property Item iconItem: (control.contentItem as ListTileContent)?.leading ?? null
 
+    // false: the tile takes no tap, long press, focus or key, and shows no state, as the
+    // source's tile without onTap and onLongPress, whose InkWell is then inactive
+    // (list_tile.dart:989-990). Unlike a disabled one it keeps the colors of an enabled
+    // tile, and items in it keep taking their own input. Meant for rows that only show
+    // something.
+    property bool interactive: true
+
+    // Return and Enter click a tile that is interactive (the source's ActivateIntent,
+    // flutter 3.47.9: widgets/app.dart:1265-1267, 1346-1348); one that is not takes them
+    // and does nothing, as with the keys the template clicks with (blockActivationKey)
+    function activate(): void {
+        if (control.interactive)
+            control.click();
+    }
+
+    // Takes the keys with which the template clicks (Space, and Select where the platform
+    // has it) away from it while the tile is not interactive, the press and the release
+    function blockActivationKey(event: KeyEvent): void {
+        event.accepted = !control.interactive && (event.key === Qt.Key_Space || event.key === Qt.Key_Select);
+    }
+
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
     // The default height of a tile of one line (list_tile.dart:1499-1507), also for an app's
     // content
@@ -90,8 +115,9 @@ T.ItemDelegate {
     icon.height: 24
 
     // The source's tile takes the focus from the keyboard, not from a tap
-    // (list_tile.dart:993); a delegate of the templates takes none by itself.
-    focusPolicy: Qt.TabFocus
+    // (list_tile.dart:993); a delegate of the templates takes none by itself. An inactive
+    // InkWell takes no focus at all (ink_well.dart:1349-1353, 1397-1398).
+    focusPolicy: control.interactive ? Qt.TabFocus : Qt.NoFocus
 
     Accessible.role: Accessible.ListItem
     Accessible.name: control.text
@@ -99,13 +125,34 @@ T.ItemDelegate {
     Accessible.selected: control.highlighted // list_tile.dart:1003
 
     // Space comes from the template
-    Keys.onReturnPressed: control.click()
-    Keys.onEnterPressed: control.click()
+    Keys.onReturnPressed: control.activate()
+    Keys.onEnterPressed: control.activate()
+    Keys.onPressed: event => control.blockActivationKey(event)
+    Keys.onReleased: event => control.blockActivationKey(event)
     onCanceled: (control.background as ListTileBackground)?.cancel()
 
     // the hover of a mouse, never that of a finger
     HoverSensor {
         id: sensor
+
+        enabled: control.interactive
+    }
+
+    // A delegate that is not interactive takes no press of a mouse or a finger: this area
+    // takes every press before the template sees it, and is no part of an interactive
+    // delegate. It lies over the delegate and below the content item, also an app's, which
+    // Qt Quick Controls makes a child of the delegate after this area, so that the items of
+    // the content keep their presses. Neither a handler nor an item with a negative z can
+    // do it: the template takes a press after a handler of the delegate has grabbed it, and
+    // an item with a negative z gets a press only after the delegate.
+    // It takes no hover and sets no cursor, so that what lies around and in the delegate
+    // keeps both, and it lets the wheel through to a list around it (a MouseArea accepts
+    // the wheel only with a handler of it).
+    MouseArea {
+        anchors.fill: parent
+        visible: !control.interactive
+        hoverEnabled: false
+        cursorShape: undefined
     }
 
     // Holds the Icon of icon.name while the content does not show it: the content takes it
@@ -125,7 +172,8 @@ T.ItemDelegate {
     // No ids on the background and the content item: an app that replaces one of them
     // then keeps Qt Quick Controls from creating the style's (deferred execution)
     background: ListTileBackground {
-        focused: control.visualFocus
+        interactive: control.interactive
+        focused: control.interactive && control.visualFocus
         hovered: sensor.hovered
         pressed: control.down
         pressX: control.pressX

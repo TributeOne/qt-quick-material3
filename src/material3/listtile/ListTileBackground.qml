@@ -27,6 +27,8 @@ import Material3
 // The tile has no shape of its own (RoundedRectangleBorder without a radius,
 // generated/list_tile_defaults_m3.g.dart:16): a rectangle.
 //
+// A tile that is not interactive shows no state at all (interactive).
+//
 // The pressed highlight and the splash have other colors than hovered and focused, so the
 // container has two state layers: one for hovered and focused, and one for the press with
 // the highlight color and the splash color as its ripple color.
@@ -38,6 +40,11 @@ Rectangle {
     property bool hovered: false
     property bool focused: false
     property bool pressed: false
+    // false: the tile has no InkWell that takes anything, the source's tile without onTap
+    // and onLongPress (list_tile.dart:989-990), and the container shows none of the
+    // states, whatever it is given. The tile keeps its input away itself (the
+    // interactive of ListTile and ItemDelegate).
+    property bool interactive: true
     // Where the press happened, in the tile's coordinates
     property real pressX: root.width / 2
     property real pressY: root.height / 2
@@ -56,8 +63,8 @@ Rectangle {
         color: root.Theme.dark ? "#ffffff" : "#000000"
         hoverOpacity: 0.04 // theme_data.dart:562
         focusOpacity: 0.12 // theme_data.dart:561
-        hovered: root.hovered
-        focused: root.focused
+        hovered: root.interactive && root.hovered
+        focused: root.interactive && root.focused
     }
 
     StateLayer {
@@ -69,7 +76,7 @@ Rectangle {
         // splashColor (theme_data.dart:596), for the ripple (ink_well.dart:1132-1135)
         rippleColor: root.Theme.dark ? "#40cccccc" : "#66c8c8c8"
         pressedOpacity: 1
-        pressed: root.pressed
+        pressed: root.interactive && root.pressed
         pressX: root.pressX
         pressY: root.pressY
     }

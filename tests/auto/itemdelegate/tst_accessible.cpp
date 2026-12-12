@@ -23,6 +23,7 @@ private slots:
     void initTestCase();
     void roleNameAndSelected();
     void checkable();
+    void notInteractive();
 
 private:
     std::unique_ptr<QQuickItem> create(const QByteArray &qml);
@@ -95,6 +96,28 @@ void tst_ItemDelegateAccessible::checkable()
     QVERIFY(QQmlProperty::write(delegate.get(), QStringLiteral("checked"), true));
     QVERIFY(interface->state().checked);
     QCOMPARE(interface->role(), QAccessible::ListItem);
+}
+
+// interactive false: still a list item and enabled, but no longer focusable, and no action
+// clicks it (the source's tile without onTap has no button semantics, list_tile.dart:1002)
+void tst_ItemDelegateAccessible::notInteractive()
+{
+    const std::unique_ptr<QQuickItem> delegate =
+            create("ItemDelegate { width: 360; text: \"Format\"; interactive: false }");
+    QVERIFY(delegate);
+    QAccessibleInterface *interface = QAccessible::queryAccessibleInterface(delegate.get());
+    QVERIFY(interface);
+    QCOMPARE(interface->role(), QAccessible::ListItem);
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Format"));
+    QVERIFY(!interface->state().disabled);
+    QVERIFY(!interface->state().focusable);
+    QAccessibleActionInterface *actions = interface->actionInterface();
+    const QStringList names = actions ? actions->actionNames() : QStringList();
+    QVERIFY(!names.contains(QAccessibleActionInterface::pressAction()));
+    QVERIFY(!names.contains(QAccessibleActionInterface::setFocusAction()));
+
+    QVERIFY(QQmlProperty::write(delegate.get(), QStringLiteral("interactive"), true));
+    QVERIFY(interface->state().focusable);
 }
 
 int main(int argc, char **argv)

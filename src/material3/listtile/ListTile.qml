@@ -48,7 +48,10 @@ import Material3
 // States: hovered, focused (by the keyboard) and pressed are shown over the whole tile in
 // the colors of ListTileBackground. A selected tile has no fill in Material 3; its texts
 // and icons have selectedColor. A disabled tile has the theme's disabled color (black or
-// white at 38 %) for texts and icons, takes no input and shows no state.
+// white at 38 %) for texts and icons, takes no input and shows no state. A tile with
+// interactive false is the source's tile without onTap and onLongPress
+// (list_tile.dart:989-990): it keeps the colors of an enabled tile, but takes no tap, long
+// press, focus or key and shows no state; the items in it keep their own input.
 //
 // Keyboard: reached with the Tab key; Space, Return and Enter click it (the source's
 // ActivateIntent, flutter: widgets/app.dart:1346-1348). For assistive technology it is a
@@ -136,6 +139,27 @@ T.ItemDelegate {
     readonly property Item leadingItem: control.leading
     readonly property Item trailingItem: control.trailing
 
+    // false: the tile takes no tap, long press, focus or key, and shows no state, as the
+    // source's tile without onTap and onLongPress, whose InkWell is then inactive
+    // (list_tile.dart:989-990). Unlike a disabled one it keeps the colors of an enabled
+    // tile, and items in it keep taking their own input. Meant for rows that only show
+    // something.
+    property bool interactive: true
+
+    // Return and Enter click a tile that is interactive (the source's ActivateIntent,
+    // flutter 3.47.9: widgets/app.dart:1265-1267, 1346-1348); one that is not takes them
+    // and does nothing, as with the keys the template clicks with (blockActivationKey)
+    function activate(): void {
+        if (control.interactive)
+            control.click();
+    }
+
+    // Takes the keys with which the template clicks (Space, and Select where the platform
+    // has it) away from it while the tile is not interactive, the press and the release
+    function blockActivationKey(event: KeyEvent): void {
+        event.accepted = !control.interactive && (event.key === Qt.Key_Space || event.key === Qt.Key_Select);
+    }
+
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
 
@@ -147,8 +171,9 @@ T.ItemDelegate {
     bottomPadding: 0
 
     // The source's tile takes the focus from the keyboard, not from a tap
-    // (list_tile.dart:993); a delegate of the templates takes none by itself.
-    focusPolicy: Qt.TabFocus
+    // (list_tile.dart:993); a delegate of the templates takes none by itself. An inactive
+    // InkWell takes no focus at all (ink_well.dart:1349-1353, 1397-1398).
+    focusPolicy: control.interactive ? Qt.TabFocus : Qt.NoFocus
 
     Accessible.role: Accessible.ListItem
     Accessible.name: control.title
@@ -157,13 +182,33 @@ T.ItemDelegate {
     Accessible.selected: control.selected // list_tile.dart:1003
 
     // Space comes from the template
-    Keys.onReturnPressed: control.click()
-    Keys.onEnterPressed: control.click()
+    Keys.onReturnPressed: control.activate()
+    Keys.onEnterPressed: control.activate()
+    Keys.onPressed: event => control.blockActivationKey(event)
+    Keys.onReleased: event => control.blockActivationKey(event)
     onCanceled: container.cancel()
 
     // the hover of a mouse, never that of a finger
     HoverSensor {
         id: sensor
+
+        enabled: control.interactive
+    }
+
+    // A tile that is not interactive takes no press of a mouse or a finger: this area takes
+    // every press before the template sees it, and is no part of an interactive tile. It
+    // lies over the tile and below the content item (z: 1 there), so that the items in the
+    // tile keep their presses. Neither a handler nor an item with a negative z can do it:
+    // the template takes a press after a handler of the tile has grabbed it, and an item
+    // with a negative z gets a press only after the tile.
+    // It takes no hover and sets no cursor, so that what lies around and in the tile
+    // keeps both, and it lets the wheel through to a list around it (a MouseArea accepts
+    // the wheel only with a handler of it).
+    MouseArea {
+        anchors.fill: parent
+        visible: !control.interactive
+        hoverEnabled: false
+        cursorShape: undefined
     }
 
     background: ListTileBackground {
@@ -171,7 +216,8 @@ T.ItemDelegate {
 
         // list_tile.dart:836
         color: control.selected ? control.selectedTileColor : control.tileColor
-        focused: control.visualFocus
+        interactive: control.interactive
+        focused: control.interactive && control.visualFocus
         hovered: sensor.hovered
         pressed: control.down
         pressX: control.pressX
@@ -180,6 +226,9 @@ T.ItemDelegate {
 
     contentItem: ListTileContent {
         id: content
+
+        // over the area that keeps the presses from a tile that is not interactive
+        z: 1
 
         title: control.title
         subtitle: control.subtitle

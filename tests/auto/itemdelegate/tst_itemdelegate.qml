@@ -367,6 +367,102 @@ TestCase {
         verify(!control.activeFocus);
     }
 
+    // interactive false: the row of a ListTile without onTap and onLongPress, whose InkWell
+    // takes nothing (list_tile.dart:989-990) while the row stays enabled
+    function test_interactive() {
+        const stage = createStage(Theme.IOS);
+        const scheme = stage.Theme.colorScheme;
+        const control = stage.control;
+        const container = control.background as ListTileBackground;
+        control.text = "Item";
+        control.icon.name = "inbox";
+        control.checkable = true;
+        verify(control.interactive);
+        control.interactive = false;
+        verify(control.enabled);
+        verify(!container.interactive);
+        clickSpy.target = control;
+        clickSpy.clear();
+        parkPointer(stage);
+
+        // the colors of an enabled row (generated/list_tile_defaults_m3.g.dart:28, 42)
+        compare((control.labelItem as Text).color, scheme.onSurface);
+        compare((control.iconItem as Icon).color, scheme.onSurfaceVariant);
+
+        // no hover, no press, no click and no toggle by the mouse or a touch
+        mouseMove(control, 300, 28);
+        verify(!container.hovered);
+        mousePress(control, 120, 20);
+        verify(!control.down);
+        verify(!container.pressed);
+        mouseRelease(control, 120, 20);
+        const touch = touchEvent(control);
+        touch.press(0, control, 100, 28).commit();
+        verify(!container.pressed);
+        touch.release(0, control, 100, 28).commit();
+        compare(clickSpy.count, 0);
+        verify(!control.checked);
+
+        // Tab passes it by (checked in the chain: where macOS keeps Tab to text fields and
+        // lists, a pressed Tab says nothing), and keys given to it anyway do nothing
+        compare(control.focusPolicy, Qt.NoFocus);
+        verify(!control.activeFocusOnTab);
+        verify(stage.before.nextItemInFocusChain(true) !== control);
+        control.forceActiveFocus(Qt.TabFocusReason);
+        verify(!container.focused);
+        keyClick(Qt.Key_Space);
+        keyClick(Qt.Key_Return);
+        keyClick(Qt.Key_Enter);
+        compare(clickSpy.count, 0);
+        verify(!control.checked);
+        compare(control.Accessible.role, Accessible.ListItem);
+
+        // back
+        stage.before.forceActiveFocus();
+        control.interactive = true;
+        verify(container.interactive);
+        verify(control.activeFocusOnTab);
+        // the chain follows the system's setting too: where Tab reaches only text fields
+        // and lists (macOS without full keyboard access) it skips every tile
+        if (Application.styleHints.tabFocusBehavior === Qt.TabFocusAllControls)
+            compare(stage.before.nextItemInFocusChain(true), control);
+        testCase.tabTo(control);
+        verify(container.focused);
+        keyClick(Qt.Key_Return);
+        compare(clickSpy.count, 1);
+        verify(control.checked);
+        mouseMove(control, 300, 28);
+        verify(container.hovered);
+        mouseClick(control, 120, 20);
+        testCase.skipIfActivationLost();
+        compare(clickSpy.count, 2);
+        verify(!control.checked);
+    }
+
+    // interactive false with an app's own contentItem: the delegate takes no press, the
+    // button in the content keeps its own
+    function test_interactiveOwnContent() {
+        const stage = createTemporaryObject(ownButtonComponent, testCase.parent) as OwnButtonStage;
+        verify(stage);
+        const control = stage.control;
+        control.interactive = false;
+        clickSpy.target = control;
+        clickSpy.clear();
+        mouseClick(control, 40, 20);
+        compare(clickSpy.count, 0);
+        verify(!(control.background as ListTileBackground).pressed);
+        const buttonSpy = createTemporaryObject(spyComponent, testCase, {
+            target: stage.button
+        }) as SignalSpy;
+        mouseClick(stage.button);
+        compare(buttonSpy.count, 1);
+        compare(clickSpy.count, 0);
+        control.interactive = true;
+        mouseClick(control, 40, 20);
+        testCase.skipIfActivationLost();
+        compare(clickSpy.count, 1);
+    }
+
     // An app's own contentItem replaces the default one, gets the room inside the
     // paddings, and the delegate keeps its least height
     function test_ownContentItem() {
@@ -470,6 +566,49 @@ TestCase {
         id: ownContentComponent
 
         OwnContentStage {}
+    }
+
+    component OwnButtonStage: Item {
+        property alias control: control
+        property alias button: button
+
+        width: 360
+        height: 100
+
+        ItemDelegate {
+            id: control
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+
+            contentItem: Item {
+                id: ownContent
+
+                implicitHeight: 48
+
+                IconButton {
+                    id: button
+
+                    anchors.right: ownContent.right
+                    text: "More"
+                    icon.name: "more_vert"
+                }
+            }
+        }
+    }
+
+    Component {
+        id: ownButtonComponent
+
+        OwnButtonStage {}
+    }
+
+    Component {
+        id: spyComponent
+
+        SignalSpy {
+            signalName: "clicked"
+        }
     }
 
     SignalSpy {

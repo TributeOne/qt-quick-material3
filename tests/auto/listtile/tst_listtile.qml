@@ -887,6 +887,178 @@ TestCase {
         verify(!tile.activeFocus);
     }
 
+    // interactive false is the source's tile without onTap and onLongPress: its InkWell
+    // takes nothing (list_tile.dart:989-990), shows no state, has the basic cursor
+    // (:971-973), and the tile stays enabled with the colors of an enabled tile
+    function test_interactive() {
+        const stage = createStage(Theme.IOS, 104);
+        const scheme = stage.Theme.colorScheme;
+        const tile = stage.tile;
+        const container = tile.background as ListTileBackground;
+        tile.title = "Title";
+        tile.subtitle = "Supporting text";
+        const icon = createIcon(stage, "bookmark_border");
+        tile.leading = icon;
+        verify(tile.interactive);
+        tile.interactive = false;
+        verify(tile.enabled);
+        verify(!container.interactive);
+        clickSpy.target = tile;
+        clickSpy.clear();
+        holdSpy.target = tile;
+        holdSpy.clear();
+        parkPointer(stage);
+
+        // the colors of an enabled tile (generated/list_tile_defaults_m3.g.dart:28, 32, 42)
+        compare((tile.titleItem as Text).color, scheme.onSurface);
+        compare((tile.subtitleItem as Text).color, scheme.onSurfaceVariant);
+        compare(icon.color, scheme.onSurfaceVariant);
+
+        // the mouse: no hover, no press, no click, no long press
+        mouseMove(tile, 300, 36);
+        verify(!container.hovered);
+        mousePress(tile, 120, 20);
+        verify(!tile.down);
+        verify(!container.pressed);
+        wait(Application.styleHints.mousePressAndHoldInterval + 100);
+        mouseRelease(tile, 120, 20);
+        compare(holdSpy.count, 0);
+        mouseClick(tile, 180, 36);
+        compare(clickSpy.count, 0);
+
+        // a touch
+        const touch = touchEvent(tile);
+        touch.press(0, tile, 100, 36).commit();
+        verify(!tile.down);
+        verify(!container.pressed);
+        touch.release(0, tile, 100, 36).commit();
+        compare(clickSpy.count, 0);
+
+        // the keyboard: Tab passes it by, and a focus given to it anyway is not shown and
+        // activates nothing (the setting of macOS that keeps Tab to text fields and lists
+        // is why the chain is checked and not a pressed Tab)
+        compare(tile.focusPolicy, Qt.NoFocus);
+        verify(!tile.activeFocusOnTab);
+        verify(stage.before.nextItemInFocusChain(true) !== tile);
+        tile.forceActiveFocus(Qt.TabFocusReason);
+        verify(tile.activeFocus);
+        verify(!container.focused);
+        keyClick(Qt.Key_Space);
+        keyClick(Qt.Key_Return);
+        keyClick(Qt.Key_Enter);
+        compare(clickSpy.count, 0);
+
+        // a list item for assistive technology still
+        compare(tile.Accessible.role, Accessible.ListItem);
+
+        // back: everything as before
+        stage.before.forceActiveFocus();
+        tile.interactive = true;
+        verify(container.interactive);
+        compare(tile.focusPolicy, Qt.TabFocus);
+        verify(tile.activeFocusOnTab);
+        // the chain follows the system's setting too: where Tab reaches only text fields
+        // and lists (macOS without full keyboard access) it skips every tile
+        if (Application.styleHints.tabFocusBehavior === Qt.TabFocusAllControls)
+            compare(stage.before.nextItemInFocusChain(true), tile);
+        testCase.tabTo(tile);
+        verify(container.focused);
+        keyClick(Qt.Key_Space);
+        keyClick(Qt.Key_Return);
+        compare(clickSpy.count, 2);
+        stage.before.forceActiveFocus();
+        mouseMove(tile, 300, 36);
+        verify(container.hovered);
+        mousePress(tile, 120, 20);
+        testCase.skipIfActivationLost();
+        verify(container.pressed);
+        mouseRelease(tile, 120, 20);
+        testCase.skipIfActivationLost();
+        compare(clickSpy.count, 3);
+        touch.press(0, tile, 100, 36).commit();
+        verify(container.pressed);
+        touch.release(0, tile, 100, 36).commit();
+        compare(clickSpy.count, 4);
+    }
+
+    // An item in the tile keeps taking its own input when the tile takes none, as the
+    // children of the source's inactive InkWell do
+    function test_interactiveKeepsTheItems() {
+        const stage = createStage(Theme.IOS, 88);
+        const tile = stage.tile;
+        tile.title = "Title";
+        tile.interactive = false;
+        const button = createTemporaryObject(iconButtonComponent, stage) as IconButton;
+        verify(button);
+        tile.trailing = button;
+        clickSpy.target = button;
+        clickSpy.clear();
+        mouseClick(button);
+        compare(clickSpy.count, 1);
+    }
+
+    function hasDelegate(view: ListView, index: int): bool {
+        return view.itemAtIndex(index) !== null;
+    }
+
+    function waitForDelegate(view: ListView, index: int) {
+        tryVerify(() => testCase.hasDelegate(view, index));
+    }
+
+    // The MouseArea with which a tile that is not interactive keeps the presses from itself
+    function blockingArea(tile: ListTile): MouseArea {
+        for (let i = 0; i < tile.children.length; ++i) {
+            const area = tile.children[i] as MouseArea;
+            if (area !== null && area.visible)
+                return area;
+        }
+        return null;
+    }
+
+    function isScrolled(view: ListView): bool {
+        return view.contentY > 0;
+    }
+
+    function waitForScrolled(view: ListView) {
+        tryVerify(() => testCase.isScrolled(view));
+    }
+
+    // A tile that is not interactive takes no hover and no wheel: an item in it and the
+    // list around it keep their hover, and the wheel over it scrolls the list
+    function test_interactiveLetsHoverAndWheelThrough() {
+        const list = createTemporaryObject(listComponent, testCase.parent) as TileList;
+        verify(list);
+        const view = list.view;
+        tryCompare(view, "count", 20);
+        testCase.waitForDelegate(view, 1);
+        verify(view.contentHeight > view.height);
+        const tile = view.itemAtIndex(1) as ListTile;
+        verify(tile);
+        verify(!tile.interactive);
+        const box = tile.trailing;
+        verify(box);
+        mouseMove(list, list.width - 2, list.height - 2);
+        mouseMove(tile, 100, tile.height / 2);
+        verify(list.hover.hovered);
+        verify(list.area.containsMouse);
+        verify(!(tile.background as ListTileBackground).hovered);
+        // the area that keeps the presses from the tile takes no hover
+        const area = testCase.blockingArea(tile);
+        verify(area);
+        verify(!area.hoverEnabled);
+        verify(!area.containsMouse);
+        const onBox = box.mapToItem(tile, box.width / 2, box.height / 2);
+        mouseMove(tile, onBox.x, onBox.y);
+        verify((box as HoverBox).hover.hovered);
+        verify(list.hover.hovered);
+        verify(list.area.containsMouse);
+
+        // a wheel step down over the tile
+        compare(view.contentY, 0);
+        mouseWheel(tile, 100, tile.height / 2, 0, -120);
+        testCase.waitForScrolled(view);
+    }
+
     function test_accessibility() {
         const stage = createStage(Theme.IOS, 104);
         const tile = stage.tile;
@@ -979,6 +1151,74 @@ TestCase {
         id: iconComponent
 
         Icon {}
+    }
+
+    // An item with its own hover watcher
+    component HoverBox: Rectangle {
+        property alias hover: boxHover
+
+        width: 24
+        height: 24
+        color: "#008000"
+
+        HoverHandler {
+            id: boxHover
+        }
+    }
+
+    // A list of tiles that are not interactive, higher than the view, with a hover
+    // watcher of its own and inside a hovering MouseArea
+    component TileList: Item {
+        property alias view: view
+        property alias hover: listHover
+        property alias area: listArea
+
+        width: 360
+        height: 200
+
+        MouseArea {
+            id: listArea
+
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.NoButton
+
+            ListView {
+                id: view
+
+                anchors.fill: parent
+                model: 20
+
+                HoverHandler {
+                    id: listHover
+                }
+
+                delegate: ListTile {
+                    required property int index
+
+                    width: ListView.view.width
+                    interactive: false
+                    title: "Row " + index
+
+                    trailing: HoverBox {}
+                }
+            }
+        }
+    }
+
+    Component {
+        id: listComponent
+
+        TileList {}
+    }
+
+    Component {
+        id: iconButtonComponent
+
+        IconButton {
+            text: "More"
+            icon.name: "more_vert"
+        }
     }
 
     Component {

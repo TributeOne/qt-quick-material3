@@ -243,6 +243,7 @@ The existing parts:
 | `ink` | `StateLayer`, with the ripple (`rippleColor` for a splash color of its own); `HoverSensor`, the hover of a mouse and never of a finger |
 | `shadow` | `ElevationShadow` |
 | `buttons` | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton` |
+| `segmentedbutton` | The extra type `SegmentedButton` with its segments declared as `ButtonSegment`. Parts: `background` (the outline), `itemAt(i)` the button of a segment with its `background` (the fill as clipped), `labelItem`, `iconItem`; `dividerAt(i)`. Not for apps: `SegmentedButtonSegment` |
 | `listtile` | `ListTile`, `SwitchListTile`, with the layout of a tile as a function (`listtilelayout.h`) |
 | `switch` | The style's `Switch` (off and on, enabled and disabled; hovered, focused, pressed, thumb motion and icons still open). Parts of `SwitchIndicator`: `trackItem`, `outlineItem`, `thumbItem` |
 | `itemdelegate` | The style's `ItemDelegate`: the row of a one-line `ListTile` with the template's `text` and `icon.name` (container `ListTileBackground`, content `ListTileContent` of the part `listtile`). Parts: `background`, `labelItem`, `iconItem` (both null when an app replaced `contentItem`) |

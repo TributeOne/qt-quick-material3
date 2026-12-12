@@ -29,6 +29,7 @@ private slots:
     void clockRestarts();
     void colorAlpha();
     void rippleColorAlpha();
+    void rippleRect();
 };
 
 static void setUp(InkFeatures &ink)
@@ -336,6 +337,39 @@ void tst_InkFeatures::rippleColorAlpha()
     ink.setRippleColorAlpha(0.2);
     QCOMPARE(ink.ripple0().w(), float(51 / 255.0));
     QVERIFY(near(ink.highlightOpacity(), 128 / 255.0));
+}
+
+void tst_InkFeatures::rippleRect()
+{
+    // The ripple may take its target radius and the middle it moves to from a box other
+    // than the item: the source's ripple takes them from the InkWell's box (ink_ripple.dart:
+    // 43-53, 238-244), which a SegmentedButton clips to less than that box
+    // (segmented_button.dart:1085-1103). An empty box is the item.
+    InkFeatures ink;
+    setUp(ink);
+    QCOMPARE(ink.rippleRect(), QRectF());
+    const QRectF box(-1.0, -5.0, 202.0, 110.0);
+    ink.setRippleRect(box);
+    ink.setPressX(20.0);
+    ink.setPressY(30.0);
+    ink.setClock(0.0);
+    ink.setPressed(true);
+    ink.setClock(150.0);
+
+    const double target = InkRipple::targetRadius(box.size());
+    QVERIFY(target != InkRipple::targetRadius(QSizeF(200.0, 100.0)));
+    // the frame in the box's own coordinates, moved to the item's
+    const InkRipple::Frame frame = InkRipple::frame(150.0, 0.0, InkRipple::Held, 26, target,
+                                                    QPointF(21.0, 35.0), box.size());
+    QCOMPARE(ink.ripple0(),
+             QVector4D(float(frame.center.x() - 1.0), float(frame.center.y() - 5.0),
+                       float(frame.radius), float(frame.alpha / 255.0)));
+
+    // the middle follows the box at each frame; the target radius stays that of the press
+    ink.setClock(1000.0);
+    QCOMPARE(ink.ripple0(), QVector4D(100.0f, 50.0f, float(target + 5.0), float(26 / 255.0)));
+    ink.setRippleRect(QRectF(0.0, 0.0, 100.0, 50.0));
+    QCOMPARE(ink.ripple0(), QVector4D(50.0f, 25.0f, float(target + 5.0), float(26 / 255.0)));
 }
 
 QTEST_APPLESS_MAIN(tst_InkFeatures)

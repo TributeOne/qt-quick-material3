@@ -72,7 +72,7 @@ void InkFeatures::setPressed(bool pressed)
             Ripple ripple;
             ripple.pressedAt = m_now;
             ripple.position = m_pressPoint;
-            ripple.targetRadius = InkRipple::targetRadius(m_size);
+            ripple.targetRadius = InkRipple::targetRadius(effectiveRippleRect().size());
             ripple.colorAlpha = rippleAlpha();
             if (m_ripples.size() >= maxRipples)
                 m_ripples.removeFirst();
@@ -129,6 +129,22 @@ void InkFeatures::setSize(QSizeF size)
     // the center of a ripple is taken from the size at each painting
     // (ink_ripple.dart:238-244)
     update();
+}
+
+void InkFeatures::setRippleRect(QRectF rect)
+{
+    if (m_rippleRect == rect)
+        return;
+    m_rippleRect = rect;
+    emit inputsChanged();
+    // as the size: the middle is taken from the box at each painting
+    // (ink_ripple.dart:239-244), the target radius at the press (ink_ripple.dart:43-53, 141)
+    update();
+}
+
+QRectF InkFeatures::effectiveRippleRect() const
+{
+    return m_rippleRect.isEmpty() ? QRectF(QPointF(), m_size) : m_rippleRect;
 }
 
 void InkFeatures::setColorAlpha(qreal alpha)
@@ -258,6 +274,8 @@ void InkFeatures::update()
 
     std::array<QVector4D, maxRipples> rippleValues;
     int slot = 0;
+    // the ripples are computed in the coordinates of their box and drawn in the item's
+    const QRectF box = effectiveRippleRect();
     for (qsizetype index = m_ripples.size() - 1; index >= 0; --index) {
         Ripple &ripple = m_ripples[index];
         if (ripple.end == InkRipple::Held) {
@@ -266,14 +284,15 @@ void InkFeatures::update()
         }
         const InkRipple::Frame frame =
                 InkRipple::frame(m_now - ripple.pressedAt, m_now - ripple.endedAt, ripple.end,
-                                 ripple.colorAlpha, ripple.targetRadius, ripple.position,
-                                 m_size);
+                                 ripple.colorAlpha, ripple.targetRadius,
+                                 ripple.position - box.topLeft(), box.size());
         if (frame.finished) {
             m_ripples.removeAt(index);
             continue;
         }
         animating = animating || !frame.settled;
-        rippleValues[slot++] = QVector4D(float(frame.center.x()), float(frame.center.y()),
+        const QPointF center = frame.center + box.topLeft();
+        rippleValues[slot++] = QVector4D(float(center.x()), float(center.y()),
                                          float(frame.radius), float(frame.alpha / 255.0));
     }
 

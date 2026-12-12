@@ -40,7 +40,7 @@ import Material3
 //   that begins at the point of the press with 0.3 of its target radius, grows to the
 //   target radius plus 5 and moves to the middle of the item meanwhile, both with the
 //   curve Curves.ease (ink_ripple.dart:158, 240-244). The target radius is half of the
-//   item's diagonal (ink_ripple.dart:43-53). It fades in over 75 ms. While the press
+//   item's diagonal (ink_ripple.dart:43-53), or of rippleRect's. It fades in over 75 ms. While the press
 //   lasts it grows at the pace of one second for the whole way; from the release it takes
 //   225 ms for the whole way, stays for 225 ms and fades out over the next 150 ms
 //   (ink_ripple.dart:19-26). Ripples of presses that follow each other quickly are drawn
@@ -80,6 +80,13 @@ Item {
     property real pressX: root.width / 2
     property real pressY: root.height / 2
 
+    // The box the ripple grows in, in the item's coordinates: its target radius is half of
+    // the box's diagonal and it moves to the box's middle (ink_ripple.dart:43-53, 239-244).
+    // Empty, the default, is the item itself. A control whose source clips its ink to less
+    // than the InkWell's box sets that box (a segment of a SegmentedButton,
+    // segmented_button.dart:1081-1103); what is drawn stays clipped to the item.
+    property rect rippleRect: Qt.rect(0, 0, 0, 0)
+
     // The corner radii, as those of Rectangle: a corner without a radius of its own has
     // radius. Radii that are too long for the item are scaled down together, which makes
     // Shapes.full a stadium.
@@ -112,6 +119,7 @@ Item {
         pressY: root.pressY
         pressed: root.pressed
         size: Qt.size(root.width, root.height)
+        rippleRect: root.rippleRect
         colorAlpha: root.color.a
         rippleColorAlpha: root.rippleColor.a
         hoverOpacity: root.hoverOpacity

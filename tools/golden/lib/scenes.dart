@@ -14,6 +14,7 @@ import 'scenes/list_tile.dart';
 import 'scenes/outlined_button.dart';
 import 'scenes/popup_menu.dart';
 import 'scenes/progress.dart';
+import 'scenes/segmented_button.dart';
 import 'scenes/shapes.dart';
 import 'scenes/snack_bar.dart';
 import 'scenes/text_button.dart';
@@ -32,6 +33,7 @@ final List<Scene> allScenes = <Scene>[
   ...filledButtonScenes,
   ...outlinedButtonScenes,
   ...iconButtonScenes,
+  ...segmentedButtonScenes,
   ...listTileScenes,
   ...dividerScenes,
   ...textFieldScenes,

@@ -212,6 +212,54 @@ Parts `container`, `icon`, `tap_target`.
   `onSurfaceVariant` (`generated/outlined_icon_button_defaults_m3.g.dart:68-72`),
   so those two pictures have the same fill.
 
+### segmented_button
+
+`SegmentedButton<int>` with three segments, single selection; `ios` and
+`macos`. `label` ("Day", "Week", "Month", the second selected; states
+`enabled`, `hovered`, `focused`, `pressed-0150`, `disabled`; light and dark)
+with the interactive states on the first segment, which is not selected;
+`selected` (the same button; `hovered`, `focused`, `pressed-0150`; light) with
+them on the second one, which is; `icon` (an icon before each label,
+`calendar_view_day`, `calendar_view_week`, `calendar_view_month`; `enabled`,
+`disabled`; light), where the selected segment shows the check in place of its
+icon; `stretched` ("All", "Bookmarked", "On this device", the first selected;
+the button in a `SizedBox` 320 wide; `enabled`; light).
+
+Parts: `container` (the outline's stadium), `segment_0..2` (the `Material` of
+each segment's `TextButton`), `label_0..2`, `check` (the selected segment's
+check) or `icon_0..2`, `tap_target` (the button's box). Disabled is
+`onSelectionChanged: null`, which disables every segment
+(`segmented_button.dart:467, 643`).
+
+- Each segment is a `TextButton` (`segmented_button.dart:630-645`) with the
+  defaults of `generated/segmented_button_defaults_m3.g.dart` over those of
+  `TextButton`; its shape is a plain rectangle (line 561) and its minimum size
+  TextButton's 64 x 40 (`generated/text_button_defaults_m3.g.dart:69-70`; the
+  segmented style's own `minimumSize` is left out, lines 550-570). Paddings 12
+  and 8 (`text_button.dart:465`), with an icon or the check 12 and 16
+  (`segmented_button.dart:604-614`); icon 18 (defaults line 82), 8 before the
+  label (line 623).
+- All segments are as wide as the widest and as high as the tallest
+  (`segmented_button.dart:970-990`); a width given to the button is split
+  equally (lines 975-982). The render object gives each segment tight
+  constraints (lines 1059-1068), so a segment's `Material` is as high as the
+  whole button, tap target included; what it paints is clipped to the stadium
+  inside the outline's stroke (lines 1085-1103).
+- The outline is a `StadiumBorder` of `outline` (defaults lines 83-89),
+  `onSurface` at 0.12 when disabled, painted into the button's box less the
+  tap target's padding: 40 high in a box of 48 on `ios`, 32 on `macos`
+  (lines 683-703, 1082-1084). Dividers of 1 in the same color lie centered on
+  the boundaries, as high as the outline (lines 1137-1145).
+- Colors (defaults lines 19-79): the selected segment `secondaryContainer`
+  with `onSecondaryContainer`, the others no fill with `onSurface`, the overlay
+  the foreground at 0.1 pressed, 0.08 hovered and 0.1 focused; disabled no
+  fill, also when selected, and `onSurface` at 0.38.
+
+| Measured | ios | macos |
+|---|---|---|
+| button height (tap target) | 48 | 32 |
+| container (outline) height | 40, 4 below the top | 32 |
+
 ## list_tile
 
 Scenes 360 wide, the tile over the full width; `ios` and `macos`.

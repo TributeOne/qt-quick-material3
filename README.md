@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), and `Switch` in its first cut (off and on, enabled and disabled). Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `PopupMenuButton`, `SnackBar`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -321,6 +321,14 @@ Column {
     SwitchListTile { width: 360; title: qsTr("Notifications"); checked: true }
     Divider { width: 360; indent: 16 }
 
+    SegmentedButton {
+        id: range
+        selected: [0]                        // indices; the app owns the selection
+        onSelectionChanged: selection => range.selected = selection
+        ButtonSegment { label: qsTr("Day") }
+        ButtonSegment { label: qsTr("Week") }
+    }
+
     LinearProgressIndicator { width: 360; value: 0.4 }
     CircularProgressIndicator { indeterminate: true }
 }
@@ -333,6 +341,15 @@ Column {
   A label too long for its button wraps into lines and the button grows, as in the
   original; `elide: Text.ElideRight` on `TextButton`, `FilledButton` or `OutlinedButton`
   makes it one line ending in an ellipsis instead.
+- **SegmentedButton:** its segments are `ButtonSegment` declarations (`label`, `iconName`,
+  `enabled`), told apart by their index. `selected` is a list of indices that the app
+  owns: a tap only asks for a new one with `selectionChanged(selection)`, by the
+  original's rules (`multiSelectionEnabled`, `emptySelectionAllowed`). The selected
+  segment shows a check (`showSelectedIcon`, `selectedIconName`); `enabled: false`
+  disables the whole button. Every segment is as wide as the widest, and a width given
+  to the button is split equally. Not ported: segments without a label, tooltips, the
+  vertical direction, and the outline in two colors where only some segments are
+  disabled.
 - `Divider`, `ListTile` and `LinearProgressIndicator` have no width of their own; give
   them one. A divider is one logical pixel thick, a `thickness` of 0 is a hairline of one
   screen pixel ([decision 0016](docs/decisions/0016-divider-thickness.md)).
@@ -390,7 +407,8 @@ Column {
   [Theme](#theme).
 - Accessibility comes from Qt's templates: a button has the role of a button and its
   `text` as its name (an `IconButton` draws no text, its `text` is only the name), a
-  checkable `IconButton` is a button that is selected while checked, a tile has the role
+  checkable `IconButton` is a button that is selected while checked, a segment of a
+  `SegmentedButton` a button that is selected while its segment is, a tile has the role
   of a list item with its title as name (an `ItemDelegate` its `text`, selected while
   `highlighted`), a progress indicator the role of a progress bar
   with its value (an indeterminate one has none), a divider the role of a separator.

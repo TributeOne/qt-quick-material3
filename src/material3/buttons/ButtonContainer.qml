@@ -17,7 +17,10 @@ import Material3
 // It is the source's Material (button_style_button.dart:628-641) with the InkWell on it
 // (:583-600):
 // - The fill is the item's color. It changes at once (material.dart:550).
-// - The shape is a stadium in all four buttons (text_button_defaults_m3.g.dart:103).
+// - The shape is a stadium in all four buttons (text_button_defaults_m3.g.dart:103). The
+//   corner radii of Rectangle (topLeftRadius, ...) reach the outline, the shadow and the
+//   state layer too: a segment of a SegmentedButton is a TextButton whose fill and ink the
+//   source clips to the rounded ends of the whole button (segmented_button.dart:1085-1103).
 // - The outline is the shape's side, drawn inside the edge, over the fill and below the
 //   state layer (borderOnForeground: false, button_style_button.dart:638), one logical pixel
 //   wide (flutter: painting/borders.dart:71, 73). It is an Outline, which strokes the
@@ -57,6 +60,11 @@ Rectangle {
     property real focusOpacity: StateLayers.focusOpacity
     property real pressedOpacity: StateLayers.pressedOpacity
 
+    // The box of the source's InkWell, in the container's coordinates, where it is larger
+    // than the container: the ripple grows in it (StateLayer.rippleRect). Empty is the
+    // container.
+    property rect rippleRect: Qt.rect(0, 0, 0, 0)
+
     // ButtonStyle.elevation and ButtonStyle.shadowColor
     property real elevation: 0
     property color shadowColor: "#00000000"
@@ -92,7 +100,10 @@ Rectangle {
     ElevationShadow {
         anchors.fill: parent
         z: -1
-        radius: root.radius
+        topLeftRadius: root.topLeftRadius
+        topRightRadius: root.topRightRadius
+        bottomLeftRadius: root.bottomLeftRadius
+        bottomRightRadius: root.bottomRightRadius
         elevation: root.animatedElevation
         color: root.shadowColor
     }
@@ -101,7 +112,10 @@ Rectangle {
         id: outlineItem
 
         anchors.fill: parent
-        radius: root.radius
+        topLeftRadius: root.topLeftRadius
+        topRightRadius: root.topRightRadius
+        bottomLeftRadius: root.bottomLeftRadius
+        bottomRightRadius: root.bottomRightRadius
         strokeWidth: 1 // flutter: painting/borders.dart:71
         color: root.animatedOutlineColor
     }
@@ -111,7 +125,10 @@ Rectangle {
         id: layer
 
         anchors.fill: parent
-        radius: root.radius
+        topLeftRadius: root.topLeftRadius
+        topRightRadius: root.topRightRadius
+        bottomLeftRadius: root.bottomLeftRadius
+        bottomRightRadius: root.bottomRightRadius
         color: root.overlayColor
         hoverOpacity: root.hoverOpacity
         focusOpacity: root.focusOpacity
@@ -122,6 +139,7 @@ Rectangle {
         // the control's place of the press, seen from the container
         pressX: root.control.pressX - root.x
         pressY: root.control.pressY - root.y
+        rippleRect: root.rippleRect
     }
 
     // the press in a color of its own
@@ -129,12 +147,16 @@ Rectangle {
         id: pressLayer
 
         anchors.fill: parent
-        radius: root.radius
+        topLeftRadius: root.topLeftRadius
+        topRightRadius: root.topRightRadius
+        bottomLeftRadius: root.bottomLeftRadius
+        bottomRightRadius: root.bottomRightRadius
         color: root.pressedOverlayColor
         pressedOpacity: root.pressedOpacity
         pressed: root.control.down && root.pressHasOwnColor
         pressX: root.control.pressX - root.x
         pressY: root.control.pressY - root.y
+        rippleRect: root.rippleRect
     }
 
     Connections {

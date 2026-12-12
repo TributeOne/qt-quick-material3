@@ -14,6 +14,7 @@
 #include <QtGui/QVector4D>
 #include <QtCore/QList>
 #include <QtCore/QObject>
+#include <QtCore/QRectF>
 #include <QtCore/QSizeF>
 
 #include <array>
@@ -47,6 +48,7 @@ class InkFeatures : public QObject
     Q_PROPERTY(qreal pressX READ pressX WRITE setPressX NOTIFY inputsChanged FINAL)
     Q_PROPERTY(qreal pressY READ pressY WRITE setPressY NOTIFY inputsChanged FINAL)
     Q_PROPERTY(QSizeF size READ size WRITE setSize NOTIFY inputsChanged FINAL)
+    Q_PROPERTY(QRectF rippleRect READ rippleRect WRITE setRippleRect NOTIFY inputsChanged FINAL)
     Q_PROPERTY(qreal colorAlpha READ colorAlpha WRITE setColorAlpha NOTIFY inputsChanged FINAL)
     Q_PROPERTY(qreal rippleColorAlpha READ rippleColorAlpha WRITE setRippleColorAlpha
                NOTIFY inputsChanged FINAL)
@@ -88,6 +90,12 @@ public:
     void setPressY(qreal y);
     QSizeF size() const { return m_size; }
     void setSize(QSizeF size);
+    // The box a ripple takes its target radius and the middle it moves to from, in the
+    // item's coordinates: the source's InkWell box (ink_ripple.dart:43-53, 239-244), which
+    // may reach beyond the clip, as in a segment of a SegmentedButton
+    // (segmented_button.dart:1081-1103). An empty box is the item, (0, 0, size).
+    QRectF rippleRect() const { return m_rippleRect; }
+    void setRippleRect(QRectF rect);
     qreal colorAlpha() const { return m_colorAlpha; }
     void setColorAlpha(qreal alpha);
     qreal rippleColorAlpha() const { return m_rippleColorAlpha; }
@@ -152,6 +160,7 @@ private:
     void setHighlightActive(HighlightType type, bool active);
     int alphaOf(HighlightType type) const;
     int rippleAlpha() const;
+    QRectF effectiveRippleRect() const;
     void endCurrentRipple(InkRipple::End end);
     void advance(double elapsed);
     void update();
@@ -162,6 +171,7 @@ private:
     bool m_pressed = false;
     QPointF m_pressPoint;
     QSizeF m_size;
+    QRectF m_rippleRect;
     qreal m_colorAlpha = 1.0;
     qreal m_rippleColorAlpha = 1.0;
     std::array<qreal, HighlightTypeCount> m_opacities {};

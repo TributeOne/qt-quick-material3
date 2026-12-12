@@ -91,5 +91,11 @@ if(IOS)
     set_target_properties(Material3Gallery PROPERTIES
         XCODE_ATTRIBUTE_CODE_SIGN_STYLE Automatic
         XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET 17.0
+        # Qt's template plus the key for 120 Hz (ios/Info.plist.in)
+        MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/ios/Info.plist.in
     )
+    # the request for the display's high refresh rate, called in main.cpp
+    target_sources(Material3Gallery PRIVATE ios/refreshrate.h ios/refreshrate.mm)
+    set_source_files_properties(ios/refreshrate.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+    target_link_libraries(Material3Gallery PRIVATE "-framework QuartzCore")
 endif()

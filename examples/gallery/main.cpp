@@ -9,8 +9,17 @@
 #include <QtQuickControls2/QQuickStyle>
 #include <QtCore/QTimer>
 
+#if defined(Q_OS_IOS)
+#  include "ios/refreshrate.h"
+#endif
+
 int main(int argc, char *argv[])
 {
+#if defined(Q_OS_IOS)
+    // Up to 120 Hz on an iPhone that has it, as the original's apps run there; before the
+    // application object, which creates Qt's display link (ios/refreshrate.mm)
+    Gallery::requestHighRefreshRate();
+#endif
     QGuiApplication app(argc, argv);
     // This project's style, and no fallback style on purpose: a control that is not ported
     // yet shows up as Qt's Basic one, which keeps visible what is missing. An app sets

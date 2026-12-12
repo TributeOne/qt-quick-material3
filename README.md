@@ -579,6 +579,12 @@ your own `-DMATERIAL3_DEVELOPMENT_TEAM=<team id>` and
 `-DMATERIAL3_GALLERY_BUNDLE_ID=<com.yourdomain.gallery>`, and build without
 `CODE_SIGNING_ALLOWED=NO`. The automated tests are not built for iOS.
 
+On an iPhone with a 120 Hz display the gallery runs at up to 120 Hz, as the original's
+apps do there: Qt's display link asks for no frame rate on its own, so the gallery asks
+for it before its application object exists (`examples/gallery/ios/refreshrate.mm`), and
+its Info.plist carries `CADisableMinimumFrameDurationOnPhone` (`examples/gallery/ios/Info.plist.in`).
+The style itself sets no frame rate.
+
 ### CMake options
 
 | Option | Default | Effect |

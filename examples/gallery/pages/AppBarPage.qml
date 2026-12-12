@@ -239,6 +239,10 @@ Item {
                     anchors.top: scrolledUnderBar.bottom
                     anchors.bottom: parent.bottom
                     width: parent.width
+                    // the window's lower inset, which a ListView of the source without a
+                    // padding adds wherever it is (flutter 3.47.9: widgets/
+                    // scroll_view.dart:902-925)
+                    bottomMargin: root.Window.contentItem ? root.Window.contentItem.SafeArea.margins.bottom : 0
                     clip: true
                     model: 30
                     delegate: ListTile {

@@ -33,6 +33,16 @@ ApplicationWindow {
     visible: true
     title: qsTr("Material 3 gallery")
 
+    // On a phone the window is the whole screen, as the original's is: the app bar's color
+    // reaches under the status bar and the pages reach under the home indicator. Without the
+    // flag Qt keeps the window out of both. Not on the desktop, where the flag would put the
+    // page under the title bar.
+    flags: Qt.platform.os === "ios" || Qt.platform.os === "android" ? Qt.Window | Qt.ExpandedClientAreaHint : Qt.Window
+    // ApplicationWindow would keep its content above the lower inset (by default its
+    // bottomPadding is that inset); the pages go to the window's edge, as the source's
+    // Scaffold lets its body, and what is at the edge minds the inset itself
+    bottomPadding: 0
+
     // The palette roles the Basic style reads in the controls the gallery uses (Button,
     // ComboBox, TextField, Slider, ItemDelegate), each from a role of
     // the color scheme. A window's palette reaches its controls and its popups.
@@ -83,7 +93,13 @@ ApplicationWindow {
         }
         initialItem: StartPage {
             titles: pageList.titles
-            onBrightnessSelected: brightness => window.Theme.brightness = brightness
+            onBrightnessSelected: brightness => {
+                window.Theme.brightness = brightness;
+                // the system's part of the app as well, above all the text of the status
+                // bar, which lies over the app bar: dark text on the light one and light
+                // text on the dark one. It is the app's as a whole, not a page's.
+                Application.styleHints.colorScheme = brightness === Theme.Light ? Qt.Light : brightness === Theme.Dark ? Qt.Dark : Qt.Unknown;
+            }
             onPlatformSelected: platform => window.Theme.platform = platform
             onPageSelected: index => {
                 window.currentPage = index;

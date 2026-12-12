@@ -133,6 +133,44 @@ Popup {
 }
 ```
 
+### Safe area
+
+On a phone the screen has insets: the status bar or the camera at the top, the home
+indicator at the bottom. Qt keeps a window out of them unless the window asks for the whole
+screen, and that is the app's decision, so the style never sets it. An app that wants its
+pages under the home indicator and its app bar's color under the status bar, as the
+original's apps have them, says so:
+
+```qml
+ApplicationWindow {
+    id: window
+
+    // not on the desktop, where it puts the content under the title bar
+    flags: Qt.platform.os === "ios" || Qt.platform.os === "android"
+           ? Qt.Window | Qt.ExpandedClientAreaHint : Qt.Window
+    // the page goes to the lower edge; by default it ends above the inset
+    bottomPadding: 0
+
+    header: AppBar { title: qsTr("Songs") }
+
+    ListView {
+        anchors.fill: parent
+        // the last row can be scrolled out from under the home indicator
+        bottomMargin: window.contentItem.SafeArea.margins.bottom
+    }
+}
+```
+
+`AppBar` (while `primary`), `Dialog`, `Menu` and `SnackBar` keep their content out of the
+insets themselves, `BottomSheet` with `useSafeArea` those at the top and the sides; its
+content minds the one at the bottom. An `AppBar` takes the window's insets wherever it is:
+a bar that is not at the window's top has `primary: false`.
+
+The text of the status bar then lies over the app bar. Its color follows the color scheme of
+the application and not `Theme.brightness`: an app that sets a brightness of its own sets
+`Application.styleHints.colorScheme` with it (`Qt.Light`, `Qt.Dark`, or `Qt.Unknown` for the
+system's). That holds for the whole app; a single page cannot have another one.
+
 ### Text
 
 A `Label` has the theme's color for text and, in an `ApplicationWindow` of this style, the

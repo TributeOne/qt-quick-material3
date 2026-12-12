@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "scene": "bottom_sheet/rows",
+  "state": "open-0100",
+  "platform": "macos",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    360,
+    480
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        334.968,
+        360,
+        145.032
+      ]
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        52,
+        394.968,
+        284,
+        24
+      ],
+      "baseline": 412.437
+    },
+    "icon_0": {
+      "kind": "icon",
+      "rect": [
+        16,
+        394.968,
+        24,
+        24
+      ]
+    },
+    "label_1": {
+      "kind": "text",
+      "rect": [
+        52,
+        442.968,
+        284,
+        24
+      ],
+      "baseline": 460.437
+    },
+    "icon_1": {
+      "kind": "icon",
+      "rect": [
+        16,
+        442.968,
+        24,
+        24
+      ]
+    }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "scene": "segmented_button/selected",
+  "state": "focused",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    320,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        26.741,
+        20,
+        266.518,
+        40
+      ]
+    },
+    "segment_0": {
+      "kind": "surface",
+      "rect": [
+        26.741,
+        16,
+        88.839,
+        48
+      ]
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        59.294,
+        30,
+        23.734,
+        20
+      ],
+      "baseline": 44.795
+    },
+    "segment_1": {
+      "kind": "surface",
+      "rect": [
+        115.58,
+        16,
+        88.839,
+        48
+      ]
+    },
+    "label_1": {
+      "kind": "text",
+      "rect": [
+        153.58,
+        30,
+        34.839,
+        20
+      ],
+      "baseline": 44.795
+    },
+    "segment_2": {
+      "kind": "surface",
+      "rect": [
+        204.42,
+        16,
+        88.839,
+        48
+      ]
+    },
+    "label_2": {
+      "kind": "text",
+      "rect": [
+        228.369,
+        30,
+        40.941,
+        20
+      ],
+      "baseline": 44.795
+    },
+    "check": {
+      "kind": "icon",
+      "rect": [
+        127.58,
+        31,
+        18,
+        18
+      ]
+    },
+    "tap_target": {
+      "kind": "surface",
+      "rect": [
+        26.741,
+        16,
+        266.518,
+        48
+      ]
+    }
+  }
+}

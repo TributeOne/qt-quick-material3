@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "scene": "app_bar/title",
+  "state": "enabled",
+  "platform": "android",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    56
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        0,
+        360,
+        56
+      ]
+    },
+    "title": {
+      "kind": "text",
+      "rect": [
+        16,
+        14,
+        42.646,
+        28
+      ],
+      "baseline": 35.49
+    }
+  }
+}

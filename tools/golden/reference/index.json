@@ -869,6 +869,82 @@
       ]
     },
     {
+      "id": "segmented_button/label",
+      "size": [
+        320,
+        80
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "segmented_button/selected",
+      "size": [
+        320,
+        80
+      ],
+      "states": [
+        "hovered",
+        "focused",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "segmented_button/icon",
+      "size": [
+        360,
+        80
+      ],
+      "states": [
+        "enabled",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "segmented_button/stretched",
+      "size": [
+        360,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
       "id": "list_tile/one_line",
       "size": [
         360,
@@ -951,6 +1027,138 @@
       "states": [
         "enabled",
         "selected"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "list_tile/checkbox",
+      "size": [
+        360,
+        88
+      ],
+      "states": [
+        "enabled",
+        "selected"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "list_tile/checkbox_leading",
+      "size": [
+        360,
+        88
+      ],
+      "states": [
+        "enabled",
+        "selected"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "checkbox/unchecked",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "enabled",
+        "focused",
+        "pressed-0150",
+        "disabled",
+        "error"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "checkbox/checked",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "enabled",
+        "focused",
+        "pressed-0150",
+        "disabled",
+        "error"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "checkbox/unchecked_hovered",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "hovered"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "checkbox/checked_hovered",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "hovered"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "checkbox/indeterminate",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "enabled",
+        "disabled"
       ],
       "platforms": [
         "ios",
@@ -1331,6 +1539,27 @@
       ]
     },
     {
+      "id": "bottom_sheet/rows",
+      "size": [
+        360,
+        480
+      ],
+      "states": [
+        "enabled",
+        "open-0050",
+        "open-0100",
+        "open-0200"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "popup_menu/menu",
       "size": [
         240,
@@ -1444,6 +1673,58 @@
       ],
       "notes": [
         "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "app_bar/title",
+      "size": [
+        360,
+        56
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "app_bar/leading_actions",
+      "size": [
+        360,
+        56
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "app_bar/scrolled_under",
+      "size": [
+        360,
+        56
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
       ]
     },
     {

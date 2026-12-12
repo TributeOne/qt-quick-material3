@@ -60,7 +60,10 @@ import QtQuick
 //   and would find the sensor instead of the child below it.
 //
 // hovered is false while the sensor is disabled; a sensor inside a disabled control is
-// disabled with it, and a disabled sensor watches nothing. The control's hoverEnabled is
+// disabled with it, and a disabled sensor watches nothing, unless whileDisabled is true: a
+// mouse hovers then whatever is disabled (a Tooltip's does so; Qt Quick gives a disabled
+// item the hover of a mouse but no touch, so a finger on it is not seen). A sensor without
+// a parent is not hovered. The control's hoverEnabled is
 // not asked: its default follows the platform's hint for hover effects
 // (Application.styleHints.useHoverEffects), which is false on touch platforms, and the
 // hover of a mouse is shown there too. A component that is to show no hover sets the
@@ -72,10 +75,14 @@ import QtQuick
 Item {
     id: root
 
+    // Whether the mouse is watched while the sensor, or what it is in, is disabled
+    property bool whileDisabled: false
+
     // Whether a mouse pointer is over the parent, no finger lies on it, and the sensor is
-    // enabled. The watchers are null for a moment when a sensor outlives its parent (that
-    // of a Tooltip), whose children they became.
-    readonly property bool hovered: root.enabled && (mouse?.hovered ?? false) && !(finger?.active ?? false)
+    // enabled (or whileDisabled). The watchers are null for a moment when a sensor outlives
+    // its parent (that of a Tooltip), whose children they became. The parent is not asked
+    // here but by the mouse's enabled: it changes while the watchers go.
+    readonly property bool hovered: (root.enabled || root.whileDisabled) && (mouse?.hovered ?? false) && !(finger?.active ?? false)
 
     // Over the other children of the parent, so that the finger's handler sees a touch
     // before a child that takes it and ends its delivery; it draws nothing and takes no
@@ -104,7 +111,8 @@ Item {
         id: mouse
 
         parent: root.parent
-        enabled: root.enabled
+        // without a parent it is disabled, which ends its hover
+        enabled: root.parent !== null && (root.enabled || root.whileDisabled)
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
     }
 

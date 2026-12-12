@@ -3,6 +3,7 @@
 
 #include <QtQuick/QQuickWindow>
 #include <QtGui/QPointingDevice>
+#include <QtCore/QRegularExpression>
 
 // A HoverSensor and the item it watches, destroyed in either order while a pointer is on
 // the item. The sensor's parent item is not its owner here (as in a Tooltip, which holds
@@ -19,6 +20,7 @@ private slots:
     void sensorGoesFirst_data();
     void sensorGoesFirst();
     void parentChanges();
+    void menuGoesWhileOpen();
 
 private:
     QPointingDevice *m_touch = nullptr;
@@ -164,6 +166,33 @@ void tst_HoverSensorLifetime::parentChanges()
     QTest::mouseMove(scene.root()->window(), QPoint(350, 235));
     scene.step(16);
     QVERIFY(!sensor->property("hovered").toBool());
+}
+
+// Pages with an open menu follow each other in one engine. An entry's sensor loses its
+// parent and its watchers on the way, and it is not evaluated without them: the engine
+// tells such an error when it creates the next page.
+void tst_HoverSensorLifetime::menuGoesWhileOpen()
+{
+    QTest::failOnWarning(QRegularExpression(QStringLiteral("TypeError")));
+    SteppedScene scene("import QtQuick.Controls\n"
+                       "Item { id: scene; width: 360; height: 400\n"
+                       "property Item page\n"
+                       "function next() {\n"
+                       "if (page) page.destroy()\n"
+                       "page = pageComponent.createObject(scene) }\n"
+                       "Component { id: pageComponent\n"
+                       "Item { width: 360; height: 400\n"
+                       "Component.onCompleted: button.showButtonMenu()\n"
+                       "PopupMenuButton { id: button; x: 16; y: 200\n"
+                       "Repeater { model: 12; MenuItem { text: \"Entry\" } } } } } }");
+    QVERIFY(scene.isValid());
+    for (int i = 0; i < 8; ++i) {
+        QVERIFY(QMetaObject::invokeMethod(scene.root(), "next"));
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        scene.step(0);
+        scene.step(100);
+        QVERIFY(scene.root()->property("page").value<QQuickItem *>());
+    }
 }
 
 int main(int argc, char *argv[])

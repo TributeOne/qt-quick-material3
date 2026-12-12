@@ -58,6 +58,7 @@ import Material3
 // - A press anywhere in the window, by any pointer, hides it (when enableTapToDismiss),
 //   also one by the mouse that hovers it, which shows it again only after leaving and
 //   entering again; a finger's press on the target is the long press's or the tap's.
+// - A disabled target shows it as an enabled one does, for the mouse and the finger.
 // - Escape hides every tooltip that is shown when no item with the focus takes the key.
 // - Only one is shown at a time for the mouse (see above).
 //
@@ -86,8 +87,10 @@ import Material3
 //   opened before it; the source's is in the nearest Overlay.
 // - It is not moved while it is shown when an ancestor of the target moves (a list that
 //   scrolls); the source lays it out in every frame.
-// - Over a disabled target the mouse shows nothing and a finger nothing: Qt Quick gives a
-//   disabled item and what is in it no pointer. The source shows it there too.
+// - A finger on a disabled target: Qt Quick gives a disabled item and what is in it no
+//   touch, so the nearest ancestor that is enabled is watched for it. What lies over the
+//   target in that ancestor does not keep the finger from the tooltip, and what lies below
+//   the target gets the press, which a long press cancels.
 // - The press of a button below a long press is canceled when the finger is lifted, not at
 //   the moment the long press is recognized: the button shows its press until then
 //   (tooltipcoordinator.h). Only items lose the press; a handler that took the finger
@@ -406,32 +409,61 @@ T.Popup {
 
             parent: control.target
             enabled: control.message !== ""
-            onHoveredChanged: {
-                if (sensor.hovered)
-                    state.mouseEntered();
-                else
-                    state.mouseLeft();
-            }
+            whileDisabled: control.message !== ""
+        }
+
+        // While a finger is on a disabled target, Qt Quick hovers the target as if a mouse
+        // were there, and the sensor cannot see the finger
+        readonly property bool mouseOver: sensor.hovered && (sensor.enabled || !touch.active)
+        onMouseOverChanged: {
+            if (watchers.mouseOver)
+                state.mouseEntered();
+            else
+                state.mouseLeft();
+        }
+
+        // Where a finger is watched: in the target, or while it is disabled in its nearest
+        // ancestor that is not, which gets the touches that the target does not
+        readonly property Item touchHost: {
+            let item = control.target;
+            while (item && !item.enabled && control.message !== "")
+                item = item.parent;
+            return item;
+        }
+
+        // The target in touchHost, and no more of it: a handler over the rest would take
+        // the place of one that is not there for whoever asks what a press would reach (a
+        // scroller that lets a drag begin at once on a blank spot)
+        readonly property rect touchRect: {
+            if (!control.target || !watchers.touchHost)
+                return Qt.rect(0, 0, 0, 0);
+            // read for the binding: mapFromItem() does not tell when an item in between moves
+            let moved = 0;
+            for (let item = control.target; item && item !== watchers.touchHost; item = item.parent)
+                moved += item.x + item.y;
+            return watchers.touchHost.mapFromItem(control.target, Qt.rect(0, 0, control.target.width, control.target.height));
         }
 
         // A finger or a stylus on the target, the source's Listener (raw_tooltip.dart:
         // 879-883), with a passive grab only, which leaves the press to the target. Its
-        // item lies over the target's children with no area, as HoverSensor's does, and
-        // the handler's margin reaches from its middle to the target's edges: a child that
-        // takes the press ends its delivery, and an item with an area would be what
-        // childAt finds.
+        // item lies over the children of the target (or of touchHost) with no area, as
+        // HoverSensor's does, and the handler's margin reaches from its middle to the
+        // target's edges: a child that takes the press ends its delivery, and an item with
+        // an area would be what childAt finds.
         readonly property Item touchArea: Item {
-            parent: control.target
+            parent: watchers.touchHost
             z: 1
-            x: touch.reach
-            y: touch.reach
-            width: control.target ? control.target.width - 2 * touch.reach : 0
-            height: control.target ? control.target.height - 2 * touch.reach : 0
+            x: watchers.touchRect.x + touch.reach
+            y: watchers.touchRect.y + touch.reach
+            width: watchers.touchRect.width - 2 * touch.reach
+            height: watchers.touchRect.height - 2 * touch.reach
+            // a hidden target has no finger on it, also where its ancestor is shown
+            visible: control.target?.visible ?? false
 
             PointHandler {
                 id: touch
 
-                readonly property real reach: control.target ? Math.min(control.target.width, control.target.height) / 2 : 0
+                readonly property real reach: Math.min(watchers.touchRect.width, watchers.touchRect.height) / 2
                 readonly property real distance: touch.active ? Math.hypot(touch.point.scenePosition.x - touch.point.scenePressPosition.x, touch.point.scenePosition.y - touch.point.scenePressPosition.y) : 0
 
                 margin: touch.reach

@@ -620,6 +620,146 @@ TestCase {
         tryCompare(tooltip, "opened", true);
     }
 
+    // Over a disabled target the mouse and a finger show it as over an enabled one: the
+    // source's mouse region and listener are around the child, whatever the child does
+    // with the pointer (raw_tooltip.dart:876-883)
+    function test_disabledTarget_data(): list<var> {
+        return [
+            {
+                "tag": "itself",
+                "holder": false
+            },
+            {
+                "tag": "by its parent",
+                "holder": true
+            }
+        ];
+    }
+
+    function createDisabledButton(stage: Item, byItsParent: bool): TooltipButton {
+        const holder = createTemporaryObject(holderComponent, stage) as Item;
+        const button = createTemporaryObject(buttonComponent, holder, {
+            "x": 140,
+            "y": 30
+        }) as TooltipButton;
+        if (byItsParent)
+            holder.enabled = false;
+        else
+            button.enabled = false;
+        verify(!button.enabled);
+        return button;
+    }
+
+    function test_disabledTarget(data: var) {
+        const stage = createStage();
+        const button = createDisabledButton(stage, data.holder);
+        const tooltip = button.tooltip;
+        mouseMove(stage, 300, 200);
+        mouseMove(stage, 150, 40);
+        tryCompare(tooltip, "opened", true);
+        mouseMove(stage, 300, 200);
+        tryCompare(tooltip, "visible", false);
+
+        triggeredSpy.target = tooltip;
+        triggeredSpy.clear();
+        const touch = touchEvent(stage);
+        touch.press(0, stage, 150, 40).commit();
+        testCase.skipIfActivationLost();
+        wait(300);
+        verify(!tooltip.visible, "not before the long press");
+        tryCompare(tooltip, "opened", true, 1000);
+        compare(triggeredSpy.count, 1);
+        touch.release(0, stage, 150, 40).commit();
+        wait(1000);
+        verify(tooltip.opened, "stays after the release");
+        tryCompare(tooltip, "visible", false, 2000);
+
+        tooltip.triggerMode = Tooltip.Tap;
+        touch.press(0, stage, 150, 40).commit();
+        touch.release(0, stage, 150, 40).commit();
+        tryCompare(tooltip, "opened", true);
+        compare(triggeredSpy.count, 2);
+    }
+
+    // A finger beside a disabled target is none on it, also when it moves there
+    function test_touchBesideADisabledTarget() {
+        const stage = createStage();
+        const tooltip = createDisabledButton(stage, false).tooltip;
+        const touch = touchEvent(stage);
+        touch.press(0, stage, 300, 200).commit();
+        testCase.skipIfActivationLost();
+        wait(700);
+        verify(!tooltip.visible);
+        touch.move(0, stage, 150, 40).commit();
+        wait(700);
+        verify(!tooltip.visible);
+        touch.release(0, stage, 150, 40).commit();
+        wait(50);
+        verify(!tooltip.visible);
+        tooltip.triggerMode = Tooltip.Tap;
+        touch.press(0, stage, 300, 200).commit();
+        touch.release(0, stage, 300, 200).commit();
+        wait(50);
+        verify(!tooltip.visible);
+    }
+
+    // A drag that begins on the target scrolls the list it is in and shows no tooltip
+    function test_dragScrollsTheList_data(): list<var> {
+        return [
+            {
+                "tag": "enabled",
+                "enabled": true
+            },
+            {
+                "tag": "disabled",
+                "enabled": false
+            }
+        ];
+    }
+
+    function test_dragScrollsTheList(data: var) {
+        const list = createTemporaryObject(listComponent, createStage()) as Flickable;
+        const target = createTarget(list.contentItem, 100, 110);
+        target.enabled = data.enabled;
+        const touch = touchEvent(list);
+        touch.press(0, list, 100, 110).commit();
+        testCase.skipIfActivationLost();
+        for (let y = 100; y >= 30; y -= 10) {
+            wait(20);
+            touch.move(0, list, 100, y).commit();
+        }
+        verify(list.contentY > 20, "contentY " + list.contentY);
+        wait(600);
+        verify(!target.tooltip.visible);
+        touch.release(0, list, 100, 30).commit();
+        verify(!target.tooltip.visible);
+    }
+
+    // A button that its click disables keeps its tooltip while the mouse is on it
+    function test_targetIsDisabledWhileHovered() {
+        const stage = createStage();
+        const target = createTarget(stage, 180, 50);
+        mouseMove(target, 20, 20);
+        tryCompare(target.tooltip, "opened", true);
+        target.enabled = false;
+        wait(300);
+        verify(target.tooltip.opened);
+        target.enabled = true;
+        wait(300);
+        verify(target.tooltip.opened);
+        mouseMove(stage, 300, 200);
+        tryCompare(target.tooltip, "visible", false);
+    }
+
+    // Without a target no mouse is on it
+    function test_targetGoesWhileHovered() {
+        const target = createTarget(createStage(), 180, 50);
+        mouseMove(target, 20, 20);
+        tryCompare(target.tooltip, "opened", true);
+        target.tooltip.target = null;
+        tryCompare(target.tooltip, "visible", false, 1000);
+    }
+
     // A touch elsewhere hides a tooltip that a long press showed
     function test_touchElsewhereHides() {
         const stage = createStage();
@@ -660,6 +800,16 @@ TestCase {
         Item {
             width: 360
             height: 240
+        }
+    }
+
+    Component {
+        id: listComponent
+
+        Flickable {
+            width: 360
+            height: 240
+            contentHeight: 1000
         }
     }
 

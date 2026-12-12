@@ -589,11 +589,11 @@ Each is stated where the code is, with its sources; the file is named here.
 - **BottomSheet:** as wide as the room whatever its content; the velocity at the end of a
   drag is Qt's estimate; it closes where material_ui asks a `PopScope` first; no
   `DraggableScrollableSheet`, shape, elevation or animation style (`BottomSheet.qml`).
-- **Tooltip:** not moved while shown when an ancestor of the target moves; nothing over a
-  disabled target (Qt Quick gives it no pointer); the press of a button below a long press
-  is canceled when the finger is lifted, not when the long press is recognized; nested
-  tooltips both show for the mouse; no rich message, decoration, text style, constraints,
-  theme or haptic feedback (`src/material3/tooltip/Tooltip.qml`).
+- **Tooltip:** not moved while shown when an ancestor of the target moves; a finger on a
+  disabled target is also seen where another item covers the target; the press of a button
+  below a long press is canceled when the finger is lifted, not when the long press is
+  recognized; nested tooltips both show for the mouse; no rich message, decoration, text
+  style, constraints, theme or haptic feedback (`src/material3/tooltip/Tooltip.qml`).
 - **Few texts of the library:** it carries the source's English texts, marked for
   translation, only where a part needs a name or a tooltip: "Back" and "Close" of
   `BackButton` and `CloseButton`, "Show menu" of `PopupMenuButton`, "Dismiss" of the

@@ -14,14 +14,6 @@ Item {
 
     property bool saving: false
 
-    // A heading over a section
-    component Heading: PageText {
-        Layout.topMargin: 16
-        Layout.fillWidth: true
-        font: root.Theme.textTheme.titleSmall.font
-        wrapMode: Text.Wrap
-    }
-
     // A check box with its text beside it. The style's CheckBox draws no label (the
     // source's has none): the text names the check box for assistive technology.
     component Labeled: RowLayout {
@@ -60,8 +52,7 @@ Item {
             anchors.margins: 16
             spacing: 0
 
-            Heading {
-                Layout.topMargin: 0
+            SectionTitle {
                 text: qsTr("States")
             }
 
@@ -109,7 +100,7 @@ Item {
                 checkBox.checked: true
             }
 
-            Heading {
+            SectionTitle {
                 text: qsTr("Interactive")
             }
 
@@ -128,7 +119,7 @@ Item {
                 checkBox.tristate: true
             }
 
-            Heading {
+            SectionTitle {
                 text: qsTr("List tile, trailing")
             }
 
@@ -176,7 +167,7 @@ Item {
                 }
             }
 
-            Heading {
+            SectionTitle {
                 text: qsTr("List tile, leading")
             }
 
@@ -198,7 +189,7 @@ Item {
                 }
             }
 
-            Heading {
+            SectionTitle {
                 text: qsTr("List tile with subtitle")
             }
 

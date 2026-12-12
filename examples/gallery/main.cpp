@@ -3,11 +3,9 @@
 
 #include <QtGui/QGuiApplication>
 #include <QtQml/QQmlApplicationEngine>
-#include <QtQml/QQmlComponent>
-#include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
 #include <QtQuickControls2/QQuickStyle>
-#include <QtCore/QTimer>
+#include <QtCore/QFile>
 
 #if defined(Q_OS_IOS)
 #  include "ios/refreshrate.h"
@@ -54,41 +52,13 @@ int main(int argc, char *argv[])
     qInfo().noquote() << "Material3Gallery: icon fonts" << iconFonts.join(QLatin1String(", "));
 
     // Whether the shaders of StateLayer and ElevationShadow, resources of the statically
-    // linked module, were found and are drawn with: one of each is put into the window,
-    // out of sight, and after a moment the state of its shader effect is logged.
-    if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0))) {
-        auto *component = new QQmlComponent(&engine, &app);
-        component->setData("import QtQuick\nimport Material3\n"
-                           "Item { x: -1000; width: 64; height: 64\n"
-                           "StateLayer { objectName: \"StateLayer\"; anchors.fill: parent\n"
-                           "color: \"black\"; hovered: true }\n"
-                           "ElevationShadow { objectName: \"ElevationShadow\"\n"
-                           "anchors.fill: parent; color: \"black\"; elevation: 3 } }",
-                           QUrl());
-        auto *probe = qobject_cast<QQuickItem *>(component->create());
-        if (!probe) {
-            qWarning().noquote() << "Material3Gallery: shader effects"
-                                 << component->errorString();
-        } else {
-            probe->setParentItem(window->contentItem());
-            QTimer::singleShot(1000, probe, [probe] {
-                static const QStringList states { QStringLiteral("compiled"),
-                                                  QStringLiteral("not compiled"),
-                                                  QStringLiteral("error") };
-                QStringList report;
-                const QList<QQuickItem *> items = probe->childItems();
-                for (const QQuickItem *item : items) {
-                    const QQuickItem *effect = item->childItems().value(0);
-                    report += item->objectName() + QLatin1Char(' ')
-                            + (effect ? states.value(effect->property("status").toInt())
-                                              + effect->property("log").toString()
-                                      : QStringLiteral("without an effect"));
-                }
-                qInfo().noquote() << "Material3Gallery: shader effects"
-                                  << report.join(QLatin1String(", "));
-                probe->deleteLater();
-            });
-        }
+    // linked module, are in the app: their files in the resources. (A shader effect's own
+    // status says nothing here: with prebuilt shaders it does not report a compilation.)
+    for (const char *file : { "ink/statelayer.frag.qsb", "shadow/elevationshadow.frag.qsb" }) {
+        const QString path = QStringLiteral(":/qt/qml/Material3/") + QLatin1String(file);
+        qInfo().noquote() << "Material3Gallery: shader" << path
+                          << (QFile::exists(path) ? "present" : "missing");
     }
+
     return app.exec();
 }

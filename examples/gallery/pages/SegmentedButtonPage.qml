@@ -12,12 +12,6 @@ import Material3
 Item {
     id: root
 
-    // The heading of a section: titleSmall
-    component Heading: Label {
-        Layout.topMargin: 16
-        font: Theme.textTheme.titleSmall.font
-    }
-
     // The line below a button: the labels of its selected segments, in their order
     component SelectionText: Label {
         required property SegmentedButton button
@@ -48,7 +42,7 @@ Item {
             anchors.margins: 16
             spacing: 8
 
-            Heading {
+            SectionTitle {
                 text: qsTr("Three segments")
             }
 
@@ -76,7 +70,7 @@ Item {
                 button: threeSegments
             }
 
-            Heading {
+            SectionTitle {
                 text: qsTr("Full width")
             }
 
@@ -105,7 +99,7 @@ Item {
                 button: fullWidth
             }
 
-            Heading {
+            SectionTitle {
                 text: qsTr("Filter")
             }
 
@@ -134,7 +128,7 @@ Item {
                 button: filter
             }
 
-            Heading {
+            SectionTitle {
                 text: qsTr("Disabled")
             }
 
@@ -163,7 +157,7 @@ Item {
                 button: disabledButton
             }
 
-            Heading {
+            SectionTitle {
                 text: qsTr("Disabled segment")
             }
 
@@ -192,7 +186,7 @@ Item {
                 button: disabledSegment
             }
 
-            Heading {
+            SectionTitle {
                 text: qsTr("Multiple selection")
             }
 
@@ -226,7 +220,7 @@ Item {
                 button: multiple
             }
 
-            Heading {
+            SectionTitle {
                 text: qsTr("With icons")
             }
 
@@ -257,7 +251,7 @@ Item {
                 button: withIcons
             }
 
-            Heading {
+            SectionTitle {
                 text: qsTr("No check")
             }
 

@@ -27,7 +27,9 @@ Item {
             anchors.topMargin: 16
             spacing: 8
 
-            Heading {
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
                 text: qsTr("Title only")
             }
 
@@ -38,7 +40,9 @@ Item {
                 title: qsTr("Title")
             }
 
-            Heading {
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
                 text: qsTr("Back button")
             }
 
@@ -51,7 +55,9 @@ Item {
                 leading: BackButton {}
             }
 
-            Heading {
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
                 text: qsTr("Close button")
             }
 
@@ -64,7 +70,9 @@ Item {
                 leading: CloseButton {}
             }
 
-            Heading {
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
                 text: qsTr("One action")
             }
 
@@ -81,7 +89,9 @@ Item {
                 }
             }
 
-            Heading {
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
                 text: qsTr("Two actions")
             }
 
@@ -111,7 +121,9 @@ Item {
                 }
             }
 
-            Heading {
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
                 text: qsTr("Many actions")
             }
 
@@ -148,7 +160,9 @@ Item {
                 }
             }
 
-            Heading {
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
                 text: qsTr("Text actions")
             }
 
@@ -168,7 +182,9 @@ Item {
                 }
             }
 
-            Heading {
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
                 text: qsTr("Centred title")
             }
 
@@ -180,7 +196,9 @@ Item {
                 centerTitle: true
             }
 
-            Heading {
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
                 text: qsTr("Start title")
             }
 
@@ -192,7 +210,9 @@ Item {
                 centerTitle: false
             }
 
-            Heading {
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
                 text: qsTr("Scrolled under")
             }
 
@@ -226,19 +246,11 @@ Item {
 
                         width: ListView.view.width
                         title: qsTr("Row %1").arg(index + 1)
+                        // a row without a tap, as the counter gallery's
+                        interactive: false
                     }
                 }
             }
         }
-    }
-
-    // The heading of a section: titleSmall
-    component Heading: PageText {
-        Layout.fillWidth: true
-        Layout.leftMargin: 16
-        Layout.rightMargin: 16
-        Layout.topMargin: 8
-        font: Theme.textTheme.titleSmall.font
-        lineHeight: Theme.textTheme.titleSmall.pixelLineHeight
     }
 }

@@ -15,12 +15,6 @@ Item {
     // The scrim an app may choose in place of the default: black at 54 %
     readonly property color darkScrim: Qt.rgba(0, 0, 0, 0.54)
 
-    component SectionTitle: Label {
-        Layout.topMargin: 16
-        font: Theme.textTheme.titleSmall.font
-        lineHeight: Theme.textTheme.titleSmall.pixelLineHeight
-    }
-
     // The three rows of the short sheets; a tap closes the sheet
     component ActionRows: ColumnLayout {
         id: rows
@@ -197,6 +191,8 @@ Item {
 
                 width: ListView.view.width
                 title: qsTr("Playlist %1").arg(index + 1)
+                // a row without a tap, as the counter gallery's
+                interactive: false
             }
         }
     }

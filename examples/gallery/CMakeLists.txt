@@ -52,6 +52,7 @@ qt_add_qml_module(Material3GalleryQml
         Main.qml
         StartPage.qml
         PageText.qml
+        SectionTitle.qml
         ${gallery_pages}
         "${page_list}"
     # the pages import Material3: naming the target is what lets qmllint and the QML tooling

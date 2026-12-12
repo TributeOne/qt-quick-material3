@@ -34,7 +34,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Shapes`, `Elevations`, `StateLayers` |
-| Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline` |
+| Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers) |
 | Gallery | One page per subject in `examples/gallery` |
 
 Why things are the way they are is recorded in [docs/decisions](docs/decisions/README.md).
@@ -176,6 +176,7 @@ Label {
 | `StateLayers` | The opacities of the state layer (`hoverOpacity`, `focusOpacity`, `pressedOpacity`) and of disabled parts (`disabledContentOpacity`, `disabledContainerOpacity`) |
 | `ElevationOverlay` | `applySurfaceTint(color, surfaceTint, elevation)`: a surface color with the tint of its elevation |
 | `TextLeading` | `pixelLineHeight(fontSize, lineHeight)`, `topPadding(...)` and `bottomPadding(...)`: what a `Text` item needs to lay out its lines as the source does (see [Text](#text)) |
+| `ViewInsets` | `bottom`: the height of the lower part of the window that the on-screen keyboard covers, 0 without one (always on the desktop); the source's `MediaQuery.viewInsetsOf(context).bottom`. Content that has to stay above the keyboard, in a `BottomSheet` say, pads itself with it, as in the source; it is not animated. By default it follows Qt's report of the keyboard; an app that knows the keyboard better assigns its own value, which holds until it assigns `undefined` |
 
 ```qml
 NumberAnimation {
@@ -393,9 +394,11 @@ Column {
 - **Dialogs:** the style's `Dialog`, which `QtQuick.Controls` apps use as before. It is
   modal, takes the focus and centers itself in the window, over a 32 % scrim with its own
   fade (`barrierColor` sets another). A tap beside it, when released, or Escape closes it
-  unless `barrierDismissible: false`. `AlertDialog` adds `icon`, `iconColor` and `content`. Buttons
-  are children of a `DialogButtonBox` in `footer`, or `standardButtons`. They keep their
-  order on every platform, stand at the end edge 8 apart, and stack when they do not fit.
+  unless `barrierDismissible: false`. While the on-screen keyboard is up it stands in the
+  middle of the room above it and is not higher than that room. `AlertDialog` adds `icon`,
+  `iconColor` and `content`. Buttons are children of a `DialogButtonBox` in `footer`, or
+  `standardButtons`. They keep their order on every platform, stand at the end edge 8
+  apart, and stack when they do not fit.
 - **BottomSheet:** the source's modal bottom sheet: it rises from the window's bottom edge
   over a 32 % scrim (`barrierColor`), at most 640 wide, as high as its content up to 9/16
   of the window or, with `isScrollControlled`, the whole window. `showDragHandle`,
@@ -523,8 +526,9 @@ Each is stated where the code is, with its sources; the file is named here.
 - **TextField:** the selection toolbar, handles, magnifier, the counter of `maximumLength`
   and more than one line are not ported. A focus an app gives with `forceActiveFocus`
   selects nothing; only the tab key selects all, on desktop platforms (`TextField.qml`).
-- **Dialog:** a fade that is turned around begins anew. No safe area, no keyboard inset,
-  no text-scale paddings. An app's own footer, such as a `RowLayout`, gets no padding from
+- **Dialog:** a fade that is turned around begins anew. No safe area, no text-scale
+  paddings. Above the keyboard it is drawn higher, and its `y` stays that of the middle
+  of the window. An app's own footer, such as a `RowLayout`, gets no padding from
   the style.
 - **Menu:** `popup()` with an item moves the menu so the item lies at the point (Qt);
   `PopupMenuButton` never passes one. An entry with `visible: false` can still become
@@ -536,6 +540,13 @@ Each is stated where the code is, with its sources; the file is named here.
   floating-button handling; its buttons are not in the window's Tab order (once focused,
   Tab and Backtab lead back out); no swipe to dismiss; the floating margin always takes
   presses.
+- **The on-screen keyboard:** by default `ViewInsets.bottom` takes the keyboard's height
+  from Qt and assumes it docked at the screen's lower edge; it changes when Qt reports
+  the keyboard, not frame by frame with the keyboard's animation as in the source, so what
+  follows it animates itself (`Dialog` in the source's 100 ms). An app can assign the
+  value frame by frame itself. On iOS Qt also scrolls the
+  whole window so that the cursor is above the keyboard; that is Qt's and is not handled
+  by the style (`src/material3/viewinsets/viewinsets.h`).
 - **BottomSheet:** as wide as the room whatever its content; the velocity at the end of a
   drag is Qt's estimate; it closes where material_ui asks a `PopScope` first; no
   `DraggableScrollableSheet`, shape, elevation or animation style (`BottomSheet.qml`).

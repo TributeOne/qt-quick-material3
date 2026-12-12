@@ -39,6 +39,8 @@ carry a header saying so:
 - `src/material3/shadow/physicalshadow.h`, `src/material3/shadow/physicalshadow.cpp`,
   `src/material3/shadow/ElevationShadow.qml` (with numbers of the framework's engine, which
   is part of the Flutter repository)
+- `src/material3/viewinsets/viewinsets.h`, `src/material3/viewinsets/viewinsets.cpp` (from
+  the framework and its engine)
 
 `material_ui` is distributed under the following license. The Flutter framework is
 distributed under the same terms, with the copyright line "Copyright 2014 The Flutter

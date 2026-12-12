@@ -258,6 +258,7 @@ The existing parts:
 | `snackbar` | The extra type `SnackBar` on `T.Popup`. Parts: `background` (the sliding surface at a moment), `labelItem`, `actionItem` (the painted box of the action), `closeIconItem` (the 24 square). Not for apps: `SnackBarMargin`, `SnackBarMotion` |
 | `appbar` | The extra type `AppBar` on `T.ToolBar`, and the extra types `BackButton` and `CloseButton` (`IconButton`s). Parts: `background`, `titleItem`, `leadingItem`, `actionsItem` |
 | `tooltip` | The extra type `Tooltip` on `T.Popup`. Parts: `background` (the box), `labelItem` (the lines of the message). Not for apps: `TooltipMotion` (the times, the fade and the place as functions), `TooltipCoordinator` (what all tooltips share: one at a time, a press anywhere, Escape, the long press that takes the press) |
+| `viewinsets` | The singleton `ViewInsets`: `bottom`, the part of the window that the on-screen keyboard covers, measured from Qt's report unless an app assigns it (reset with `undefined`), with the measure as a function (`ViewInsets::keyboardInset()`) |
 
 ## Code derived from other projects
 

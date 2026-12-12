@@ -7,8 +7,8 @@ import Material3
 
 // Dialog, AlertDialog and DialogButtonBox: an alert with two actions, one with an icon,
 // one without actions, a dialog with standard buttons, one that a tap beside does not
-// close, a title that wraps, actions that do not fit side by side, and a dialog opened
-// from a dialog.
+// close, a title that wraps, actions that do not fit side by side, a dialog opened from a
+// dialog, and one with a text field.
 Item {
     id: root
 
@@ -70,6 +70,12 @@ Item {
                 onClicked: longDialog.open()
             }
 
+            TextButton {
+                objectName: "textInputButton"
+                text: qsTr("Dialog with a text field")
+                onClicked: textInputDialog.open()
+            }
+
             PageText {
                 objectName: "result"
                 text: qsTr("Last result: %1").arg(root.lastResult)
@@ -128,6 +134,36 @@ Item {
 
         title: qsTr("A dialog from a dialog")
         content: qsTr("Tap beside it or press Escape to go back.")
+    }
+
+    // A text entered in a dialog, as an app's rename does: with the keyboard up the dialog
+    // keeps above it (ViewInsets)
+    Dialog {
+        id: textInputDialog
+
+        title: qsTr("Rename")
+        onAccepted: root.lastResult = qsTr("saved")
+        onRejected: root.lastResult = qsTr("rejected")
+
+        TextField {
+            objectName: "nameField"
+            anchors.left: parent.left
+            anchors.right: parent.right
+            labelText: qsTr("Name")
+            border: TextField.Outline
+        }
+
+        footer: DialogButtonBox {
+            TextButton {
+                text: qsTr("Cancel")
+                onClicked: textInputDialog.reject()
+            }
+
+            TextButton {
+                text: qsTr("Save")
+                onClicked: textInputDialog.accept()
+            }
+        }
     }
 
     AlertDialog {

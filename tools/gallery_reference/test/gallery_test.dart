@@ -115,6 +115,14 @@ void main() {
       await tester.tapAt(const Offset(4, 4));
       await tester.pumpAndSettle();
       expect(find.text('Last result: rejected'), findsOneWidget);
+
+      await tester.tap(find.text('Dialog with a text field'));
+      await tester.pumpAndSettle();
+      expect(find.text('Name'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Night Drive');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Last result: saved'), findsOneWidget);
     });
 
     testWidgets('Divider: horizontal and vertical ones', (tester) async {

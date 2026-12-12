@@ -2,8 +2,8 @@
 //
 // AlertDialog shown with showDialog: an alert with two actions, one with an icon, one
 // without actions, a dialog with standard buttons, one that a tap beside does not close,
-// a title that wraps, actions that do not fit side by side, and a dialog opened from a
-// dialog.
+// a title that wraps, actions that do not fit side by side, a dialog with a text field
+// (as an app asks for a name), and a dialog opened from a dialog.
 //
 // The Qt page's Dialog with standardButtons Cancel | Ok is here an AlertDialog with the
 // two TextButtons "Cancel" and "OK" (the texts of Qt's standard buttons) and the content
@@ -22,9 +22,9 @@ class DialogPage extends StatefulWidget {
   State<DialogPage> createState() => _DialogPageState();
 }
 
-/// What a dialog closes with: accept() and reject() of the Qt page, or a
-/// plain close() that sets no result.
-enum _Close { accepted, rejected, closed }
+/// What a dialog closes with: accept() and reject() of the Qt page, the
+/// text field dialog's Save, or a plain close() that sets no result.
+enum _Close { accepted, rejected, saved, closed }
 
 class _DialogPageState extends State<DialogPage> {
   String _lastResult = 'none';
@@ -44,6 +44,8 @@ class _DialogPageState extends State<DialogPage> {
         setState(() => _lastResult = 'accepted');
       case _Close.rejected || null:
         setState(() => _lastResult = 'rejected');
+      case _Close.saved:
+        setState(() => _lastResult = 'saved');
       case _Close.closed:
         break;
     }
@@ -125,6 +127,25 @@ class _DialogPageState extends State<DialogPage> {
             ),
           ),
           child: const Text('Long title, stacked actions'),
+        ),
+        TextButton(
+          onPressed: () => _open(
+            const AlertDialog(
+              title: Text('Rename'),
+              content: TextField(
+                decoration: InputDecoration(
+                  labelText: 'Name',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              actions: <Widget>[
+                _Action('Cancel', _Close.rejected),
+                _Action('Save', _Close.saved),
+              ],
+            ),
+            recordResult: true,
+          ),
+          child: const Text('Dialog with a text field'),
         ),
         PageText('Last result: $_lastResult'),
       ],

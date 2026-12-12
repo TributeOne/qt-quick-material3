@@ -203,7 +203,18 @@ Item {
         showDragHandle: true
         isScrollControlled: true
 
+        // The sheet stays at the window's bottom edge, as the source's does; its content
+        // pads itself with the keyboard's inset to stay above the keyboard, as content of
+        // the source's sheet does with MediaQuery.viewInsetsOf(context).bottom
         ColumnLayout {
+            id: form
+
+            // ViewInsets.bottom as it comes, without an animation of its own, as a sheet's
+            // content takes MediaQuery.viewInsetsOf(context).bottom in the source: the inset
+            // itself follows the keyboard (frame by frame where an app feeds ViewInsets so,
+            // in one step from Qt's input method otherwise)
+            property real keyboardInset: ViewInsets.bottom
+
             width: formSheet.availableWidth
             spacing: 16
 
@@ -232,7 +243,7 @@ Item {
             FilledButton {
                 Layout.alignment: Qt.AlignRight
                 Layout.rightMargin: 24
-                Layout.bottomMargin: 24
+                Layout.bottomMargin: 24 + form.keyboardInset
                 text: qsTr("Save")
                 onClicked: formSheet.close()
             }

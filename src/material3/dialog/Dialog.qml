@@ -49,6 +49,17 @@ import Material3
 //   is left then (dialog.dart:921-927).
 // An app that sets width or height has a dialog of that size.
 //
+// The keyboard. While an on-screen keyboard covers the lower part of the window, the room
+// ends at the keyboard's upper edge: the source adds the view insets to insetPadding
+// (dialog.dart:270-272). The dialog then stands in the middle of the room above the
+// keyboard, 24 from its edges, and is not higher than that room. It moves there, and back
+// when the keyboard goes, within 100 ms along the curve decelerate, as the source's
+// AnimatedPadding does with insetAnimationDuration and insetAnimationCurve
+// (dialog.dart:86-87, 328-331); a dialog that opens while the keyboard is up stands above
+// it from the start. The inset is ViewInsets.bottom. A dialog that an app places itself
+// (anchors.centerIn to its parent, or x and y) keeps its place; only its height is
+// limited by the room.
+//
 // The parts, from top to bottom, with nothing between them (spacing is not used):
 // - header: the title, DialogHeader. Hidden without a title.
 // - the content, the children of the dialog: 24 to the left and the right, 16 above and
@@ -129,10 +140,15 @@ import Material3
 //   offers no public way to read an item's own visible flag below a hidden parent. An
 //   app that reads implicitWidth or implicitHeight before open() and hides buttons gets
 //   other values than while the dialog is open.
-// - Not ported: the safe area and the keyboard's inset with its animation
-//   (dialog.dart:270-272, 328-331, 1835-1837), elevation, shadowColor, surfaceTintColor,
-//   backgroundColor, shape, alignment, insetPadding, constraints, clipBehavior, the
-//   fullscreen dialog, the adaptive constructors, scrollable.
+// - The dialog is moved up by drawing it higher, a translation of the popup's item, since
+//   Qt centers a popup only in the whole window or in its parent: its y and its place
+//   for Qt stay those of the middle of the window. The keyboard's inset is taken from
+//   Qt's report of the keyboard's height (see ViewInsets), and the dialog moves after the
+//   keyboard began to, in its own 100 ms, where the source's insets follow the keyboard
+//   frame by frame.
+// - Not ported: the safe area (dialog.dart:1835-1837), elevation, shadowColor,
+//   surfaceTintColor, backgroundColor, shape, alignment, insetPadding, constraints,
+//   clipBehavior, the fullscreen dialog, the adaptive constructors, scrollable.
 T.Dialog {
     id: control
 
@@ -183,7 +199,8 @@ T.Dialog {
     // gives the footer that width only after the content, and a height that changes then
     // would come back into this binding while it is written, a binding loop. An app's
     // footer gives its implicit height.
-    implicitHeight: Math.min(T.Overlay.overlay ? Math.max(0, T.Overlay.overlay.height - 48) : Infinity, ((control.header as DialogHeader)?.implicitHeight ?? control.implicitHeaderHeight) + control.implicitContentHeight + control.topPadding + control.bottomPadding + ((control.footer as DialogButtonBox)?.implicitHeightAt(control.width) ?? control.implicitFooterHeight))
+    // The keyboard's inset makes the room lower (dialog.dart:270-272).
+    implicitHeight: Math.min(T.Overlay.overlay ? Math.max(0, T.Overlay.overlay.height - 48 - keyboard.inset) : Infinity, ((control.header as DialogHeader)?.implicitHeight ?? control.implicitHeaderHeight) + control.implicitContentHeight + control.topPadding + control.bottomPadding + ((control.footer as DialogButtonBox)?.implicitHeightAt(control.width) ?? control.implicitFooterHeight))
 
     // alignment (dialog_defaults_m3.g.dart:13, dialog.dart:298)
     anchors.centerIn: T.Overlay.overlay
@@ -242,6 +259,28 @@ T.Dialog {
         property bool closing: false
     }
 
+    // The keyboard's inset as the dialog follows it: ViewInsets.bottom in an
+    // AnimatedPadding of insetAnimationDuration, 100 ms, and insetAnimationCurve,
+    // Curves.decelerate (dialog.dart:86-87, 328-331). decelerate is 1 - (1 - t)^2 (flutter
+    // 3.47.9: animation/curves.dart:1266-1272, 1486), which is Qt's OutQuad. The room
+    // above the keyboard is centered in the window raised by half the inset (alignment
+    // center, dialog_defaults_m3.g.dart:13).
+    QtObject {
+        id: keyboard
+
+        property real inset: ViewInsets.bottom
+        readonly property Translate lift: Translate {
+            y: control.anchors.centerIn === control.T.Overlay.overlay ? -keyboard.inset / 2 : 0
+        }
+
+        Behavior on inset {
+            NumberAnimation {
+                duration: 100
+                easing.type: Easing.OutQuad
+            }
+        }
+    }
+
     QtObject {
         id: noPointer
 
@@ -267,6 +306,13 @@ T.Dialog {
         value: noPointer
         when: motion.closing
         restoreMode: Binding.RestoreBindingOrValue
+    }
+
+    // The popup's own item carries the surface and everything in it
+    Binding {
+        target: control.background ? control.background.parent : null
+        property: "transform"
+        value: keyboard.lift
     }
 
     onAboutToShow: {

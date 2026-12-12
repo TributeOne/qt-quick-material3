@@ -46,9 +46,9 @@ import Material3
 // What counts as hovering is a mouse over the field, never a finger that touches it
 // (HoverSensor.qml).
 //
-// For assistive technology the field is one element: the label is its name, the error text
-// or else the helper text its description (without either, the hint, as in every Qt
-// style), and a new error text is announced. An app's own Accessible.name or
+// For assistive technology the field is one element: the label is its name, followed by
+// the hint while the source reads the hint (see Accessible.name below), the error text or
+// else the helper text its description, and a new error text is announced. An app's own Accessible.name or
 // Accessible.description replaces these.
 //
 // Parts, for measurement and tests: background is the container, which ends above the
@@ -150,11 +150,19 @@ T.TextField {
     selectedTextColor: control.color
     verticalAlignment: TextInput.AlignTop
 
-    Accessible.name: control.labelText
+    // The label, and after it the hint while the source puts the hint into the field's
+    // semantics: the hint's Text merges into the field after the label, joined by a line
+    // break (input_decorator.dart:2747-2756; flutter 3.41.7: semantics/semantics.dart:
+    // 6905), while it is shown, in an empty field without a label inside it
+    // (input_decorator.dart:2386-2398), and with a label only while the field has the
+    // focus (input_decorator.dart:877-883)
+    Accessible.name: decoration.hintInSemantics ? (control.labelText !== "" ? control.labelText + "\n" + control.placeholderText : control.placeholderText) : control.labelText
     // The source gives the error text as the field's hint (input_decorator.dart:2756-2758)
     // and the helper text as an element of its own (input_decorator.dart:394-395); here
-    // the field has both, one at a time, as it shows them.
-    Accessible.description: control.errorText !== "" ? control.errorText : control.helperText !== "" ? control.helperText : control.placeholderText
+    // the field has both, one at a time, as it shows them. The hint is no description:
+    // the source does not add it there, which would read it twice
+    // (input_decorator.dart:2747-2756).
+    Accessible.description: control.errorText !== "" ? control.errorText : control.helperText
 
     // The whole text is selected when the focus comes by the tab key on macOS, Linux and
     // Windows; on the other platforms the cursor stays where it is, which is the end of a

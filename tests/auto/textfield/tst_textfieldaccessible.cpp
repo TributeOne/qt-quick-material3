@@ -12,8 +12,9 @@
 #include <memory>
 
 // TextField as assistive technology sees it: one element with the role of an editable
-// text, the label as its name, the error text, else the helper text, else the hint as its
-// description, and a new error text announced politely, as the source's error text is a
+// text, the label as its name, with the hint after it while the source puts the hint into
+// the field's semantics, the error text, else the helper text, as its description, and a
+// new error text announced politely, as the source's error text is a
 // live region (input_decorator.dart:420-422). Qt Quick gives an item its role and the
 // implicit values only while accessibility is in use, so this is a program of its own
 // that switches it on before anything is loaded.
@@ -26,6 +27,7 @@ private slots:
     void cleanupTestCase();
     void init();
     void roleNameAndDescription();
+    void hintAsInTheSource();
     void appValuesWin();
     void errorIsAnnounced();
 
@@ -96,7 +98,8 @@ void tst_TextFieldAccessible::roleNameAndDescription()
     QVERIFY(interface);
     QCOMPARE(interface->role(), QAccessible::EditableText);
     QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Name"));
-    QCOMPARE(interface->text(QAccessible::Description), QStringLiteral("Jane"));
+    // the hint is no description (see hintAsInTheSource())
+    QCOMPARE(interface->text(QAccessible::Description), QString());
     // the label, the hint, the icons and the supporting text are not elements of their own
     QCOMPARE(interface->childCount(), 0);
 
@@ -110,13 +113,71 @@ void tst_TextFieldAccessible::roleNameAndDescription()
     QVERIFY(QQmlProperty::write(field.get(), QStringLiteral("errorText"), QString()));
     QCOMPARE(interface->text(QAccessible::Description), QStringLiteral("As others see it"));
 
-    // without a label the name stays empty
-    const std::unique_ptr<QQuickItem> bare = create("TextField { placeholderText: \"Search\" }");
+    // without a label and without a hint the name stays empty
+    const std::unique_ptr<QQuickItem> bare = create("TextField { }");
     QVERIFY(bare);
     QAccessibleInterface *bareInterface = QAccessible::queryAccessibleInterface(bare.get());
     QVERIFY(bareInterface);
     QCOMPARE(bareInterface->text(QAccessible::Name), QString());
-    QCOMPARE(bareInterface->text(QAccessible::Description), QStringLiteral("Search"));
+    QCOMPARE(bareInterface->text(QAccessible::Description), QString());
+}
+
+// The hint as the source exposes it: no hint or description of its own, but its Text,
+// which merges into the field's semantics after the label, joined by a line break
+// (input_decorator.dart:2747-2756; flutter 3.41.7: semantics/semantics.dart:6905). It
+// is there only while it is shown, an empty field without a label inside it
+// (input_decorator.dart:2386-2398), and with a label only while the field has the focus
+// (input_decorator.dart:877-883). So it is never read twice, also where an app names
+// the field by it.
+void tst_TextFieldAccessible::hintAsInTheSource()
+{
+    const std::unique_ptr<QQuickItem> field = create(
+            "TextField { width: 280; labelText: \"Name\"; placeholderText: \"Jane\" }");
+    QVERIFY(field);
+    QAccessibleInterface *interface = QAccessible::queryAccessibleInterface(field.get());
+    QVERIFY(interface);
+    // empty, without the focus: the label lies inside the field, the hint is not shown
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Name"));
+    QCOMPARE(interface->text(QAccessible::Description), QString());
+    // with the focus the label floats and the hint is shown
+    field->forceActiveFocus();
+    QVERIFY(field->hasActiveFocus());
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Name\nJane"));
+    QCOMPARE(interface->text(QAccessible::Description), QString());
+    // with a text the hint is gone
+    QVERIFY(QQmlProperty::write(field.get(), QStringLiteral("text"), QStringLiteral("J")));
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Name"));
+    QVERIFY(QQmlProperty::write(field.get(), QStringLiteral("text"), QString()));
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Name\nJane"));
+    // the helper text is the description, the hint stays in the name
+    QVERIFY(QQmlProperty::write(field.get(), QStringLiteral("helperText"),
+                                QStringLiteral("As others see it")));
+    QCOMPARE(interface->text(QAccessible::Description), QStringLiteral("As others see it"));
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Name\nJane"));
+    field->setFocus(false);
+    QVERIFY(!field->hasActiveFocus());
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Name"));
+
+    // without a label the hint is the name while the field is empty, with or without the
+    // focus
+    const std::unique_ptr<QQuickItem> bare = create("TextField { placeholderText: \"Search\" }");
+    QVERIFY(bare);
+    QAccessibleInterface *bareInterface = QAccessible::queryAccessibleInterface(bare.get());
+    QVERIFY(bareInterface);
+    QCOMPARE(bareInterface->text(QAccessible::Name), QStringLiteral("Search"));
+    QCOMPARE(bareInterface->text(QAccessible::Description), QString());
+    QVERIFY(QQmlProperty::write(bare.get(), QStringLiteral("text"), QStringLiteral("x")));
+    QCOMPARE(bareInterface->text(QAccessible::Name), QString());
+    QCOMPARE(bareInterface->text(QAccessible::Description), QString());
+
+    // an app that names the field by its hint hears it once
+    const std::unique_ptr<QQuickItem> named = create(
+            "TextField { placeholderText: \"Search\"; Accessible.name: \"Search\" }");
+    QVERIFY(named);
+    QAccessibleInterface *namedInterface = QAccessible::queryAccessibleInterface(named.get());
+    QVERIFY(namedInterface);
+    QCOMPARE(namedInterface->text(QAccessible::Name), QStringLiteral("Search"));
+    QCOMPARE(namedInterface->text(QAccessible::Description), QString());
 }
 
 void tst_TextFieldAccessible::appValuesWin()

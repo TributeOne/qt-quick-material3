@@ -85,6 +85,10 @@ Item {
     readonly property bool labelShouldWithdraw: !root.empty || (root.focused && root.enabled)
     // input_decorator.dart:2218-2220
     readonly property bool hasInlineLabel: !root.labelShouldWithdraw && root.hasLabel
+    // Whether the hint is in the field's semantics: while it is shown
+    // (input_decorator.dart:2386-2398), and beside a label only while the field has the
+    // focus (input_decorator.dart:877-883)
+    readonly property bool hintInSemantics: root.hintText !== "" && root.empty && !root.hasInlineLabel && (root.focused || !root.hasLabel)
 
     // _kTransitionDuration (input_decorator.dart:42), in milliseconds, and
     // _kTransitionCurve (input_decorator.dart:43): Curves.fastOutSlowIn, which is

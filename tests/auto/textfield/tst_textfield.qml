@@ -2126,7 +2126,8 @@ TestCase {
     }
 
     // One element for assistive technology: the label is its name, the error text, else
-    // the helper text, else the hint its description; an app's own values win
+    // the helper text its description (the hint, tst_textfieldaccessible.cpp); an app's
+    // own values win
     function test_accessibility() {
         const stage = createStage(Theme.IOS, false);
         const field = createField(stage, {
@@ -2134,7 +2135,7 @@ TestCase {
             "placeholderText": "Jane"
         });
         compare(field.Accessible.name, "Name");
-        compare(field.Accessible.description, "Jane");
+        compare(field.Accessible.description, "");
         field.helperText = "As others see it";
         compare(field.Accessible.description, "As others see it");
         field.errorText = "Too short";

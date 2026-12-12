@@ -338,6 +338,14 @@ Column {
   screen pixel ([decision 0016](docs/decisions/0016-divider-thickness.md)).
 - A progress indicator without a value is `indeterminate: true`.
 - An `Icon` in `leading` or `trailing` of a tile gets the tile's icon color.
+- A tile's `title` and `subtitle` are strings; `titleContent` and `subtitleContent` put
+  items in their place (a row of buttons, say), as wide as the room of the texts and
+  placed by their `baselineOffset`. On a `ListTile`, `titleTextStyle` and
+  `subtitleTextStyle` take a style of `Theme.textTheme` for font and line height (the
+  color stays the tile's), and
+  `titleElide`, `subtitleElide` and `subtitleMaximumLineCount` cut the texts, which wrap
+  by default. `interactive: false` on a `ListTile` or an `ItemDelegate` makes a row that
+  only shows something: enabled colors, but no tap, focus or state.
 - `Switch` and `SwitchListTile` show off and on of an enabled and a disabled switch so far;
   the hovered, focused and pressed states and the motion of the thumb follow.
 - A file that sets a property this style adds to one of Qt's controls imports

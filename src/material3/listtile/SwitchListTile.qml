@@ -54,6 +54,9 @@ T.SwitchDelegate {
 
     property string title
     property string subtitle
+    // As in ListTile: items in place of the title and the subtitle
+    property Item titleContent: null
+    property Item subtitleContent: null
     // The item at the start, on the other side of the switch
     property Item secondary: null
 
@@ -131,6 +134,8 @@ T.SwitchDelegate {
         title: control.title
         subtitle: control.subtitle
         leading: control.secondary
+        titleContent: control.titleContent
+        subtitleContent: control.subtitleContent
         trailing: control.indicator
         isThreeLine: control.isThreeLine
         dense: control.dense

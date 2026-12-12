@@ -45,6 +45,26 @@ import Material3
 // Icon's color: the tile's binding is the stronger one. An icon that is to keep a color of
 // its own is put inside an Item, or the color is given to the tile as iconColor.
 //
+// titleContent and subtitleContent are items in place of the texts: the source's title
+// and subtitle are widgets (list_tile.dart:443, 464), a row of buttons for example. Each
+// wins over its string where it is set. The tile makes the item its child, as leading and
+// trailing, and places it in the line's spot: as wide as the room between leading and
+// trailing (the tile sets its width), as high as it is; the tile grows where it is higher.
+// The height of the tile follows whether there is a subtitle (subtitle or
+// subtitleContent) and isThreeLine, as in the source, not the kind of item
+// (list_tile.dart:486-500, 1499-1509). The layout places an item by its baseline as it
+// places a text (list_tile.dart:1630-1640): that is the item's baselineOffset. Text,
+// Label and TextField set it; for a Row, a Column, a layout or a button of this style the
+// app sets it, to the baseline of its first label for example (label.y +
+// label.baselineOffset in the item's coordinates). Left at 0 it is an item without a
+// baseline, and its bottom is taken, as the source takes the height of a widget without
+// one (list_tile.dart:1630-1633). The item keeps its own colors: the source's text style
+// reaches only Text widgets. An Icon as the item has the tile's icon color, as in leading
+// and trailing (the source's IconTheme.merge is around the whole tile,
+// list_tile.dart:1014-1015). The strings stay what assistive technology reads: an app
+// that uses content sets the tile's Accessible.name and description itself where the
+// strings are empty.
+//
 // States: hovered, focused (by the keyboard) and pressed are shown over the whole tile in
 // the colors of ListTileBackground. A selected tile has no fill in Material 3; its texts
 // and icons have selectedColor. A disabled tile has the theme's disabled color (black or
@@ -59,9 +79,10 @@ import Material3
 // state.
 //
 // For measuring and tests, read-only: background is the container, titleItem and
-// subtitleItem are the boxes of the two texts (as wide as the room between leading and
-// trailing, as high as their lines; null without the text), leadingItem and trailingItem
-// are the items given as leading and trailing.
+// subtitleItem are what stands in the place of the two texts: the content item where there
+// is one, otherwise the box of the text (as wide as the room between leading and trailing,
+// as high as its lines); null without either. leadingItem and trailingItem are the items
+// given as leading and trailing.
 //
 // Not ported: the source's style and shape, leadingAndTrailingTextStyle (so a text item
 // in leading or trailing keeps its own style), titleAlignment (it is
@@ -75,6 +96,11 @@ T.ItemDelegate {
     property Item leading: null
     property string title
     property string subtitle
+    // Items in place of the title and the subtitle, the source's widgets as title and
+    // subtitle (list_tile.dart:443, 464); each wins over its string where it is set, and
+    // is placed by its baselineOffset (see above)
+    property Item titleContent: null
+    property Item subtitleContent: null
     // The item after the title and the subtitle
     property Item trailing: null
 
@@ -234,6 +260,8 @@ T.ItemDelegate {
         subtitle: control.subtitle
         leading: control.leading
         trailing: control.trailing
+        titleContent: control.titleContent
+        subtitleContent: control.subtitleContent
         isThreeLine: control.isThreeLine
         dense: control.dense
         selected: control.selected

@@ -6,9 +6,10 @@ import Material3
 
 // ListTile and SwitchListTile: tiles of one, two and three lines, with icons before and
 // after the texts, selected and disabled, one in colors of the app, one that takes no
-// tap, and one with a switch. A tap on the selectable tile selects it; a tap on the switch
-// tile toggles its switch. Below them the style's ItemDelegate: with a text, with an
-// icon, highlighted (a tap changes it), disabled, and one with content of its own.
+// tap, one with buttons as its subtitle, one with a drag handle, and one with a switch. A
+// tap on the selectable tile selects it; a tap on the switch tile toggles its switch.
+// Below them the style's ItemDelegate: with a text, with an icon, highlighted (a tap
+// changes it), disabled, and one with content of its own.
 Item {
     id: root
 
@@ -116,6 +117,40 @@ Item {
                 interactive: false
                 title: qsTr("Format")
                 subtitle: qsTr("Lossless, 24-bit")
+            }
+
+            ListTile {
+                objectName: "buttonsTile"
+                Layout.fillWidth: true
+                title: qsTr("With buttons")
+
+                // items in place of the subtitle: a row of buttons, placed by the baseline
+                // of its first label (the style's buttons set no baselineOffset)
+                subtitleContent: Row {
+                    baselineOffset: replyButton.y + replyButton.contentItem.y + replyButton.labelItem.y + replyButton.labelItem.baselineOffset
+                    spacing: 8
+
+                    TextButton {
+                        id: replyButton
+
+                        text: qsTr("Reply")
+                    }
+
+                    TextButton {
+                        text: qsTr("Archive")
+                    }
+                }
+            }
+
+            ListTile {
+                objectName: "reorderTile"
+                Layout.fillWidth: true
+                title: qsTr("Reorder")
+                subtitle: qsTr("A handle at the end")
+
+                trailing: Icon {
+                    name: "drag_handle"
+                }
             }
 
             SwitchListTile {

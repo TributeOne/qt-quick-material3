@@ -99,11 +99,14 @@ public:
 
         // The title at the width of textWidth: its height, and how far the baseline of its
         // first line is below its top. A tile without a title has an empty box in its
-        // place (list_tile.dart:937), both 0.
+        // place (list_tile.dart:937), both 0. For an item in place of the text (the
+        // tile's titleContent) the baseline is its baselineOffset, or its height where it
+        // has none, as the source asks the widget for its baseline and takes its height
+        // without one (list_tile.dart:1630-1633).
         qreal titleHeight = 0.0;
         qreal titleBaseline = 0.0;
 
-        // The same of the subtitle, if there is one
+        // The same of the subtitle (a text or the tile's subtitleContent), if there is one
         bool hasSubtitle = false;
         qreal subtitleHeight = 0.0;
         qreal subtitleBaseline = 0.0;

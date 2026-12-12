@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Templates as T
 import QtTest
 import Material3
 import "../pixels.js" as Pixels
@@ -363,6 +364,182 @@ TestCase {
         compare(tile.titleItem.width, 80);
         compare(tile.titleItem.height, (tile.titleItem as Text).lineCount * 24);
         compare(tile.height, tile.titleItem.height + 16);
+    }
+
+    // The deepest visible item at a point of an item, as tools find what lies there with
+    // childAt
+    function deepChildAt(item: Item, x: real, y: real): Item {
+        let found = item;
+        let point = Qt.point(x, y);
+        let child = found.childAt(point.x, point.y);
+        while (child !== null) {
+            point = found.mapToItem(child, point.x, point.y);
+            found = child;
+            child = found.childAt(point.x, point.y);
+        }
+        return found;
+    }
+
+    // subtitleContent and titleContent: items in place of the texts, the source's widgets
+    // as title and subtitle (list_tile.dart:443, 464). The height follows whether there is
+    // a subtitle and isThreeLine, not the kind of item (list_tile.dart:1499-1509); the
+    // layout takes the item's baselineOffset where it takes a text's baseline
+    // (list_tile.dart:1630-1640).
+    function test_subtitleContent_data(): var {
+        return [
+            {
+                tag: "ios",
+                platform: Theme.IOS,
+                height: 72 // list_tile.dart:1504
+            },
+            {
+                tag: "macos",
+                platform: Theme.MacOS,
+                height: 64 // 72 and the density -2 times 4 (list_tile.dart:1500-1501)
+            }
+        ];
+    }
+
+    function test_subtitleContent(data: var) {
+        const stage = createStage(data.platform, 120);
+        const tile = stage.tile;
+        tile.title = "Title";
+        compare(tile.height, data.height - 16);
+        const row = createTemporaryObject(buttonRowComponent, stage) as ButtonRow;
+        verify(row);
+        tile.subtitleContent = row;
+        compare(tile.subtitleItem, row);
+        compare(row.parent, tile.contentItem);
+        compare(tile.height, data.height);
+        // as wide as the room of the texts, as high as it is, below the title
+        compare(row.width, 320);
+        compare(row.height, 20);
+        compare(rectOf(row, stage).x, 16);
+        verify(row.y >= tile.titleItem.y + tile.titleItem.height);
+        verify(row.y + row.height <= tile.height - 8);
+        // an item without a baseline (baselineOffset 0) stands as if its bottom were its
+        // baseline: the source takes the height of a widget without one
+        // (list_tile.dart:1630-1633)
+        row.baselineOffset = row.height;
+        const bottomY = row.y;
+        verify(bottomY !== 0);
+        row.baselineOffset = 0;
+        compare(row.y, bottomY);
+        row.baselineOffset = 15;
+        // the strings name the tile for assistive technology, not the content
+        compare(tile.Accessible.description, "");
+        // what lies at a point of a button is that button, for tools that use childAt
+        const at = row.first.mapToItem(tile, 10, 10);
+        compare(testCase.deepChildAt(tile, at.x, at.y), row.first);
+        const second = row.second.mapToItem(tile, 10, 10);
+        compare(testCase.deepChildAt(tile, second.x, second.y), row.second);
+        // a button in the content takes its own click
+        clickSpy.target = row.first;
+        clickSpy.clear();
+        mouseClick(row.first);
+        compare(clickSpy.count, 1);
+
+        tile.subtitleContent = null;
+        compare(tile.subtitleItem, null);
+        verify(row.parent !== tile.contentItem);
+        compare(tile.height, data.height - 16);
+    }
+
+    // titleContent takes the place of the title line; content wins over a string
+    function test_titleContent() {
+        const stage = createStage(Theme.IOS, 120);
+        const tile = stage.tile;
+        tile.title = "Title";
+        tile.subtitle = "Supporting text";
+        const titleText = tile.titleItem as Text;
+        const subtitleText = tile.subtitleItem as Text;
+        const titleY = titleText.y;
+        const box = createTemporaryObject(boxComponent, stage) as Rectangle;
+        box.height = 24;
+        // the baseline of the text it replaces, so that it takes the text's place
+        box.baselineOffset = titleText.baselineOffset;
+        tile.titleContent = box;
+        compare(tile.titleItem, box);
+        compare(box.parent, tile.contentItem);
+        verify(!titleText.visible);
+        compare(box.width, 320);
+        compare(box.height, 24);
+        compare(rectOf(box, stage).x, 16);
+        compare(box.y, titleY);
+        compare(tile.height, 72);
+        // the strings still name the tile
+        compare(tile.Accessible.name, "Title");
+        // the content's colors are the app's
+        compare(box.color, "#008000");
+
+        // the subtitle string loses against subtitleContent as well
+        const row = createTemporaryObject(buttonRowComponent, stage) as ButtonRow;
+        tile.subtitleContent = row;
+        compare(tile.subtitleItem, row);
+        verify(!subtitleText.visible);
+        compare(tile.Accessible.description, "Supporting text");
+
+        tile.titleContent = null;
+        tile.subtitleContent = null;
+        compare(tile.titleItem, titleText);
+        compare(tile.subtitleItem, subtitleText);
+        verify(titleText.visible);
+        verify(subtitleText.visible);
+    }
+
+    // A subtitleContent higher than the room of a tile of two lines: the title and the
+    // content are stacked between the smallest paddings (list_tile.dart:1631-1648)
+    function test_tallSubtitleContent() {
+        const stage = createStage(Theme.IOS, 200);
+        const tile = stage.tile;
+        tile.title = "Title";
+        const column = createTemporaryObject(tallColumnComponent, stage) as Column;
+        verify(column);
+        tile.subtitleContent = column;
+        compare(column.height, 72);
+        compare(tile.height, 8 + 24 + 72 + 8);
+        compare(column.y, 8 + 24);
+        compare(column.width, 320);
+    }
+
+    // As wide as the room between leading and trailing, and mirrored
+    function test_contentWidth() {
+        const stage = createStage(Theme.IOS, 120);
+        const tile = stage.tile;
+        tile.title = "Title";
+        tile.leading = createIcon(stage, "bookmark_border");
+        tile.trailing = createIcon(stage, "more_vert");
+        const row = createTemporaryObject(buttonRowComponent, stage) as ButtonRow;
+        const box = createTemporaryObject(boxComponent, stage) as Rectangle;
+        tile.subtitleContent = row;
+        tile.titleContent = box;
+        compare(rectOf(row, stage).x, 56);
+        compare(row.width, 240);
+        compare(rectOf(box, stage).x, 56);
+        compare(box.width, 240);
+        stage.LayoutMirroring.enabled = true;
+        stage.LayoutMirroring.childrenInherit = true;
+        verify(tile.mirrored);
+        // the trailing item at the start: 24 + 24 + 16
+        compare(rectOf(row, stage).x, 64);
+        compare(row.width, 240);
+        compare(rectOf(box, stage).x, 64);
+        const at = row.first.mapToItem(tile, 10, 10);
+        compare(testCase.deepChildAt(tile, at.x, at.y), row.first);
+    }
+
+    // An Icon as content has the tile's icon color, as one in leading or trailing: the
+    // source's IconTheme.merge wraps the whole tile (list_tile.dart:1014-1015)
+    function test_iconContent() {
+        const stage = createStage(Theme.IOS, 120);
+        const tile = stage.tile;
+        tile.title = "Title";
+        const icon = createIcon(stage, "info");
+        icon.color = "#ff0000";
+        tile.subtitleContent = icon;
+        compare(icon.color, stage.Theme.colorScheme.onSurfaceVariant);
+        tile.selected = true;
+        compare(icon.color, stage.Theme.colorScheme.primary);
     }
 
     // titleElide, subtitleElide and subtitleMaximumLineCount are what an app's Text in the
@@ -1151,6 +1328,51 @@ TestCase {
         id: iconComponent
 
         Icon {}
+    }
+
+    // Two small buttons in a row, with the baseline of their labels
+    component ButtonRow: Row {
+        property alias first: first
+        property alias second: second
+
+        spacing: 8
+        // the baseline of a label in buttons 20 high, as an app sets it from its first label
+        baselineOffset: 15
+
+        T.Button {
+            id: first
+
+            implicitWidth: 60
+            implicitHeight: 20
+        }
+
+        T.Button {
+            id: second
+
+            implicitWidth: 60
+            implicitHeight: 20
+        }
+    }
+
+    Component {
+        id: buttonRowComponent
+
+        ButtonRow {}
+    }
+
+    Component {
+        id: tallColumnComponent
+
+        Column {
+            Repeater {
+                model: 3
+
+                Rectangle {
+                    width: 100
+                    height: 24
+                }
+            }
+        }
     }
 
     // An item with its own hover watcher

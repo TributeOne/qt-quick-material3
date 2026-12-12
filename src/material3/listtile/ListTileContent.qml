@@ -24,6 +24,9 @@ Item {
     property string subtitle
     property Item leading: null
     property Item trailing: null
+    // Items in place of the texts; each wins over its string
+    property Item titleContent: null
+    property Item subtitleContent: null
     property bool isThreeLine: false
     property bool dense: false
     property bool selected: false
@@ -44,9 +47,13 @@ Item {
     // _RenderListTile._defaultTileHeight (list_tile.dart:1499-1507)
     readonly property real defaultTileHeight: layout.defaultTileHeight
 
-    // The lines of the texts, for measuring and tests; null where there is no text
-    readonly property Item titleItem: root.title !== "" ? titleText : null
-    readonly property Item subtitleItem: root.subtitle !== "" ? subtitleText : null
+    // What stands in the place of each text, for measuring and tests: the content item
+    // where there is one, otherwise the lines of the text; null where there is neither
+    readonly property Item titleItem: root.titleContent ?? (root.title !== "" ? titleText : null)
+    readonly property Item subtitleItem: root.subtitleContent ?? (root.subtitle !== "" ? subtitleText : null)
+    // The texts are drawn where no content item stands in their place
+    readonly property bool showsTitleText: root.titleContent === null && root.title !== ""
+    readonly property bool showsSubtitleText: root.subtitleContent === null && root.subtitle !== ""
 
     // ThemeData.disabledColor (theme_data.dart:594): Colors.white38 (colors.dart:465) in
     // the dark theme, Colors.black38 (colors.dart:359) in the light one. Not a role of the
@@ -80,10 +87,19 @@ Item {
     // The items the content has made its children, to let go of them when they are replaced
     property Item adoptedLeading: null
     property Item adoptedTrailing: null
+    property Item adoptedTitleContent: null
+    property Item adoptedSubtitleContent: null
 
     function sized(base: font, pixelSize: real): font {
         base.pixelSize = pixelSize;
         return base;
+    }
+
+    // The baseline of an item in place of a text: its baselineOffset, and its height where
+    // that is 0, which is an item without a baseline; the source takes the height of a
+    // widget without one (list_tile.dart:1630-1633)
+    function baselineOf(item: Item): real {
+        return item.baselineOffset > 0 ? item.baselineOffset : item.height;
     }
 
     function adopt(item: Item, adopted: Item): Item {
@@ -95,14 +111,18 @@ Item {
     }
 
     // _RenderListTile.computeMaxIntrinsicWidth (list_tile.dart:1487-1496)
-    implicitWidth: layout.titleStart + Math.max(root.title !== "" ? titleText.implicitWidth : 0, root.subtitle !== "" ? subtitleText.implicitWidth : 0) + layout.adjustedTrailingWidth
+    implicitWidth: layout.titleStart + Math.max(root.titleItem?.implicitWidth ?? 0, root.subtitleItem?.implicitWidth ?? 0) + layout.adjustedTrailingWidth
     implicitHeight: layout.tileHeight
 
     onLeadingChanged: root.adoptedLeading = root.adopt(root.leading, root.adoptedLeading)
     onTrailingChanged: root.adoptedTrailing = root.adopt(root.trailing, root.adoptedTrailing)
+    onTitleContentChanged: root.adoptedTitleContent = root.adopt(root.titleContent, root.adoptedTitleContent)
+    onSubtitleContentChanged: root.adoptedSubtitleContent = root.adopt(root.subtitleContent, root.adoptedSubtitleContent)
     Component.onCompleted: {
         root.adoptedLeading = root.adopt(root.leading, root.adoptedLeading);
         root.adoptedTrailing = root.adopt(root.trailing, root.adoptedTrailing);
+        root.adoptedTitleContent = root.adopt(root.titleContent, root.adoptedTitleContent);
+        root.adoptedSubtitleContent = root.adopt(root.subtitleContent, root.adoptedSubtitleContent);
     }
 
     ListTileLayout {
@@ -115,12 +135,14 @@ Item {
         hasTrailing: root.trailing !== null
         trailingWidth: root.trailing?.width ?? 0
         trailingHeight: root.trailing?.height ?? 0
-        // without a title the source has an empty box in its place (list_tile.dart:937)
-        titleHeight: root.title !== "" ? titleText.implicitHeight : 0
-        titleBaseline: root.title !== "" ? titleText.baselineOffset : 0
-        hasSubtitle: root.subtitle !== ""
-        subtitleHeight: root.subtitle !== "" ? subtitleText.implicitHeight : 0
-        subtitleBaseline: root.subtitle !== "" ? subtitleText.baselineOffset : 0
+        // without a title the source has an empty box in its place (list_tile.dart:937). A
+        // content item is measured as it is, with the baseline of baselineOf()
+        // (list_tile.dart:1630-1633).
+        titleHeight: root.titleContent?.height ?? (root.title !== "" ? titleText.implicitHeight : 0)
+        titleBaseline: root.titleContent !== null ? root.baselineOf(root.titleContent) : root.title !== "" ? titleText.baselineOffset : 0
+        hasSubtitle: root.subtitleItem !== null
+        subtitleHeight: root.subtitleContent?.height ?? (root.subtitle !== "" ? subtitleText.implicitHeight : 0)
+        subtitleBaseline: root.subtitleContent !== null ? root.baselineOf(root.subtitleContent) : root.subtitle !== "" ? subtitleText.baselineOffset : 0
         isThreeLine: root.isThreeLine
         dense: root.dense
         visualDensity: root.Theme.visualDensity
@@ -160,6 +182,50 @@ Item {
         when: root.trailing !== null
     }
 
+    // The place of the content items: as wide as the room of the texts, at the place of
+    // the text; they keep their height
+    Binding {
+        target: root.titleContent
+        property: "x"
+        value: layout.textX
+        when: root.titleContent !== null
+    }
+
+    Binding {
+        target: root.titleContent
+        property: "y"
+        value: layout.titleY
+        when: root.titleContent !== null
+    }
+
+    Binding {
+        target: root.titleContent
+        property: "width"
+        value: layout.textWidth
+        when: root.titleContent !== null
+    }
+
+    Binding {
+        target: root.subtitleContent
+        property: "x"
+        value: layout.textX
+        when: root.subtitleContent !== null
+    }
+
+    Binding {
+        target: root.subtitleContent
+        property: "y"
+        value: layout.subtitleY
+        when: root.subtitleContent !== null
+    }
+
+    Binding {
+        target: root.subtitleContent
+        property: "width"
+        value: layout.textWidth
+        when: root.subtitleContent !== null
+    }
+
     // IconTheme.merge (list_tile.dart:1014-1015): an Icon before or after the texts has
     // the tile's icon color
     Binding {
@@ -176,6 +242,22 @@ Item {
         when: (root.trailing as Icon) !== null
     }
 
+    // The icon theme is around the whole tile, so an Icon as a content item has the color
+    // too
+    Binding {
+        target: root.titleContent as Icon
+        property: "color"
+        value: root.effectiveIconColor
+        when: (root.titleContent as Icon) !== null
+    }
+
+    Binding {
+        target: root.subtitleContent as Icon
+        property: "color"
+        value: root.effectiveIconColor
+        when: (root.subtitleContent as Icon) !== null
+    }
+
     Text {
         id: titleText
 
@@ -184,7 +266,7 @@ Item {
         width: layout.textWidth
         // the tile carries the name
         Accessible.ignored: true
-        visible: root.title !== ""
+        visible: root.showsTitleText
         text: root.title
         textFormat: Text.PlainText
         // a Text of the source wraps unless it is told otherwise (flutter:
@@ -209,7 +291,7 @@ Item {
         y: layout.subtitleY
         width: layout.textWidth
         Accessible.ignored: true
-        visible: root.subtitle !== ""
+        visible: root.showsSubtitleText
         text: root.subtitle
         textFormat: Text.PlainText
         // as the title, and with maxLines the last line allowed is the one that is cut

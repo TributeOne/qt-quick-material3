@@ -57,6 +57,17 @@ Rectangle {
     // Colors.transparent (generated/list_tile_defaults_m3.g.dart:25)
     color: "#00000000"
 
+    // The container contains no point. It takes no input, and it is drawn below the
+    // tile's content but can come after the content item among the tile's children (a
+    // ListTile creates its content item first), and childAt, with which tools find what
+    // lies at a point, goes by the order of the children and asks contains(): without the
+    // mask it would find the container instead of an item in the tile.
+    containmentMask: QtObject {
+        function contains(point: point): bool {
+            return false;
+        }
+    }
+
     StateLayer {
         anchors.fill: parent
         // theme_data.dart:561-562

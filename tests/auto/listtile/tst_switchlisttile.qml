@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Templates as T
 import QtTest
 import Material3
 
@@ -264,6 +265,33 @@ TestCase {
         compare(tile.height, 88); // list_tile.dart:1503
     }
 
+    // ListTile's titleContent and subtitleContent (tst_listtile.qml has the rest): a row of
+    // buttons as the subtitle makes a tile of two lines, 72 high (list_tile.dart:1504),
+    // as wide as the room beside the switch
+    function test_content() {
+        const stage = createStage(Theme.IOS);
+        stage.height = 120;
+        const tile = stage.tile;
+        tile.title = "Title";
+        const row = createTemporaryObject(buttonRowComponent, stage) as Row;
+        verify(row);
+        tile.subtitleContent = row;
+        compare(tile.subtitleItem, row);
+        compare(row.parent, tile.contentItem);
+        compare(tile.height, 72);
+        compare(row.width, 320 - 76);
+        compare(rectOf(row, stage).x, 16);
+        const box = createTemporaryObject(boxComponent, stage) as Rectangle;
+        tile.titleContent = box;
+        compare(tile.titleItem, box);
+        compare(box.width, 320 - 76);
+        compare(tile.Accessible.name, "Title");
+        tile.titleContent = null;
+        tile.subtitleContent = null;
+        compare(tile.subtitleItem, null);
+        compare(tile.height, 56);
+    }
+
     function test_mirrored() {
         const stage = createStage(Theme.IOS);
         const tile = stage.tile;
@@ -391,6 +419,36 @@ TestCase {
 
         Icon {
             name: "bookmark_border"
+        }
+    }
+
+    Component {
+        id: buttonRowComponent
+
+        Row {
+            spacing: 8
+            // the baseline of a label in buttons 20 high
+            baselineOffset: 15
+
+            T.Button {
+                implicitWidth: 60
+                implicitHeight: 20
+            }
+
+            T.Button {
+                implicitWidth: 60
+                implicitHeight: 20
+            }
+        }
+    }
+
+    Component {
+        id: boxComponent
+
+        Rectangle {
+            width: 40
+            height: 24
+            color: "#008000"
         }
     }
 

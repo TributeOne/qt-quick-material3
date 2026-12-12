@@ -7,6 +7,7 @@
 // BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
 // part of this project (BSD-3-Clause, see LICENSE).
 
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Templates as T
 import Material3
@@ -345,10 +346,10 @@ T.Popup {
         // didExceedDeadline of the long press (flutter 3.47.9:
         // gestures/long_press.dart:641-647): _handleLongPress (raw_tooltip.dart:712-720)
         function longPressRecognized() {
-            if (!touch.active || state.touchCanceled)
+            if (!control.watchers.touchActive || state.touchCanceled)
                 return;
             state.longPressed = true;
-            coordinator.claimedPoint = touch.point.id;
+            coordinator.claimedPoint = control.watchers.touchPoint;
             control.triggered();
             state.scheduleShow(0, -1);
         }
@@ -365,7 +366,7 @@ T.Popup {
         id: coordinator
 
         target: control.target
-        active: control.visible || timer.running || touch.active
+        active: control.visible || timer.running || (control.watchers?.touchActive ?? false)
         shown: control.visible
         hovering: state.hovering
         onPressed: (scenePosition, mouse) => state.pressedAnywhere(scenePosition, mouse)
@@ -397,92 +398,54 @@ T.Popup {
         }
     }
 
-    // What watches the pointers on the target. The objects are values of properties of an
-    // object, not children of the popup, whose children would go into its content.
-    QtObject {
-        id: watchers
+    // What watches the pointers on the target: given by who makes the tooltip only when it
+    // is needed (AttachedTooltip.qml), else the tooltip's own
+    property TooltipWatchers watchers: null
 
-        // The mouse, the source's _ExclusiveMouseRegion around the child
-        // (raw_tooltip.dart:876-878)
-        readonly property HoverSensor hoverSensor: HoverSensor {
-            id: sensor
+    Component {
+        id: ownWatchers
 
-            parent: control.target
-            enabled: control.message !== ""
-            whileDisabled: control.message !== ""
+        TooltipWatchers {
+            target: control.target
+            message: control.message
+            touches: control.triggerMode !== Tooltip.Manual
+            describes: !control.excludeFromSemantics
         }
+    }
 
-        // While a finger is on a disabled target, Qt Quick hovers the target as if a mouse
-        // were there, and the sensor cannot see the finger
-        readonly property bool mouseOver: sensor.hovered && (sensor.enabled || !touch.active)
-        onMouseOverChanged: {
-            if (watchers.mouseOver)
+    Connections {
+        target: control.watchers
+
+        function onMouseOverChanged() {
+            if (control.watchers.mouseOver)
                 state.mouseEntered();
             else
                 state.mouseLeft();
         }
 
-        // Where a finger is watched: in the target, or while it is disabled in its nearest
-        // ancestor that is not, which gets the touches that the target does not
-        readonly property Item touchHost: {
-            let item = control.target;
-            while (item && !item.enabled && control.message !== "")
-                item = item.parent;
-            return item;
+        function onTouchActiveChanged() {
+            state.touchChanged(control.watchers.touchActive);
         }
 
-        // The target in touchHost, and no more of it: a handler over the rest would take
-        // the place of one that is not there for whoever asks what a press would reach (a
-        // scroller that lets a drag begin at once on a blank spot)
-        readonly property rect touchRect: {
-            if (!control.target || !watchers.touchHost)
-                return Qt.rect(0, 0, 0, 0);
-            // read for the binding: mapFromItem() does not tell when an item in between moves
-            let moved = 0;
-            for (let item = control.target; item && item !== watchers.touchHost; item = item.parent)
-                moved += item.x + item.y;
-            return watchers.touchHost.mapFromItem(control.target, Qt.rect(0, 0, control.target.width, control.target.height));
+        function onTouchDistanceChanged() {
+            state.touchMoved(control.watchers.touchDistance);
         }
 
-        // A finger or a stylus on the target, the source's Listener (raw_tooltip.dart:
-        // 879-883), with a passive grab only, which leaves the press to the target. Its
-        // item lies over the children of the target (or of touchHost) with no area, as
-        // HoverSensor's does, and the handler's margin reaches from its middle to the
-        // target's edges: a child that takes the press ends its delivery, and an item with
-        // an area would be what childAt finds.
-        readonly property Item touchArea: Item {
-            parent: watchers.touchHost
-            z: 1
-            x: watchers.touchRect.x + touch.reach
-            y: watchers.touchRect.y + touch.reach
-            width: watchers.touchRect.width - 2 * touch.reach
-            height: watchers.touchRect.height - 2 * touch.reach
-            // a hidden target has no finger on it, also where its ancestor is shown
-            visible: control.target?.visible ?? false
-
-            PointHandler {
-                id: touch
-
-                readonly property real reach: Math.min(watchers.touchRect.width, watchers.touchRect.height) / 2
-                readonly property real distance: touch.active ? Math.hypot(touch.point.scenePosition.x - touch.point.scenePressPosition.x, touch.point.scenePosition.y - touch.point.scenePressPosition.y) : 0
-
-                margin: touch.reach
-                enabled: control.message !== "" && control.triggerMode !== Tooltip.Manual
-                // The source's trigger devices: all but the mouse (raw_tooltip.dart:633-641)
-                acceptedDevices: PointerDevice.TouchScreen | PointerDevice.Stylus | PointerDevice.Airbrush
-                onActiveChanged: state.touchChanged(touch.active)
-                onDistanceChanged: state.touchMoved(touch.distance)
-                onCanceled: state.touchMoved(Number.POSITIVE_INFINITY)
-            }
+        function onTouchCanceled() {
+            state.touchMoved(Number.POSITIVE_INFINITY);
         }
     }
 
-    // The message for assistive technology (tooltip.dart:601-604, 620)
-    Binding {
-        target: control.target
-        property: "Accessible.description"
-        value: control.message
-        when: control.target !== null && control.message !== "" && !control.excludeFromSemantics
+    // A tooltip that is made for a pointer on its target finds the pointer there already
+    Component.onCompleted: {
+        if (control.watchers === null) {
+            control.watchers = ownWatchers.createObject(control) as TooltipWatchers;
+            return;
+        }
+        if (control.watchers.touchActive)
+            state.touchChanged(true);
+        if (control.watchers.mouseOver)
+            state.mouseEntered();
     }
 
     // The tooltip takes no pointer (ignorePointer: message != null, tooltip.dart:632-633):

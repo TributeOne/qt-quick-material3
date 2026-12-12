@@ -164,7 +164,8 @@ T.Button {
     }
 
     // The segment's tooltip around its button, whose description it is (SB:647-657)
-    Tooltip {
+    AttachedTooltip {
+        target: control
         message: control.segment.tooltip
     }
 

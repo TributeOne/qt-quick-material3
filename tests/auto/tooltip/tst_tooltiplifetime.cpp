@@ -26,6 +26,8 @@ private slots:
     void tooltipGoesFirst();
     void targetGoesFirst_data();
     void targetGoesFirst();
+    void buttonGoes_data();
+    void buttonGoes();
 
 private:
     QPointingDevice *m_touch = nullptr;
@@ -238,6 +240,30 @@ void tst_TooltipLifetime::targetGoesFirst()
     QVERIFY(tooltip);
     QVERIFY(!tooltip->property("visible").toBool());
     verifyOtherWorks(scene);
+}
+
+void tst_TooltipLifetime::buttonGoes_data()
+{
+    addMoments();
+}
+
+// A button whose tooltip is made by the pointer that is on it, and goes with it
+void tst_TooltipLifetime::buttonGoes()
+{
+    QFETCH(int, moment);
+    QFETCH(bool, atOnce);
+    SteppedScene scene(QByteArray("Item { id: scene; width: 360; height: 240\n"
+                                  "IconButton { objectName: \"button\"; x: 100; y: 60\n"
+                                  "icon.name: \"add\"; tooltip: \"Add\" } }"));
+    QVERIFY(scene.isValid());
+    QPointer<QQuickItem> button = scene.find(QStringLiteral("button"));
+    QVERIFY(button);
+    const QPoint at = centerOf(button);
+    reach(scene, m_touch, moment, at);
+    destroy(button, atOnce);
+    finishDestroying(scene);
+    QVERIFY(!button);
+    leave(scene, m_touch, moment, at);
 }
 
 int main(int argc, char *argv[])

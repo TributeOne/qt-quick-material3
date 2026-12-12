@@ -213,7 +213,8 @@ T.Button {
 
     // button_style_button.dart:602-603; the description only beside a text, which is then
     // the name (see above)
-    Tooltip {
+    AttachedTooltip {
+        target: control
         message: control.tooltip
         excludeFromSemantics: control.text === ""
     }

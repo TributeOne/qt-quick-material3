@@ -33,21 +33,28 @@ TestCase {
         return createTemporaryObject(stageComponent, testCase.parent) as Stage;
     }
 
-    // The Tooltip an item holds among its data
-    function tooltipOf(item: Item): Tooltip {
+    // What holds the tooltip of an item, among its data
+    function holderOf(item: Item): AttachedTooltip {
         for (let i = 0; i < item.data.length; ++i) {
-            if (item.data[i] instanceof Tooltip)
-                return item.data[i] as Tooltip;
+            if (item.data[i] instanceof AttachedTooltip)
+                return item.data[i] as AttachedTooltip;
         }
         return null;
     }
 
+    // The tooltip of an item, null while it was never needed
+    function tooltipOf(item: Item): Tooltip {
+        return holderOf(item)?.tooltip ?? null;
+    }
+
     function hoverShows(control: Item, message: string) {
+        verify(holderOf(control));
+        compare(tooltipOf(control), null, "made only when it is needed");
+        mouseMove(control, control.width / 2, control.height / 2);
         const tooltip = tooltipOf(control);
         verify(tooltip, "a tooltip");
         compare(tooltip.message, message);
         compare(tooltip.target, control);
-        mouseMove(control, control.width / 2, control.height / 2);
         tryCompare(tooltip, "opened", true);
         compare((tooltip.labelItem as Text).text, message);
     }
@@ -58,9 +65,53 @@ TestCase {
             "y": 40
         }) as IconButton;
         compare(button.tooltip, "");
-        verify(!tooltipOf(button) || tooltipOf(button).message === "", "no message by default");
+        mouseMove(button, 10, 10);
+        wait(50);
+        compare(tooltipOf(button), null, "none without a message");
+        compare(holderOf(button).watchers, null);
+        mouseMove(testCase, 1, 1);
         button.tooltip = "Settings";
         hoverShows(button, "Settings");
+    }
+
+    // The finger that the tooltip is made for has its long press, 500 ms from its press, and
+    // the button is not clicked; a short tap clicks it and shows nothing
+    function test_firstLongPress() {
+        const stage = createStage();
+        const button = createTemporaryObject(iconButtonComponent, stage, {
+            "x": 100,
+            "y": 40,
+            "tooltip": "Settings"
+        }) as IconButton;
+        clickSpy.target = button;
+        clickSpy.clear();
+        const touch = touchEvent(button);
+        touch.press(0, button, 10, 10).commit();
+        wait(300);
+        verify(!tooltipOf(button).visible, "not before the long press");
+        tryCompare(tooltipOf(button), "opened", true, 1000);
+        touch.release(0, button, 10, 10).commit();
+        compare(clickSpy.count, 0);
+        tryCompare(tooltipOf(button), "visible", false, 3000);
+        touch.press(0, button, 10, 10).commit();
+        touch.release(0, button, 10, 10).commit();
+        compare(clickSpy.count, 1);
+        wait(600);
+        verify(!tooltipOf(button).visible);
+
+        // a short tap as the first pointer of all
+        const other = createTemporaryObject(iconButtonComponent, stage, {
+            "x": 200,
+            "y": 40,
+            "tooltip": "Other"
+        }) as IconButton;
+        clickSpy.target = other;
+        clickSpy.clear();
+        touch.press(0, other, 10, 10).commit();
+        touch.release(0, other, 10, 10).commit();
+        compare(clickSpy.count, 1);
+        wait(600);
+        verify(!tooltipOf(other).visible);
     }
 
     // The tooltip is the name of a button without text, and its description beside one
@@ -132,12 +183,16 @@ TestCase {
         const second = button.itemAt(1);
         hoverShows(first, "Days of the week");
         compare(first.Accessible.description, "Days of the week");
-        const none = tooltipOf(second);
-        verify(!none || none.message === "");
         mouseMove(second, second.width / 2, second.height / 2);
         wait(50);
-        verify(!none || !none.visible);
+        compare(tooltipOf(second), null);
         compare(second.Accessible.description, "");
+    }
+
+    SignalSpy {
+        id: clickSpy
+
+        signalName: "clicked"
     }
 
     Component {

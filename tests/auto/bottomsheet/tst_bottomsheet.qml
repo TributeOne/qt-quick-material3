@@ -655,6 +655,38 @@ TestCase {
         mouseRelease(testCase, 350, 520, Qt.LeftButton, Qt.NoModifier, 200);
     }
 
+    // A list that something other than Qt scrolls has interactive: false, and the sheet
+    // does not compete with it: the list is longer than its room
+    function test_listOfAnotherScroller() {
+        const sheet = testCase.openSheet(listSheetComponent, {}) as ListSheet;
+        sheet.list.interactive = false;
+        verify(sheet.list.contentHeight > sheet.list.height);
+        for (const contentY of [0, 100, sheet.list.contentHeight - sheet.list.height]) {
+            sheet.list.contentY = contentY;
+            mousePress(testCase, 350, 600);
+            testCase.skipIfActivationLost();
+            for (let i = 1; i <= 10; ++i)
+                mouseMove(testCase, 350, 600 + 5 * i, 20);
+            compare(testCase.topOf(sheet), 440, "mouse, at " + contentY);
+            mouseRelease(testCase, 350, 650, Qt.LeftButton, Qt.NoModifier, 200);
+            const touch = touchEvent(testCase);
+            touch.press(0, testCase, 350, 600).commit();
+            for (let i = 1; i <= 10; ++i) {
+                wait(5);
+                touch.move(0, testCase, 350, 600 + 10 * i).commit();
+            }
+            compare(testCase.topOf(sheet), 440, "finger, at " + contentY);
+            touch.release(0, testCase, 350, 700).commit();
+        }
+        // with nothing to scroll the sheet moves
+        sheet.list.model = 3;
+        mousePress(testCase, 350, 520);
+        for (let i = 1; i <= 10; ++i)
+            mouseMove(testCase, 350, 520 + 5 * i, 20);
+        verify(testCase.topOf(sheet) > 460);
+        mouseRelease(testCase, 350, 570, Qt.LeftButton, Qt.NoModifier, 200);
+    }
+
     // A list that has nothing to scroll does not keep the drag (the source's Scrollable
     // takes no drag then, flutter 3.47.9: widgets/scroll_physics.dart)
     function test_listWithoutScrolling() {

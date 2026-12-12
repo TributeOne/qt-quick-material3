@@ -64,11 +64,8 @@ pages.
   number of scrollers it made (`GalleryScrollers: 1 scroller on AppBarPage`).
 - A `PlatformScroller` sets its `Flickable`'s `interactive` to false. The gallery's header
   still reads `contentY`, which the scroller sets, so its scrolled-under color follows. A
-  `BottomSheet` takes a list that is not interactive for a part that does not scroll, so
-  its own drag is no longer blocked over the list. The scroller still takes a vertical
-  drag there first, so the list scrolls and the sheet stays, and the handle moves the
-  sheet (checked offscreen with touch events, up and down in the list). This follows from
-  the toolkit's touch handling, not from the style's rule.
+  `BottomSheet` does not ask for `interactive`: a list with more content than room keeps
+  the sheet's drag from itself, whoever scrolls it, and the handle moves the sheet.
 - Not covered: a menu's list (above), `Flickable`s that a page creates after it opened (a `Loader`, the rows of a
   list that hold a list), content added to a popup after it opened, and controls with a
   drag of their own other than the four above (`SwitchDelegate`, a `SwipeDelegate`).

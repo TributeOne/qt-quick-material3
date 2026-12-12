@@ -90,7 +90,10 @@ import Material3
 // arena then, as a Scrollable takes vertical drags while it can scroll (flutter 3.47.9:
 // widgets/scroll_physics.dart, shouldAcceptUserOffset). A drag on the drag handle, or on a
 // part of the sheet that does not scroll (a list with nothing to scroll), moves the
-// sheet. A drag that begins on a button or a tile moves the sheet and does not press it.
+// sheet. A list that an app keeps from scrolling with interactive: false counts as one that
+// scrolls while it has more content than room, where the source's, with
+// NeverScrollableScrollPhysics, leaves the drag to the sheet: Qt does not tell it from a list
+// that something else than Qt scrolls. A drag that begins on a button or a tile moves the sheet and does not press it.
 //
 // While the sheet closes neither the scrim nor the sheet takes a pointer, as the source's
 // route ignores pointers while it runs backwards (flutter 3.47.9: widgets/routes.dart:
@@ -244,7 +247,9 @@ T.Popup {
         property real lastY: 0
 
         // Whether the item at the point of the sheet's surface, or one of its parents in
-        // the sheet, is a Flickable that can scroll vertically
+        // the sheet, is a Flickable that can scroll vertically: one with more content than
+        // room. Its interactive is not asked: a scroller other than Qt's own sets it to
+        // false on the list that it scrolls.
         function inScrollable(item: Item, x: real, y: real): bool {
             for (let child = item.childAt(x, y); child; child = child.childAt(x, y)) {
                 const mapped = child.mapFromItem(item, x, y);
@@ -252,7 +257,7 @@ T.Popup {
                 y = mapped.y;
                 item = child;
                 const flickable = child as Flickable;
-                if (flickable && flickable.interactive && flickable.flickableDirection !== Flickable.HorizontalFlick && !(flickable.atYBeginning && flickable.atYEnd))
+                if (flickable && flickable.flickableDirection !== Flickable.HorizontalFlick && !(flickable.atYBeginning && flickable.atYEnd))
                     return true;
             }
             return false;

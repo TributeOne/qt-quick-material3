@@ -32,11 +32,12 @@ item of a button of 64 x 48 with paddings of 12 was 40 x 24, the line of its lab
 - Every other component is an **extra type named like the original's widget**
   (`TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`,
   `SwitchListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`,
-  `CircularProgressIndicator`, `AlertDialog`, `PopupMenuButton`, `SnackBar`,
-  `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`), built on the template that
-  gives it behavior, keyboard handling and accessibility (`T.Button`, `T.ItemDelegate`,
-  `T.SwitchDelegate`, `T.ProgressBar`, `T.Dialog`, `T.Popup`, `T.ToolBar`, `T.Control`
-  for a row of buttons), or on `Item` where there is no behavior.
+  `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`,
+  `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`), built on the
+  template that gives it behavior, keyboard handling and accessibility (`T.Button`,
+  `T.ItemDelegate`, `T.SwitchDelegate`, `T.ProgressBar`, `T.Dialog`, `T.Popup`,
+  `T.ToolBar`, `T.Control` for a row of buttons), or on `Item` where there is no
+  behavior.
 - Properties: what the template already has keeps Qt's name and is not doubled
   (`clicked()` for `onPressed`, `enabled`, `text`, `icon.name`, `checkable` and `checked`
   for `isSelected`, `indeterminate` for a progress value of null, `placeholderText` for

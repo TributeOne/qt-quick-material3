@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), and `Switch` in its first cut (off and on, enabled and disabled). Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -387,10 +387,16 @@ Column {
   ```
 - **Dialogs:** the style's `Dialog`, which `QtQuick.Controls` apps use as before. It is
   modal, takes the focus and centers itself in the window, over a 32 % scrim with its own
-  fade. A tap beside it, when released, or Escape closes it unless
-  `barrierDismissible: false`. `AlertDialog` adds `icon`, `iconColor` and `content`. Buttons
+  fade (`barrierColor` sets another). A tap beside it, when released, or Escape closes it
+  unless `barrierDismissible: false`. `AlertDialog` adds `icon`, `iconColor` and `content`. Buttons
   are children of a `DialogButtonBox` in `footer`, or `standardButtons`. They keep their
   order on every platform, stand at the end edge 8 apart, and stack when they do not fit.
+- **BottomSheet:** the source's modal bottom sheet: it rises from the window's bottom edge
+  over a 32 % scrim (`barrierColor`), at most 640 wide, as high as its content up to 9/16
+  of the window or, with `isScrollControlled`, the whole window. `showDragHandle`,
+  `enableDrag` (drag down to close; a list inside that can scroll keeps its own drags),
+  `isDismissible` (a tap on the scrim or Escape closes it), `useSafeArea`,
+  `backgroundColor`. Content is its children, `width: sheet.availableWidth`.
 - **Menus:** `Menu`, `MenuItem` and `MenuSeparator` are the source's popup menu: a
   surfaceContainer surface, radius 4, elevation 3, as wide as the widest shown entry
   rounded up to steps of 56 (112 to 280), 8 from the window's edges. Entries are 48 high
@@ -508,9 +514,13 @@ Each is stated where the code is, with its sources; the file is named here.
   floating-button handling; its buttons are not in the window's Tab order (once focused,
   Tab and Backtab lead back out); no swipe to dismiss; the floating margin always takes
   presses.
+- **BottomSheet:** as wide as the room whatever its content; the velocity at the end of a
+  drag is Qt's estimate; it closes where material_ui asks a `PopScope` first; no
+  `DraggableScrollableSheet`, shape, elevation or animation style (`BottomSheet.qml`).
 - **Few texts of the library:** it carries the source's English texts, marked for
   translation, only where a part needs a name: "Back" and "Close" of `BackButton` and
-  `CloseButton` (docs/decisions/0018). The source's "Show menu", "Popup menu", "Dismiss"
+  `CloseButton`, "Dismiss" of the bottom sheet's drag handle (docs/decisions/0018). The
+  source's "Show menu", "Popup menu", the "Dismiss" of the dialog's and the menu's barrier
   and the snack bar's "Close" are not added yet. An app sets `Accessible.name` or `text`
   where it needs them; the snack bar's close icon is named through the button that
   `closeIconItem` lies in.

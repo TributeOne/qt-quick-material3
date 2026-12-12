@@ -376,6 +376,54 @@ Opened with `showDialog`, captured settled, in a scene of 360 x 320.
 - The platforms differ by the buttons only: 40 high on `ios`, 32 on `macos`,
   which makes the container 188 against 172 high in `actions`.
 
+## bottom_sheet
+
+Opened with `showModalBottomSheet(showDragHandle: true)` in a scene of
+360 x 480, content a `Column` of three `ListTile`s with an icon each. `rows`
+(light and dark; `ios`, `macos`) has the states `enabled` (settled) and the
+time points `open-0050`, `open-0100`, `open-0200`. Parts `container` (the
+sheet's Material), `drag_handle` (the decorated bar of the handle, settled
+only), `label_0` to `label_2` (the titles) and `icon_0` to `icon_2` (the
+leading icons). At a time point the titles and icons are parts where they
+lie wholly inside the scene by then: row 0 from `open-0050`, row 1 from
+`open-0100`, row 2 at `open-0200`, on both platforms. That keeps their glyphs
+out of the pixel comparison while the sheet rises: the renderer of the
+reference rounds a glyph's baseline to a whole device pixel (framework
+`engine/src/flutter/impeller/entity/contents/text_contents.cc:170-178,
+222-225`), Qt Quick draws it at the fractional place the animation gives, so
+the glyphs' edges differ by up to half a device pixel at a time point. The
+scrim is in the picture only.
+
+- The sheet is as wide as the scene (at most 640,
+  `generated/bottom_sheet_defaults_m3.g.dart:18`) and lies on its bottom
+  edge (`bottom_sheet.dart:653-655`). Upper corners 28
+  (`generated/bottom_sheet_defaults_m3.g.dart:15-17`), color
+  `surfaceContainerLow` (line 25), no shadow (a transparent shadow color,
+  line 31).
+- The drag handle is 32 x 4 in `onSurfaceVariant`
+  (`generated/bottom_sheet_defaults_m3.g.dart:37-40`), radius 2, in the
+  middle of a 48 x 48 box at the top (`bottom_sheet.dart:495-512`): its top
+  is 22 below the sheet's. The content begins 48 below the sheet's top
+  (`bottom_sheet.dart:429-438`).
+- Height: 48 and the tiles, 56 each on `ios` and 48 on `macos`, so 216 and
+  192; below the largest height of 9/16 of the scene, 270
+  (`bottom_sheet.dart:34, 643-651`).
+- Opening: 250 ms (`bottom_sheet.dart:29`) along `Easing.legacyDecelerate`
+  (lines 31, 721-725). Computed top of the container, 480 less the height
+  times the curved value (0.5, 0.755372 and 0.977712 at 50, 100 and 200 ms):
+
+| State | Top on `macos` | Top on `ios` |
+|---|---|---|
+| `open-0050` | 384 | 372 |
+| `open-0100` | 334.968 | 316.840 |
+| `open-0200` | 292.279 | 268.814 |
+| `enabled` | 288 | 264 |
+
+- The scrim, the color scheme's scrim at 32 %
+  (`generated/bottom_sheet_defaults_m3.g.dart:34`, `bottom_sheet.dart:
+  1432-1437`), fades in along `Curves.ease` over the same 250 ms
+  (`bottom_sheet.dart:1264-1270`; framework `widgets/routes.dart:1869`).
+
 ## popup_menu
 
 `PopupMenuButton` with three items, the third disabled, in a scene of

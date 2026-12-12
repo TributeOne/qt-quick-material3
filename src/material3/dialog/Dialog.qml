@@ -63,8 +63,8 @@ import Material3
 // and below the actions.
 //
 // The barrier. The dialog is modal, as a route of the source is: nothing below it gets a
-// press or a release or is hovered. The scrim is the color scheme's scrim at 32 %
-// (dialog_defaults_m3.g.dart:36, dialog.dart:1642-1648); it belongs to the dialog
+// press or a release or is hovered. The scrim is barrierColor, by default the color
+// scheme's scrim at 32 % (dialog_defaults_m3.g.dart:36, dialog.dart:1642-1648); it belongs to the dialog
 // (Overlay.modal and Overlay.modeless are set on it), not to the window. With
 // barrierDismissible, a press beside the dialog closes it when it is released
 // (flutter: widgets/modal_barrier.dart:438), and so does Escape (flutter:
@@ -139,6 +139,10 @@ T.Dialog {
     // Whether a press beside the dialog, when it is released, and Escape close it:
     // showDialog's barrierDismissible (dialog.dart:1612)
     property bool barrierDismissible: true
+
+    // The color of the scrim: showDialog's barrierColor, by default the color scheme's
+    // scrim at 32 % (dialog.dart:1642-1648, dialog_defaults_m3.g.dart:36)
+    property color barrierColor: Qt.rgba(control.Theme.colorScheme.scrim.r, control.Theme.colorScheme.scrim.g, control.Theme.colorScheme.scrim.b, 0.32)
 
     // The part, for measuring and tests
     readonly property Item titleItem: (control.header as DialogHeader)?.titleItem ?? null
@@ -289,9 +293,11 @@ T.Dialog {
 
     T.Overlay.modal: DialogBarrier {
         dialog: control
+        barrierColor: control.barrierColor
     }
 
     T.Overlay.modeless: DialogBarrier {
         dialog: control
+        barrierColor: control.barrierColor
     }
 }

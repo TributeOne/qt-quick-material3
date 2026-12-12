@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Derived from Flutter's Material library (the package material_ui 1.13.0,
-// https://github.com/flutter/packages): the color of the barrier of its showDialog
-// (dialog.dart:1642-1648, generated/dialog_defaults_m3.g.dart:36), and from the Flutter
+// https://github.com/flutter/packages): the barrier of its showDialog (dialog.dart:1609)
+// and of its showModalBottomSheet (bottom_sheet.dart:1259-1291), and from the Flutter
 // framework (https://github.com/flutter/flutter): how a modal route fades its barrier
 // (widgets/routes.dart), read at 3.41.7, not at the pinned 3.47.9.
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
@@ -10,10 +10,10 @@
 
 import QtQuick
 import QtQuick.Templates as T
-import Material3
 
-// The scrim below a dialog of the style. Not for apps: what Dialog.qml sets as its
-// Overlay.modal and Overlay.modeless.
+// The scrim below a dialog or a bottom sheet of the style. Not for apps: what Dialog.qml
+// and BottomSheet.qml set as their Overlay.modal and Overlay.modeless, with their
+// barrierColor.
 //
 // Qt Quick Controls creates it below the dialog when the dialog is shown, as large as the
 // window, sets its opacity to 1 then and to 0 when the dialog begins to close, and
@@ -38,13 +38,24 @@ Rectangle {
 
     required property T.Popup dialog
 
+    // The color of the scrim when the popup is fully open: the popup's barrierColor
+    required property color barrierColor
+
+    // Whether the popup drives the scrim itself, by share, instead of the fade of the
+    // barrier's own. The bottom sheet does: its scrim follows the value of its route,
+    // which a drag moves too (BottomSheet.qml).
+    property bool driven: false
+
+    // The share of the barrier color's opacity that is shown while driven
+    property real share: 1
+
     containmentMask: fade.targetValue === 0 ? noPointer : null
 
-    // barrierColor (dialog_defaults_m3.g.dart:36)
-    // (the dialog is null for a moment while a dialog is destroyed)
-    color: root.dialog ? Qt.rgba(root.dialog.Theme.colorScheme.scrim.r, root.dialog.Theme.colorScheme.scrim.g, root.dialog.Theme.colorScheme.scrim.b, 0.32) : "#00000000"
+    // A driven scrim shows its share of the color: the source's ColorTween from the color
+    // without opacity to the color (bottom_sheet.dart:1264-1270)
+    color: root.driven ? Qt.rgba(root.barrierColor.r, root.barrierColor.g, root.barrierColor.b, root.barrierColor.a * root.share) : root.barrierColor
 
-    // The source goes from the color without opacity to the color (flutter:
+    // A dialog: the source goes from the color without opacity to the color (flutter:
     // widgets/routes.dart:2303-2313), which is this opacity, in the time of the route,
     // 150 ms (dialog.dart:1843), along barrierCurve, ease, Cubic(0.25, 0.1, 0.25, 1.0)
     // (flutter: widgets/routes.dart:1872, animation/curves.dart:1513). On the way out
@@ -59,11 +70,15 @@ Rectangle {
         }
     }
 
+    // A driven scrim keeps the opacity 1 until the popup is hidden: the Behavior takes Qt
+    // Quick Controls' write of 0 at the beginning of the closing (and records it in
+    // targetValue, which the containment mask reads) and animates to 1 at once
     Behavior on opacity {
         id: fade
 
         NumberAnimation {
-            duration: 150
+            to: root.driven ? 1 : fade.targetValue
+            duration: root.driven ? 0 : 150
             easing.type: Easing.BezierSpline
             easing.bezierCurve: fade.targetValue === 0 ? [0.75, 0.0, 0.75, 0.9, 1, 1] : [0.25, 0.1, 0.25, 1.0, 1, 1]
         }

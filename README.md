@@ -409,7 +409,10 @@ Column {
 - `CheckBox` and `CheckboxListTile` are the source's check box with its animations, the
   error colors (`isError`) and `tristate`; the tile places the check box at the end
   (`controlAffinity`, `CheckboxListTile.Leading` puts it at the start), and the tile takes
-  every tap, on the check box too.
+  every tap, on the check box too. A `CheckBox` draws the box only: its `text` is its name
+  for assistive technology and is not shown, unlike that of the `CheckBox` of Qt Quick
+  Controls, whose place it takes in a file that imports `Material3`. For a box with a
+  label use `CheckboxListTile`.
 - A file that sets a property this style adds to one of Qt's controls imports
   `Material3`; with `import QtQuick.Controls` alone it runs, but qmllint reports the
   property as missing.

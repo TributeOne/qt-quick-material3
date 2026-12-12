@@ -30,7 +30,9 @@ import Material3
 // Theme.Padded (ios, android), 40 where it is Theme.ShrinkWrap (the desktop)
 // (switch.dart:564-593). The source's Switch has no label; text is not drawn and names
 // the control for assistive technology. Toggling by tap, drag and the Space key, the role
-// and the checked state come from QtQuick.Templates.Switch.
+// and the checked state come from QtQuick.Templates.Switch. Return and Enter toggle it as
+// well: the source's ActivateIntent (flutter 3.47.9: widgets/toggleable.dart:117,
+// widgets/app.dart:1265-1267, 1346-1348).
 T.Switch {
     id: control
 
@@ -41,6 +43,12 @@ T.Switch {
     Accessible.name: control.text
     Accessible.checkable: true
     Accessible.checked: control.checked
+
+    // Return and Enter toggle it as Space does, which comes from the template: the source's
+    // ActivateIntent (flutter 3.47.9: widgets/app.dart:1265-1267, 1346-1348, chosen at
+    // 1392-1403)
+    Keys.onReturnPressed: control.click()
+    Keys.onEnterPressed: control.click()
 
     indicator: SwitchIndicator {
         x: control.leftPadding + (control.availableWidth - width) / 2

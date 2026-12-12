@@ -294,6 +294,30 @@ TestCase {
         compare(toggledSpy.count, 3);
     }
 
+    // Return and Enter toggle the switch as Space does: the source's ActivateIntent
+    // (flutter 3.47.9: widgets/app.dart:1265-1267, 1346-1348); a disabled switch takes no
+    // key
+    function test_returnAndEnterToggle() {
+        const stage = createStage(Theme.MacOS);
+        const control = stage.control;
+        toggledSpy.target = control;
+        toggledSpy.clear();
+        stage.before.forceActiveFocus();
+        testCase.tabTo(control);
+        verify(control.activeFocus);
+        keyClick(Qt.Key_Return);
+        verify(control.checked);
+        compare(toggledSpy.count, 1);
+        keyClick(Qt.Key_Enter);
+        verify(!control.checked);
+        compare(toggledSpy.count, 2);
+        control.enabled = false;
+        keyClick(Qt.Key_Return);
+        keyClick(Qt.Key_Enter);
+        verify(!control.checked);
+        compare(toggledSpy.count, 2);
+    }
+
     function test_accessibility() {
         const stage = createStage(Theme.MacOS);
         const control = stage.control;

@@ -1102,6 +1102,80 @@ TestCase {
         compare(clicks.count, 0);
     }
 
+    function test_returnAndEnter_data(): list<var> {
+        return [
+            {
+                "tag": "text",
+                "kind": "text"
+            },
+            {
+                "tag": "filled",
+                "kind": "filled"
+            },
+            {
+                "tag": "tonal",
+                "kind": "tonal"
+            },
+            {
+                "tag": "outlined",
+                "kind": "outlined"
+            },
+            {
+                "tag": "icon",
+                "kind": "icon"
+            }
+        ];
+    }
+
+    // Return and Enter activate the button as Space does: the source's ActivateIntent
+    // (flutter 3.47.9: widgets/app.dart:1265-1267, 1346-1348)
+    function test_returnAndEnter(data) {
+        const stage = createStage(Theme.MacOS, false);
+        const button = createButton(data.kind, stage, {
+            "focusPolicy": Qt.StrongFocus
+        });
+        clicks.target = button;
+        clicks.clear();
+        button.forceActiveFocus(Qt.TabFocusReason);
+        verify(button.activeFocus);
+        keyClick(Qt.Key_Return);
+        compare(clicks.count, 1, "Return");
+        keyClick(Qt.Key_Enter);
+        compare(clicks.count, 2, "Enter");
+        verify(!button.down);
+        // a disabled button takes no key
+        button.enabled = false;
+        keyClick(Qt.Key_Return);
+        keyClick(Qt.Key_Enter);
+        compare(clicks.count, 2, "disabled");
+    }
+
+    // A checkable icon button toggles on Return and Enter, as on Space
+    function test_returnAndEnterToggleAnIconButton() {
+        const stage = createStage(Theme.MacOS, false);
+        const button = createButton("icon", stage, {
+            "focusPolicy": Qt.StrongFocus,
+            "checkable": true
+        }) as IconButton;
+        clicks.target = button;
+        clicks.clear();
+        toggles.target = button;
+        toggles.clear();
+        button.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Return);
+        verify(button.checked);
+        compare(toggles.count, 1);
+        compare(clicks.count, 1);
+        keyClick(Qt.Key_Enter);
+        verify(!button.checked);
+        compare(toggles.count, 2);
+        compare(clicks.count, 2);
+        keyClick(Qt.Key_Space);
+        verify(button.checked);
+        compare(toggles.count, 3);
+        compare(clicks.count, 3);
+    }
+
     function test_clickAnywhereInTheTapTarget() {
         const stage = createStage(Theme.IOS, false);
         const button = createButton("icon", stage, {}) as IconButton;
@@ -1176,6 +1250,12 @@ TestCase {
         id: clicks
 
         signalName: "clicked"
+    }
+
+    SignalSpy {
+        id: toggles
+
+        signalName: "toggled"
     }
 
     Component {

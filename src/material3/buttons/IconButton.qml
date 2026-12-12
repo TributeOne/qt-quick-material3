@@ -46,7 +46,9 @@ import Material3
 //
 // Known deviations from the source: the focused state is the control's visualFocus, the
 // focus the keyboard gave, where the source takes any focus (ink_well.dart:1200); there
-// a tap gives none, here a click can. Not ported: style (ButtonStyle), the themes
+// a tap gives none, here a click can. Space shows the pressed state while it is held;
+// Return and Enter click without a press image, where the source's InkWell starts a
+// splash on ActivateIntent (ink_well.dart:924). Not ported: style (ButtonStyle), the themes
 // (an ambient icon theme does not change the button), visualDensity, constraints,
 // tooltips, the Expressive defaults. See also ButtonContainer.qml and ButtonContent.qml.
 T.Button {
@@ -95,6 +97,12 @@ T.Button {
     // quiaccessibilityelement.mm and qcocoaaccessibility.mm, Qt 6.11.3).
     Accessible.role: Accessible.Button
     Accessible.selected: control.checkable && control.checked
+
+    // Return and Enter click it as Space does, and toggle a checkable button, which comes from the template: the source's
+    // ActivateIntent (flutter 3.47.9: widgets/app.dart:1265-1267, 1346-1348, chosen at
+    // 1392-1403)
+    Keys.onReturnPressed: control.click()
+    Keys.onEnterPressed: control.click()
 
     // The defaults of the variant for the button's states. The references are lines of
     // the four files of generated defaults: S icon_button_defaults_m3.g.dart,

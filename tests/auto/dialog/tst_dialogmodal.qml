@@ -822,13 +822,21 @@ TestCase {
             {
                 "tag": "Space",
                 "key": Qt.Key_Space
+            },
+            {
+                "tag": "Return",
+                "key": Qt.Key_Return
+            },
+            {
+                "tag": "Enter",
+                "key": Qt.Key_Enter
             }
         ];
     }
 
-    // A button that the keyboard gave the focus is pressed by Space. The focus is given as
-    // Tab gives it: on macOS without full keyboard access Tab does not reach buttons
-    // (Qt.TabFocusAllControls is not set).
+    // A button that the keyboard gave the focus is pressed by Space, Return and Enter. The
+    // focus is given as Tab gives it: on macOS without full keyboard access Tab does not
+    // reach buttons (Qt.TabFocusAllControls is not set).
     function test_keysOnTheFocusedButton(data: var) {
         const dialog = openDialog(dialogComponent, {
             "standardButtons": Dialog.Ok | Dialog.Cancel

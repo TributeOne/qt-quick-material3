@@ -704,6 +704,41 @@ TestCase {
         compare(triggered, 3);
     }
 
+    // Return and Enter trigger the entry that has the focus, as Space does: the source's
+    // ActivateIntent (flutter 3.47.9: widgets/app.dart:1265-1267, 1346-1348). Outside a
+    // menu too, and in a menu once, which then closes.
+    function test_returnAndEnterTriggerAnEntry() {
+        needKeys();
+        const scene = createScene(Theme.MacOS, Theme.Light);
+        const alone = createTemporaryObject(itemComponent, scene.root) as MenuItem;
+        verify(alone);
+        triggeredSpy.target = alone;
+        triggeredSpy.clear();
+        alone.forceActiveFocus(Qt.TabFocusReason);
+        verify(alone.activeFocus);
+        keyClick(Qt.Key_Return);
+        compare(triggeredSpy.count, 1, "Return outside a menu");
+        keyClick(Qt.Key_Enter);
+        compare(triggeredSpy.count, 2, "Enter outside a menu");
+        alone.enabled = false;
+        keyClick(Qt.Key_Return);
+        compare(triggeredSpy.count, 2, "disabled");
+
+        const menu = scene.menu;
+        triggeredSpy.target = scene.first;
+        triggeredSpy.clear();
+        for (const key of [Qt.Key_Return, Qt.Key_Enter]) {
+            openSettled(menu, scene.anchor, 0, 0);
+            keyClick(Qt.Key_Down);
+            testCase.skipIfActivationLost();
+            verify(scene.first.activeFocus);
+            keyClick(key);
+            testCase.skipIfActivationLost();
+            tryCompare(menu, "visible", false);
+        }
+        compare(triggeredSpy.count, 2, "in a menu");
+    }
+
     // The template makes an entry with visible: false the current one all the same. An
     // app that hides an entry disables it too.
     function test_keysAndAHiddenEntry() {
@@ -929,6 +964,12 @@ TestCase {
             onObjectAdded: (index, object) => source.menu.addItem(object as Item)
             onObjectRemoved: (index, object) => source.menu.takeItem(source.menu.count - 1)
         }
+    }
+
+    SignalSpy {
+        id: triggeredSpy
+
+        signalName: "triggered"
     }
 
     Component {

@@ -40,6 +40,9 @@ import Material3
 //   platform).
 // - In a menu the entry fades in at its place while the menu opens (popup_menu.dart:
 //   719-726, 763); outside a menu its opacity is 1.
+// - Space, Return and Enter trigger the entry that has the focus, in a menu and outside
+//   one: the template does it, as the source's ActivateIntent does (flutter 3.47.9:
+//   widgets/app.dart:1265-1267, 1346-1348).
 //
 // Known deviations from the source:
 // - A change of the theme while the menu is open changes the text's color at once; the

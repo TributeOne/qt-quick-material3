@@ -40,7 +40,9 @@ import Material3
 //
 // Known deviations from the source: the focused state is the control's visualFocus, the
 // focus the keyboard gave, where the source takes any focus (ink_well.dart:1200); there
-// a tap gives none, here a click can. The paddings do not follow a text scale of the
+// a tap gives none, here a click can. Space shows the pressed state while it is held;
+// Return and Enter click without a press image, where the source's InkWell starts a
+// splash on ActivateIntent (ink_well.dart:924). The paddings do not follow a text scale of the
 // system (button_style_button.dart:316-328). Not ported: style (ButtonStyle), the themes,
 // iconAlignment, tooltips, the Expressive defaults. See also ButtonContainer.qml and
 // ButtonContent.qml.
@@ -83,6 +85,11 @@ T.Button {
     bottomPadding: geometry.bottomPadding
     // textStyle (outlined_button_defaults_m3.g.dart:22-23)
     font: control.Theme.textTheme.labelLarge.font
+    // Return and Enter click it as Space does, which comes from the template: the source's
+    // ActivateIntent (flutter 3.47.9: widgets/app.dart:1265-1267, 1346-1348, chosen at
+    // 1392-1403)
+    Keys.onReturnPressed: control.click()
+    Keys.onEnterPressed: control.click()
 
     ButtonGeometry {
         id: geometry

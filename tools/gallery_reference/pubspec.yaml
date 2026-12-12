@@ -1,0 +1,22 @@
+name: material3_gallery_reference
+description: The counter gallery, the pages of examples/gallery built from the original.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.0
+  flutter: 3.47.9
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Exactly the version the port follows, as in tools/golden. No caret.
+  material_ui: 1.13.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  # The icon font of Icons, as in an app of the original
+  uses-material-design: true

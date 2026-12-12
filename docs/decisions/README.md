@@ -24,6 +24,7 @@ before changing it.
 | [0016](0016-divider-thickness.md) | A divider is one logical pixel thick; only a thickness of 0 is a hairline |
 | [0017](0017-popups-follow-their-parent.md) | A popup takes its theme from its parent item, before and after it opens |
 | [0018](0018-english-default-strings.md) | The library carries the original's English texts, marked for translation |
+| [0019](0019-counter-gallery-from-the-original.md) | A counter gallery built from the original, kept in sync with the gallery by a test |
 
 ## Adding a record
 

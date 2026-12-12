@@ -627,7 +627,7 @@ ctest --test-dir build-macos -R 'icons/table|icons/drawings|tokens/source' --out
 | `src/material3` | The QML module `Material3`, made of parts: one directory each (`theme`, `controls`, ...) |
 | `tests/auto` | The automated tests, one directory per part |
 | `examples/gallery` | The gallery app: one page per subject in `pages/` |
-| `tools` | Tools that compare this port with the original: reference data (`color_reference`, `token_reference`, `icons`), reference images (`golden`) and the image comparison (`compare`) |
+| `tools` | Tools that compare this port with the original: reference data (`color_reference`, `token_reference`, `icons`), reference images (`golden`), the image comparison (`compare`) and the counter gallery built from the original (`gallery_reference`) |
 | `cmake/SourcePin.cmake` | The versions of the sources this project is ported from |
 | `third_party` | Copies of other projects' code, each with its license: the color library |
 | `docs/decisions` | Why things are the way they are |

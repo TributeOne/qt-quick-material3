@@ -1,0 +1,477 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:material3_gallery_reference/main.dart';
+import 'package:material3_gallery_reference/pages.dart';
+
+// A page of the list on its own, in a phone-sized surface that is tall enough
+// for the longest of the pages
+Future<void> pumpPage(WidgetTester tester, String title) async {
+  await tester.binding.setSurfaceSize(const Size(400, 1600));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  final GalleryPage page = galleryPages.singleWhere(
+    (page) => page.title == title,
+  );
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(body: Builder(builder: page.builder!)),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('a page opens from the list and goes back', (tester) async {
+    // tall enough for the whole list
+    await tester.binding.setSurfaceSize(const Size(400, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const GalleryApp());
+    expect(find.text('Material 3 gallery'), findsOneWidget);
+    expect(
+      find.text('Not mirrored yet'),
+      findsNWidgets(galleryPages.where((page) => page.pending).length),
+    );
+
+    await tester.tap(find.text('Buttons'));
+    await tester.pumpAndSettle();
+    expect(find.text('Clicks: 0'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Label').first);
+    await tester.pump();
+    expect(find.text('Clicks: 1'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Material 3 gallery'), findsOneWidget);
+  });
+
+  testWidgets('a toggle button selects itself and counts', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const GalleryApp());
+    await tester.tap(find.text('Buttons'));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.bookmark), findsNothing);
+    await tester.tap(find.byIcon(Icons.bookmark_border).last);
+    await tester.pump();
+    expect(find.byIcon(Icons.bookmark), findsOneWidget);
+    expect(find.text('Clicks: 1'), findsOneWidget);
+  });
+
+  testWidgets('the brightness applies to the whole app', (tester) async {
+    await tester.pumpWidget(const GalleryApp());
+    await tester.tap(find.text('System'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dark').last);
+    await tester.pumpAndSettle();
+    final BuildContext context = tester.element(find.text('Buttons'));
+    expect(Theme.of(context).brightness, Brightness.dark);
+  });
+
+  group('pages Color Scheme to Menu', () {
+    String primarySwatch(WidgetTester tester) {
+      final Text swatch = tester.widget<Text>(
+        find.textContaining(RegExp(r'^primary\n')),
+      );
+      return swatch.data!;
+    }
+
+    testWidgets('Color Scheme: a seed changes the scheme', (tester) async {
+      await pumpPage(tester, 'Color Scheme');
+      expect(find.text('Seed color'), findsOneWidget);
+      expect(find.text('brightness: Light'), findsOneWidget);
+      final String baseline = primarySwatch(tester);
+
+      await tester.tap(find.text('None (baseline scheme)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('#4285f4').last);
+      await tester.pumpAndSettle();
+      expect(primarySwatch(tester), isNot(baseline));
+    });
+
+    testWidgets('Density: the values of the theme', (tester) async {
+      await pumpPage(tester, 'Density');
+      expect(find.text('visualDensity'), findsOneWidget);
+      // the test's platform is Android: the standard density, padded targets
+      expect(find.text('horizontal 0, vertical 0'), findsOneWidget);
+      expect(find.text('Padded'), findsOneWidget);
+      expect(find.text('48'), findsOneWidget);
+    });
+
+    testWidgets('Dialog: accepted, and rejected by a tap beside', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Dialog');
+      expect(find.text('Each button opens a dialog.'), findsOneWidget);
+      expect(find.text('Last result: none'), findsOneWidget);
+
+      await tester.tap(find.text('Alert with actions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text('Last result: accepted'), findsOneWidget);
+
+      await tester.tap(find.text('Alert with actions'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(find.text('Last result: rejected'), findsOneWidget);
+    });
+
+    testWidgets('Divider: horizontal and vertical ones', (tester) async {
+      await pumpPage(tester, 'Divider');
+      expect(find.text('default'), findsNWidgets(2));
+      expect(find.byType(Divider), findsNWidgets(4));
+      expect(find.byType(VerticalDivider), findsNWidgets(3));
+
+      // a row that fits keeps one line; with the wide font of the tests the row
+      // at 400 does not fit and wraps
+      expect(find.byType(Wrap), findsOneWidget);
+      await tester.binding.setSurfaceSize(const Size(800, 1600));
+      await tester.pump();
+      expect(find.byType(Wrap), findsNothing);
+      expect(find.byType(IntrinsicHeight), findsOneWidget);
+    });
+
+    testWidgets('Elevation: one surface per level', (tester) async {
+      await pumpPage(tester, 'Elevation');
+      expect(find.text('level0: 0'), findsOneWidget);
+      expect(find.text('level5: 12'), findsOneWidget);
+    });
+
+    testWidgets('Icons: the field filters the icons', (tester) async {
+      await pumpPage(tester, 'Icons');
+      expect(find.text('Size'), findsOneWidget);
+      expect(find.text('8825 of 8825 icons'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Arrow Back ');
+      await tester.pump();
+      expect(find.textContaining(RegExp(r'^\d+ of 8825 icons$')), findsOne);
+      expect(find.text('8825 of 8825 icons'), findsNothing);
+      expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+    });
+
+    testWidgets('List Tile: a tap selects, the switch tile toggles', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'List Tile');
+      expect(find.text('One line'), findsOneWidget);
+      // a tile that does nothing takes no tap, one in the app's colors does
+      ListTile tile(String title) =>
+          tester.widget<ListTile>(find.widgetWithText(ListTile, title));
+      expect(tile('One line').onTap, isNull);
+      expect(tile('Reorder').onTap, isNull);
+      expect(tile('Delete').onTap, isNotNull);
+
+      await tester.tap(find.text('Selected'));
+      await tester.pump();
+      expect(find.text('Not selected'), findsOneWidget);
+
+      expect(find.text('Off'), findsOneWidget);
+      await tester.tap(find.text('With a switch'));
+      await tester.pump();
+      expect(find.text('On'), findsOneWidget);
+    });
+
+    testWidgets('Menu: an entry is chosen, a menu is canceled', (tester) async {
+      await pumpPage(tester, 'Menu');
+      expect(find.text('chosen: nothing yet'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('More').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rename'));
+      await tester.pumpAndSettle();
+      expect(find.text('chosen: Rename'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('More').last);
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(390, 1590));
+      await tester.pumpAndSettle();
+      expect(find.text('chosen: canceled'), findsOneWidget);
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Entry 2'));
+      await tester.pumpAndSettle();
+      expect(find.text('chosen: Entry 2'), findsOneWidget);
+    });
+  });
+
+  group('pages App Bar, Bottom Sheet, Checkbox, Segmented Button', () {
+    testWidgets('App Bar: the list under the bar scrolls', (tester) async {
+      await pumpPage(tester, 'App Bar');
+      expect(find.text('Title only'), findsOneWidget);
+      expect(find.byType(AppBar), findsNWidgets(10));
+      expect(find.text('Row 1'), findsOneWidget);
+
+      await tester.drag(find.text('Row 2'), const Offset(0, -200));
+      await tester.pumpAndSettle();
+      expect(find.text('Row 1'), findsNothing);
+      // only the bar over the list is scrolled under
+      final Finder scrolled = find.ancestor(
+        of: find.text('Scroll the list'),
+        matching: find.byType(Material),
+      );
+      final Finder plain = find.ancestor(
+        of: find.text('Title'),
+        matching: find.byType(Material),
+      );
+      expect(
+        tester.widget<Material>(scrolled.first).color,
+        isNot(tester.widget<Material>(plain.first).color),
+      );
+    });
+
+    testWidgets('Bottom Sheet: a sheet opens and a row closes it', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Bottom Sheet');
+      expect(find.text('Short sheet'), findsNWidgets(2));
+
+      await tester.tap(find.widgetWithText(TextButton, 'Short sheet'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      await tester.tap(find.text('Add to queue'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+
+      // a tap beside does not close the sheet that is not dismissible
+      await tester.tap(find.widgetWithText(TextButton, 'Not dismissible'));
+      await tester.pumpAndSettle();
+      expect(find.text('Only the button closes it.'), findsOneWidget);
+      await tester.tapAt(const Offset(200, 20));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('Checkbox: a box toggles, a tristate one cycles', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Checkbox');
+      expect(find.text('States'), findsOneWidget);
+      // the toggling box is the eighth: after the seven of "States"
+      Checkbox box(int index) =>
+          tester.widget<Checkbox>(find.byType(Checkbox).at(index));
+      // the boxes of "States" take taps, the disabled ones do not
+      await tester.tap(find.byType(Checkbox).at(0));
+      await tester.pump();
+      expect(box(0).value, isTrue);
+      expect(box(3).onChanged, isNull);
+      expect(box(7).value, isFalse);
+      await tester.tap(find.byType(Checkbox).at(7));
+      await tester.pump();
+      expect(box(7).value, isTrue);
+
+      final List<bool?> cycle = <bool?>[];
+      for (int i = 0; i < 3; ++i) {
+        await tester.tap(find.byType(Checkbox).at(8));
+        await tester.pump();
+        cycle.add(box(8).value);
+      }
+      expect(cycle, <bool?>[true, null, false]);
+
+      // "Saving" disables the three tiles
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
+      expect(
+        tester
+            .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
+            .take(3)
+            .map((tile) => tile.onChanged),
+        everyElement(isNull),
+      );
+    });
+
+    testWidgets('Segmented Button: a tap selects a segment', (tester) async {
+      await pumpPage(tester, 'Segmented Button');
+      expect(find.text('Three segments'), findsOneWidget);
+      expect(find.text('Selected: Week'), findsNWidgets(3));
+
+      await tester.tap(find.text('Month').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Selected: Month'), findsOneWidget);
+      expect(find.text('Selected: M, L'), findsOneWidget);
+
+      await tester.tap(find.text('M'));
+      await tester.pumpAndSettle();
+      expect(find.text('Selected: L'), findsOneWidget);
+    });
+  });
+
+  testWidgets('no row overflows on a narrow phone', (tester) async {
+    for (final GalleryPage page in galleryPages) {
+      await pumpPage(tester, page.title);
+      await tester.binding.setSurfaceSize(const Size(320, 1600));
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: page.title);
+    }
+  });
+
+  group('pages Motion to Typography', () {
+    // The dots of the Motion page, in the order of its curves
+    Finder motionDots() => find.byWidgetPredicate(
+      (widget) =>
+          widget is DecoratedBox &&
+          widget.decoration is ShapeDecoration &&
+          (widget.decoration as ShapeDecoration).shape is CircleBorder,
+    );
+
+    testWidgets('Motion: Replay moves the dots in the chosen duration', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Motion');
+      expect(find.text('emphasizedAccelerate'), findsOneWidget);
+      expect(find.text('long4\n600'), findsOneWidget);
+      // two columns where four of the widest cell do not fit, else four
+      double rowOf(String cell) => tester.getTopLeft(find.text(cell)).dy;
+      expect(rowOf('short3\n150'), greaterThan(rowOf('short1\n50')));
+      await tester.binding.setSurfaceSize(const Size(800, 1600));
+      await tester.pump();
+      expect(rowOf('short4\n200'), rowOf('short1\n50'));
+      await tester.binding.setSurfaceSize(const Size(400, 1600));
+      await tester.pump();
+      expect(tester.getTopLeft(motionDots().at(2)).dx, 16);
+
+      await tester.tap(find.text('long4'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('short1').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Replay'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 25));
+      // linear: half of the way after half of short1
+      expect(tester.getTopLeft(motionDots().at(2)).dx, closeTo(16 + 178, 1));
+      await tester.pump(const Duration(milliseconds: 25));
+      // every dot at the end of its track
+      for (int i = 0; i < 9; ++i) {
+        expect(tester.getTopLeft(motionDots().at(i)).dx, 400 - 16 - 12);
+      }
+    });
+
+    testWidgets('Progress Indicators: the values and indeterminate', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Progress Indicators');
+      expect(find.text('linear: 0, 0.25, 0.5, 1'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNWidgets(6));
+      expect(find.byType(CircularProgressIndicator), findsNWidgets(6));
+      final List<double?> values = tester
+          .widgetList<CircularProgressIndicator>(
+            find.byType(CircularProgressIndicator),
+          )
+          .map((indicator) => indicator.value)
+          .toList();
+      expect(values, <double?>[0, 0.25, 0.5, 1, null, 0.6]);
+    });
+
+    testWidgets('Shapes: one shape per value', (tester) async {
+      await pumpPage(tester, 'Shapes');
+      expect(find.text('none\n0'), findsOneWidget);
+      expect(find.text('extraLarge\n28'), findsOneWidget);
+      expect(find.text('full\nhalf of the shorter side'), findsOneWidget);
+      expect(find.text('largeEnd\n16'), findsOneWidget);
+    });
+
+    testWidgets('Snack Bar: a bar in the frame, its action counts', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Snack Bar');
+      expect(
+        find.text('Each button shows its bar; the others close first.'),
+        findsOneWidget,
+      );
+      expect(find.text('Last event: nothing yet'), findsOneWidget);
+
+      await tester.tap(find.text('Action'));
+      await tester.pumpAndSettle();
+      expect(find.text('Track removed'), findsOneWidget);
+      // at the bottom edge of the frame, not of the page
+      final Rect frame = tester.getRect(find.byType(Scaffold).last);
+      expect(tester.getRect(find.byType(SnackBar)).bottom, frame.bottom);
+      expect(frame.bottom, lessThan(1600));
+
+      // the next bar comes when this one has left
+      await tester.tap(find.text('Long action'));
+      await tester.pumpAndSettle();
+      expect(find.text('Track removed'), findsNothing);
+      expect(find.text('Connection to the server lost'), findsOneWidget);
+      await tester.tap(find.text('Try again now'));
+      await tester.pumpAndSettle();
+      expect(find.text('Last event: Try again pressed'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('State Layer: surfaces of the original\'s ink', (tester) async {
+      await pumpPage(tester, 'State Layer');
+      expect(find.text('small radius'), findsOneWidget);
+      final List<InkWell> wells = tester
+          .widgetList<InkWell>(find.byType(InkWell))
+          .toList();
+      expect(wells.map((well) => well.onTap != null), <bool>[
+        true,
+        true,
+        true,
+        true,
+        false,
+      ]);
+      await tester.tap(find.byType(InkWell).first);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('Text Field: the switch shows the error texts', (tester) async {
+      await pumpPage(tester, 'Text Field');
+      expect(find.text('Underline (the default)'), findsOneWidget);
+      expect(find.text('Supporting text'), findsNWidgets(6));
+      expect(find.text('Error text'), findsNothing);
+
+      await tester.tap(find.byType(Switch));
+      // the helper text fades out while the error text fades in
+      await tester.pumpAndSettle();
+      expect(find.text('Error text'), findsNWidgets(3));
+      expect(find.text('Supporting text'), findsNWidgets(3));
+    });
+
+    testWidgets('Theme: the values the app gives the page', (tester) async {
+      await pumpPage(tester, 'Theme');
+      expect(find.text('brightness'), findsOneWidget);
+      // a MaterialApp without a theme mode, a test on Android
+      expect(find.text('System'), findsOneWidget);
+      expect(find.text('false'), findsOneWidget);
+      expect(find.text('Android'), findsOneWidget);
+    });
+
+    testWidgets('Tokens: the levels and the opacities', (tester) async {
+      await pumpPage(tester, 'Tokens');
+      expect(find.text('Elevations'), findsOneWidget);
+      expect(find.text('level5'), findsOneWidget);
+      expect(find.text('12'), findsOneWidget);
+      expect(find.text('hoverOpacity'), findsOneWidget);
+      expect(find.text('0.38'), findsOneWidget);
+    });
+
+    testWidgets('Typography: the family typed applies to the styles', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Typography');
+      expect(find.text('displayLarge'), findsOneWidget);
+      expect(
+        find.text('57 / 400 / 64 (1.12) / -0.25   Roboto'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(find.byType(TextField), 'Courier');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(find.text('57 / 400 / 64 (1.12) / -0.25   Courier'), findsOne);
+
+      await tester.tap(find.text('Clear'));
+      await tester.pump();
+      expect(
+        find.text('57 / 400 / 64 (1.12) / -0.25   Roboto'),
+        findsOneWidget,
+      );
+    });
+  });
+}

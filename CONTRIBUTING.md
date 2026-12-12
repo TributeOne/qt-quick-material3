@@ -381,6 +381,10 @@ The existing parts:
 - The gallery is plain ([decision 0007](docs/decisions/0007-plain-gallery.md)): this
   style without a fallback, neutral content, no command-line switches. What can be changed
   is a control on a page.
+- A new or changed page needs its counterpart in the counter gallery
+  `tools/gallery_reference`, built from the original, in the same commit
+  ([its README](tools/gallery_reference/README.md)). The CTest entry
+  `gallery/pages` checks the page list and the pages' fixed texts.
 
 ## Decisions
 

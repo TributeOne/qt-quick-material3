@@ -1,0 +1,5 @@
+// The app's bundle identifier and signing team. Placeholders here; your own go into
+// Identity.local.xcconfig beside this file, which git ignores (see README.md).
+PRODUCT_BUNDLE_IDENTIFIER = com.example.material3.galleryreference
+DEVELOPMENT_TEAM =
+#include? "Identity.local.xcconfig"

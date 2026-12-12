@@ -1,0 +1,70 @@
+// The page list, in the order of the Qt gallery's: the files
+// examples/gallery/pages/<Name>Page.qml sorted by name, the title the name
+// with a space before each further capital letter (examples/gallery/CMakeLists.txt).
+// The page of <Name>Page.qml is lib/pages/<name>_page.dart, the name in snake case.
+//
+// GalleryPage.pending marks a page that has no counterpart here yet; it opens
+// a placeholder. check_pages.py compares this list with the QML files.
+
+import 'package:material_ui/material_ui.dart';
+
+import 'pages/app_bar_page.dart';
+import 'pages/bottom_sheet_page.dart';
+import 'pages/buttons_page.dart';
+import 'pages/checkbox_page.dart';
+import 'pages/color_scheme_page.dart';
+import 'pages/density_page.dart';
+import 'pages/dialog_page.dart';
+import 'pages/divider_page.dart';
+import 'pages/elevation_page.dart';
+import 'pages/icons_page.dart';
+import 'pages/list_tile_page.dart';
+import 'pages/menu_page.dart';
+import 'pages/motion_page.dart';
+import 'pages/progress_indicators_page.dart';
+import 'pages/segmented_button_page.dart';
+import 'pages/shapes_page.dart';
+import 'pages/snack_bar_page.dart';
+import 'pages/state_layer_page.dart';
+import 'pages/text_field_page.dart';
+import 'pages/theme_page.dart';
+import 'pages/tokens_page.dart';
+import 'pages/typography_page.dart';
+
+class GalleryPage {
+  const GalleryPage(this.title, this.builder);
+
+  const GalleryPage.pending(this.title) : builder = null;
+
+  final String title;
+
+  /// Null while the page is pending.
+  final WidgetBuilder? builder;
+
+  bool get pending => builder == null;
+}
+
+final List<GalleryPage> galleryPages = <GalleryPage>[
+  GalleryPage('App Bar', (_) => const AppBarPage()),
+  GalleryPage('Bottom Sheet', (_) => const BottomSheetPage()),
+  GalleryPage('Buttons', (_) => const ButtonsPage()),
+  GalleryPage('Checkbox', (_) => const CheckboxPage()),
+  GalleryPage('Color Scheme', (_) => const ColorSchemePage()),
+  GalleryPage('Density', (_) => const DensityPage()),
+  GalleryPage('Dialog', (_) => const DialogPage()),
+  GalleryPage('Divider', (_) => const DividerPage()),
+  GalleryPage('Elevation', (_) => const ElevationPage()),
+  GalleryPage('Icons', (_) => const IconsPage()),
+  GalleryPage('List Tile', (_) => const ListTilePage()),
+  GalleryPage('Menu', (_) => const MenuPage()),
+  GalleryPage('Motion', (_) => const MotionPage()),
+  GalleryPage('Progress Indicators', (_) => const ProgressIndicatorsPage()),
+  GalleryPage('Segmented Button', (_) => const SegmentedButtonPage()),
+  GalleryPage('Shapes', (_) => const ShapesPage()),
+  GalleryPage('Snack Bar', (_) => const SnackBarPage()),
+  GalleryPage('State Layer', (_) => const StateLayerPage()),
+  GalleryPage('Text Field', (_) => const TextFieldPage()),
+  GalleryPage('Theme', (_) => const ThemePage()),
+  GalleryPage('Tokens', (_) => const TokensPage()),
+  GalleryPage('Typography', (_) => const TypographyPage()),
+];

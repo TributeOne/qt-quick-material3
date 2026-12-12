@@ -71,3 +71,16 @@ endif()
 
 # The check of the token singletons against the source, the CTest entry tokens/source
 add_subdirectory("${PROJECT_SOURCE_DIR}/tools/token_reference" token_reference)
+
+# The counter gallery has the gallery's pages, in the same order and with the same fixed
+# texts (tools/gallery_reference/check_pages.py). Needs only Python 3; without it the test
+# says so and is skipped.
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME gallery/pages
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/gallery_reference/check_pages.py")
+else()
+    add_test(NAME gallery/pages
+        COMMAND "${CMAKE_COMMAND}" -E echo "Skipped: no Python 3 interpreter was found")
+endif()
+set_tests_properties(gallery/pages PROPERTIES SKIP_REGULAR_EXPRESSION "^Skipped: ")

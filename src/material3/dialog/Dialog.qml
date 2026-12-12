@@ -138,20 +138,17 @@ T.Dialog {
     // The part, for measuring and tests
     readonly property Item titleItem: (control.header as DialogHeader)?.titleItem ?? null
 
-    // The footer, the style's or an app's, is made the last child of the popup's item,
-    // so that assistive technology reads it after the content, as the source orders the
-    // actions last (dialog.dart:922-927). Qt reads the children in their order, which is
-    // the order in which they were set, and neither z nor anything else of QML changes it;
-    // a child that is given its parent again becomes the last one.
+    // The footer, the style's or an app's, is put after the content among the children
+    // of the popup's item, so that assistive technology reads it after the content and
+    // the Tab key reaches it after the content, as the source orders the actions last
+    // (dialog.dart:922-927). Qt reads the children in their order, in which it puts header
+    // and footer first, and neither z nor anything else of QML changes it. The background
+    // stays the last child, where Qt puts it: it is neither read nor focused, and Qt
+    // Quick only finds an app's item in it that reaches beyond the dialog while it is the
+    // last child (see dialogorder.h).
     function orderFooter() {
-        const footer = control.footer;
-        if (!footer || !footer.parent)
-            return;
-        const holder = footer.parent;
-        if (holder.children[holder.children.length - 1] === footer)
-            return;
-        footer.parent = null;
-        footer.parent = holder;
+        DialogOrder.stackLast(control.footer);
+        DialogOrder.stackLast(control.background);
     }
 
     // IntrinsicWidth around the column (dialog.dart:930-936) in the constraints

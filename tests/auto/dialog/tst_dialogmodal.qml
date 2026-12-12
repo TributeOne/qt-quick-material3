@@ -539,6 +539,102 @@ TestCase {
         tryCompare(dialog, "visible", false);
     }
 
+    // An item of the app's that lies in the dialog's background or in its content and
+    // reaches beyond the dialog, over the whole window, gets the presses there: the style
+    // orders its footer without taking it out of the popup's item, which made Qt Quick
+    // stop looking for items beyond the popup's item's bounds (Qt 6.11.3, found by test).
+    // With the style's footer of buttons and with a footer of the app's that has a child.
+    function test_backgroundChildBeyondTheDialog_data(): list<var> {
+        return [
+            {
+                "tag": "buttons, in the background, mouse",
+                "component": "buttons",
+                "inContent": false,
+                "touch": false
+            },
+            {
+                "tag": "buttons, in the background, touch",
+                "component": "buttons",
+                "inContent": false,
+                "touch": true
+            },
+            {
+                "tag": "buttons, in the content, mouse",
+                "component": "buttons",
+                "inContent": true,
+                "touch": false
+            },
+            {
+                "tag": "buttons, in the content, touch",
+                "component": "buttons",
+                "inContent": true,
+                "touch": true
+            },
+            {
+                "tag": "own footer, in the background, mouse",
+                "component": "own",
+                "inContent": false,
+                "touch": false
+            },
+            {
+                "tag": "own footer, in the background, touch",
+                "component": "own",
+                "inContent": false,
+                "touch": true
+            },
+            {
+                "tag": "own footer, in the content, mouse",
+                "component": "own",
+                "inContent": true,
+                "touch": false
+            },
+            {
+                "tag": "own footer, in the content, touch",
+                "component": "own",
+                "inContent": true,
+                "touch": true
+            }
+        ];
+    }
+
+    function test_backgroundChildBeyondTheDialog(data: var) {
+        // not dismissible, so that the presses beside it do not close it. The app's item
+        // is there before the dialog opens, as an app declares it.
+        const dialog = createTemporaryObject(data.component === "own" ? itemFooterComponent : dialogComponent, testCase, data.component === "own" ? {
+            "barrierDismissible": false
+        } : {
+            "standardButtons": Dialog.Ok | Dialog.Cancel,
+            "barrierDismissible": false
+        }) as Dialog;
+        verify(dialog);
+        const holder = data.inContent ? dialog.contentItem : dialog.background;
+        // far over the window on every side, wherever the dialog comes to lie
+        const area = createTemporaryObject(wideAreaComponent, holder, {
+            "x": -1000,
+            "y": -1000,
+            "width": 3000,
+            "height": 3000
+        }) as MouseArea;
+        verify(area);
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        // the corners of the window, beside the dialog, and the dialog's surface
+        const points = [Qt.point(2, 2), Qt.point(testCase.width - 2, 2), Qt.point(5, testCase.height - 5), Qt.point(testCase.width - 5, testCase.height - 5), Qt.point(60, 140)];
+        for (const point of points) {
+            const presses = area.presses;
+            if (data.touch) {
+                const touch = touchEvent(testCase.parent);
+                touch.press(0, testCase.parent, point.x, point.y).commit();
+                touch.release(0, testCase.parent, point.x, point.y).commit();
+            } else {
+                mouseClick(testCase.parent, point.x, point.y);
+            }
+            testCase.skipIfActivationLost();
+            compare(area.presses, presses + 1, "press at " + point.x + ", " + point.y);
+        }
+        verify(dialog.opened);
+    }
+
     // A dialog opened from a dialog lies above it; a tap beside both and Escape close the
     // upper one only
     function test_dialogFromDialog() {
@@ -586,6 +682,45 @@ TestCase {
         dialog.close();
         tryCompare(dialog, "visible", false);
         verify(below.field.activeFocus);
+    }
+
+    // Tab and Shift+Tab go through the content and then the buttons of the footer, and
+    // around: the order of the source's dialog, whose actions come after its content
+    // (dialog.dart:922-927), the order of the popup's children that the style sets. Where
+    // the platform lets the Tab key reach every control (Qt.TabFocusAllControls, on macOS
+    // with full keyboard access), the buttons are in the chain; where it reaches text
+    // fields only, the default of macOS, Tab goes between the fields alone. Both are
+    // asserted, whichever the platform has.
+    function test_tabThroughContentAndButtons() {
+        const dialog = openDialog(fieldsComponent, {
+            "standardButtons": Dialog.Ok | Dialog.Cancel
+        });
+        const inputs = dialog.contentChildren[0] as Column;
+        const one = inputs.children[0] as Item;
+        const two = inputs.children[1] as Item;
+        const footer = dialog.footer as DialogButtonBox;
+        const cancel = footer.standardButton(Dialog.Cancel) as Item;
+        const ok = footer.standardButton(Dialog.Ok) as Item;
+        const name = item => item === one ? "one" : item === two ? "two" : item === cancel ? "Cancel" : item === ok ? "OK" : String(item);
+        const allControls = Qt.styleHints.tabFocusBehavior === Qt.TabFocusAllControls;
+        one.forceActiveFocus(Qt.TabFocusReason);
+        const forward = [];
+        for (let i = 0; i < 4; ++i) {
+            keyClick(Qt.Key_Tab);
+            forward.push(name(testCase.Window.activeFocusItem));
+        }
+        const backward = [];
+        for (let i = 0; i < 4; ++i) {
+            keyClick(Qt.Key_Tab, Qt.ShiftModifier);
+            backward.push(name(testCase.Window.activeFocusItem));
+        }
+        if (allControls) {
+            compare(forward.join(","), "two,Cancel,OK,one", "Tab reaches every control");
+            compare(backward.join(","), "OK,Cancel,two,one", "Tab reaches every control");
+        } else {
+            compare(forward.join(","), "two,one,two,one", "Tab reaches text fields only");
+            compare(backward.join(","), "two,one,two,one", "Tab reaches text fields only");
+        }
     }
 
     // Space presses the button that has the focus; Enter presses no default button
@@ -664,6 +799,33 @@ TestCase {
         PlainDialog {
             enter: null
             exit: null
+        }
+    }
+
+    // an item of the app's in a dialog's background, as large as it is given
+    Component {
+        id: wideAreaComponent
+
+        MouseArea {
+            property int presses: 0
+
+            onPressed: ++presses
+        }
+    }
+
+    // a dialog with a footer of the app's own that has a child
+    Component {
+        id: itemFooterComponent
+
+        PlainDialog {
+            footer: Item {
+                implicitHeight: 40
+
+                Rectangle {
+                    width: 60
+                    height: 40
+                }
+            }
         }
     }
 

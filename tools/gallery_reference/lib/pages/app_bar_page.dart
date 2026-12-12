@@ -13,11 +13,10 @@
 // button of the page's route. BackButton and CloseButton are the widgets the bar would
 // insert (app_bar.dart, _AppBarState.build); their onPressed does nothing, as the Qt
 // page's clicked() does nothing: the original's default pops the route, which would leave
-// the page. The Qt page's action buttons have a name for assistive technology and no
-// tooltip (the style has no tooltips); here the names are the icons' semantic labels. The
-// original's BackButton, CloseButton and PopupMenuButton always have a tooltip
-// (action_buttons.dart:200-202, popup_menu.dart:1832): the menu button's is "More", the
-// Qt button's name. The inline bars take no scroll notifications (notificationPredicate),
+// the page. The action buttons have a tooltip, which is also their name for assistive
+// technology (icon_button.dart:905-906). BackButton and CloseButton show their own
+// tooltips "Back" and "Close" (action_buttons.dart:199-201, 268-270), the menu button its
+// set tooltip "More" in place of the default "Show menu" (popup_menu.dart:1832). The inline bars take no scroll notifications (notificationPredicate),
 // so the page's own scrolling does not change their color; on the Qt page they have no
 // scrollTarget. "Scrolled under" is a Scaffold of its own, 240 high, with its bar and a
 // ListView: the original has no public way to force scrolledUnder. Its rows take no
@@ -76,7 +75,7 @@ class AppBarPage extends StatelessWidget {
           actions: <Widget>[
             _action(Icons.play_arrow, 'Play'),
             _action(Icons.shuffle, 'Shuffle'),
-            _action(Icons.queue_music, 'Queue'),
+            _action(Icons.queue_music, 'Add to queue'),
             _action(Icons.playlist_add, 'Add to playlist'),
             _action(Icons.info_outline, 'Info'),
           ],
@@ -127,11 +126,9 @@ class AppBarPage extends StatelessWidget {
 
   static Widget _back() => BackButton(onPressed: () {});
 
-  // An action that does nothing, with the Qt button's text as its name
-  static Widget _action(IconData icon, String name) => IconButton(
-    onPressed: () {},
-    icon: Icon(icon, semanticLabel: name),
-  );
+  // An action that does nothing, with its tooltip
+  static Widget _action(IconData icon, String tooltip) =>
+      IconButton(onPressed: () {}, tooltip: tooltip, icon: Icon(icon));
 }
 
 /// An app bar that lies in a section: not primary, and deaf to the page's

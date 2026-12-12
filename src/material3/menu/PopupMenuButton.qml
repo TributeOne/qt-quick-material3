@@ -16,7 +16,7 @@ import Material3
 // (docs/decisions/0015).
 //
 //     PopupMenuButton {
-//         Accessible.name: qsTr("More")
+//         tooltip: qsTr("Options of the playlist")
 //
 //         MenuItem { text: qsTr("Rename"); onTriggered: ... }
 //         MenuSeparator {}
@@ -48,13 +48,15 @@ import Material3
 // (popup_menu.dart:1701-1706); offset moves it (popup_menu.dart:1699-1706). The menu's
 // margins keep it 8 from the window's edges (popup_menu.dart:908-925).
 //
+// tooltip is "Show menu" by default, the source's showMenuTooltip
+// (popup_menu.dart:1832; material_localizations.dart:1110), in English for the app to
+// translate (docs/decisions/0018). As with every IconButton it is the button's tooltip and
+// its name for assistive technology while text is empty.
+//
 // A click on the button while the menu is open closes the menu and does not open it again:
 // the menu's barrier takes the press (Menu.qml).
 //
 // Known deviations from the source:
-// - The tooltip "Show menu" (popup_menu.dart:1832) and every other text of the source are
-//   not added yet (docs/decisions/0018). The button has no name for
-//   assistive technology of its own; the app gives it one with Accessible.name or text.
 // - The expanded state for assistive technology while the menu is open
 //   (popup_menu.dart:1827) is not told: Qt Quick's Accessible has no such property.
 // - Not ported: child (a button of the app's own), initialValue, the menu's elevation,
@@ -149,6 +151,7 @@ IconButton {
 
     icon.name: control.Theme.platform === Theme.IOS || control.Theme.platform === Theme.MacOS ? "more_horiz" : "more_vert"
     color: control.Theme.dark ? "#ffffff" : "#dd000000"
+    tooltip: qsTr("Show menu")
 
     onClicked: control.showButtonMenu()
 }

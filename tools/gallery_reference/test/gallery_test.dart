@@ -201,6 +201,11 @@ void main() {
       await pumpPage(tester, 'App Bar');
       expect(find.text('Title only'), findsOneWidget);
       expect(find.byType(AppBar), findsNWidgets(10));
+      // the original's own tooltips beside the page's
+      expect(find.byTooltip('Back'), findsNWidgets(4));
+      expect(find.byTooltip('Close'), findsOneWidget);
+      expect(find.byTooltip('More'), findsOneWidget);
+      expect(find.byTooltip('Add to queue'), findsOneWidget);
       expect(find.text('Row 1'), findsOneWidget);
 
       await tester.drag(find.text('Row 2'), const Offset(0, -200));
@@ -298,6 +303,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Selected: L'), findsOneWidget);
     });
+  });
+
+  testWidgets('Tooltip: a long press and a tap show tooltips', (tester) async {
+    await pumpPage(tester, 'Tooltip');
+    expect(find.text('Icon buttons'), findsOneWidget);
+    // the default of the original's menu button
+    expect(find.byTooltip('Show menu'), findsOneWidget);
+
+    await tester.longPress(find.byTooltip('Play'));
+    await tester.pump();
+    expect(find.text('Play'), findsOneWidget);
+    // a press elsewhere hides it
+    await tester.tapAt(const Offset(390, 1590));
+    await tester.pumpAndSettle();
+    expect(find.text('Play'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.help_outline));
+    await tester.pump();
+    expect(find.text('Shown by a tap'), findsOneWidget);
   });
 
   testWidgets('no row overflows on a narrow phone', (tester) async {

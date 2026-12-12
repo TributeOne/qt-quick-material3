@@ -18,8 +18,8 @@ import QtQml
 //         ButtonSegment { label: qsTr("Week"); iconName: "date_range" }
 //     }
 //
-// Not ported: value (the button takes the index), tooltip, and a segment without a label
-// (an icon alone, segmented_button.dart:30, 580); every segment has a label.
+// Not ported: value (the button takes the index) and a segment without a label (an icon
+// alone, segmented_button.dart:30, 580); every segment has a label.
 QtObject {
     // The text of the segment (segmented_button.dart:41)
     property string label
@@ -27,6 +27,10 @@ QtObject {
     // The icon before the label, by its name as Icon has it; empty for none
     // (segmented_button.dart:38)
     property string iconName
+
+    // The message of the segment's tooltip; empty: no tooltip (segmented_button.dart:63,
+    // 647-648)
+    property string tooltip
 
     // Whether the segment can be selected (segmented_button.dart:47, default true at :29). A
     // disabled segment has the disabled colors and takes no tap and no focus.

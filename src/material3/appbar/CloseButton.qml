@@ -14,12 +14,13 @@ import Material3
 // slot (app_bar.dart:1040). An extra type of this style (docs/decisions/0015).
 //
 // The icon is close on every platform (action_buttons.dart:228). What a press does is the
-// app's clicked(), as with BackButton. The name for assistive technology is "Close", the
-// source's closeButtonTooltip (material_localizations.dart:1083; action_buttons.dart:
-// 269-271), in English for the app to translate (docs/decisions/0018).
+// app's clicked(), as with BackButton. The tooltip, and with it the name for assistive
+// technology, is "Close", the source's closeButtonTooltip
+// (material_localizations.dart:1083; action_buttons.dart:54, 268-271), in English for the
+// app to translate (docs/decisions/0018).
 //
-// Not ported: the tooltip, ActionIconTheme's closeButtonIconBuilder, style.
+// Not ported: ActionIconTheme's closeButtonIconBuilder, style.
 IconButton {
-    text: qsTr("Close")
+    tooltip: qsTr("Close")
     icon.name: "close"
 }

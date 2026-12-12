@@ -59,14 +59,18 @@ import Material3
 // Focus and keyboard: each enabled segment is a focus stop of its own, which Space, Return
 // and Enter select; the arrow keys do nothing. The focus shows on the segment as on a
 // TextButton. For assistive technology each segment is a button, selected while it is
-// selected (SB:651-657).
+// selected (SB:651-657), with its segment's tooltip as description.
+//
+// A segment with a tooltip shows it in a Tooltip around the segment's button (SB:63,
+// 647-648), which a mouse resting on the segment or a long press of a finger shows
+// (Tooltip.qml).
 //
 // Parts, read-only, for measuring and tests: background is the container, the outline as
 // drawn (an Outline); itemAt(i) is the button of segment i, with its own parts
 // (background, labelItem, iconItem), dividerAt(i) the divider between the segments i and
 // i + 1. The button itself is the tap target; contentItem holds the segments.
 //
-// Not ported: style (ButtonStyle) and styleFrom, the themes, tooltips, the segments' value
+// Not ported: style (ButtonStyle) and styleFrom, the themes, the segments' value
 // (the index is used), a segment without a label, iconAlignment, the vertical direction,
 // expandedInsets (an app gives the button a width), the outline in two colors where some
 // segments are disabled (the outline then has the enabled color, SB:1162-1181; a divider

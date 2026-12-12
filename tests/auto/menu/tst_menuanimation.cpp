@@ -756,9 +756,10 @@ void tst_MenuAnimation::rolesForAssistiveTechnology()
     QCOMPARE(menuInterface->text(QAccessible::Name), QString());
 }
 
-// The PopupMenuButton is a button for assistive technology, the template's role. It
-// brings no name of its own (the source's tooltip "Show menu", popup_menu.dart:1832, is
-// a text the library does not have); the app's Accessible.name or text is its name.
+// The PopupMenuButton is a button for assistive technology, the template's role. Its name
+// is its tooltip, "Show menu" by default (popup_menu.dart:1832;
+// material_localizations.dart:1110); the app's tooltip, Accessible.name or text replaces
+// it, and beside a text the tooltip is the description.
 void tst_MenuAnimation::popupMenuButtonForAssistiveTechnology()
 {
     QAccessible::setActive(true);
@@ -779,9 +780,10 @@ void tst_MenuAnimation::popupMenuButtonForAssistiveTechnology()
             QAccessible::queryAccessibleInterface(scene.find(QStringLiteral("plain")));
     QVERIFY(plain);
     QCOMPARE(plain->role(), QAccessible::Button);
-    QCOMPARE(plain->text(QAccessible::Name), QString());
+    QCOMPARE(plain->text(QAccessible::Name), QStringLiteral("Show menu"));
     QVERIFY(plain->state().focusable);
-    // the icon is no element beside the button, and the closed menu is none either
+    // the icon is no element beside the button, and the closed menu and the hidden
+    // tooltip are none either
     QCOMPARE(plain->childCount(), 0);
 
     QAccessibleInterface *named =
@@ -795,6 +797,7 @@ void tst_MenuAnimation::popupMenuButtonForAssistiveTechnology()
     QVERIFY(text);
     QCOMPARE(text->role(), QAccessible::Button);
     QCOMPARE(text->text(QAccessible::Name), QStringLiteral("Options"));
+    QCOMPARE(text->text(QAccessible::Description), QStringLiteral("Show menu"));
 }
 
 int main(int argc, char *argv[])

@@ -29,6 +29,7 @@ import 'pages/state_layer_page.dart';
 import 'pages/text_field_page.dart';
 import 'pages/theme_page.dart';
 import 'pages/tokens_page.dart';
+import 'pages/tooltip_page.dart';
 import 'pages/typography_page.dart';
 
 class GalleryPage {
@@ -66,5 +67,6 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Text Field', (_) => const TextFieldPage()),
   GalleryPage('Theme', (_) => const ThemePage()),
   GalleryPage('Tokens', (_) => const TokensPage()),
+  GalleryPage('Tooltip', (_) => const TooltipPage()),
   GalleryPage('Typography', (_) => const TypographyPage()),
 ];

@@ -84,7 +84,7 @@ Item {
                 leading: BackButton {}
 
                 IconButton {
-                    text: qsTr("Settings")
+                    tooltip: qsTr("Settings")
                     icon.name: "settings"
                 }
             }
@@ -103,12 +103,12 @@ Item {
                 leading: BackButton {}
 
                 IconButton {
-                    text: qsTr("Bookmark")
+                    tooltip: qsTr("Bookmark")
                     icon.name: "bookmark_border"
                 }
 
                 PopupMenuButton {
-                    Accessible.name: qsTr("More")
+                    tooltip: qsTr("More")
                     icon.name: "more_vert"
 
                     MenuItem {
@@ -135,27 +135,27 @@ Item {
                 leading: BackButton {}
 
                 IconButton {
-                    text: qsTr("Play")
+                    tooltip: qsTr("Play")
                     icon.name: "play_arrow"
                 }
 
                 IconButton {
-                    text: qsTr("Shuffle")
+                    tooltip: qsTr("Shuffle")
                     icon.name: "shuffle"
                 }
 
                 IconButton {
-                    text: qsTr("Queue")
+                    tooltip: qsTr("Add to queue")
                     icon.name: "queue_music"
                 }
 
                 IconButton {
-                    text: qsTr("Add to playlist")
+                    tooltip: qsTr("Add to playlist")
                     icon.name: "playlist_add"
                 }
 
                 IconButton {
-                    text: qsTr("Info")
+                    tooltip: qsTr("Info")
                     icon.name: "info_outline"
                 }
             }

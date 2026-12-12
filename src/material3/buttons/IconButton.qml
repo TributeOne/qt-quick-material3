@@ -19,13 +19,19 @@ import Material3
 // IconButton.FilledTonal and IconButton.Outlined.
 //
 // From Qt: icon.name is the icon, by its name as Icon has it; text is the name for
-// assistive technology only and is not drawn; enabled, clicked() and pressAndHold() as
-// with every button. checkable and checked are the source's isSelected: a button that is
-// not checkable is a plain button (isSelected: null), a checkable one is a toggle button
-// and has the toggle colors of its variant also while it is not checked
+// assistive technology only and is not drawn (see tooltip); enabled, clicked() and
+// pressAndHold() as with every button. checkable and checked are the source's isSelected:
+// a button that is not checkable is a plain button (isSelected: null), a checkable one is
+// a toggle button and has the toggle colors of its variant also while it is not checked
 // (icon_button.dart:1011). selectedIcon is shown instead of the icon while the button is
 // checkable and checked (icon_button.dart:821-822). The four paddings are the source's
 // padding, 8 on each side; an app may set them.
+//
+// tooltip is the source's tooltip (icon_button.dart:570-574): a Tooltip with that message
+// around the button (button_style_button.dart:602-603), which a mouse resting on the
+// button or a long press of a finger shows (Tooltip.qml). It is also the button's name for
+// assistive technology while text is empty, as in the source, where an icon button has no
+// label but the tooltip; beside a text it is the description.
 //
 // The control is the tap target and the background the container: where the theme pads
 // tap targets (Theme.tapTargetSize) the control is at least Theme.minInteractiveDimension
@@ -48,9 +54,10 @@ import Material3
 // focus the keyboard gave, where the source takes any focus (ink_well.dart:1200); there
 // a tap gives none, here a click can. Space shows the pressed state while it is held;
 // Return and Enter click without a press image, where the source's InkWell starts a
-// splash on ActivateIntent (ink_well.dart:924). Not ported: style (ButtonStyle), the themes
-// (an ambient icon theme does not change the button), visualDensity, constraints,
-// tooltips, the Expressive defaults. See also ButtonContainer.qml and ButtonContent.qml.
+// splash on ActivateIntent (ink_well.dart:924). The tooltip is around the whole button,
+// the tap target included, where the source's is around the container. Not ported: style
+// (ButtonStyle), the themes (an ambient icon theme does not change the button),
+// visualDensity, constraints, the Expressive defaults. See also ButtonContainer.qml and ButtonContent.qml.
 T.Button {
     id: control
 
@@ -69,6 +76,9 @@ T.Button {
 
     // The name of the icon of the checked toggle button; empty: the same icon
     property string selectedIcon
+
+    // The message of the button's tooltip; empty: no tooltip (icon_button.dart:574)
+    property string tooltip
 
     // The color of the icon: IconButton.color, and IconButton.disabledColor for the
     // disabled button (icon_button.dart:800-801)
@@ -97,6 +107,8 @@ T.Button {
     // quiaccessibilityelement.mm and qcocoaaccessibility.mm, Qt 6.11.3).
     Accessible.role: Accessible.Button
     Accessible.selected: control.checkable && control.checked
+    // The tooltip names a button without text (see above)
+    Accessible.name: control.text !== "" ? control.text : control.tooltip
 
     // Return and Enter click it as Space does, and toggle a checkable button, which comes from the template: the source's
     // ActivateIntent (flutter 3.47.9: widgets/app.dart:1265-1267, 1346-1348, chosen at
@@ -197,6 +209,13 @@ T.Button {
     // hovered (and hoverEnabled) is not used
     HoverSensor {
         id: sensor
+    }
+
+    // button_style_button.dart:602-603; the description only beside a text, which is then
+    // the name (see above)
+    Tooltip {
+        message: control.tooltip
+        excludeFromSemantics: control.text === ""
     }
 
     background: ButtonContainer {

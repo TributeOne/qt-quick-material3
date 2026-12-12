@@ -44,6 +44,8 @@ import Material3
 //   the segment's own icon else (SB:582-586), 18 pixels (DEF:82), 8 before the label
 //   (SB:621-627).
 //
+// The segment's tooltip is a Tooltip around the button (SB:647-648).
+//
 // Parts, read-only, for measuring and tests: background is the container (the clipped
 // area), labelItem the lines of the label and iconItem the square of the icon (null where
 // there is none). The segment itself is its tap target.
@@ -159,6 +161,11 @@ T.Button {
     // hovered (and hoverEnabled) is not used
     HoverSensor {
         id: sensor
+    }
+
+    // The segment's tooltip around its button, whose description it is (SB:647-657)
+    Tooltip {
+        message: control.segment.tooltip
     }
 
     background: ButtonContainer {

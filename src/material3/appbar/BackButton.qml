@@ -27,17 +27,16 @@ import Material3
 // stack the style does not have. AppBar puts one into its leading slot by itself and tells
 // a press as backRequested().
 //
-// The name for assistive technology is "Back", the source's backButtonTooltip
-// (material_localizations.dart:1077; action_buttons.dart:200-202), as text, which an
-// IconButton does not draw; English, for the app to translate (docs/decisions/0018). Sizes
-// and colors are IconButton's; in an AppBar's leading slot the icon has the bar's
-// foreground color.
+// The tooltip is "Back", the source's backButtonTooltip (material_localizations.dart:1077;
+// action_buttons.dart:54, 199-202), which an IconButton also takes as its name for
+// assistive technology; English, for the app to translate (docs/decisions/0018). Sizes and
+// colors are IconButton's; in an AppBar's leading slot the icon has the bar's foreground
+// color.
 //
-// Not ported: the tooltip (the style has no tooltips), ActionIconTheme's
-// backButtonIconBuilder, style.
+// Not ported: ActionIconTheme's backButtonIconBuilder, style.
 IconButton {
     id: control
 
-    text: qsTr("Back")
+    tooltip: qsTr("Back")
     icon.name: control.Theme.platform === Theme.IOS || control.Theme.platform === Theme.MacOS ? "arrow_back_ios_new_rounded" : "arrow_back"
 }

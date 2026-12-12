@@ -305,7 +305,7 @@ Column {
     TextButton { text: qsTr("Details") }
     IconButton {
         variant: IconButton.FilledTonal
-        text: qsTr("Bookmark")              // the accessible name, not drawn
+        tooltip: qsTr("Bookmark")           // shown by the mouse or a long press; the name
         icon.name: "bookmark_border"
         selectedIcon: "bookmark"
         checkable: true
@@ -347,10 +347,10 @@ Column {
   owns: a tap only asks for a new one with `selectionChanged(selection)`, by the
   original's rules (`multiSelectionEnabled`, `emptySelectionAllowed`). The selected
   segment shows a check (`showSelectedIcon`, `selectedIconName`); `enabled: false`
-  disables the whole button. Every segment is as wide as the widest, and a width given
-  to the button is split equally. Not ported: segments without a label, tooltips, the
-  vertical direction, and the outline in two colors where only some segments are
-  disabled.
+  disables the whole button. A segment's `tooltip` shows over it. Every segment is as
+  wide as the widest, and a width given to the button is split equally. Not ported:
+  segments without a label, the vertical direction, and the outline in two colors where
+  only some segments are disabled.
 - `Divider`, `ListTile` and `LinearProgressIndicator` have no width of their own; give
   them one. A divider is one logical pixel thick, a `thickness` of 0 is a hairline of one
   screen pixel ([decision 0016](docs/decisions/0016-divider-thickness.md)).
@@ -431,11 +431,14 @@ Column {
   time. It lies 24 below the target's center, above where there is no room, 10 from the
   window's edges, takes no pointer, and fades in in 150 ms and out in 75 ms. The message
   is the target's `Accessible.description` unless `excludeFromSemantics`. Qt's attached
-  `ToolTip` is not styled and stays Qt's.
+  `ToolTip` is not styled and stays Qt's. `IconButton`, `PopupMenuButton` ("Show menu"
+  by default), `BackButton` ("Back"), `CloseButton` ("Close") and `ButtonSegment` have a
+  `tooltip` property that shows one.
 - Popups (dialogs, menus, snack bars, tooltips) take the theme of the item they are
   declared in, see [Theme](#theme).
 - Accessibility comes from Qt's templates: a button has the role of a button and its
-  `text` as its name (an `IconButton` draws no text, its `text` is only the name), a
+  `text` as its name (an `IconButton` draws no text: its `text`, or else its `tooltip`,
+  is the name, and a tooltip beside a text is the description), a
   checkable `IconButton` is a button that is selected while checked, a segment of a
   `SegmentedButton` a button that is selected while its segment is, a tile has the role
   of a list item with its title as name (an `ItemDelegate` its `text`, selected while
@@ -542,12 +545,12 @@ Each is stated where the code is, with its sources; the file is named here.
   tooltips both show for the mouse; no rich message, decoration, text style, constraints,
   theme or haptic feedback (`src/material3/tooltip/Tooltip.qml`).
 - **Few texts of the library:** it carries the source's English texts, marked for
-  translation, only where a part needs a name: "Back" and "Close" of `BackButton` and
-  `CloseButton`, "Dismiss" of the bottom sheet's drag handle (docs/decisions/0018). The
-  source's "Show menu", "Popup menu", the "Dismiss" of the dialog's and the menu's barrier
-  and the snack bar's "Close" are not added yet. An app sets `Accessible.name` or `text`
-  where it needs them; the snack bar's close icon is named through the button that
-  `closeIconItem` lies in.
+  translation, only where a part needs a name or a tooltip: "Back" and "Close" of
+  `BackButton` and `CloseButton`, "Show menu" of `PopupMenuButton`, "Dismiss" of the
+  bottom sheet's drag handle (docs/decisions/0018). The source's "Popup menu", the
+  "Dismiss" of the dialog's and the menu's barrier and the snack bar's "Close" are not
+  added yet. An app sets `Accessible.name` or `text` where it needs them; the snack bar's
+  close icon is named through the button that `closeIconItem` lies in.
 - **No `draggedOpacity`** in `StateLayers` and **no `Shapes.largeTop`**: the Material 3
   code of the pinned source uses neither (`src/material3/state/statelayers.h`,
   `src/material3/shape/shapes.h`).

@@ -7,6 +7,8 @@
 #include <QtGui/QAccessible>
 #include <QtGui/QGuiApplication>
 #include <QtTest/QTest>
+#include <QtCore/QScopeGuard>
+#include <QtCore/QSet>
 
 #include <memory>
 
@@ -32,6 +34,8 @@ private slots:
     void iconButton();
     void popupMenuButton();
     void segment();
+    void shownTooltipIsNoDialog_data();
+    void shownTooltipIsNoDialog();
 
 private:
     std::unique_ptr<QQuickItem> create(const QByteArray &qml);
@@ -148,6 +152,89 @@ void tst_TooltipAccessible::segment()
     QAccessibleInterface *month = findButton(interface, QStringLiteral("Month"));
     QVERIFY(month);
     QCOMPARE(month->text(QAccessible::Description), QString());
+}
+
+// The roles of everything below an interface that is shown, and the texts of the static ones
+static void collect(QAccessibleInterface *parent, QList<QAccessible::Role> *roles,
+                    QStringList *texts)
+{
+    for (int i = 0; i < parent->childCount(); ++i) {
+        QAccessibleInterface *child = parent->child(i);
+        if (!child || child->state().invisible)
+            continue;
+        roles->append(child->role());
+        if (child->role() == QAccessible::StaticText)
+            texts->append(child->text(QAccessible::Name));
+        collect(child, roles, texts);
+    }
+}
+
+// The events that tell assistive technology of objects that are shown, and what comes after
+// that until they are gone. Not what comes before: the item of a popup that is made while
+// assistive technology listens is told of with the role of a dialog before any QML can say
+// otherwise (Qt 6.11.3: QQuickPopupPrivate::init(), QQuickAccessibleAttached's constructor).
+static QList<QAccessible::Role> toldRoles;
+static QSet<QObject *> shownObjects;
+
+static void recordRoles(QAccessibleEvent *event)
+{
+    switch (event->type()) {
+    case QAccessible::ObjectShow:
+        shownObjects.insert(event->object());
+        break;
+    case QAccessible::ObjectCreated:
+    case QAccessible::ObjectHide:
+    case QAccessible::ObjectDestroyed:
+        break;
+    default:
+        return;
+    }
+    if (!shownObjects.contains(event->object()))
+        return;
+    if (QAccessibleInterface *interface = event->accessibleInterface())
+        toldRoles.append(interface->role());
+}
+
+void tst_TooltipAccessible::shownTooltipIsNoDialog_data()
+{
+    QTest::addColumn<QByteArray>("qml");
+
+    QTest::newRow("Tooltip") << QByteArray("OutlinedButton { text: \"Later\"\n"
+                                           "Tooltip { message: \"Later by 0.5 s\" } }");
+    QTest::newRow("IconButton") << QByteArray("IconButton { icon.name: \"add\"\n"
+                                              "tooltip: \"Later by 0.5 s\" }");
+}
+
+// Qt gives every popup the role of a dialog, and iOS tells VoiceOver of a new screen when a
+// dialog appears or goes (qiosplatformaccessibility.mm): a tooltip is none. The line of its
+// message is a text, as in the source.
+void tst_TooltipAccessible::shownTooltipIsNoDialog()
+{
+    QFETCH(QByteArray, qml);
+    const std::unique_ptr<QQuickItem> button = create(qml);
+    QVERIFY(button);
+    button->setPosition({ 100, 40 });
+    QAccessibleInterface *window = QAccessible::queryAccessibleInterface(&m_view);
+    QVERIFY(window);
+
+    toldRoles.clear();
+    shownObjects.clear();
+    const QAccessible::UpdateHandler before = QAccessible::installUpdateHandler(recordRoles);
+    const auto restore = qScopeGuard([before] { QAccessible::installUpdateHandler(before); });
+    QTest::mouseMove(&m_view, QPoint(5, 5));
+    QTest::mouseMove(&m_view, button->mapToScene({ 10, 10 }).toPoint());
+
+    QList<QAccessible::Role> roles;
+    QStringList texts;
+    QTRY_VERIFY((roles.clear(), texts.clear(), collect(window, &roles, &texts),
+                 texts.contains(QStringLiteral("Later by 0.5 s"))));
+    QVERIFY(!roles.contains(QAccessible::Dialog));
+    QVERIFY(!roles.contains(QAccessible::ToolTip));
+
+    QTest::mouseMove(&m_view, QPoint(5, 5));
+    QTRY_VERIFY((roles.clear(), texts.clear(), collect(window, &roles, &texts),
+                 !texts.contains(QStringLiteral("Later by 0.5 s"))));
+    QVERIFY(!toldRoles.contains(QAccessible::Dialog));
 }
 
 int main(int argc, char **argv)

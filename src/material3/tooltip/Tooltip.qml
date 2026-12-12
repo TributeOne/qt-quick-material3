@@ -78,7 +78,9 @@ import Material3
 // Assistive technology: the message is the target's Accessible.description, Qt's
 // counterpart of the source's semantic tooltip (tooltip.dart:601-604, 620;
 // raw_tooltip.dart:866-873), unless excludeFromSemantics. A description the app gave the
-// target is replaced while the tooltip has a message, and comes back without one.
+// target is replaced while the tooltip has a message, and comes back without one. While it
+// is shown, the line of the message is a text of its own, as in the source, and the popup
+// around it is nothing: no dialog opens.
 //
 // Parts, read-only, for measuring and tests: background is the box, labelItem the lines
 // of the message.
@@ -436,8 +438,24 @@ T.Popup {
         }
     }
 
+    // The popup's own item is nothing for assistive technology: Qt gives a popup the role of
+    // a dialog, and iOS tells VoiceOver of a new screen when one appears. What is left is the
+    // line of the message, as with the source, whose box has no semantics of its own
+    // (tooltip.dart:659-679). The role is changed first: the item is told gone with the role
+    // it has at that moment. What is told when the
+    // tooltip is made is out of reach: its item is a dialog until this runs (Qt 6.11.3,
+    // QQuickPopupPrivate::init()). That is once for a target, not at every showing.
+    function hideFrame(): void {
+        const frame = control.background?.parent ?? null;
+        if (frame === null)
+            return;
+        frame.Accessible.role = Accessible.ToolTip;
+        frame.Accessible.ignored = true;
+    }
+
     // A tooltip that is made for a pointer on its target finds the pointer there already
     Component.onCompleted: {
+        control.hideFrame();
         if (control.watchers === null) {
             control.watchers = ownWatchers.createObject(control) as TooltipWatchers;
             return;

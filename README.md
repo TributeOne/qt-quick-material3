@@ -330,6 +330,9 @@ Column {
   48 high and wide, and its `background` is the smaller container. The colors of the
   original's `styleFrom` are properties (`foregroundColor`, `backgroundColor`, ...), and
   `OutlinedButton` also takes `sideColor`, the color of its outline in every state.
+  A label too long for its button wraps into lines and the button grows, as in the
+  original; `elide: Text.ElideRight` on `TextButton`, `FilledButton` or `OutlinedButton`
+  makes it one line ending in an ellipsis instead.
 - `Divider`, `ListTile` and `LinearProgressIndicator` have no width of their own; give
   them one. A divider is one logical pixel thick, a `thickness` of 0 is a hairline of one
   screen pixel ([decision 0016](docs/decisions/0016-divider-thickness.md)).

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Templates as T
 import QtTest
 import Material3
 
@@ -1201,6 +1202,159 @@ TestCase {
         compare((button.contentItem as ButtonContent).labelItem, null);
         const labelled = createButton("text", stage, {});
         compare(labelled.labelItem.Accessible.ignored, true);
+    }
+
+    function labelRows(): list<var> {
+        const rows = [];
+        for (const kind of ["text", "filled", "outlined"]) {
+            rows.push({
+                "tag": kind,
+                "kind": kind,
+                "iconName": ""
+            });
+            rows.push({
+                "tag": kind + " with icon",
+                "kind": kind,
+                "iconName": "add"
+            });
+        }
+        return rows;
+    }
+
+    // The room of the label in a button: inside the paddings, beside the icon and the gap
+    // (button_style_button.dart:563-572, text_button.dart:498-504)
+    function labelRoom(button: T.Control): real {
+        const content = button.contentItem as ButtonContent;
+        return content.width - (content.hasIcon ? content.iconSize + content.spacing : 0);
+    }
+
+    // The container's height around lines of the label: the padded content, at least the
+    // minimum height 40 changed by the density (button_style_button.dart:501-508). The
+    // filled and the outlined button have no vertical padding (filled_button.dart,
+    // outlined_button.dart: horizontal only), so two lines of 20 are just the minimum 40
+    // and leave such a button as high as one line; from three lines on it grows.
+    function containerHeightFor(button: Item, lines: int): real {
+        const control = button as T.Control;
+        const minimum = 40 + control.Theme.visualDensity.baseSizeAdjustment.y;
+        return Math.max(minimum, lines * 20 + control.topPadding + control.bottomPadding);
+    }
+
+    function test_narrowButtonWrapsItsLabel_data(): list<var> {
+        return labelRows();
+    }
+
+    // A label too long for its button wraps, as the source's Text with its default soft
+    // wrap does, and the button grows with its lines
+    function test_narrowButtonWrapsItsLabel(data) {
+        const stage = createStage(Theme.MacOS, false);
+        const button = createButton(data.kind, stage, {
+            "width": 140,
+            "text": "Label label label label",
+            "iconName": data.iconName
+        });
+        const label = button.labelItem as Text;
+        const content = button.contentItem as ButtonContent;
+        verify(label.implicitWidth > labelRoom(button));
+        fuzzyCompare(label.width, labelRoom(button), 0.001, "label as wide as the room");
+        compare(label.lineCount, 2);
+        compare(label.height, 40);
+        compare(label.truncated, false);
+        compare(content.implicitHeight, 40);
+        compare(button.background.height, containerHeightFor(button, 2));
+        compare(button.height, containerHeightFor(button, 2));
+        // the label after the icon and its gap, both centered vertically
+        const labelBox = box(button, label);
+        fuzzyCompare(labelBox.x, button.leftPadding + (data.iconName !== "" ? 26 : 0), 0.001, "label x");
+        if (data.iconName !== "") {
+            const iconBox = box(button, button.iconItem);
+            fuzzyCompare(iconBox.x, button.leftPadding, 0.001, "icon x");
+            fuzzyCompare(iconBox.y + 9, labelBox.y + 20, 0.001, "icon centered beside the lines");
+        }
+
+        // more lines, a higher button
+        button.text = "Label label label label label label label";
+        verify(label.lineCount >= 3);
+        compare(label.height, label.lineCount * 20);
+        verify(button.height > containerHeightFor(button, 1));
+        compare(button.height, containerHeightFor(button, label.lineCount));
+    }
+
+    function test_elideRight_data(): list<var> {
+        return labelRows();
+    }
+
+    // With elide the label is one line ending in an ellipsis, as the source's
+    // TextOverflow.ellipsis cuts the first line that is too wide (flutter 3.47.9:
+    // painting/text_painter.dart:928-943, rendering/paragraph.dart:377)
+    function test_elideRight(data) {
+        const stage = createStage(Theme.MacOS, false);
+        const button = createButton(data.kind, stage, {
+            "width": 140,
+            "text": "Label label label label",
+            "iconName": data.iconName
+        });
+        compare(button.elide, Text.ElideNone);
+        const label = button.labelItem as Text;
+        button.elide = Text.ElideRight;
+        compare(label.elide, Text.ElideRight);
+        compare(label.lineCount, 1);
+        verify(label.truncated);
+        compare(label.height, 20);
+        fuzzyCompare(label.width, labelRoom(button), 0.001, "label as wide as the room");
+        compare(button.height, containerHeightFor(button, 1));
+        // a label that fits is not cut
+        button.text = "Label";
+        verify(!label.truncated);
+        fuzzyCompare(label.width, label.implicitWidth, 0.001, "short label");
+    }
+
+    function test_wideButtonKeepsItsLabel_data(): list<var> {
+        return labelRows();
+    }
+
+    // In a button wider than its content the label keeps its own width and the content
+    // stands in the middle (button_style_button.dart:565-568)
+    function test_wideButtonKeepsItsLabel(data) {
+        const stage = createStage(Theme.MacOS, false);
+        const button = createButton(data.kind, stage, {
+            "width": 300,
+            "iconName": data.iconName
+        });
+        const label = button.labelItem as Text;
+        const content = button.contentItem as ButtonContent;
+        fuzzyCompare(label.width, label.implicitWidth, 0.001, "own width");
+        compare(label.lineCount, 1);
+        compare(label.height, 20);
+        compare(button.height, containerHeightFor(button, 1));
+        const rowWidth = (data.iconName !== "" ? 26 : 0) + label.implicitWidth;
+        fuzzyCompare(content.implicitWidth, rowWidth, 0.001, "implicit width");
+        const labelBox = box(content, label);
+        fuzzyCompare(labelBox.x, (content.width - rowWidth) / 2 + (data.iconName !== "" ? 26 : 0), 0.001, "centered");
+    }
+
+    // In a mirrored layout the icon is on the right and the label, as wide as the room,
+    // on its left, its lines at its right edge
+    function test_narrowButtonMirrored() {
+        const stage = createStage(Theme.MacOS, false);
+        for (const kind of ["text", "filled", "outlined"]) {
+            const button = createButton(kind, stage, {
+                "width": 140,
+                "text": "Label label label label",
+                "iconName": "add"
+            });
+            button.LayoutMirroring.enabled = true;
+            verify(button.mirrored, kind);
+            const label = button.labelItem as Text;
+            const content = button.contentItem as ButtonContent;
+            fuzzyCompare(label.width, labelRoom(button), 0.001, kind + " label width");
+            fuzzyCompare(box(content, label).x, 0, 0.001, kind + " label x");
+            fuzzyCompare(box(content, button.iconItem).x, content.width - 18, 0.001, kind + " icon x");
+            compare(label.effectiveHorizontalAlignment, Text.AlignRight, kind);
+            compare(label.lineCount, 2, kind);
+            button.elide = Text.ElideRight;
+            compare(label.lineCount, 1, kind);
+            verify(label.truncated, kind);
+        }
     }
 
     function test_parts() {

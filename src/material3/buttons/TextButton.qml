@@ -29,8 +29,11 @@ import Material3
 // so does the state layer unless overlayColor is set. A backgroundColor without a
 // disabledBackgroundColor holds for the disabled button too (text_button.dart:233).
 //
+// A label too long for the button wraps into lines and the button grows, as in the
+// source; elide makes it one line with an ellipsis instead (see ButtonContent.qml).
+//
 // Parts, read-only, for measuring and tests: background is the container, labelItem the
-// line of the label and iconItem the square of the icon (null where there is none).
+// lines of the label and iconItem the square of the icon (null where there is none).
 // contentItem is the room inside the paddings, in whose middle they stand.
 //
 // Known deviations from the source: the focused state is the control's visualFocus, the
@@ -58,6 +61,12 @@ T.Button {
     // own alpha; a fully transparent color switches the state layer off. Follows
     // foregroundColor.
     property color overlayColor: control.foregroundColor
+
+    // How a label too long for the button is cut: Text.ElideNone, the default, wraps it
+    // into lines and the button grows (the source's Text with its default soft wrap);
+    // another value makes it one line with an ellipsis, Text.ElideRight the source's
+    // TextOverflow.ellipsis (see ButtonContent.qml)
+    property int elide: Text.ElideNone
 
     // The parts, for measuring and tests
     readonly property Item labelItem: content.labelItem
@@ -110,6 +119,7 @@ T.Button {
         // Row.spacing (text_button.dart:500)
         spacing: 8
         mirrored: control.mirrored
+        elide: control.elide
     }
 
     // The hover of a mouse, never that of a finger, on every platform; the control's own

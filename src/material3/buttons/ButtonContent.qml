@@ -11,25 +11,35 @@
 import QtQuick
 import Material3
 
-// The content of a button of the style: an icon, a line of text, or the icon before the
-// line. Not for apps: a helper of TextButton, FilledButton, OutlinedButton and IconButton,
+// The content of a button of the style: an icon, a label, or the icon before the label.
+// Not for apps: a helper of TextButton, FilledButton, OutlinedButton and IconButton,
 // which assign it as their contentItem.
 //
 // The control gives it the room inside its paddings. The content keeps its own size and
 // stands in the middle of that room, as the source's Align does
-// (button_style_button.dart:565-568), between whole pixels too. With both, the icon comes
-// first and the line after a gap, both centered vertically: the Row of the icon
+// (button_style_button.dart:563-572), between whole pixels too. With both, the icon comes
+// first and the label after a gap, both centered vertically: the Row of the icon
 // constructors (text_button.dart:498-504). In a mirrored layout the icon is on the right.
 //
-// The colors of the line and of the icon follow a change over 200 ms, linearly: the
+// A room narrower than the content is given to the label: the Align hands its child the
+// width loosely, and the label is Flexible beside the icon (text_button.dart:501,
+// filled_button.dart:679, outlined_button.dart:588). The label is then as wide as the
+// room beside the icon and the gap, and its text wraps there, as the source's Text with
+// its default soft wrap does: at word boundaries, and inside a word that does not fit a
+// line by itself. Each line has the fixed line height, and the content's implicit height
+// grows with the lines, so the button grows too; its minimum height stays. With an elide
+// other than Text.ElideNone the label is one line, cut with an ellipsis where it does not
+// fit: the source's TextOverflow.ellipsis cuts the first line that is too wide (flutter
+// 3.47.9: painting/text_painter.dart:928-943, rendering/paragraph.dart:377). The implicit
+// width is always that of the label on one line, so the room never depends on the lines.
+//
+// The colors of the label and of the icon follow a change over 200 ms, linearly: the
 // source's Material animates its text style (material.dart:471-473) and the button the
 // icon theme (button_style_button.dart:578-582), both over kThemeChangeDuration
 // (constants.dart:39).
 //
-// Known deviations from the source: the line is never wrapped or cut; the source's label
-// is Flexible and wraps in a button that is too narrow (text_button.dart:502). The gap
-// and the icon do not follow a text scale of the system, which the source lets shrink the
-// gap (text_button.dart:488-500).
+// Known deviations from the source: the gap and the icon do not follow a text scale of
+// the system, which the source lets shrink the gap (text_button.dart:488-500).
 Item {
     id: root
 
@@ -50,20 +60,28 @@ Item {
 
     property bool mirrored: false
 
-    // The parts, for measuring and tests: the line of the label and the square of the
+    // How a label that does not fit its room is cut: Text.ElideNone wraps it into lines,
+    // any other value makes it one line with an ellipsis (Text.elide)
+    property int elide: Text.ElideNone
+
+    // The parts, for measuring and tests: the lines of the label and the square of the
     // icon; null where there is none
     readonly property Item labelItem: root.hasLabel ? label : null
     readonly property Item iconItem: root.hasIcon ? icon : null
 
     readonly property bool hasLabel: root.text !== ""
     readonly property bool hasIcon: root.iconName !== ""
-    readonly property real labelWidth: root.hasLabel ? label.implicitWidth : 0
     readonly property real gap: root.hasLabel && root.hasIcon ? root.spacing : 0
+    // The label on one line, and the row with it: the implicit width
+    readonly property real naturalRowWidth: (root.hasIcon ? root.iconSize : 0) + root.gap + (root.hasLabel ? label.implicitWidth : 0)
+    // The label as it is laid out: its own width, or the room beside the icon and the gap
+    readonly property real labelWidth: root.hasLabel ? Math.min(label.implicitWidth, Math.max(0, root.width - (root.hasIcon ? root.iconSize : 0) - root.gap)) : 0
+    readonly property real labelHeight: root.hasLabel ? Math.max(1, label.lineCount) * root.lineHeight : 0
     readonly property real rowWidth: (root.hasIcon ? root.iconSize : 0) + root.gap + root.labelWidth
     readonly property real rowX: (root.width - root.rowWidth) / 2
 
-    implicitWidth: root.rowWidth
-    implicitHeight: Math.max(root.hasLabel ? root.lineHeight : 0, root.hasIcon ? root.iconSize : 0)
+    implicitWidth: root.naturalRowWidth
+    implicitHeight: Math.max(root.labelHeight, root.hasIcon ? root.iconSize : 0)
 
     Icon {
         id: icon
@@ -82,20 +100,27 @@ Item {
         }
     }
 
-    // The line of the label and nothing else: as high as the line, the glyphs placed by
-    // TextLeading, aligned to its own top (controls/Label.qml)
+    // The lines of the label and nothing else: as high as its lines, the glyphs placed by
+    // TextLeading, aligned to its own top (controls/Label.qml). Its width is bound to its
+    // implicit width, which stays the width of one line, and never the other way round.
     Text {
         id: label
 
         x: root.mirrored ? root.rowX : root.rowX + root.rowWidth - root.labelWidth
-        y: (root.height - root.lineHeight) / 2
-        width: implicitWidth
-        height: root.lineHeight
+        y: (root.height - root.labelHeight) / 2
+        width: root.labelWidth
+        height: root.labelHeight
         visible: root.hasLabel
         // the control has the name
         Accessible.ignored: true
         text: root.text
         textFormat: Text.PlainText
+        // softWrap true and TextAlign.start (flutter 3.47.9: widgets/text.dart:67, 781,
+        // 785); one line with an ellipsis (see above)
+        wrapMode: root.elide === Text.ElideNone ? Text.Wrap : Text.NoWrap
+        elide: root.elide
+        maximumLineCount: root.elide === Text.ElideNone ? 2147483647 : 1
+        horizontalAlignment: root.mirrored ? Text.AlignRight : Text.AlignLeft
         font: root.font
         color: root.color
         lineHeightMode: Text.FixedHeight

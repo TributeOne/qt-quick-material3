@@ -11,8 +11,8 @@ import QtQuick
 import Material3
 
 // The container of a list tile: its fill, and over it what shows that the tile is hovered,
-// focused or pressed. The background of ListTile and SwitchListTile, not an interface for
-// apps.
+// focused or pressed. The background of ListTile, SwitchListTile and the style's
+// ItemDelegate, not an interface for apps.
 //
 // The source's ListTile is an InkWell that is given no overlay color (list_tile.dart:987-
 // 999), so its highlights and its splash have the colors of the theme and not the state

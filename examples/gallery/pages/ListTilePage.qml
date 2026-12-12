@@ -6,7 +6,9 @@ import Material3
 
 // ListTile and SwitchListTile: tiles of one, two and three lines, with icons before and
 // after the texts, selected and disabled, and one with a switch. A tap on the selectable
-// tile selects it; a tap on the last one toggles its switch.
+// tile selects it; a tap on the switch tile toggles its switch. Below them the style's
+// ItemDelegate: with a text, with an icon, highlighted (a tap changes it), disabled, and
+// one with content of its own.
 Item {
     id: root
 
@@ -102,6 +104,83 @@ Item {
 
                 secondary: Icon {
                     name: "bookmark_border"
+                }
+            }
+
+            ItemDelegate {
+                objectName: "textDelegate"
+                Layout.fillWidth: true
+                text: qsTr("Item delegate")
+            }
+
+            ItemDelegate {
+                objectName: "iconDelegate"
+                Layout.fillWidth: true
+                text: qsTr("With an icon")
+                icon.name: "inbox"
+            }
+
+            ItemDelegate {
+                id: highlightedDelegate
+
+                objectName: "highlightedDelegate"
+                Layout.fillWidth: true
+                highlighted: true
+                text: highlightedDelegate.highlighted ? qsTr("Highlighted") : qsTr("Not highlighted")
+                icon.name: "star_border"
+                onClicked: highlightedDelegate.highlighted = !highlightedDelegate.highlighted
+            }
+
+            ItemDelegate {
+                objectName: "disabledDelegate"
+                Layout.fillWidth: true
+                enabled: false
+                text: qsTr("Disabled")
+                icon.name: "inbox"
+            }
+
+            ItemDelegate {
+                id: ownContentDelegate
+
+                objectName: "ownContentDelegate"
+                Layout.fillWidth: true
+
+                // Content of its own reads enabled and highlighted itself
+                contentItem: RowLayout {
+                    spacing: 16
+
+                    Rectangle {
+                        Layout.preferredWidth: 40
+                        Layout.preferredHeight: 40
+                        radius: 4
+                        color: ownContentDelegate.Theme.colorScheme.secondaryContainer
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+
+                        Label {
+                            Layout.fillWidth: true
+                            text: qsTr("Own content")
+                            elide: Text.ElideRight
+                            font: ownContentDelegate.Theme.textTheme.bodyLarge.font
+                            lineHeight: ownContentDelegate.Theme.textTheme.bodyLarge.pixelLineHeight
+                            color: ownContentDelegate.highlighted ? ownContentDelegate.Theme.colorScheme.primary : ownContentDelegate.Theme.colorScheme.onSurface
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            text: qsTr("Two labels and a button")
+                            elide: Text.ElideRight
+                            color: ownContentDelegate.Theme.colorScheme.onSurfaceVariant
+                        }
+                    }
+
+                    IconButton {
+                        text: qsTr("More")
+                        icon.name: "more_vert"
+                    }
                 }
             }
         }

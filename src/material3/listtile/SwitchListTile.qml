@@ -41,9 +41,8 @@ import Material3
 // subtitleItem as in ListTile, leadingItem is secondary, and trailingItem is the box of
 // the switch (the indicator).
 //
-// Open, as with the Switch of this stage (Switch.qml): only the settled switch, off and
-// on, of an enabled tile is drawn as the source draws it. A disabled tile has the disabled
-// colors of the texts but the enabled look of the switch, and the thumb jumps. Not
+// Open, as with the Switch (Switch.qml): only the settled switch is drawn as the source
+// draws it, off and on, enabled and disabled; the thumb jumps. Not
 // ported: the switch's own colors and thumb icon, controlAffinity, the adaptive variant,
 // and that the source's switch takes a tap or a drag on itself with its own feedback (here
 // the tile takes every tap).

@@ -12,17 +12,19 @@ import Material3
 
 // The style's Switch: the source's Switch (switch.dart:132).
 //
-// A first stage. Built and compared with the original: off and on, enabled, settled, in
-// the light theme, as the scene list_tile/switch shows it.
+// Built: off and on, settled, enabled and disabled, in the light and the dark theme. Off
+// and on, enabled, in the light theme are compared with the original (the scene
+// list_tile/switch). A disabled switch takes no input and has the disabled colors of the
+// source (generated/switch_defaults_m3.g.dart:19-24, 53-58, 87-92), without an opacity
+// of its own (switch.dart:901, 1060-1061); see SwitchIndicator.qml.
 //
 // Open:
 // - the hovered, focused and pressed states: the radial reaction around the thumb, the
 //   pressed thumb, the thumb and track colors of these states;
-// - the disabled state (it takes no input, but looks enabled);
 // - the motion of the thumb when toggled or dragged (it jumps);
 // - icons and images in the thumb, and the source's color arguments;
-// - the dark theme: the colors are roles of the color scheme and follow it, but they have
-//   not been compared with the original.
+// - images of the original for the dark theme and the disabled states: the colors are
+//   checked as values and pixels against the source's numbers, not against its images.
 //
 // The control is the source's box: 60 wide, and 48 high where Theme.tapTargetSize is
 // Theme.Padded (ios, android), 40 where it is Theme.ShrinkWrap (the desktop)

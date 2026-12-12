@@ -60,9 +60,10 @@ item of a button of 64 x 48 with paddings of 12 was 40 x 24, the line of its lab
 
 - An app writes `FilledButton { text: ...; onClicked: ... }`: the original's name with
   Qt's way of using a button. The source can be read side by side with the port.
-- Qt's `Button`, `ItemDelegate`, `ProgressBar` and `BusyIndicator` are not controls of the
-  style yet. An app that writes them gets its fallback style. Whether they are added, and
-  how Qt's `flat` and `highlighted` map to the four buttons, is an open question.
+- Qt's `Button`, `ProgressBar` and `BusyIndicator` are not controls of the style. An app
+  that writes them gets its fallback style. `Button` is not added: an app writes one of
+  the four buttons instead (`flat` is a `TextButton`, `highlighted` a `FilledButton`).
+  `ItemDelegate` is a control of the style: the row of a one-line `ListTile`.
 - The part properties are a promise to users of the style, as any property is. They are
   described in each file as being there for measuring and testing.
 - Controls that size their content themselves carry a helper as `contentItem` which

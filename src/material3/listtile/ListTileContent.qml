@@ -11,8 +11,8 @@ import QtQuick
 import Material3
 
 // The content of a list tile: the title, the subtitle and the items before and after them,
-// placed by the source's layout (ListTileLayout). The contentItem of ListTile and
-// SwitchListTile, not an interface for apps; what its properties mean is written in
+// placed by the source's layout (ListTileLayout). The contentItem of ListTile,
+// SwitchListTile and the style's ItemDelegate, not an interface for apps; what its properties mean is written in
 // ListTile.qml.
 //
 // The item is the source's _ListTile: the box inside the content padding. It takes the

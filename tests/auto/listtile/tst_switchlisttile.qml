@@ -5,8 +5,9 @@ import QtTest
 import Material3
 
 // SwitchListTile: its rectangles against the reference
-// (tools/golden/reference/list_tile/switch.*.json), that it toggles, and what it shares
-// with ListTile, whose tests cover the layout and the states (tst_listtile.qml).
+// (tools/golden/reference/list_tile/switch.*.json), that it toggles, the switch of a
+// disabled tile, and what it shares with ListTile, whose tests cover the layout and the
+// states (tst_listtile.qml).
 TestCase {
     id: testCase
 
@@ -154,6 +155,50 @@ TestCase {
         compare((box.trackItem as Rectangle).color, scheme.primary);
         compare((box.thumbItem as Rectangle).color, scheme.onPrimary);
         compare(box.thumbItem.width, 24);
+    }
+
+    // A disabled tile disables its switch (switch_list_tile.dart:614-616, 668): the
+    // disabled colors of generated/switch_defaults_m3.g.dart:19-24, 53-58, 87-92, in both
+    // themes, the thumb blended over the surface (switch.dart:1645-1648)
+    function test_disabledSwitch_data(): var {
+        return [
+            {
+                tag: "light",
+                brightness: Theme.Light
+            },
+            {
+                tag: "dark",
+                brightness: Theme.Dark
+            }
+        ];
+    }
+
+    function test_disabledSwitch(data: var) {
+        const stage = createStage(Theme.IOS);
+        stage.Theme.brightness = data.brightness;
+        const scheme = stage.Theme.colorScheme;
+        const tile = stage.tile;
+        tile.title = "Title";
+        const box = tile.trailingItem as SwitchIndicator;
+        const track = box.trackItem as Rectangle;
+        const outline = box.outlineItem as Rectangle;
+        const thumb = box.thumbItem as Rectangle;
+        const alpha = (color, opacity) => Qt.rgba(color.r, color.g, color.b, Math.round(255 * opacity) / 255);
+        const over = (a, b) => Qt.rgba(a.r * a.a + b.r * (1 - a.a), a.g * a.a + b.g * (1 - a.a), a.b * a.a + b.b * (1 - a.a), 1);
+        const same = (a, b) => Math.abs(a.r - b.r) < 0.01 && Math.abs(a.g - b.g) < 0.01 && Math.abs(a.b - b.b) < 0.01 && Math.abs(a.a - b.a) < 0.01;
+
+        tile.enabled = false;
+        verify(!box.enabled);
+        verify(same(track.color, alpha(scheme.surfaceContainerHighest, 0.12)), "track, off");
+        verify(same(outline.border.color, alpha(scheme.onSurface, 0.12)), "outline, off");
+        verify(same(thumb.color, over(alpha(scheme.onSurface, 0.38), scheme.surface)), "thumb, off");
+        tile.checked = true;
+        verify(same(track.color, alpha(scheme.onSurface, 0.12)), "track, on");
+        verify(!outline.visible);
+        compare(thumb.color, scheme.surface);
+        tile.enabled = true;
+        compare(track.color, scheme.primary);
+        compare(thumb.color, scheme.onPrimary);
     }
 
     function test_secondary() {

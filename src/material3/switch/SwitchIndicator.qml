@@ -17,12 +17,13 @@ import Material3
 // when padded, which is the tap target size MaterialTapTargetSize.padded
 // (switch.dart:582-591, generated/switch_defaults_m3.g.dart:195-201, 228).
 //
-// Built in this stage: off and on, enabled and settled. Open, and so not drawn as the
-// source draws it: the hovered, focused and pressed states (the radial reaction around
-// the thumb, the pressed thumb of 28, the other thumb and track colors), the disabled
-// state, the thumb's way from one side to the other, icons and images in the thumb. The
-// colors are roles of the color scheme, so the dark theme follows, but it has not been
-// compared with the original.
+// Built: off and on, enabled and disabled, settled, in both themes. A disabled switch is
+// the item's effective enabled (that of Switch or SwitchListTile it belongs to). Open, and
+// so not drawn as the source draws it: the hovered, focused and pressed states (the radial
+// reaction around the thumb, the pressed thumb of 28, the other thumb and track colors),
+// the thumb's way from one side to the other, icons and images in the thumb. The dark
+// theme has not been compared with images of the original; its colors are the same roles
+// of the color scheme.
 Item {
     id: root
 
@@ -35,7 +36,43 @@ Item {
 
     // The parts, for tests
     readonly property Item trackItem: track
+    readonly property Item outlineItem: outline
     readonly property Item thumbItem: thumb
+
+    // The colors by state (generated/switch_defaults_m3.g.dart). A selected switch has a
+    // transparent outline (:87-88), which is drawn as none.
+    readonly property color trackColor: {
+        const colors = root.Theme.colorScheme;
+        if (!root.enabled) {
+            if (root.checked)
+                return root.withOpacity(colors.onSurface, 0.12); // :54-55
+            return root.withOpacity(colors.surfaceContainerHighest, 0.12); // :57
+        }
+        if (root.checked)
+            return colors.primary; // :69
+        return colors.surfaceContainerHighest; // :80
+    }
+    readonly property color outlineColor: {
+        if (!root.enabled)
+            return root.withOpacity(root.Theme.colorScheme.onSurface, 0.12); // :90-91
+        return root.Theme.colorScheme.outline; // :93
+    }
+    // The color the thumb has in its state
+    readonly property color thumbStateColor: {
+        const colors = root.Theme.colorScheme;
+        if (!root.enabled) {
+            if (root.checked)
+                return colors.surface; // :20-21
+            return root.withOpacity(colors.onSurface, 0.38); // :23
+        }
+        if (root.checked)
+            return colors.onPrimary; // :35
+        return colors.outline; // :46
+    }
+    // What the thumb is painted with: its color blended over the color scheme's surface, so
+    // that the track does not show through a thumb that is not opaque
+    // (switch.dart:1645-1648, 1099)
+    readonly property color thumbColor: root.alphaBlend(root.thumbStateColor, root.Theme.colorScheme.surface)
 
     // generated/switch_defaults_m3.g.dart:213, 210
     readonly property real trackWidth: 52
@@ -46,6 +83,26 @@ Item {
     // Where the thumb is on its way of trackWidth - trackHeight, as the source's
     // visualPosition (switch.dart:1491-1494, 807-838)
     readonly property real visualPosition: root.checked !== root.mirrored ? 1 : 0
+
+    // Color.withOpacity keeps 8 bits of the opacity (flutter 3.47.9:
+    // engine/src/flutter/lib/ui/painting.dart:345-348)
+    function withOpacity(color: color, opacity: real): color {
+        return Qt.rgba(color.r, color.g, color.b, Math.round(255 * opacity) / 255);
+    }
+
+    // Color.alphaBlend (flutter 3.47.9: engine/src/flutter/lib/ui/painting.dart:468-500):
+    // foreground over background, neither of them premultiplied
+    function alphaBlend(foreground: color, background: color): color {
+        const alpha = foreground.a;
+        if (alpha === 0)
+            return background;
+        const invAlpha = 1 - alpha;
+        if (background.a === 1)
+            return Qt.rgba(alpha * foreground.r + invAlpha * background.r, alpha * foreground.g + invAlpha * background.g, alpha * foreground.b + invAlpha * background.b, 1);
+        const backAlpha = background.a * invAlpha;
+        const outAlpha = alpha + backAlpha;
+        return Qt.rgba((foreground.r * alpha + background.r * backAlpha) / outAlpha, (foreground.g * alpha + background.g * backAlpha) / outAlpha, (foreground.b * alpha + background.b * backAlpha) / outAlpha, outAlpha);
+    }
 
     // switchWidth 52 plus the padding 4 and 4; switchMinSize.height 40, plus 8 when padded
     // (generated/switch_defaults_m3.g.dart:140, 195-201, 228; constants.dart:27)
@@ -61,14 +118,24 @@ Item {
         width: root.trackWidth
         height: root.trackHeight
         radius: root.trackHeight / 2 // switch.dart:1725
-        // generated/switch_defaults_m3.g.dart:69, 80
-        color: root.checked ? root.Theme.colorScheme.primary : root.Theme.colorScheme.surfaceContainerHighest
-        // The outline is a stroke of 2 along the rectangle one pixel inside the track
-        // (switch.dart:1731-1748, generated/switch_defaults_m3.g.dart:134): the outer two
-        // pixels of the track, which is the border of a Rectangle. A selected switch has
-        // a transparent one (generated/switch_defaults_m3.g.dart:88), which is none.
-        border.width: root.checked ? 0 : 2
-        border.color: root.Theme.colorScheme.outline // generated/switch_defaults_m3.g.dart:93
+        color: root.trackColor
+
+        // The outline is a stroke of 2 along the rectangle one pixel inside the track,
+        // painted over the track (switch.dart:1731-1748,
+        // generated/switch_defaults_m3.g.dart:134): the outer two pixels of the track, which
+        // is the border of a Rectangle over it. Not the track's own border, which a
+        // Rectangle does not draw over its fill: a disabled switch has an outline that is
+        // not opaque over a track that is not opaque either.
+        Rectangle {
+            id: outline
+
+            anchors.fill: parent
+            radius: track.radius
+            color: "#00000000"
+            border.width: 2
+            border.color: root.outlineColor
+            visible: !root.checked
+        }
     }
 
     Rectangle {
@@ -82,8 +149,7 @@ Item {
         width: root.thumbSize
         height: root.thumbSize
         radius: root.thumbSize / 2 // StadiumBorder (switch.dart:1465)
-        // generated/switch_defaults_m3.g.dart:35, 46. No shadow: kElevationToShadow[0]
-        // (generated/switch_defaults_m3.g.dart:207).
-        color: root.checked ? root.Theme.colorScheme.onPrimary : root.Theme.colorScheme.outline
+        // No shadow: kElevationToShadow[0] (generated/switch_defaults_m3.g.dart:207)
+        color: root.thumbColor
     }
 }

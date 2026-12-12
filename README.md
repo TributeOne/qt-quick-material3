@@ -28,7 +28,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Part | State |
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
-| Controls of the style | `ApplicationWindow`, `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, and `Switch` in its first cut (off and on, enabled). Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
+| Controls of the style | `ApplicationWindow`, `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), and `Switch` in its first cut (off and on, enabled and disabled). Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
 | Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `PopupMenuButton`, `SnackBar`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
@@ -332,8 +332,8 @@ Column {
   screen pixel ([decision 0016](docs/decisions/0016-divider-thickness.md)).
 - A progress indicator without a value is `indeterminate: true`.
 - An `Icon` in `leading` or `trailing` of a tile gets the tile's icon color.
-- `Switch` and `SwitchListTile` show off and on of an enabled switch only so far; the
-  other states and the motion of the thumb follow.
+- `Switch` and `SwitchListTile` show off and on of an enabled and a disabled switch so far;
+  the hovered, focused and pressed states and the motion of the thumb follow.
 - A file that sets a property this style adds to one of Qt's controls imports
   `Material3`; with `import QtQuick.Controls` alone it runs, but qmllint reports the
   property as missing.
@@ -345,6 +345,15 @@ Column {
   `cursorWidth`, `cursorColor`. `placeholderText` is the source's hintText: a hint that does
   not float. The field takes the width it is given; its implicit width is that of the text
   or hint plus the paddings.
+- **ItemDelegate:** list rows can be Qt's own `ItemDelegate`: in the style `Material3` it
+  is the row of a one-line `ListTile`, 56 high on touch platforms and 48 on the desktop.
+  `text` and `icon.name` become the title and the leading icon, and `highlighted` shows the
+  selected color. An app may give it its own `contentItem`, and then reads `highlighted`
+  and `enabled` itself for its colors:
+
+  ```qml
+  ItemDelegate { width: ListView.view.width; text: model.name; icon.name: "inbox"; highlighted: ListView.isCurrentItem }
+  ```
 - **Dialogs:** the style's `Dialog`, which `QtQuick.Controls` apps use as before. It is
   modal, takes the focus and centers itself in the window, over a 32 % scrim with its own
   fade. A tap beside it, when released, or Escape closes it unless
@@ -368,7 +377,8 @@ Column {
 - Accessibility comes from Qt's templates: a button has the role of a button and its
   `text` as its name (an `IconButton` draws no text, its `text` is only the name), a
   checkable `IconButton` is a button that is selected while checked, a tile has the role
-  of a list item with its title as name, a progress indicator the role of a progress bar
+  of a list item with its title as name (an `ItemDelegate` its `text`, selected while
+  `highlighted`), a progress indicator the role of a progress bar
   with its value (an indeterminate one has none), a divider the role of a separator.
   Apps can set `Accessible.name` and `Accessible.description` on these.
   Dialogs are the exception: a dialog's name is its `title` and cannot be replaced, and

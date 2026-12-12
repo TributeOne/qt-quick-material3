@@ -244,7 +244,8 @@ The existing parts:
 | `shadow` | `ElevationShadow` |
 | `buttons` | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton` |
 | `listtile` | `ListTile`, `SwitchListTile`, with the layout of a tile as a function (`listtilelayout.h`) |
-| `switch` | The style's `Switch` (so far: off and on, enabled) |
+| `switch` | The style's `Switch` (off and on, enabled and disabled; hovered, focused, pressed, thumb motion and icons still open). Parts of `SwitchIndicator`: `trackItem`, `outlineItem`, `thumbItem` |
+| `itemdelegate` | The style's `ItemDelegate`: the row of a one-line `ListTile` with the template's `text` and `icon.name` (container `ListTileBackground`, content `ListTileContent` of the part `listtile`). Parts: `background`, `labelItem`, `iconItem` (both null when an app replaced `contentItem`) |
 | `divider` | `Divider` and `VerticalDivider` |
 | `progress` | `LinearProgressIndicator` and `CircularProgressIndicator`, with what they paint as functions of time (`progressmotion.h`) |
 | `outline` | `Outline`, the stroke of a rounded rectangle as the original's renderer draws it, with its coverage as a function (`outlinecoverage.h`) |

@@ -5,8 +5,8 @@ import QtQuick.Controls
 import QtTest
 import Material3
 
-// The style's Switch, the first stage: its size by platform, the track and the thumb off
-// and on in the light theme with the numbers of the source (switch.dart,
+// The style's Switch: its size by platform, the track, its outline and the thumb off and
+// on, enabled and disabled, in both themes, with the numbers of the source (switch.dart,
 // generated/switch_defaults_m3.g.dart), and that it toggles and says so.
 TestCase {
     id: testCase
@@ -27,6 +27,22 @@ TestCase {
             keyClick(Qt.Key_Tab);
         else
             item.forceActiveFocus(Qt.TabFocusReason);
+    }
+
+    // Color.withOpacity, which keeps 8 bits of the opacity (flutter 3.47.9:
+    // engine/src/flutter/lib/ui/painting.dart:345-348)
+    function withOpacity(color: color, opacity: real): color {
+        return Qt.rgba(color.r, color.g, color.b, Math.round(255 * opacity) / 255);
+    }
+
+    // a over b, b opaque: Color.alphaBlend (flutter 3.47.9:
+    // engine/src/flutter/lib/ui/painting.dart:468-484), and what is drawn on b
+    function over(a: color, b: color): color {
+        return Qt.rgba(a.r * a.a + b.r * (1 - a.a), a.g * a.a + b.g * (1 - a.a), a.b * a.a + b.b * (1 - a.a), 1);
+    }
+
+    function same(a: color, b: color): bool {
+        return Math.abs(a.r - b.r) < 0.01 && Math.abs(a.g - b.g) < 0.01 && Math.abs(a.b - b.b) < 0.01 && Math.abs(a.a - b.a) < 0.01;
     }
 
     // The box: switchWidth 52 plus the padding 4 and 4, and the height of the tap target
@@ -80,16 +96,26 @@ TestCase {
         const control = stage.control;
         const box = control.indicator as SwitchIndicator;
         const track = box.trackItem as Rectangle;
+        const outline = box.outlineItem as Rectangle;
         const thumb = box.thumbItem as Rectangle;
 
-        // off. The track: generated/switch_defaults_m3.g.dart:213, 210, 80, 93, 134
+        // off. The track: generated/switch_defaults_m3.g.dart:213, 210, 80; the outline, a
+        // stroke of 2 over the track's outer two pixels: :93, 134 (switch.dart:1731-1748)
         verify(!control.checked);
         compare(track.width, 52);
         compare(track.height, 32);
         compare(track.radius, 16);
         compare(track.color, scheme.surfaceContainerHighest);
-        compare(track.border.width, 2);
-        compare(track.border.color, scheme.outline);
+        verify(outline.visible);
+        compare(outline.parent, track);
+        compare(outline.x, 0);
+        compare(outline.y, 0);
+        compare(outline.width, 52);
+        compare(outline.height, 32);
+        compare(outline.radius, 16);
+        compare(outline.color.a, 0);
+        compare(outline.border.width, 2);
+        compare(outline.border.color, scheme.outline);
         // the thumb: generated/switch_defaults_m3.g.dart:189, 46; its center half a track
         // height from the left end of the track (switch.dart:1696-1710)
         compare(thumb.width, 16);
@@ -102,7 +128,7 @@ TestCase {
         // on: generated/switch_defaults_m3.g.dart:69, 88, 152, 35
         control.checked = true;
         compare(track.color, scheme.primary);
-        compare(track.border.width, 0);
+        verify(!outline.visible);
         compare(thumb.width, 24);
         compare(thumb.height, 24);
         compare(thumb.radius, 12);
@@ -113,27 +139,119 @@ TestCase {
 
     // What is drawn: the pixels in the middle of the thumb, of the track beside it and of
     // the outline, on the surface color
+    // The pixel of the control at (x, y) in its coordinates
+    function pixelAt(control: Item, x: real, y: real): color {
+        const image = grabImage(control);
+        const ratio = image.width / control.width;
+        return image.pixel(Math.floor(x * ratio), Math.floor(y * ratio));
+    }
+
     function test_pixels() {
         const stage = createStage(Theme.MacOS);
         const scheme = stage.Theme.colorScheme;
         const control = stage.control;
-        const pixel = (x, y) => {
-            const image = grabImage(control);
-            const ratio = image.width / control.width;
-            return image.pixel(Math.floor(x * ratio), Math.floor(y * ratio));
-        };
-        const same = (a, b) => Math.abs(a.r - b.r) < 0.01 && Math.abs(a.g - b.g) < 0.01 && Math.abs(a.b - b.b) < 0.01;
 
-        verify(same(pixel(20, 20), scheme.outline), "thumb, off");
-        verify(same(pixel(40, 20), scheme.surfaceContainerHighest), "track, off");
-        verify(same(pixel(30, 5), scheme.outline), "outline, off");
-        verify(same(pixel(30, 8), scheme.surfaceContainerHighest), "inside the outline, off");
-        verify(same(pixel(30, 2), scheme.surface), "above the track");
+        verify(sameRgb(pixelAt(control, 20, 20), scheme.outline), "thumb, off");
+        verify(sameRgb(pixelAt(control, 40, 20), scheme.surfaceContainerHighest), "track, off");
+        verify(sameRgb(pixelAt(control, 30, 5), scheme.outline), "outline, off");
+        verify(sameRgb(pixelAt(control, 30, 8), scheme.surfaceContainerHighest), "inside the outline, off");
+        verify(sameRgb(pixelAt(control, 30, 2), scheme.surface), "above the track");
 
         control.checked = true;
-        verify(same(pixel(40, 20), scheme.onPrimary), "thumb, on");
-        verify(same(pixel(16, 20), scheme.primary), "track, on");
-        verify(same(pixel(30, 5), scheme.primary), "no outline, on");
+        verify(sameRgb(pixelAt(control, 40, 20), scheme.onPrimary), "thumb, on");
+        verify(sameRgb(pixelAt(control, 16, 20), scheme.primary), "track, on");
+        verify(sameRgb(pixelAt(control, 30, 5), scheme.primary), "no outline, on");
+    }
+
+    // Disabled, off and on: generated/switch_defaults_m3.g.dart:19-24 (thumb), 53-58
+    // (track), 87-92 (outline). The thumb is blended over the color scheme's surface, so
+    // that the track does not show through it (switch.dart:1645-1648). Nothing else
+    // changes: no opacity (switch.dart:901, 1060-1061), the same sizes and places.
+    function test_disabled_data(): var {
+        return [
+            {
+                tag: "light",
+                brightness: Theme.Light
+            },
+            {
+                tag: "dark",
+                brightness: Theme.Dark
+            }
+        ];
+    }
+
+    function test_disabled(data: var) {
+        const stage = createStage(Theme.MacOS);
+        stage.Theme.brightness = data.brightness;
+        const scheme = stage.Theme.colorScheme;
+        const control = stage.control;
+        const box = control.indicator as SwitchIndicator;
+        const track = box.trackItem as Rectangle;
+        const outline = box.outlineItem as Rectangle;
+        const thumb = box.thumbItem as Rectangle;
+
+        control.enabled = false;
+        verify(!box.enabled);
+        compare(box.opacity, 1);
+        compare(control.opacity, 1);
+        // off: surfaceContainerHighest at 0.12, the outline onSurface at 0.12, the thumb
+        // onSurface at 0.38 over the surface
+        verify(same(track.color, withOpacity(scheme.surfaceContainerHighest, 0.12)), "track, off");
+        compare(track.color.a, 31 / 255);
+        verify(outline.visible);
+        compare(outline.border.width, 2);
+        verify(same(outline.border.color, withOpacity(scheme.onSurface, 0.12)), "outline, off");
+        verify(same(thumb.color, over(withOpacity(scheme.onSurface, 0.38), scheme.surface)), "thumb, off");
+        compare(thumb.color.a, 1);
+        compare(thumb.width, 16);
+        compare(thumb.x + thumb.width / 2, 4 + 16);
+
+        // on: the track onSurface at 0.12, no outline, the thumb the surface
+        control.checked = true;
+        verify(same(track.color, withOpacity(scheme.onSurface, 0.12)), "track, on");
+        verify(!outline.visible);
+        compare(thumb.color, scheme.surface);
+        compare(thumb.width, 24);
+        compare(thumb.x + thumb.width / 2, 4 + 52 - 16);
+
+        // and back
+        control.enabled = true;
+        compare(track.color, scheme.primary);
+        compare(thumb.color, scheme.onPrimary);
+        control.checked = false;
+        compare(track.color, scheme.surfaceContainerHighest);
+        compare(outline.border.color, scheme.outline);
+        compare(thumb.color, scheme.outline);
+    }
+
+    // What a disabled switch draws on the surface: the track at its opacity over the
+    // surface, the outline over the track, the opaque thumb
+    function test_disabledPixels_data(): var {
+        return test_disabled_data();
+    }
+
+    function test_disabledPixels(data: var) {
+        const stage = createStage(Theme.MacOS);
+        stage.Theme.brightness = data.brightness;
+        const scheme = stage.Theme.colorScheme;
+        const control = stage.control;
+        const surface = scheme.surface;
+        control.enabled = false;
+        const offTrack = over(withOpacity(scheme.surfaceContainerHighest, 0.12), surface);
+        verify(sameRgb(pixelAt(control, 20, 20), over(withOpacity(scheme.onSurface, 0.38), surface)), "thumb, off");
+        verify(sameRgb(pixelAt(control, 40, 20), offTrack), "track, off");
+        verify(sameRgb(pixelAt(control, 30, 5), over(withOpacity(scheme.onSurface, 0.12), offTrack)), "outline over the track, off");
+        verify(sameRgb(pixelAt(control, 30, 2), surface), "above the track");
+
+        control.checked = true;
+        const onTrack = over(withOpacity(scheme.onSurface, 0.12), surface);
+        verify(sameRgb(pixelAt(control, 40, 20), surface), "thumb, on");
+        verify(sameRgb(pixelAt(control, 16, 20), onTrack), "track, on");
+        verify(sameRgb(pixelAt(control, 30, 5), onTrack), "no outline, on");
+    }
+
+    function sameRgb(a: color, b: color): bool {
+        return Math.abs(a.r - b.r) < 0.01 && Math.abs(a.g - b.g) < 0.01 && Math.abs(a.b - b.b) < 0.01;
     }
 
     function test_mirrored() {

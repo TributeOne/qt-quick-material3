@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import Material3
+import "../pixels.js" as Pixels
 
 // Shapes as QML reads it, and that Shapes.full is a stadium on a Rectangle. The values
 // themselves are tested one by one in tst_shapes.cpp.
@@ -34,8 +35,8 @@ TestCase {
         verify(fullImage.equals(grabImage(half)));
         verify(!fullImage.equals(grabImage(square)));
         // the corner is cut away, the middle is filled
-        verify(!Qt.colorEqual(fullImage.pixel(1, 1), "black"));
-        verify(Qt.colorEqual(fullImage.pixel(30, 12), "black"));
+        verify(!Qt.colorEqual(Pixels.at(fullImage, full, 1, 1), "black"));
+        verify(Qt.colorEqual(Pixels.at(fullImage, full, 30, 12), "black"));
     }
 
     name: "Shapes"

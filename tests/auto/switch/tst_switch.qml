@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtTest
 import Material3
+import "../pixels.js" as Pixels
 
 // The style's Switch: its size by platform, the track, its outline and the thumb off and
 // on, enabled and disabled, in both themes, with the numbers of the source (switch.dart,
@@ -142,8 +143,7 @@ TestCase {
     // The pixel of the control at (x, y) in its coordinates
     function pixelAt(control: Item, x: real, y: real): color {
         const image = grabImage(control);
-        const ratio = image.width / control.width;
-        return image.pixel(Math.floor(x * ratio), Math.floor(y * ratio));
+        return Pixels.at(image, control, x, y);
     }
 
     function test_pixels() {

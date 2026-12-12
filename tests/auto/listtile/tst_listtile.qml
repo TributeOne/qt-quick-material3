@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import Material3
+import "../pixels.js" as Pixels
 
 // ListTile: its rectangles against those the reference measured on the original
 // (tools/golden/reference/list_tile/*.json), its colors by state in both themes, and what
@@ -64,7 +65,7 @@ TestCase {
 
     function centerPixel(stage: Item): color {
         const image = grabImage(stage);
-        return image.pixel(Math.floor(image.width / 2), Math.floor(image.height / 2));
+        return Pixels.center(image);
     }
 
     function near(actual: color, r: int, g: int, b: int): bool {

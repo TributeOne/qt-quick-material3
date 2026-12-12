@@ -345,6 +345,12 @@ The existing parts:
   press skips, and does not fail, when the application loses its activation meanwhile
   (`SKIP_IF_ACTIVATION_LOST` in `tests/auto/ink/steppedscene.h`, `skipIfActivationLost()`
   in the Qt Quick tests); such a skip is no pass, run the test again.
+- A Qt Quick test reads the pixels of `grabImage()` only through `tests/auto/pixels.js`
+  (`import "../pixels.js" as Pixels`; `Pixels.at(image, item, x, y)` at the item's logical
+  coordinates, `Pixels.center(image)`). The image has the window's device pixels: as many
+  as the logical size offscreen, twice as many in a window on a screen with the ratio 2,
+  where `image.pixel(x, y)` at logical coordinates reads the wrong place. Run a test that
+  reads pixels once in a window on such a screen, or with `QT_SCALE_FACTOR=2`.
 - A part that adds a header with `Q_OBJECT` to an existing build folder can fail to link
   there (`staticMetaObject` undefined). Delete
   `<build>/src/material3/Material3_autogen/timestamp` and build again.

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import Material3
+import "../pixels.js" as Pixels
 
 // TextField under a finger: a touch never shows as hover, and leaves nothing behind; a
 // mouse that comes afterwards hovers again. Hover shows on a filled field as the theme's
@@ -38,7 +39,7 @@ TestCase {
     // The fill as it is drawn, right of the label and above the input
     function fillOf(field: TextField): color {
         const image = grabImage(field);
-        return image.pixel(200, 6);
+        return Pixels.at(image, field, 200, 6);
     }
 
     function sameColor(a: color, b: color): bool {

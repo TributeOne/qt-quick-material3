@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import QtQuick.Templates as T
 import QtTest
 import Material3
+import "../pixels.js" as Pixels
 
 // The style's Menu, MenuItem and MenuSeparator: sizes and places against the measure
 // files of the original (tools/golden/reference/popup_menu), colors, the rule of the
@@ -340,17 +341,17 @@ TestCase {
         // the pixels: the surface, clear of the entries' texts, across all of the
         // container and no farther
         const image = grabImage(scene.root);
-        verify(Qt.colorEqual(image.pixel(16 + 100, 16 + 4), data.surface), "surface pixel " + image.pixel(116, 20));
-        verify(Qt.colorEqual(image.pixel(16 + 100, 16 + 60), data.surface), "entry pixel " + image.pixel(116, 76));
-        verify(Qt.colorEqual(image.pixel(16, 16 + 30), data.surface), "left edge " + image.pixel(16, 46));
-        verify(Qt.colorEqual(image.pixel(16 + 111, 16 + 30), data.surface), "right edge " + image.pixel(127, 46));
-        verify(Qt.colorEqual(image.pixel(16 + 100, 16 + 175), data.surface), "lower edge " + image.pixel(116, 191));
-        verify(!Qt.colorEqual(image.pixel(16 + 112, 16 + 30), data.surface), "beside " + image.pixel(128, 46));
-        verify(!Qt.colorEqual(image.pixel(16 + 100, 16 + 176), data.surface), "below " + image.pixel(116, 192));
+        verify(Qt.colorEqual(Pixels.at(image, scene.root, 16 + 100, 16 + 4), data.surface), "surface pixel " + Pixels.at(image, scene.root, 116, 20));
+        verify(Qt.colorEqual(Pixels.at(image, scene.root, 16 + 100, 16 + 60), data.surface), "entry pixel " + Pixels.at(image, scene.root, 116, 76));
+        verify(Qt.colorEqual(Pixels.at(image, scene.root, 16, 16 + 30), data.surface), "left edge " + Pixels.at(image, scene.root, 16, 46));
+        verify(Qt.colorEqual(Pixels.at(image, scene.root, 16 + 111, 16 + 30), data.surface), "right edge " + Pixels.at(image, scene.root, 127, 46));
+        verify(Qt.colorEqual(Pixels.at(image, scene.root, 16 + 100, 16 + 175), data.surface), "lower edge " + Pixels.at(image, scene.root, 116, 191));
+        verify(!Qt.colorEqual(Pixels.at(image, scene.root, 16 + 112, 16 + 30), data.surface), "beside " + Pixels.at(image, scene.root, 128, 46));
+        verify(!Qt.colorEqual(Pixels.at(image, scene.root, 16 + 100, 16 + 176), data.surface), "below " + Pixels.at(image, scene.root, 116, 192));
         // the corner of the radius 4 (popup_menu_defaults_m3.g.dart:40-41): the pixel in
         // the corner lies outside the circle, the one diagonally next to it inside
-        verify(!Qt.colorEqual(image.pixel(16, 16), data.surface), "corner " + image.pixel(16, 16));
-        verify(Qt.colorEqual(image.pixel(18, 18), data.surface), "inside the corner " + image.pixel(18, 18));
+        verify(!Qt.colorEqual(Pixels.at(image, scene.root, 16, 16), data.surface), "corner " + Pixels.at(image, scene.root, 16, 16));
+        verify(Qt.colorEqual(Pixels.at(image, scene.root, 18, 18), data.surface), "inside the corner " + Pixels.at(image, scene.root, 18, 18));
     }
 
     function test_hoveredEntryShowsFourPercent_data(): var {

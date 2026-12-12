@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtTest
 import Material3
+import "../pixels.js" as Pixels
 
 // The pixels of the style's Menu that a shader draws: the hover layer of an entry. In a
 // real window only; the offscreen platform draws no shaders, so this file skips there.
@@ -133,7 +134,7 @@ TestCase {
         tryCompare(scene.menu, "opened", true);
         // no entry shows anything
         wait(100);
-        verify(Qt.colorEqual(grabImage(scene.root).pixel(16 + 100, 24 + 8), data.surface));
+        verify(Qt.colorEqual(Pixels.at(grabImage(scene.root), scene.root, 16 + 100, 24 + 8), data.surface));
 
         const center = scene.second.mapToItem(scene.root, scene.second.width / 2, scene.second.height / 2);
         compare(center, Qt.point(72, 96));
@@ -142,13 +143,13 @@ TestCase {
         tryCompare(scene.second, "hovered", true);
         testCase.skipIfActivationLost();
         // the layer fades in over 50 ms (ink_well.dart:1038-1039)
-        tryVerify(() => closeTo(grabImage(scene.root).pixel(16 + 100, 72 + 8), data.hovered), 1000, "hovered pixel " + grabImage(scene.root).pixel(116, 80) + ", expected " + data.hovered);
+        tryVerify(() => closeTo(Pixels.at(grabImage(scene.root), scene.root, 16 + 100, 72 + 8), data.hovered), 1000, "hovered pixel " + Pixels.at(grabImage(scene.root), scene.root, 116, 80) + ", expected " + data.hovered);
         const image = grabImage(scene.root);
         // across the whole entry, and not on its neighbors
-        verify(closeTo(image.pixel(16 + 2, 72 + 2), data.hovered));
-        verify(closeTo(image.pixel(16 + 109, 72 + 45), data.hovered));
-        verify(Qt.colorEqual(image.pixel(16 + 100, 24 + 40), data.surface));
-        verify(Qt.colorEqual(image.pixel(16 + 100, 120 + 8), data.surface));
+        verify(closeTo(Pixels.at(image, scene.root, 16 + 2, 72 + 2), data.hovered));
+        verify(closeTo(Pixels.at(image, scene.root, 16 + 109, 72 + 45), data.hovered));
+        verify(Qt.colorEqual(Pixels.at(image, scene.root, 16 + 100, 24 + 40), data.surface));
+        verify(Qt.colorEqual(Pixels.at(image, scene.root, 16 + 100, 120 + 8), data.surface));
 
         // a disabled entry shows no layer under the mouse, and the second entry, which is
         // still the current one, shows nothing now
@@ -156,8 +157,8 @@ TestCase {
         tryCompare(scene.second, "hovered", false);
         wait(150);
         const after = grabImage(scene.root);
-        verify(Qt.colorEqual(after.pixel(16 + 100, 120 + 8), data.surface));
-        verify(Qt.colorEqual(after.pixel(16 + 100, 72 + 8), data.surface));
+        verify(Qt.colorEqual(Pixels.at(after, scene.root, 16 + 100, 120 + 8), data.surface));
+        verify(Qt.colorEqual(Pixels.at(after, scene.root, 16 + 100, 72 + 8), data.surface));
     }
 
     name: "MenuPixels"

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import Material3
+import "../pixels.js" as Pixels
 
 // LinearProgressIndicator and CircularProgressIndicator as QML uses them: the defaults of
 // the source, the boxes of their parts against the reference's measures, the value through
@@ -136,9 +137,8 @@ TestCase {
         scene.bar.width = 80;
         scene.bar.value = 0.5;
         waitForRendering(scene);
-        const ratio = scene.Screen.devicePixelRatio;
         const image = grabImage(scene);
-        const colorAt = (x, y) => image.pixel(Math.floor(x * ratio), Math.floor(y * ratio));
+        const colorAt = (x, y) => Pixels.at(image, scene, x, y);
         // the line from the start to the middle, the track from there
         compare(colorAt(21, 24), "#6750a4");
         compare(colorAt(59, 24), "#6750a4");
@@ -201,9 +201,8 @@ TestCase {
         scene.width = 120;
         bar.width = 80;
         waitForRendering(scene);
-        const ratio = scene.Screen.devicePixelRatio;
         const image = grabImage(scene);
-        const colorAt = (x, y) => image.pixel(Math.floor(x * ratio), Math.floor(y * ratio));
+        const colorAt = (x, y) => Pixels.at(image, scene, x, y);
         // the bar is at (20, 18), 80 by 12: round ends of the line and of the track
         compare(colorAt(20.3, 18.3), "#ffffff");
         compare(colorAt(99.7, 29.7), "#ffffff");
@@ -371,9 +370,8 @@ TestCase {
         const scene = createCircular();
         scene.ring.value = data.value;
         waitForRendering(scene);
-        const ratio = scene.Screen.devicePixelRatio;
         const image = grabImage(scene);
-        const colorAt = position => image.pixel(Math.floor(position.x * ratio), Math.floor(position.y * ratio));
+        const colorAt = position => Pixels.at(image, scene, position.x, position.y);
         for (const angle of data.drawn)
             compare(colorAt(onRing(angle)), "#6750a4", "at " + angle);
         for (const angle of data.empty)
@@ -395,10 +393,9 @@ TestCase {
         compare(ring.value, 200);
         compare(ring.position, 1);
         waitForRendering(scene);
-        const ratio = scene.Screen.devicePixelRatio;
         const image = grabImage(scene);
         const at = onRing(270);
-        compare(image.pixel(Math.floor(at.x * ratio), Math.floor(at.y * ratio)), "#6750a4");
+        compare(Pixels.at(image, scene, at.x, at.y), "#6750a4");
     }
 
     function test_circularTrack() {
@@ -406,9 +403,8 @@ TestCase {
         scene.ring.value = 0.25;
         scene.ring.backgroundColor = "#00ff00";
         waitForRendering(scene);
-        const ratio = scene.Screen.devicePixelRatio;
         const image = grabImage(scene);
-        const colorAt = position => image.pixel(Math.floor(position.x * ratio), Math.floor(position.y * ratio));
+        const colorAt = position => Pixels.at(image, scene, position.x, position.y);
         // the arc over the full circle of the track
         compare(colorAt(onRing(45)), "#6750a4");
         compare(colorAt(onRing(135)), "#00ff00");

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import Material3
+import "../pixels.js" as Pixels
 
 // TextField: the rectangles of its parts against those the reference measured on the
 // original (tools/golden/reference/text_field/*.json, tools/golden/SCENES.md "text_field"),
@@ -143,8 +144,8 @@ TestCase {
     }
 
     // A pixel of the stage against a color the reference measured, "#rrggbb"
-    function comparePixel(image: var, x: real, y: real, expected: string, what: string) {
-        const actual = image.pixel(Math.floor(x), Math.floor(y));
+    function comparePixel(image: var, item: Item, x: real, y: real, expected: string, what: string) {
+        const actual = Pixels.at(image, item, x, y);
         verify(sameColor(actual, expected), what + ": " + actual + " at " + x + ", " + y + ", expected " + expected);
     }
 
@@ -1545,12 +1546,12 @@ TestCase {
             compareColor(outline.color, border, "outline");
             compare(outline.strokeWidth, width, "outline width");
             compare(outline.radius, 4); // input_border.dart:333
-            comparePixel(image, container.x + width + 0.5, container.y + container.height / 2, under.toString(), "inside the outline");
+            comparePixel(image, stage, container.x + width + 0.5, container.y + container.height / 2, under.toString(), "inside the outline");
         } else {
             verify(!outline.visible);
-            comparePixel(image, container.x + 140, container.y + container.height - 0.5, shown.toString(), "underline");
-            comparePixel(image, container.x + 140, container.y + container.height - width + 0.5, shown.toString(), "underline, upper pixel");
-            comparePixel(image, container.x + 140, container.y + container.height - width - 0.5, under.toString(), "above the underline");
+            comparePixel(image, stage, container.x + 140, container.y + container.height - 0.5, shown.toString(), "underline");
+            comparePixel(image, stage, container.x + 140, container.y + container.height - width + 0.5, shown.toString(), "underline, upper pixel");
+            comparePixel(image, stage, container.x + 140, container.y + container.height - width - 0.5, under.toString(), "above the underline");
         }
         if (row.state === "focused") {
             const cursor = cursorOf(field);
@@ -1655,9 +1656,9 @@ TestCase {
         if (row.variant === "outlined")
             compareColor(outlineOf(field).color, row.indicator, "outline");
         else
-            comparePixel(image, container.x + 140, container.y + container.height - 0.5, row.indicator, "underline");
+            comparePixel(image, stage, container.x + 140, container.y + container.height - 0.5, row.indicator, "underline");
         // right of the label, above the input
-        comparePixel(image, container.x + 200, container.y + 6, row.inside, "inside");
+        comparePixel(image, stage, container.x + 200, container.y + 6, row.inside, "inside");
     }
 
     // The outline's gap at the floated label: from 4 before the label's scaled box to 4
@@ -2112,7 +2113,7 @@ TestCase {
         const image = () => grabImage(stage);
         const container = rectOf(field.background, stage);
         const s = stage.Theme.colorScheme;
-        const underline = () => image().pixel(container.x + 140, container.y + container.height - 1);
+        const underline = () => Pixels.at(image(), stage, container.x + 140, container.y + container.height - 1);
         verify(sameColor(underline(), s.outline));
         mouseMove(field, 100, 20);
         tryVerify(() => sameColor(underline(), s.onSurface), 1000, "hovered");

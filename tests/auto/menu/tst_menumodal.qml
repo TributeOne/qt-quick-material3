@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Templates as T
 import QtTest
 import Material3
+import "../pixels.js" as Pixels
 
 // The barrier of the style's Menu: what the source's route does with its ModalBarrier
 // (popup_menu.dart:1018, 1021; flutter: widgets/modal_barrier.dart). A press beside the
@@ -583,7 +584,7 @@ TestCase {
         const image = grabImage(scene.root);
         const colors = [];
         for (const point of [Qt.point(5, 5), Qt.point(200, 8), Qt.point(270, 36), Qt.point(270, 156), Qt.point(270, 246), Qt.point(390, 390), Qt.point(56, 320), Qt.point(180, 380)])
-            colors.push(image.pixel(point.x, point.y));
+            colors.push(Pixels.at(image, scene.root, point.x, point.y));
         return colors;
     }
 

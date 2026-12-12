@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtTest
 import Material3
+import "../pixels.js" as Pixels
 
 // The style's ItemDelegate: a one-line ListTile with the template's text and icon. Its
 // sizes by platform, its paddings and their mirror, its colors by state in both themes
@@ -51,7 +52,7 @@ TestCase {
 
     function centerPixel(item: Item): color {
         const image = grabImage(item);
-        return image.pixel(Math.floor(image.width / 2), Math.floor(image.height / 2));
+        return Pixels.center(image);
     }
 
     function near(actual: color, r: int, g: int, b: int): bool {

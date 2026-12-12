@@ -89,7 +89,12 @@ import Material3
 // Keys and focus are the template's: the open dialog has the focus (the source's route
 // takes it, flutter: widgets/routes.dart:1140), Tab and Shift+Tab move through what is in
 // the dialog and stay in it, Space presses the button that has the focus, and when the
-// dialog closes the focus goes back to where it was. No button is the default one.
+// dialog closes the focus goes back to where it was. No button is the default one, and no
+// button has the focus when the dialog opens, also when it opens again after a button had
+// it: the source's route gives the focus to its own scope (flutter 3.47.9:
+// widgets/routes.dart:1136-1138), where Qt gives it to the first button with the accept
+// role (see DialogButtonBox.qml). An item of the app's in the content that has
+// focus: true has the focus when the dialog opens.
 //
 // For assistive technology the dialog has the role Dialog and its title as its name, as
 // Qt gives them (dialog.dart:850-856); the line of the title is no element of its own, so
@@ -137,6 +142,15 @@ T.Dialog {
 
     // The part, for measuring and tests
     readonly property Item titleItem: (control.header as DialogHeader)?.titleItem ?? null
+
+    // A button of the style's footer that had the focus when the dialog closed keeps it
+    // within the box's scope, and would have it again when the dialog opens: the focus
+    // goes back to the dialog (see above)
+    function dropFooterFocus() {
+        const box = control.footer as DialogButtonBox;
+        if (box && box.contentItem)
+            box.contentItem.focus = false;
+    }
 
     // The footer, the style's or an app's, is put after the content among the children
     // of the popup's item, so that assistive technology reads it after the content and
@@ -254,6 +268,7 @@ T.Dialog {
     onAboutToShow: {
         motion.closing = false;
         control.orderFooter();
+        control.dropFooterFocus();
     }
     onAboutToHide: motion.closing = true
     onOpened: motion.closing = false

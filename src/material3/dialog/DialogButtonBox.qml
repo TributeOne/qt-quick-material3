@@ -39,6 +39,13 @@ import Material3
 // in a dialog's footer closes the dialog accordingly, as with every style of Qt. A button
 // without a role does nothing by itself.
 //
+// No button has the focus before the keyboard or a click gives it, and the box itself
+// takes none: the source's dialog keeps the focus on its route (flutter 3.47.9:
+// widgets/routes.dart:1136-1138), where Qt gives the first button with the accept role the
+// focus and a Dialog that opens with nothing focused gives it to its box. The box gives
+// such a focus up to the dialog, and its buttons keep theirs within the scope of
+// DialogButtonBoxLayout.
+//
 // While the style's Dialog closes, it sets closing, and the buttons, standard ones and
 // an app's own, take no pointer: they are not found under it (Item.containmentMask), and
 // what the pointer does reaches what lies below the dialog. The source's route ignores
@@ -80,6 +87,14 @@ T.DialogButtonBox {
     buttonLayout: T.DialogButtonBox.AndroidLayout
 
     delegate: TextButton {}
+
+    // Qt's Dialog gives its box the focus when it opens with nothing focused
+    // (QQuickDialog::itemChange() in qquickdialog.cpp of qtdeclarative 6.11.3); the box
+    // takes no keys and gives it back to the dialog's scope
+    onActiveFocusChanged: {
+        if (control.activeFocus && !layout.activeFocus)
+            control.focus = false;
+    }
 
     QtObject {
         id: noPointer

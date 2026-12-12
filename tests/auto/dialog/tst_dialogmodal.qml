@@ -743,6 +743,123 @@ TestCase {
         tryCompare(dialog, "visible", false);
     }
 
+    // The button of the footer that has the active focus, or null
+    function focusedButtonOf(dialog: Dialog): Item {
+        const footer = dialog.footer as DialogButtonBox;
+        for (let i = 0; i < footer.count; ++i) {
+            const button = footer.itemAt(i) as Item;
+            if (button.activeFocus)
+                return button;
+        }
+        return null;
+    }
+
+    // The opened dialog keeps the focus itself and no button has it: the source's route
+    // gives the focus to its own scope (flutter 3.47.9: widgets/routes.dart:1136-1138), and
+    // ActivateIntent goes to the primary focus. Space, Return and Enter press nothing.
+    function test_openedDialogKeepsTheFocus() {
+        const dialog = openDialog(dialogComponent, {
+            "standardButtons": Dialog.Ok | Dialog.Cancel
+        });
+        acceptedSpy.target = dialog;
+        acceptedSpy.clear();
+        verify(dialog.activeFocus);
+        // the popup's own item, the parent of the content, is the primary focus
+        compare(testCase.Window.activeFocusItem, dialog.contentItem.parent, "the dialog itself has the focus");
+        compare(focusedButtonOf(dialog), null, "no button has the focus");
+        for (const key of [Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter]) {
+            keyClick(key);
+            wait(0);
+            verify(dialog.visible, "key " + key);
+            compare(focusedButtonOf(dialog), null, "after key " + key);
+        }
+        compare(acceptedSpy.count, 0);
+        compare(rejectedSpy.count, 0);
+        // also when the dialog opens again after a button had the focus
+        (dialog.footer as DialogButtonBox).standardButton(Dialog.Cancel).forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Escape);
+        tryCompare(dialog, "visible", false);
+        rejectedSpy.clear();
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        verify(dialog.activeFocus);
+        compare(testCase.Window.activeFocusItem, dialog.contentItem.parent, "opened again: the dialog itself has the focus");
+        compare(focusedButtonOf(dialog), null, "opened again");
+        keyClick(Qt.Key_Return);
+        wait(0);
+        verify(dialog.visible);
+        compare(rejectedSpy.count, 0);
+        compare(acceptedSpy.count, 0);
+    }
+
+    // From the opened dialog, Tab reaches the content first and Shift+Tab the end of the
+    // chain: the dialog holds the focus itself, not its box of buttons. Where Tab reaches
+    // text fields only (macOS without full keyboard access), the end is the last field.
+    function test_tabFromTheOpenedDialog() {
+        const allControls = Qt.styleHints.tabFocusBehavior === Qt.TabFocusAllControls;
+        const dialog = openDialog(fieldsComponent, {
+            "standardButtons": Dialog.Ok | Dialog.Cancel
+        });
+        const inputs = dialog.contentChildren[0] as Column;
+        const one = inputs.children[0] as Item;
+        const two = inputs.children[1] as Item;
+        const ok = (dialog.footer as DialogButtonBox).standardButton(Dialog.Ok) as Item;
+        verify(dialog.activeFocus);
+        compare(focusedButtonOf(dialog), null);
+        keyClick(Qt.Key_Tab);
+        verify(one.activeFocus, "Tab reaches the content first");
+        dialog.close();
+        tryCompare(dialog, "visible", false);
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        compare(focusedButtonOf(dialog), null);
+        keyClick(Qt.Key_Tab, Qt.ShiftModifier);
+        verify(allControls ? ok.activeFocus : two.activeFocus, "Shift+Tab reaches the end");
+    }
+
+    function test_keysOnTheFocusedButton_data(): list<var> {
+        return [
+            {
+                "tag": "Space",
+                "key": Qt.Key_Space
+            }
+        ];
+    }
+
+    // A button that the keyboard gave the focus is pressed by Space. The focus is given as
+    // Tab gives it: on macOS without full keyboard access Tab does not reach buttons
+    // (Qt.TabFocusAllControls is not set).
+    function test_keysOnTheFocusedButton(data: var) {
+        const dialog = openDialog(dialogComponent, {
+            "standardButtons": Dialog.Ok | Dialog.Cancel
+        });
+        acceptedSpy.target = dialog;
+        acceptedSpy.clear();
+        const ok = (dialog.footer as DialogButtonBox).standardButton(Dialog.Ok) as Item;
+        ok.forceActiveFocus(Qt.TabFocusReason);
+        verify(ok.activeFocus);
+        keyClick(data.key);
+        compare(acceptedSpy.count, 1);
+        tryCompare(dialog, "visible", false);
+    }
+
+    // An item of the app's in the content that has focus: true has the focus when the
+    // dialog opens, also with buttons in the footer, and again when it opens again
+    function test_contentFocusOnOpen() {
+        const dialog = openDialog(focusedFieldComponent, {
+            "standardButtons": Dialog.Ok | Dialog.Cancel
+        });
+        const field = dialog.contentChildren[0] as TextField;
+        verify(field.activeFocus);
+        compare(focusedButtonOf(dialog), null);
+        dialog.close();
+        tryCompare(dialog, "visible", false);
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        verify(field.activeFocus, "opened again");
+        compare(focusedButtonOf(dialog), null, "opened again");
+    }
+
     width: 360
     height: 320
 
@@ -846,6 +963,21 @@ TestCase {
                         ownDialog.close();
                     }
                 }
+            }
+        }
+    }
+
+    // a dialog with a field of the app's that is to have the focus when it opens
+    Component {
+        id: focusedFieldComponent
+
+        Dialog {
+            Theme.platform: Theme.MacOS
+            title: "Title"
+
+            TextField {
+                width: 200
+                focus: true
             }
         }
     }

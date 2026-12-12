@@ -9,7 +9,13 @@
 
 namespace Material3 {
 
-DialogButtonBoxLayout::DialogButtonBoxLayout(QQuickItem *parent) : QQuickItem(parent) { }
+DialogButtonBoxLayout::DialogButtonBoxLayout(QQuickItem *parent) : QQuickItem(parent)
+{
+    // The box gives its first button with the accept role the focus whenever it lays
+    // itself out; inside a scope of its own that focus stays there until the item itself
+    // is given the focus (see the header)
+    setFlag(ItemIsFocusScope);
+}
 
 void DialogButtonBoxLayout::setBox(QQuickItem *box)
 {

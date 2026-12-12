@@ -38,6 +38,16 @@ namespace Material3 {
 // depend on the item's width, so that a dialog can tell the height of its buttons at a
 // width before the item has it (see DialogButtonBox.implicitHeightAt()).
 //
+// The item is a focus scope. Qt's box gives its first button with the accept role the
+// focus (focus: true) each time it lays itself out, shows itself or is completed
+// (QQuickDialogButtonBoxPrivate::updateFocus() in qquickdialogbuttonbox.cpp of
+// qtdeclarative 6.11.3), which in the dialog's scope would be the active focus: Space,
+// Return and Enter would accept a dialog that has just opened. The source's route keeps
+// the focus on its own scope and no button has it until Tab brings it there (flutter
+// 3.47.9: widgets/routes.dart:1136-1138). Inside this scope the button's focus is only
+// its focus within the scope, and a button gets the active focus when the keyboard or a
+// click gives it, as every item in a scope does. Tab goes through the buttons as before.
+//
 // Left out of the source's OverflowBar: the other alignments and the other overflow
 // direction, which the source's dialog can be given and this one cannot, and the upper
 // limit of a button's width (flutter: widgets/overflow_bar.dart:506), so a button wider

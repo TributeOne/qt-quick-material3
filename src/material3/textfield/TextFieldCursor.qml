@@ -62,6 +62,23 @@ Item {
     // What is drawn, for tests
     readonly property Item caretItem: caret
 
+    // Where Qt places a cursor delegate: at its input's cursor rectangle, in the input's
+    // coordinates (qquicktextinput.cpp:2941-2945). Qt places it only when it announces a
+    // new rectangle, and an input method's reset does not: on iOS the reset reaches a field
+    // that is about to get the focus with an empty preedit text and a text format, Qt clears
+    // the layout with the formats, makes the delegate at the empty rectangle of the cleared
+    // layout and builds the layout again without placing the delegate
+    // (qquicktextinput.cpp:3695-3710, :859-871; qquicktextutil.cpp:15-29). The rectangle is
+    // computed when it is read, so it is right once the text is laid out again, which
+    // changes the display text; the delegate follows it here as well.
+    readonly property rect place: root.placeOf(root.input.cursorRectangle, root.input.displayText)
+
+    // What the place depends on beyond the rectangle is named, since the input lays its text
+    // out again silently
+    function placeOf(cursor: rect, text: string): rect {
+        return cursor;
+    }
+
     function restart() {
         caret.opacity = 1;
         if (steps.running)
@@ -74,6 +91,13 @@ Item {
     visible: root.shown
 
     onBlinkingChanged: caret.opacity = 1
+
+    // A Binding, since Qt's own placing assigns the position and would end a plain binding
+    Binding {
+        root.x: root.place.x
+        root.y: root.place.y
+        root.height: root.place.height
+    }
 
     Rectangle {
         id: caret

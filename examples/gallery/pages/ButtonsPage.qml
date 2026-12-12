@@ -6,8 +6,9 @@ import Material3
 
 // The buttons: TextButton, FilledButton (also tonal), OutlinedButton and the four variants
 // of IconButton. Each row of label buttons has the button with and without an icon,
-// enabled and disabled. The last row of icon buttons are toggle buttons: a click checks
-// them. The line at the top counts the clicks.
+// enabled and disabled; below the outlined ones, one in the error color of the scheme
+// (foregroundColor and sideColor). The last row of icon buttons are toggle buttons: a
+// click checks them. The line at the top counts the clicks.
 Item {
     id: root
 
@@ -218,6 +219,14 @@ Item {
                     text: qsTr("Label")
                     icon.name: "add"
                 }
+            }
+
+            // An outline and a label in a color of their own
+            OutlinedButton {
+                foregroundColor: Theme.colorScheme.error
+                sideColor: Theme.colorScheme.error
+                text: qsTr("Delete")
+                onClicked: ++root.clicks
             }
 
             PageText {

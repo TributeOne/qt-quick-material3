@@ -782,6 +782,48 @@ TestCase {
         compare(container.outlineColor, scheme.outline);
     }
 
+    // sideColor is bound to the side of the defaults per state
+    // (generated/outlined_button_defaults_m3.g.dart:100-109)
+    function test_outlinedButtonSideColorDefaults() {
+        const stage = createStage(Theme.MacOS, false);
+        const scheme = stage.Theme.colorScheme;
+        const button = createButton("outlined", stage, {}) as OutlinedButton;
+        const container = button.background as ButtonContainer;
+        compare(button.sideColor, scheme.outline);
+        compare(container.outlineColor, scheme.outline);
+        button.forceActiveFocus(Qt.TabFocusReason);
+        verify(button.visualFocus);
+        compare(button.sideColor, scheme.primary);
+        compare(container.outlineColor, scheme.primary);
+        button.focus = false;
+        button.enabled = false;
+        compare(button.sideColor, withOpacity(scheme.onSurface, 0.12));
+        compare(container.outlineColor, withOpacity(scheme.onSurface, 0.12));
+        tryColor(() => container.outline.color, withOpacity(scheme.onSurface, 0.12), "disabled outline");
+    }
+
+    // A side given to styleFrom holds in every state, focused and disabled included
+    // (outlined_button.dart:230, 279)
+    function test_outlinedButtonSideColorHoldsInEveryState() {
+        const stage = createStage(Theme.MacOS, false);
+        const scheme = stage.Theme.colorScheme;
+        const button = createButton("outlined", stage, {
+            "focusPolicy": Qt.StrongFocus,
+            "sideColor": scheme.error
+        }) as OutlinedButton;
+        const container = button.background as ButtonContainer;
+        compare(container.outlineColor, scheme.error);
+        tryColor(() => container.outline.color, scheme.error, "enabled outline");
+        button.forceActiveFocus(Qt.TabFocusReason);
+        verify(button.visualFocus);
+        compare(container.outlineColor, scheme.error);
+        tryColor(() => container.outline.color, scheme.error, "focused outline");
+        button.focus = false;
+        button.enabled = false;
+        compare(container.outlineColor, scheme.error);
+        tryColor(() => container.outline.color, scheme.error, "disabled outline");
+    }
+
     function test_labelButtonOverrides_data(): list<var> {
         return [
             {

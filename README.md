@@ -326,7 +326,9 @@ Column {
 ```
 
 - A button is its tap target: where the theme pads tap targets (phones) it is at least
-  48 high and wide, and its `background` is the smaller container.
+  48 high and wide, and its `background` is the smaller container. The colors of the
+  original's `styleFrom` are properties (`foregroundColor`, `backgroundColor`, ...), and
+  `OutlinedButton` also takes `sideColor`, the color of its outline in every state.
 - `Divider`, `ListTile` and `LinearProgressIndicator` have no width of their own; give
   them one. A divider is one logical pixel thick, a `thickness` of 0 is a hairline of one
   screen pixel ([decision 0016](docs/decisions/0016-divider-thickness.md)).

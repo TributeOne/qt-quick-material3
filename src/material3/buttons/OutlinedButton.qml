@@ -13,7 +13,7 @@ import Material3
 
 // A button with an outline and without a fill: the source's OutlinedButton, and with
 // icon.name its OutlinedButton.icon. The outline is the color scheme's outline, primary
-// while the button is focused, and faint while it is disabled.
+// while the button is focused, and faint while it is disabled, unless sideColor is set.
 //
 // From Qt: text is the label (the source's child), icon.name the icon of the source's
 // icon constructor, by its name as Icon has it, 18 pixels and before the label; enabled,
@@ -29,6 +29,10 @@ import Material3
 // the default and an app overrides it by assigning. The icon follows foregroundColor, and
 // so does the state layer unless overlayColor is set. A backgroundColor without a
 // disabledBackgroundColor holds for the disabled button too (outlined_button.dart:249).
+// sideColor is the color of styleFrom's side, the outline: bound to the defaults per
+// state, and an assigned color holds in every state, focused and disabled included
+// (outlined_button.dart:230, 279). The side's width is not ported: the outline is one
+// logical pixel wide (flutter: painting/borders.dart:71).
 //
 // Parts, read-only, for measuring and tests: background is the container, labelItem the
 // line of the label and iconItem the square of the icon (null where there is none).
@@ -57,6 +61,11 @@ T.Button {
     // own alpha; a fully transparent color switches the state layer off. Follows
     // foregroundColor.
     property color overlayColor: control.foregroundColor
+
+    // The color of the outline, styleFrom's side (outlined_button.dart:230, 279), bound to
+    // the side of the defaults: faint while disabled, primary while focused, else outline
+    // (outlined_button_defaults_m3.g.dart:100-109)
+    property color sideColor: !control.enabled ? Qt.rgba(control.Theme.colorScheme.onSurface.r, control.Theme.colorScheme.onSurface.g, control.Theme.colorScheme.onSurface.b, 0.12) : control.visualFocus ? control.Theme.colorScheme.primary : control.Theme.colorScheme.outline
 
     // The parts, for measuring and tests
     readonly property Item labelItem: content.labelItem
@@ -123,8 +132,8 @@ T.Button {
         pressedOpacity: 0.1
         hoverOpacity: 0.08
         focusOpacity: 0.1
-        // side (outlined_button_defaults_m3.g.dart:100-109)
-        outlineColor: !control.enabled ? Qt.rgba(control.Theme.colorScheme.onSurface.r, control.Theme.colorScheme.onSurface.g, control.Theme.colorScheme.onSurface.b, 0.12) : control.visualFocus ? control.Theme.colorScheme.primary : control.Theme.colorScheme.outline
+        // side (outlined_button.dart:279)
+        outlineColor: control.sideColor
         // no elevation (outlined_button_defaults_m3.g.dart:62)
     }
 }

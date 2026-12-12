@@ -5,8 +5,9 @@ import QtQuick.Layouts
 import Material3
 
 // ListTile and SwitchListTile: tiles of one, two and three lines, with icons before and
-// after the texts, selected and disabled, and one with a switch. A tap on the selectable
-// tile selects it; a tap on the switch tile toggles its switch. Below them the style's
+// after the texts, selected and disabled, one in colors of the app, and one with a switch.
+// A tap on the selectable tile selects it; a tap on the switch tile toggles its switch.
+// Below them the style's
 // ItemDelegate: with a text, with an icon, highlighted (a tap changes it), disabled, and
 // one with content of its own.
 Item {
@@ -91,6 +92,21 @@ Item {
 
                 leading: Icon {
                     name: "bookmark_border"
+                }
+            }
+
+            ListTile {
+                id: deleteTile
+
+                objectName: "deleteTile"
+                Layout.fillWidth: true
+                title: qsTr("Delete")
+                // the colors of the app for the texts and the icons
+                textColor: deleteTile.Theme.colorScheme.error
+                iconColor: deleteTile.Theme.colorScheme.error
+
+                leading: Icon {
+                    name: "delete"
                 }
             }
 

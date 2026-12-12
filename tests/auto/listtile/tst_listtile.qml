@@ -365,6 +365,81 @@ TestCase {
         compare(tile.height, tile.titleItem.height + 16);
     }
 
+    // titleTextStyle and subtitleTextStyle give the font and the height of a line; the color
+    // stays the tile's, and a dense tile keeps its sizes 13 and 12 (list_tile.dart:927-955)
+    function test_textStyles() {
+        const stage = createStage(Theme.IOS, 200);
+        const tile = stage.tile;
+        const styles = stage.Theme.textTheme;
+        const scheme = stage.Theme.colorScheme;
+        tile.title = "Title";
+        tile.subtitle = "Supporting text";
+        const title = tile.titleItem as Text;
+        const subtitle = tile.subtitleItem as Text;
+
+        // the defaults (generated/list_tile_defaults_m3.g.dart:28, 32): bodyLarge 16 in lines
+        // of 24, bodyMedium 14 in lines of 20
+        compare(tile.titleTextStyle, styles.bodyLarge);
+        compare(tile.subtitleTextStyle, styles.bodyMedium);
+        compare(title.font, styles.bodyLarge.font);
+        compare(title.font.pixelSize, 16);
+        compare(title.height, 24);
+        compare(subtitle.font, styles.bodyMedium.font);
+        compare(subtitle.font.pixelSize, 14);
+        compare(subtitle.height, 20);
+        compare(tile.height, 72);
+
+        // titleLarge: 22 in lines of 28 (22 * 1.27, generated/typography_defaults_m3.g.dart:75-
+        // 78); bodySmall: 12 in lines of 16 (12 * 1.33, :155-158)
+        tile.titleTextStyle = styles.titleLarge;
+        tile.subtitleTextStyle = styles.bodySmall;
+        compare(title.font, styles.titleLarge.font);
+        compare(title.font.pixelSize, 22);
+        compare(title.lineHeight, styles.titleLarge.pixelLineHeight);
+        compare(title.height, 28);
+        compare(subtitle.font, styles.bodySmall.font);
+        compare(subtitle.font.pixelSize, 12);
+        compare(subtitle.height, 16);
+
+        // the style's color (onSurface in every style of the text theme, typography.cpp) is
+        // not used: the subtitle keeps onSurfaceVariant, and textColor, selected and
+        // disabled hold (list_tile.dart:928-931, 944-948)
+        compare(styles.bodySmall.color, scheme.onSurface);
+        compare(title.color, scheme.onSurface);
+        compare(subtitle.color, scheme.onSurfaceVariant);
+        tile.textColor = "#0000ff";
+        compare(title.color, "#0000ff");
+        compare(subtitle.color, "#0000ff");
+        tile.selected = true;
+        compare(title.color, scheme.primary);
+        compare(subtitle.color, scheme.primary);
+        tile.selected = false;
+        tile.enabled = false;
+        compare(title.color, "#61000000"); // Colors.black38, theme_data.dart:594
+        compare(subtitle.color, "#61000000");
+        tile.enabled = true;
+
+        // a dense tile has the sizes 13 and 12 with the styles' multiples for the lines
+        // (list_tile.dart:931, 947)
+        tile.dense = true;
+        compare(title.font.pixelSize, 13);
+        compare(title.font.family, styles.titleLarge.font.family);
+        compare(title.font.weight, styles.titleLarge.font.weight);
+        compare(title.lineHeight, TextLeading.pixelLineHeight(13, styles.titleLarge.lineHeight));
+        compare(subtitle.font.pixelSize, 12);
+        compare(subtitle.lineHeight, TextLeading.pixelLineHeight(12, styles.bodySmall.lineHeight));
+        tile.dense = false;
+
+        // the height of a tile of one line follows a title that needs more: displaySmall
+        // has lines of 44 (36 * 1.22, generated/typography_defaults_m3.g.dart:35-38), and
+        // 44 + 2 * 8 = 60 (list_tile.dart:1611)
+        tile.subtitle = "";
+        compare(tile.height, 56);
+        tile.titleTextStyle = styles.displaySmall;
+        compare(title.height, 44);
+        compare(tile.height, 60);
+    }
+
     function test_implicitWidth() {
         const stage = createStage(Theme.IOS, 88);
         const tile = stage.tile;

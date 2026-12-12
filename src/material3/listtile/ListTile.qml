@@ -59,12 +59,11 @@ import Material3
 // trailing, as high as their lines; null without the text), leadingItem and trailingItem
 // are the items given as leading and trailing.
 //
-// Not ported: the source's style and shape, titleTextStyle, subtitleTextStyle and
-// leadingAndTrailingTextStyle (so a text item in leading or trailing keeps its own
-// style), titleAlignment (it is ListTileTitleAlignment.threeLine, the default of Material
-// 3), the icon button theme for buttons in the tile, and the limit of the height of
-// leading and trailing (list_tile.dart:1533-1540): an item higher than the tile reaches
-// out of it.
+// Not ported: the source's style and shape, leadingAndTrailingTextStyle (so a text item
+// in leading or trailing keeps its own style), titleAlignment (it is
+// ListTileTitleAlignment.threeLine, the default of Material 3), the icon button theme for
+// buttons in the tile, and the limit of the height of leading and trailing
+// (list_tile.dart:1533-1540): an item higher than the tile reaches out of it.
 T.ItemDelegate {
     id: control
 
@@ -101,6 +100,13 @@ T.ItemDelegate {
     // the subtitle onSurfaceVariant, the colors of their styles
     // (generated/list_tile_defaults_m3.g.dart:28, 32).
     property color textColor
+    // The styles of the title and the subtitle: they give the font and the height of the
+    // lines. The color is the tile's in any case (textColor, selectedColor, the disabled
+    // color), and a dense tile sets the sizes 13 and 12 (list_tile.dart:927-955). Bound to
+    // the defaults bodyLarge and bodyMedium (generated/list_tile_defaults_m3.g.dart:28, 32);
+    // an app assigns a style of the text theme, Theme.textTheme.titleMedium for example.
+    property textStyle titleTextStyle: control.Theme.textTheme.bodyLarge
+    property textStyle subtitleTextStyle: control.Theme.textTheme.bodyMedium
     // The color of texts and icons in a selected tile
     // (generated/list_tile_defaults_m3.g.dart:39)
     property color selectedColor: control.Theme.colorScheme.primary
@@ -172,6 +178,8 @@ T.ItemDelegate {
         minVerticalPadding: control.minVerticalPadding
         minLeadingWidth: control.minLeadingWidth
         minTileHeight: control.minTileHeight
+        titleStyle: control.titleTextStyle
+        subtitleStyle: control.subtitleTextStyle
         textColor: control.textColor
         iconColor: control.iconColor
         selectedColor: control.selectedColor

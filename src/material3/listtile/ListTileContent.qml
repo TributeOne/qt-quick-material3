@@ -61,11 +61,13 @@ Item {
     // iconColor in place of textColor
     readonly property color effectiveIconColor: !root.enabled ? root.disabledColor : root.selected ? root.selectedColor : root.iconColor
 
-    // The styles of the texts (generated/list_tile_defaults_m3.g.dart:28, 32). A dense
-    // tile has them at the sizes 13 and 12 (list_tile.dart:931, 947) with the styles' own
-    // multiples for the height of a line.
-    readonly property textStyle titleStyle: root.Theme.textTheme.bodyLarge
-    readonly property textStyle subtitleStyle: root.Theme.textTheme.bodyMedium
+    // The styles of the texts, the tile's titleTextStyle and subtitleTextStyle: their font
+    // and the height of their lines; never their color (list_tile.dart:927-955). Bound to
+    // the defaults (generated/list_tile_defaults_m3.g.dart:28, 32). A dense tile has them
+    // at the sizes 13 and 12 (list_tile.dart:931, 947) with the styles' own multiples for
+    // the height of a line.
+    property textStyle titleStyle: root.Theme.textTheme.bodyLarge
+    property textStyle subtitleStyle: root.Theme.textTheme.bodyMedium
     readonly property real titleLineHeight: root.dense ? TextLeading.pixelLineHeight(13, root.titleStyle.lineHeight) : root.titleStyle.pixelLineHeight
     readonly property real subtitleLineHeight: root.dense ? TextLeading.pixelLineHeight(12, root.subtitleStyle.lineHeight) : root.subtitleStyle.pixelLineHeight
 

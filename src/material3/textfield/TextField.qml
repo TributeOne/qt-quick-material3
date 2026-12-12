@@ -136,7 +136,12 @@ T.TextField {
     // source's styles have them (TextLeadingDistribution.even,
     // generated/typography_defaults_m3.g.dart:20).
     topPadding: decoration.inputTop + inputBox.leading
-    bottomPadding: Math.max(0, control.height - decoration.inputTop - inputBox.height + inputBox.leading)
+    // The box of the text reaches down to the end of the container, not only to the end of
+    // the letters: the template scrolls its text up, and the cursor with it, as soon as the
+    // text's line is higher than that box, and its line is rounded up to whole pixels and
+    // grows with a glyph from a higher fallback font. The source places the input by its
+    // baseline (input_decorator.dart:1163-1170, :1533, :1570), which does not move.
+    bottomPadding: decoration.supportingHeight
     // The container ends above the helper or error text
     bottomInset: decoration.supportingHeight
 

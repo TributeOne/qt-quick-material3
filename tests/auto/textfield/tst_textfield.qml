@@ -2104,6 +2104,118 @@ TestCase {
         compareColor(caret.color, stage.Theme.colorScheme.error, "error color");
     }
 
+    // The text stays on its line, whatever comes into the field and however: Qt's text input
+    // scrolls its text up as soon as its line is higher than the box between the top and
+    // the bottom padding, and the cursor goes up with it, under the floated label. The source
+    // places the input by its baseline (input_decorator.dart:1163-1170, :1533, :1570),
+    // which does not move with the text. Checked in both borders, with and without a helper
+    // text, for text typed and pasted with and without the focus, a text longer than the
+    // field and a line higher than the font's (a script the font has no glyphs for, drawn
+    // in a taller fallback font).
+    function test_textStaysOnItsLine_data(): list<var> {
+        return [
+            {
+                "tag": "underline",
+                "border": TextField.Underline,
+                "filled": false,
+                "helper": false
+            },
+            {
+                "tag": "underline, filled, helper",
+                "border": TextField.Underline,
+                "filled": true,
+                "helper": true
+            },
+            {
+                "tag": "outline",
+                "border": TextField.Outline,
+                "filled": false,
+                "helper": false
+            },
+            {
+                "tag": "outline, helper",
+                "border": TextField.Outline,
+                "filled": false,
+                "helper": true
+            }
+        ];
+    }
+
+    // The line of the field's text: its top where the letters begin, and the box of the
+    // template's text holds the whole line, so that it has nothing to scroll
+    function compareLine(field: TextField, what: string) {
+        const lineTop = field.inputItem.y + (field.inputItem.height - (lineMetrics.ascent + lineMetrics.descent)) / 2;
+        fuzzyCompare(field.topPadding, lineTop, testCase.placeTolerance, what + ": top padding");
+        fuzzyCompare(field.cursorRectangle.y, lineTop, testCase.placeTolerance, what + ": cursor rectangle");
+        fuzzyCompare(field.positionToRectangle(0).y, 0, testCase.placeTolerance, what + ": not scrolled");
+        const box = field.height - field.topPadding - field.bottomPadding;
+        verify(field.contentHeight <= box, what + ": a line " + field.contentHeight + " high in a box " + box + " high");
+    }
+
+    // The cursor of a focused field on its line, and below the floated label
+    function compareCaret(field: TextField, stage: Item, what: string) {
+        const cursor = cursorOf(field);
+        verify(cursor, what);
+        const caret = cursor.caretItem as Rectangle;
+        verify(caret.visible, what + ": caret shown");
+        const box = rectOf(caret, field);
+        // iOS: 1 above the line and 2 higher than it (test_cursorGeometry)
+        fuzzyCompare(box.y, field.inputItem.y - 1, testCase.placeTolerance, what + ": caret y");
+        compare(box.height, field.inputItem.height + 2, what + ": caret height");
+        const label = rectOf(field.labelItem, field);
+        verify(label.y + label.height <= box.y, what + ": label ends at " + (label.y + label.height) + ", caret begins at " + box.y);
+    }
+
+    function test_textStaysOnItsLine(row: var) {
+        const stage = createStage(Theme.IOS, false);
+        const field = createField(stage, {
+            "labelText": "Node id",
+            "border": row.border,
+            "filled": row.filled,
+            "helperText": row.helper ? "Help" : ""
+        });
+        lineMetrics.font = field.font;
+        compareLine(field, "empty");
+        const longText = "https://node.example.com:8443/a/path/far/longer/than/the/field/is/wide";
+        // a text the field gets while it has no focus, as an app sets it
+        field.insert(0, longText);
+        compareLine(field, "set without the focus");
+        wait(400);
+        compareLine(field, "set without the focus, label floated");
+        field.clear();
+        wait(400);
+        // typed with the focus
+        field.forceActiveFocus(Qt.TabFocusReason);
+        wait(400);
+        compareCaret(field, stage, "focused");
+        field.insert(0, "node_ABCDEFGHJK12");
+        compareLine(field, "typed");
+        compareCaret(field, stage, "typed");
+        // pasted with the focus: a long text, then one in a script Roboto has no glyphs for
+        const source = createField(stage, {
+            "text": longText
+        });
+        source.selectAll();
+        source.copy();
+        field.clear();
+        field.paste();
+        compare(field.text, longText);
+        compareLine(field, "pasted");
+        compareCaret(field, stage, "pasted");
+        source.text = "नमस्ते ไทย";
+        source.selectAll();
+        source.copy();
+        field.paste();
+        compareLine(field, "pasted, a higher line");
+        compareCaret(field, stage, "pasted, a higher line");
+        // pasted without the focus
+        stage.forceActiveFocus();
+        field.clear();
+        wait(400);
+        field.paste();
+        compareLine(field, "pasted without the focus");
+    }
+
     // A mouse over the field hovers it, and only while it is there
     function test_mouseHovers() {
         const stage = createStage(Theme.IOS, false);
@@ -2165,6 +2277,10 @@ TestCase {
 
     TextMetrics {
         id: metrics
+    }
+
+    FontMetrics {
+        id: lineMetrics
     }
 
     Component {

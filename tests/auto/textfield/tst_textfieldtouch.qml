@@ -103,10 +103,70 @@ TestCase {
         tryVerify(() => !sameColor(fillOf(field), rest), 1000, "hovered again");
     }
 
+    // What the cursor delegate of the field draws
+    function caretOf(field: TextField): Item {
+        for (let i = 0; i < field.children.length; ++i) {
+            const child = field.children[i];
+            if (child instanceof TextFieldCursor)
+                return (child as TextFieldCursor).caretItem;
+        }
+        return null;
+    }
+
+    // Focused by a finger, then given a text by the system's paste, as a phone does: the
+    // text and the cursor stay on the line where the empty field had them, below the
+    // floated label, with either border. Qt's text input would scroll its text up as soon
+    // as its line is higher than the box between its paddings (tst_textfield.qml,
+    // test_textStaysOnItsLine).
+    function test_pasteAfterATouch_data(): list<var> {
+        return [
+            {
+                "tag": "underline",
+                "border": TextField.Underline
+            },
+            {
+                "tag": "outline",
+                "border": TextField.Outline
+            }
+        ];
+    }
+
+    function test_pasteAfterATouch(row: var) {
+        const field = createField();
+        field.border = row.border;
+        const touch = touchEvent(field);
+        touch.press(0, field, 100, 30).commit();
+        touch.release(0, field, 100, 30).commit();
+        testCase.skipIfActivationLost();
+        verify(field.activeFocus);
+        // the label floats in 167 ms
+        wait(300);
+        const lineTop = field.cursorRectangle.y;
+        source.text = "https://node.example.com:8443/a/path/far/longer/than/the/field नमस्ते";
+        source.selectAll();
+        source.copy();
+        field.paste();
+        compare(field.text, source.text);
+        compare(field.cursorRectangle.y, lineTop, "the cursor stays on the line");
+        compare(field.positionToRectangle(0).y, 0, "the text is not scrolled up");
+        const caret = testCase.caretOf(field);
+        verify(caret.visible);
+        const caretTop = caret.mapToItem(field, 0, 0).y;
+        const label = field.labelItem;
+        verify(label.y + label.height <= caretTop, "label ends at " + (label.y + label.height) + ", caret begins at " + caretTop);
+    }
+
     name: "TextFieldTouch"
     when: windowShown
     width: 400
     height: 300
+
+    // Where a text to paste is copied from
+    TextInput {
+        id: source
+
+        visible: false
+    }
 
     Component {
         id: stageComponent

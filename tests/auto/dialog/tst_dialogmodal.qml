@@ -9,8 +9,9 @@ import Material3
 // it when it is released (flutter: widgets/modal_barrier.dart:438) and by Escape
 // (flutter: widgets/routes.dart:981-984), both only while barrierDismissible
 // (dialog.dart:1612), nothing of a press beside reaches what lies below, nothing below is
-// hovered, a dialog opened from a dialog, and the keys and the focus. Framework lines
-// read at 3.41.7.
+// hovered, a dialog opened from a dialog, and the keys and the focus. While it closes it
+// takes no pointer beside it and on its surface (flutter: widgets/routes.dart:1223-1225,
+// 2281-2284). Framework lines read at 3.41.7.
 //
 // The window is the scene of the reference: 360 x 320. The dialog is 280 x 116 at
 // (40, 102); (10, 10) is beside it, on what lies below.
@@ -40,8 +41,11 @@ TestCase {
         MouseArea {
             id: area
 
+            property int presses: 0
+
             anchors.fill: parent
             hoverEnabled: true
+            onPressed: ++presses
         }
 
         TapHandler {
@@ -236,6 +240,305 @@ TestCase {
         tryCompare(below.button, "hovered", true);
     }
 
+    // A click right after the dialog began to close arrives below it: beside the dialog
+    // and on its surface away from its controls, after close() and after one of its
+    // buttons closed it; what is below is hovered again. The source's route ignores
+    // pointers on its barrier and its content while it runs backwards (flutter:
+    // widgets/routes.dart:1223-1225, 2281-2284). The dialog takes 150 ms to close; the
+    // click comes 50 ms after it began.
+    function test_clickRightAfterClosingArrives_data(): list<var> {
+        return [
+            {
+                "tag": "close(), mouse",
+                "byButton": false,
+                "touch": false
+            },
+            {
+                "tag": "close(), touch",
+                "byButton": false,
+                "touch": true
+            },
+            {
+                "tag": "button, mouse",
+                "byButton": true,
+                "touch": false
+            },
+            {
+                "tag": "button, touch",
+                "byButton": true,
+                "touch": true
+            }
+        ];
+    }
+
+    function test_clickRightAfterClosingArrives(data: var) {
+        const below = createBelow();
+        clickedSpy.target = below.button;
+        clickedSpy.clear();
+        const click = (x, y) => {
+            if (data.touch) {
+                const touch = touchEvent(testCase.parent);
+                touch.press(0, testCase.parent, x, y).commit();
+                touch.release(0, testCase.parent, x, y).commit();
+            } else {
+                mouseClick(testCase.parent, x, y);
+            }
+            testCase.skipIfActivationLost();
+        };
+        const close = dialog => {
+            if (data.byButton) {
+                const ok = (dialog.footer as DialogButtonBox).standardButton(Dialog.Ok) as TextButton;
+                const center = ok.mapToItem(testCase.parent, ok.width / 2, ok.height / 2);
+                click(center.x, center.y);
+                compare(acceptedSpy.count, 1);
+            } else {
+                dialog.close();
+            }
+            compare(dialog.opened, false);
+            wait(50);
+            compare(dialog.visible, true);
+        };
+
+        // beside the dialog, on the button below
+        let dialog = openDialog(dialogComponent, {
+            "standardButtons": Dialog.Ok | Dialog.Cancel
+        });
+        acceptedSpy.target = dialog;
+        acceptedSpy.clear();
+        close(dialog);
+        click(30, 20);
+        // still closing when the click came
+        verify(dialog.visible);
+        compare(clickedSpy.count, 1);
+        tryCompare(dialog, "visible", false);
+        compare(rejectedSpy.count, 0);
+
+        // on the dialog's surface, away from its title, its text and its buttons
+        dialog = openDialog(dialogComponent, {
+            "standardButtons": Dialog.Ok | Dialog.Cancel
+        });
+        acceptedSpy.target = dialog;
+        acceptedSpy.clear();
+        const presses = below.area.presses;
+        close(dialog);
+        click(300, 125);
+        verify(dialog.visible);
+        compare(below.area.presses, presses + 1);
+        tryCompare(dialog, "visible", false);
+
+        // what is below is hovered
+        dialog = openDialog(dialogComponent, {
+            "standardButtons": Dialog.Ok | Dialog.Cancel
+        });
+        acceptedSpy.target = dialog;
+        acceptedSpy.clear();
+        mouseMove(testCase.parent, 20, 20);
+        mouseMove(testCase.parent, 21, 20);
+        verify(!below.button.hovered);
+        close(dialog);
+        mouseMove(testCase.parent, 22, 20);
+        mouseMove(testCase.parent, 23, 20);
+        // the hover came while the dialog closed, without waiting for it
+        verify(dialog.visible);
+        verify(below.button.hovered);
+        tryCompare(dialog, "visible", false);
+    }
+
+    // The buttons of the dialog's DialogButtonBox take no pointer while the dialog closes:
+    // a second click on the button that closed it presses it no second time and reaches
+    // what is below, as the source's route ignores pointers on its content while it runs
+    // backwards (flutter: widgets/routes.dart:1223-1225). A standard button, and a button
+    // of the app's own in the box. The dialog takes 150 ms to close; the second click
+    // comes 50 ms after it began.
+    function test_secondClickWhileClosing_data(): list<var> {
+        return [
+            {
+                "tag": "standard button, mouse",
+                "custom": false,
+                "touch": false
+            },
+            {
+                "tag": "standard button, touch",
+                "custom": false,
+                "touch": true
+            },
+            {
+                "tag": "own button, mouse",
+                "custom": true,
+                "touch": false
+            },
+            {
+                "tag": "own button, touch",
+                "custom": true,
+                "touch": true
+            }
+        ];
+    }
+
+    function test_secondClickWhileClosing(data: var) {
+        const below = createBelow();
+        const click = (x, y) => {
+            if (data.touch) {
+                const touch = touchEvent(testCase.parent);
+                touch.press(0, testCase.parent, x, y).commit();
+                touch.release(0, testCase.parent, x, y).commit();
+            } else {
+                mouseClick(testCase.parent, x, y);
+            }
+            testCase.skipIfActivationLost();
+        };
+        const dialog = data.custom ? openDialog(ownButtonComponent, {}) : openDialog(dialogComponent, {
+            "standardButtons": Dialog.Ok | Dialog.Cancel
+        });
+        acceptedSpy.target = dialog;
+        acceptedSpy.clear();
+        const box = dialog.footer as DialogButtonBox;
+        const button = (data.custom ? box.itemAt(0) : box.standardButton(Dialog.Ok)) as TextButton;
+        const center = button.mapToItem(testCase.parent, button.width / 2, button.height / 2);
+        const presses = below.area.presses;
+
+        click(center.x, center.y);
+        compare(data.custom ? dialog.ownClicks : acceptedSpy.count, 1);
+        compare(dialog.opened, false);
+        wait(50);
+        compare(dialog.visible, true);
+        click(center.x, center.y);
+        // still closing when the click came
+        verify(dialog.visible);
+        compare(data.custom ? dialog.ownClicks : acceptedSpy.count, 1);
+        compare(below.area.presses, presses + 1);
+        verify(!button.down);
+        tryCompare(dialog, "visible", false);
+        compare(data.custom ? dialog.ownClicks : acceptedSpy.count, 1);
+
+        // opened again, the button works
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        click(center.x, center.y);
+        compare(data.custom ? dialog.ownClicks : acceptedSpy.count, 2);
+        compare(below.area.presses, presses + 1);
+        tryCompare(dialog, "visible", false);
+    }
+
+    // Whether the dialog closes is its own state, not that of the style's transitions:
+    // with an app's own enter, and with neither enter nor exit, the buttons work and the
+    // dialog is modal each time it opens again, and a dialog opened again while it closes
+    // takes the pointer again
+    function test_buttonsWhateverTheTransitions_data(): list<var> {
+        return [
+            {
+                "tag": "the style's",
+                "component": "style"
+            },
+            {
+                "tag": "own enter",
+                "component": "ownEnter"
+            },
+            {
+                "tag": "no enter, no exit",
+                "component": "none"
+            }
+        ];
+    }
+
+    function test_buttonsWhateverTheTransitions(data: var) {
+        const below = createBelow();
+        clickedSpy.target = below.button;
+        clickedSpy.clear();
+        const component = data.component === "ownEnter" ? ownEnterComponent : data.component === "none" ? noTransitionComponent : dialogComponent;
+        const dialog = openDialog(component, {
+            "standardButtons": Dialog.Ok | Dialog.Cancel
+        });
+        acceptedSpy.target = dialog;
+        acceptedSpy.clear();
+        const ok = (dialog.footer as DialogButtonBox).standardButton(Dialog.Ok) as TextButton;
+        const center = ok.mapToItem(testCase.parent, ok.width / 2, ok.height / 2);
+        for (let round = 1; round <= 3; ++round) {
+            if (round > 1) {
+                dialog.open();
+                tryCompare(dialog, "opened", true);
+            }
+            // modal: a click beside reaches nothing below (and closes it)
+            mouseClick(testCase.parent, 30, 20);
+            testCase.skipIfActivationLost();
+            compare(clickedSpy.count, 0, "round " + round);
+            tryCompare(dialog, "visible", false);
+            dialog.open();
+            tryCompare(dialog, "opened", true);
+            mouseClick(testCase.parent, center.x, center.y);
+            testCase.skipIfActivationLost();
+            compare(acceptedSpy.count, round, "round " + round);
+            tryCompare(dialog, "visible", false);
+        }
+    }
+
+    // A dialog opened again while it closes takes the pointer again
+    function test_reopenedWhileClosing() {
+        const below = createBelow();
+        clickedSpy.target = below.button;
+        clickedSpy.clear();
+        const dialog = openDialog(dialogComponent, {
+            "standardButtons": Dialog.Ok | Dialog.Cancel
+        });
+        acceptedSpy.target = dialog;
+        acceptedSpy.clear();
+        dialog.close();
+        wait(50);
+        verify(dialog.visible);
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        mouseClick(testCase.parent, 30, 20);
+        testCase.skipIfActivationLost();
+        compare(clickedSpy.count, 0);
+        tryCompare(dialog, "visible", false);
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        dialog.close();
+        wait(50);
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        const ok = (dialog.footer as DialogButtonBox).standardButton(Dialog.Ok) as TextButton;
+        mouseClick(ok);
+        testCase.skipIfActivationLost();
+        compare(acceptedSpy.count, 1);
+        tryCompare(dialog, "visible", false);
+    }
+
+    // Buttons that the box gets while the dialog closes, and those it keeps, take the
+    // pointer again when the dialog opens again
+    function test_buttonsChangedWhileClosing() {
+        const dialog = openDialog(dialogComponent, {
+            "standardButtons": Dialog.Ok | Dialog.Cancel
+        });
+        acceptedSpy.target = dialog;
+        acceptedSpy.clear();
+        const footer = dialog.footer as DialogButtonBox;
+        mouseClick(footer.standardButton(Dialog.Ok) as Item);
+        testCase.skipIfActivationLost();
+        compare(acceptedSpy.count, 1);
+        verify(dialog.visible);
+        dialog.standardButtons = Dialog.Ok | Dialog.Cancel | Dialog.Discard;
+        verify(dialog.visible);
+        tryCompare(dialog, "visible", false);
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        for (const button of [Dialog.Discard, Dialog.Cancel, Dialog.Ok]) {
+            const item = footer.standardButton(button) as Item;
+            verify(item, "button " + button);
+            compare(item.containmentMask, null, "button " + button);
+        }
+        mouseClick(footer.standardButton(Dialog.Cancel) as Item);
+        testCase.skipIfActivationLost();
+        compare(rejectedSpy.count, 1);
+        tryCompare(dialog, "visible", false);
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        mouseClick(footer.standardButton(Dialog.Ok) as Item);
+        testCase.skipIfActivationLost();
+        compare(acceptedSpy.count, 2);
+        tryCompare(dialog, "visible", false);
+    }
+
     // A dialog opened from a dialog lies above it; a tap beside both and Escape close the
     // upper one only
     function test_dialogFromDialog() {
@@ -336,6 +639,53 @@ TestCase {
         id: dialogComponent
 
         PlainDialog {}
+    }
+
+    // a dialog with an app's own opening: a fade of 50 ms
+    Component {
+        id: ownEnterComponent
+
+        PlainDialog {
+            enter: Transition {
+                NumberAnimation {
+                    property: "opacity"
+                    from: 0
+                    to: 1
+                    duration: 50
+                }
+            }
+        }
+    }
+
+    // a dialog without transitions
+    Component {
+        id: noTransitionComponent
+
+        PlainDialog {
+            enter: null
+            exit: null
+        }
+    }
+
+    // a dialog with a button of the app's own in its box, which closes it
+    Component {
+        id: ownButtonComponent
+
+        PlainDialog {
+            id: ownDialog
+
+            property int ownClicks: 0
+
+            footer: DialogButtonBox {
+                TextButton {
+                    text: "Done"
+                    onClicked: {
+                        ++ownDialog.ownClicks;
+                        ownDialog.close();
+                    }
+                }
+            }
+        }
     }
 
     Component {

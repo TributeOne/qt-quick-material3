@@ -6,6 +6,7 @@
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
 
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Templates as T
 import Material3
@@ -38,12 +39,22 @@ import Material3
 // in a dialog's footer closes the dialog accordingly, as with every style of Qt. A button
 // without a role does nothing by itself.
 //
+// While the style's Dialog closes, it sets closing, and the buttons, standard ones and
+// an app's own, take no pointer: they are not found under it (Item.containmentMask), and
+// what the pointer does reaches what lies below the dialog. The source's route ignores
+// pointers on its content while it runs backwards (flutter: widgets/routes.dart:
+// 1223-1225, read at 3.41.7), so a second click on the button that closed the dialog
+// presses it no second time. A mask an app has set on a button comes back afterwards.
+//
 // Known deviations from the source: alignment is not the source's actionsAlignment: it
 // is set so that the box leaves the buttons their sizes, and the buttons are at the end
 // edge whatever it says. Not ported: actionsAlignment, actionsOverflowAlignment,
 // actionsOverflowDirection, actionsOverflowButtonSpacing, buttonPadding.
 T.DialogButtonBox {
     id: control
+
+    // Set by the style's Dialog while it closes (see above)
+    property bool closing: false
 
     // Without a button that is shown the box takes no room, its paddings neither: the
     // source has no actions then (dialog.dart:886)
@@ -69,6 +80,30 @@ T.DialogButtonBox {
     buttonLayout: T.DialogButtonBox.AndroidLayout
 
     delegate: TextButton {}
+
+    QtObject {
+        id: noPointer
+
+        function contains(point: point): bool {
+            return false;
+        }
+    }
+
+    // One mask per button while the dialog closes: a mask on the box would not keep the
+    // pointer from its buttons, which Qt finds under the pointer by their own masks
+    Instantiator {
+        model: control.contentChildren
+
+        delegate: Binding {
+            required property Item modelData
+
+            target: modelData
+            property: "containmentMask"
+            value: noPointer
+            when: control.closing
+            restoreMode: Binding.RestoreBindingOrValue
+        }
+    }
 
     // The height the box asks for when it is as wide as width: the row's, or the column's
     // when the row does not fit inside the paddings (flutter: widgets/overflow_bar.dart:522,

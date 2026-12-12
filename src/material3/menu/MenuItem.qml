@@ -69,6 +69,9 @@ T.MenuItem {
 
     // popup_menu.dart:763, the entry's fade while its menu opens and closes
     opacity: (control.ListView.view as MenuEntries)?.entryOpacity(control.ObjectModel.index) ?? 1
+    // While its menu closes the entry is not found under the pointer: neither pressed nor
+    // hovered, and what the pointer does reaches what is below the menu (MenuEntries.qml)
+    containmentMask: (control.ListView.view as MenuEntries)?.pointerMask ?? null
 
     onCanceled: pressLayer.cancel()
 
@@ -112,11 +115,15 @@ T.MenuItem {
         }
     }
 
-    // The hover that is shown (see HoverSensor.qml)
+    // The hover that is shown (see HoverSensor.qml). None while the menu closes, and the
+    // sensor is not found under the pointer then either: a sensor that is only disabled
+    // still keeps the hover from what lies below it (Qt 6.11.3, found by test).
     HoverSensor {
         id: sensor
 
         anchors.fill: parent
+        enabled: !((control.ListView.view as MenuEntries)?.closing ?? false)
+        containmentMask: control.containmentMask
     }
 
     background: Item {

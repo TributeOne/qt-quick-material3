@@ -15,18 +15,26 @@ import Material3
 // It lists the entries of the menu one below the other and scrolls when they do not fit
 // (popup_menu.dart:784-787). It also is where an entry finds what it needs of its menu:
 // MenuItem and MenuSeparator reach it as ListView.view and ask for their opacity during
-// the opening and the closing.
+// the opening and the closing, and MenuItem for its pointerMask while the menu closes.
 ListView {
     id: root
 
     // The time of the menu's animation, 0..1 (MenuMotion.time())
     property real time: 1
 
-    // The menu is closing: its entries take no pointer any more, as the source's route
-    // ignores pointers while it is popped (flutter: widgets/routes.dart:1157-1160,
-    // 1223-1225, read at 3.41.7). The entries stay enabled, so that they keep their colors
-    // while they fade.
+    // The menu is closing: the list and its entries take no pointer any more, as the
+    // source's route ignores pointers while it is popped (flutter: widgets/routes.dart:
+    // 1157-1160, 1223-1225, read at 3.41.7). What the pointer does goes to what lies
+    // below the menu. The entries stay enabled, so that they keep their colors while they
+    // fade.
     property bool closing: false
+
+    // What an entry and the list take as their containmentMask: while the menu closes, a
+    // mask that contains no point, so that they are not found under the pointer
+    // (Item.containmentMask). Qt has no way to make an item and all of its children
+    // ignore the pointer other than enabled, which would change the entries' colors, so
+    // each entry asks for it itself (MenuItem.qml).
+    readonly property QtObject pointerMask: root.closing ? noPointer : null
 
     // The number of entries that are shown, and the widest implicit width among them. An
     // entry with visible: false is none of them (menuentrytracker.h).
@@ -62,14 +70,14 @@ ListView {
         model: root.model as QtObject
     }
 
-    // Lies over the entries while the menu closes and takes what the pointer does
-    MouseArea {
-        anchors.fill: parent
-        z: 2
-        enabled: root.closing
-        visible: root.closing
-        hoverEnabled: true
-        acceptedButtons: Qt.AllButtons
-        preventStealing: true
+    // The list itself scrolls by presses and the wheel when its entries do not fit
+    containmentMask: root.pointerMask
+
+    QtObject {
+        id: noPointer
+
+        function contains(point: point): bool {
+            return false;
+        }
     }
 }

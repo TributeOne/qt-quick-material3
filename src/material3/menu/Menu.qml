@@ -37,13 +37,22 @@ import Material3
 // The barrier. The source's menu is a route with a barrier that has no color: a press
 // beside the open menu dismisses it when it is released and reaches nothing below, and
 // what is below does not react to the pointer (popup_menu.dart:1018, 1021; flutter:
-// widgets/modal_barrier.dart). Here the menu is modal and closes on a release outside or
-// on Escape. dim is left to follow modal on purpose, and the menu's own Overlay.modal is
-// an empty item: Qt puts that item below the menu, and only while it exists what lies
-// below is not hovered (found by test with Qt 6.11.3; with dim: false presses are
-// swallowed all the same, but controls below show their hover). The item draws nothing.
-// It is the menu's own, so the dimming an app sets for its modal popups, on its window's
-// overlay or on a dialog, does not dim a menu.
+// widgets/modal_barrier.dart). Here the menu is modal while it is open and closes on a
+// release outside or on Escape. dim is left to follow modal on purpose, and the menu's own
+// Overlay.modal is an empty item: Qt puts that item below the menu, and only while it
+// exists what lies below is not hovered (found by test with Qt 6.11.3; with dim: false
+// presses are swallowed all the same, but controls below show their hover). The item
+// draws nothing. It is the menu's own, so the dimming an app sets for its modal popups,
+// on its window's overlay or on a dialog, does not dim a menu.
+//
+// While the menu closes it takes no pointer: the source's route ignores pointers on its
+// barrier and on its content while it runs backwards (flutter: widgets/routes.dart:
+// 1223-1225, 2281-2284). The menu is not modal then, and neither the popup's own item
+// nor the list nor the entries are found under the pointer (Item.containmentMask). A
+// press, a release, the wheel and the hover reach what lies below the menu, also where
+// its surface still is: an entry picked and a click on something else right after it
+// both arrive. The entries are neither pressed nor hovered then; they stay enabled and
+// keep their colors while they fade.
 //
 // Opening and closing (MenuMotion): the surface grows from one of its upper corners
 // within 300 ms while it fades in, and the entries fade in one after the other. Closing
@@ -76,8 +85,9 @@ import Material3
 //   transparent during that time in both.
 // - The whole final rectangle of the menu belongs to the menu from the first frame, also
 //   where the growing surface has not arrived yet.
-// - While the menu closes, a press beside it is still swallowed; the source's barrier
-//   takes no pointer any more then (flutter: widgets/routes.dart:2281-2284).
+// - A menu that is opened again while it closes goes on closing: the template does not
+//   run the opening while the closing runs (Qt 6.11.3, found by test). The source's
+//   showMenu() pushes a new route, which opens.
 // - popup(parent, x, y, item) moves the menu so that the item lies at the point, which is
 //   the template's doing; the source's menu stays at its position whatever entry is
 //   initialValue (popup_menu.dart:868). PopupMenuButton passes no item.
@@ -105,12 +115,15 @@ T.Menu {
     property bool growsFromRight: control.mirrored
 
     // Where the animation is: from 0 to 1 while the menu opens, back to 0 while it
-    // closes, whether it is closing, and whether the closing takes the curve of the
-    // closing, which it does only when it began at a menu that had opened fully. Written
-    // by the transitions only.
+    // closes, and whether the closing takes the curve of the closing, which it does only
+    // when it began at a menu that had opened fully. Written by the transitions only.
     property real openProgress: 0
-    property bool closing: false
     property bool reverseCurve: false
+
+    // Whether the menu is closing: from aboutToHide() until it is hidden or shown again.
+    // Written by the popup's signals, not by the transitions, so that a menu with an
+    // app's own transitions, or none, does not stay closing.
+    property bool closing: false
 
     // What is drawn follows from this (MenuMotion.time())
     readonly property real motionTime: MenuMotion.time(control.openProgress, control.reverseCurve)
@@ -123,7 +136,8 @@ T.Menu {
     implicitHeight: implicitContentHeight + topPadding + bottomPadding
 
     popupType: T.Popup.Item // docs/decisions/0010
-    modal: true
+    // The barrier takes no pointer while the menu closes (see above)
+    modal: !control.closing
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnReleaseOutside
     margins: 8 // _kMenuScreenPadding, popup_menu.dart:50
     verticalPadding: 8 // popup_menu_defaults_m3.g.dart:46
@@ -140,6 +154,17 @@ T.Menu {
 
     // The barrier (see above): nothing to see, barrierColor is null (popup_menu.dart:1021)
     T.Overlay.modal: Item {}
+
+    // The popup's own item, the parent of the surface, takes presses and the wheel on the
+    // whole rectangle of the menu, also where a menu is not modal; while the menu closes
+    // it is not found under the pointer (see above, and MenuEntries.qml for the entries)
+    Binding {
+        target: control.background ? control.background.parent : null
+        property: "containmentMask"
+        value: entries.pointerMask
+        when: control.closing
+        restoreMode: Binding.RestoreBindingOrValue
+    }
 
     contentItem: MenuEntries {
         id: entries
@@ -184,11 +209,6 @@ T.Menu {
         SequentialAnimation {
             PropertyAction {
                 target: control
-                property: "closing"
-                value: false
-            }
-            PropertyAction {
-                target: control
                 property: "reverseCurve"
                 value: false
             }
@@ -210,11 +230,6 @@ T.Menu {
     // 3.47.9: animation/animations.dart:429-435).
     exit: Transition {
         SequentialAnimation {
-            PropertyAction {
-                target: control
-                property: "closing"
-                value: true
-            }
             ScriptAction {
                 script: control.reverseCurve = control.openProgress >= 1
             }
@@ -226,6 +241,11 @@ T.Menu {
             }
         }
     }
+
+    onAboutToShow: control.closing = false
+    onAboutToHide: control.closing = true
+    onOpened: control.closing = false
+    onClosed: control.closing = false
 
     // The current entry of a menu that scrolls is brought into view here; see
     // MenuEntries.qml for why the list does not follow currentIndex by a binding.

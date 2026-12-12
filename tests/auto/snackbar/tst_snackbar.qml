@@ -659,6 +659,65 @@ TestCase {
         compare(stage.pressesBelow, 2);
     }
 
+    // While the bar leaves, what lies beside it is used as before, and the bar itself
+    // still takes the pointer: the source puts nothing that ignores pointers around the
+    // leaving bar, whose Dismissible takes the presses of its box (snack_bar.dart:855-868,
+    // 874-901), and an action that was not pressed yet still works then: _handlePressed
+    // calls onPressed and hideCurrentSnackBar(), which only runs the exit on
+    // (snack_bar.dart:146-157; scaffold.dart:484-504). The exit takes 250 ms; the clicks
+    // come 50 ms after it began.
+    function test_pointerWhileLeaving() {
+        const stage = createStage(Theme.MacOS, false);
+        const bar = createBar(stage, {
+            "actionLabel": "Action"
+        });
+        actionSpy.target = bar;
+        actionSpy.clear();
+        openBar(bar);
+        bar.close();
+        wait(50);
+        verify(bar.visible);
+        // beside it
+        mouseClick(stage, 180, 50);
+        testCase.skipIfActivationLost();
+        compare(stage.pressesBelow, 1);
+        // on the bar, at the start of its text, low enough to be on what is left of it
+        mouseClick(stage, 30, 155);
+        testCase.skipIfActivationLost();
+        compare(stage.pressesBelow, 1);
+        // the action, where it can still be seen
+        const action = bar.actionItem.parent as TextButton;
+        const actionBox = box(action);
+        const top = Math.max(actionBox.y, bar.y + 1);
+        verify(top < actionBox.y + actionBox.height - 1, "the action is still there");
+        mouseClick(stage, actionBox.x + actionBox.width / 2, (top + actionBox.y + actionBox.height) / 2);
+        testCase.skipIfActivationLost();
+        compare(actionSpy.count, 1);
+        compare(stage.pressesBelow, 1);
+        verify(bar.visible);
+        tryCompare(bar, "visible", false);
+        compare(actionSpy.count, 1);
+
+        // left by its action, the action is not pressed a second time
+        openBar(bar);
+        mouseClick(action);
+        testCase.skipIfActivationLost();
+        compare(actionSpy.count, 2);
+        wait(50);
+        verify(bar.visible);
+        const again = box(action);
+        const againTop = Math.max(again.y, bar.y + 1);
+        mouseClick(stage, again.x + again.width / 2, (againTop + again.y + again.height) / 2);
+        testCase.skipIfActivationLost();
+        compare(actionSpy.count, 2);
+        compare(stage.pressesBelow, 1);
+        // and beside it a click arrives
+        mouseClick(stage, 180, 50);
+        testCase.skipIfActivationLost();
+        compare(stage.pressesBelow, 2);
+        tryCompare(bar, "visible", false);
+    }
+
     // The floating bar's margin belongs to it: the source's Dismissible takes the presses
     // of its whole box when no margin is given (HitTestBehavior.opaque,
     // snack_bar.dart:859-862)

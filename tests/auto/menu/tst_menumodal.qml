@@ -12,7 +12,10 @@ import Material3
 // not hovered and not scrolled; nothing is drawn for it. Each with a mouse and with a
 // touch point, and with a control, a MouseArea and a TapHandler below.
 //
-// What the menu does with a pointer while it closes is in tst_menuanimation.cpp.
+// While the menu closes it takes no pointer, neither beside it nor on its surface, as the
+// source's route ignores pointers while it runs backwards (flutter: widgets/routes.dart:
+// 1223-1225, 2281-2284, read at 3.41.7): a click right after closing arrives below. The
+// same on the test's own clock is in tst_menuanimation.cpp.
 TestCase {
     id: testCase
 
@@ -36,6 +39,7 @@ TestCase {
         property alias menu: sceneMenu
         property alias button: belowButton
         property alias area: belowArea
+        property alias underMenu: underMenuArea
         property alias tapped: belowTapped
         property alias flickable: belowFlickable
         property alias dialog: sceneDialog
@@ -144,6 +148,22 @@ TestCase {
             HoverHandler {
                 id: hover
             }
+        }
+
+        // where the second entry of the open menu lies (16, 120, 112 x 48)
+        MouseArea {
+            id: underMenuArea
+
+            property int presses: 0
+            property int clicks: 0
+
+            x: 20
+            y: 124
+            width: 100
+            height: 40
+            hoverEnabled: true
+            onPressed: ++presses
+            onClicked: ++clicks
         }
 
         Flickable {
@@ -419,29 +439,37 @@ TestCase {
         compare(scene.area.containsMouse, false);
         compare(scene.tapped.hovered, false);
 
-        // also while the menu closes
+        // While the menu closes, what is below is hovered again and the entries are not:
+        // the source's route ignores the pointer then, its barrier and its content
+        // (flutter: widgets/routes.dart:1223-1225, 2281-2284), and the source looks again
+        // after every frame which region is under the mouse (flutter:
+        // rendering/binding.dart:494-513). The menu closes for 300 ms; the moves take
+        // far less.
         scene.menu.close();
-        mouseMove(scene.root, 269, 36);
-        mouseMove(scene.root, 270, 36);
+        mouseMove(scene.root, 71, 89);
+        // (a check that waits is followed by one that the menu is still there)
+        mouseMove(scene.root, 72, 89);
+        tryCompare(first, "hovered", false);
         compare(scene.menu.visible, true);
-        compare(scene.button.hovered, false);
-        mouseMove(scene.root, 270, 96);
-        compare(scene.area.containsMouse, false);
-        mouseMove(scene.root, 270, 156);
-        compare(scene.tapped.hovered, false);
-
-        // closed, all of them are hovered again
-        tryCompare(scene.menu, "visible", false);
+        mouseMove(scene.root, 69, 144);
+        mouseMove(scene.root, 70, 144);
+        tryCompare(scene.underMenu, "containsMouse", true);
+        compare(scene.menu.visible, true);
         mouseMove(scene.root, 269, 36);
         mouseMove(scene.root, 270, 36);
         tryCompare(scene.button, "hovered", true);
+        compare(scene.menu.visible, true);
         mouseMove(scene.root, 270, 96);
         tryCompare(scene.area, "containsMouse", true);
+        compare(scene.menu.visible, true);
         mouseMove(scene.root, 270, 156);
         tryCompare(scene.tapped, "hovered", true);
+        compare(scene.menu.visible, true);
+        tryCompare(scene.menu, "visible", false);
     }
 
-    // (d) a wheel over a Flickable below does nothing
+    // (d) a wheel over a Flickable below does nothing while the menu is open, and scrolls
+    // it again once the menu closes (flutter: widgets/routes.dart:2281-2284)
     function test_wheelBelowIsSwallowed() {
         const scene = createScene();
         // what the wheel does without a menu
@@ -458,8 +486,96 @@ TestCase {
         compare(scene.menu.opened, true);
         scene.menu.close();
         mouseWheel(scene.root, 270, 246, 0, -120);
-        wait(100);
-        compare(scene.flickable.contentY, 0);
+        compare(scene.menu.visible, true);
+        // the wheel came while the menu was there; the Flickable scrolls by it
+        tryVerify(() => scene.flickable.contentY > 0, 1000, "the wheel does not reach the Flickable while the menu closes");
+        tryCompare(scene.menu, "visible", false);
+    }
+
+    // (h) A click right after the menu began to close arrives below it: beside the menu
+    // and on the place its surface still covers, after close() and after an entry was
+    // triggered. The source's route ignores pointers on its barrier and its content while
+    // it runs backwards (flutter: widgets/routes.dart:1223-1225, 2281-2284). The menu
+    // takes 300 ms to close; the click comes 50 ms after it began.
+    function test_clickRightAfterClosingArrives_data(): var {
+        return pointers();
+    }
+
+    function test_clickRightAfterClosingArrives(data: var) {
+        const scene = createScene();
+        const targets = [
+            {
+                item: scene.button,
+                done: "clicks",
+                x: 270,
+                y: 36
+            },
+            {
+                item: scene.area,
+                done: "clicks",
+                x: 270,
+                y: 96
+            },
+            {
+                item: scene.tapped,
+                done: "taps",
+                x: 270,
+                y: 156
+            },
+            {
+                // below the second entry
+                item: scene.underMenu,
+                done: "clicks",
+                x: 70,
+                y: 144
+            }
+        ];
+        for (const byEntry of [false, true]) {
+            for (const target of targets) {
+                const presses = target.item.presses;
+                const done = target.item[target.done];
+                const triggered = scene.triggered;
+                openMenu(scene);
+                if (byEntry) {
+                    click(scene, data.touch, 72, 88);
+                    compare(scene.triggered, triggered + 1);
+                } else {
+                    scene.menu.close();
+                }
+                compare(scene.menu.opened, false);
+                wait(50);
+                compare(scene.menu.visible, true);
+                click(scene, data.touch, target.x, target.y);
+                compare(target.item.presses, presses + 1, (byEntry ? "after an entry, " : "after close(), ") + target.item);
+                tryCompare(target.item, target.done, done + 1);
+                // no entry was triggered by it
+                compare(scene.triggered, triggered + (byEntry ? 1 : 0));
+                tryCompare(scene.menu, "visible", false);
+            }
+        }
+
+        // Opened again while it closes, the menu goes on closing (the template's doing,
+        // Qt 6.11.3); opened after that, it takes the pointer again: a click beside it
+        // closes it and reaches nothing, a click on an entry triggers it
+        openMenu(scene);
+        scene.menu.close();
+        wait(50);
+        scene.menu.popup(scene.opener, 0, scene.opener.height);
+        tryCompare(scene.menu, "visible", false);
+        openMenu(scene);
+        compare(scene.menu.modal, true);
+        const clicks = scene.button.clicks;
+        click(scene, data.touch, 270, 36);
+        compare(scene.button.clicks, clicks);
+        compare(scene.menu.opened, false);
+        tryCompare(scene.menu, "visible", false);
+        openMenu(scene);
+        const triggered = scene.triggered;
+        const underMenu = scene.underMenu.presses;
+        click(scene, data.touch, 70, 144);
+        compare(scene.triggered, triggered + 1);
+        compare(scene.underMenu.presses, underMenu);
+        tryCompare(scene.menu, "visible", false);
     }
 
     // The pixels of the scene away from the menu and its shadow
@@ -674,11 +790,121 @@ TestCase {
         tryCompare(scene.dialog, "visible", false);
     }
 
+    // The menu is modal whenever it is open, also right after open() and after it has
+    // closed, and whatever transitions an app gives it: whether it closes is the popup's
+    // own state, not that of the style's transitions. With the style's transitions, with
+    // an app's own enter, and with neither enter nor exit; each closed and opened again.
+    function test_modalWhateverTheTransitions_data(): var {
+        return [
+            {
+                tag: "the style's"
+            },
+            {
+                tag: "own enter",
+                component: ownEnterMenu
+            },
+            {
+                tag: "no enter, no exit",
+                component: noTransitionMenu
+            }
+        ];
+    }
+
+    function test_modalWhateverTheTransitions(data: var) {
+        const scene = createScene();
+        let menu = scene.menu;
+        if (data.component) {
+            menu = createTemporaryObject(data.component, scene) as Menu;
+            verify(menu);
+        }
+        // the style's menu of the scene counts on the scene, the others on themselves
+        const triggered = () => data.component ? menu["triggeredCount"] : scene.triggered;
+        const before = triggered();
+        for (let round = 0; round < 2; ++round) {
+            compare(menu.modal, true, "closed, round " + round);
+            menu.popup(scene.opener, 0, scene.opener.height);
+            compare(menu.modal, true, "right after popup(), round " + round);
+            tryCompare(menu, "opened", true);
+            compare(menu.modal, true);
+            // a click beside closes it and reaches nothing
+            const clicks = scene.button.clicks;
+            click(scene, false, 270, 36);
+            compare(scene.button.clicks, clicks);
+            compare(menu.opened, false);
+            tryCompare(menu, "visible", false);
+            compare(menu.modal, true, "closed again, round " + round);
+            // an entry is triggered
+            menu.popup(scene.opener, 0, scene.opener.height);
+            tryCompare(menu, "opened", true);
+            const underMenu = scene.underMenu.presses;
+            click(scene, false, 70, 144);
+            compare(triggered(), before + round + 1);
+            compare(scene.underMenu.presses, underMenu);
+            tryCompare(menu, "visible", false);
+        }
+    }
+
     name: "MenuModal"
     when: windowShown
     width: 400
     height: 400
     visible: true
+
+    // a menu with an app's own opening: a fade of 50 ms
+    Component {
+        id: ownEnterMenu
+
+        Menu {
+            id: ownEnter
+
+            property int triggeredCount: 0
+
+            Theme.brightness: Theme.Light
+
+            enter: Transition {
+                NumberAnimation {
+                    property: "opacity"
+                    from: 0
+                    to: 1
+                    duration: 50
+                }
+            }
+
+            MenuItem {
+                text: "Item 1"
+            }
+
+            MenuItem {
+                text: "Item 2"
+                onTriggered: ++ownEnter.triggeredCount
+            }
+        }
+    }
+
+    // a menu without transitions
+    Component {
+        id: noTransitionMenu
+
+        Menu {
+            id: noTransition
+
+            property int triggeredCount: 0
+
+            Theme.brightness: Theme.Light
+
+            enter: null
+            exit: null
+
+            MenuItem {
+                text: "Item 1"
+            }
+
+            MenuItem {
+                text: "Item 2"
+                onTriggered: ++noTransition.triggeredCount
+            }
+        }
+    }
 
     Component {
         id: sceneComponent

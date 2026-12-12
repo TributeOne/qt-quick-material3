@@ -71,6 +71,16 @@ import Material3
 // widgets/routes.dart:981-984); without it neither does. Both are the dialog's
 // closePolicy, which an app may set instead. Closing this way is rejected().
 //
+// While the dialog closes, its barrier and its surface take no pointer, as the source's
+// route ignores pointers on its barrier and its content while it runs backwards (flutter:
+// widgets/routes.dart:1223-1225, 2281-2284): a press, a release and the hover beside the
+// dialog, and on its surface away from its controls, reach what lies below. A click on
+// something else right after an action closed the dialog arrives. Neither the scrim
+// (DialogBarrier) nor the popup's own item nor the buttons of a DialogButtonBox in the
+// footer are found under the pointer then (Item.containmentMask); a second click on the
+// button that closed the dialog presses it no second time. The dialog stays modal, so
+// that the scrim goes on fading.
+//
 // Opening and closing: the dialog fades within 150 ms, with the curve easeOut on the way
 // in and on the way out (dialog.dart:1843, 1855-1856, 1869-1872); nothing is scaled
 // (dialog.dart:1357-1364). The scrim fades for itself, in the same time, with the curve
@@ -91,8 +101,14 @@ import Material3
 // Known deviations from the source:
 // - A dialog that is closed while it opens, or opened while it closes, begins its fade
 //   anew; the source's goes back from where it is (flutter: widgets/routes.dart:148).
-// - While the dialog closes, a press beside it is still swallowed; the source's barrier
-//   takes no pointer any more then (flutter: widgets/routes.dart:2281-2284).
+// - While the dialog closes, what an app puts into it, its content and an own header or
+//   footer that is no DialogButtonBox, still takes presses, and the wheel does not reach
+//   what lies below; the source's route ignores both (flutter: widgets/routes.dart:
+//   1223-1225, 2281-2284). Qt has no way to make the children of an item ignore the
+//   pointer other than enabled, which would change their looks, and a modal popup keeps
+//   the wheel from what is below whatever its barrier contains (Qt 6.11.3, found by
+//   test). Not modal, the dialog would lose its scrim's fade: Qt puts a new barrier in
+//   its place then. The buttons of a DialogButtonBox take no pointer then.
 // - A press on the barrier of a dialog that is not dismissible does nothing; the source
 //   plays the system's alert sound (flutter: widgets/modal_barrier.dart:225-234).
 // - The barrier is nothing for assistive technology; the source's is a button named
@@ -202,7 +218,49 @@ T.Dialog {
         }
     }
 
-    onAboutToShow: control.orderFooter()
+    // Whether the dialog closes: from aboutToHide() until it is hidden or shown again.
+    // Written by the popup's signals, not by the transitions, so that a dialog with an
+    // app's own transitions, or none, does not stay closing.
+    QtObject {
+        id: motion
+
+        property bool closing: false
+    }
+
+    QtObject {
+        id: noPointer
+
+        function contains(point: point): bool {
+            return false;
+        }
+    }
+
+    // The buttons of the style's footer, or of an app's DialogButtonBox, take no pointer
+    // while the dialog closes (DialogButtonBox.qml)
+    Binding {
+        target: control.footer as DialogButtonBox
+        property: "closing"
+        value: motion.closing
+    }
+
+    // The popup's own item, the parent of the surface, takes presses on the whole
+    // rectangle of the dialog; while the dialog closes it is not found under the pointer
+    // (see above, and DialogBarrier.qml for the scrim)
+    Binding {
+        target: control.background ? control.background.parent : null
+        property: "containmentMask"
+        value: noPointer
+        when: motion.closing
+        restoreMode: Binding.RestoreBindingOrValue
+    }
+
+    onAboutToShow: {
+        motion.closing = false;
+        control.orderFooter();
+    }
+    onAboutToHide: motion.closing = true
+    onOpened: motion.closing = false
+    onClosed: motion.closing = false
 
     background: Rectangle {
         radius: 28 // dialog_defaults_m3.g.dart:15

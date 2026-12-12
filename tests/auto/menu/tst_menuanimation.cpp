@@ -37,8 +37,8 @@ private slots:
     void closingWhileOpening();
     void growsFromTheRight();
     void hiddenEntriesAreNotCounted();
-    void closingMenuTakesNoPointer_data();
-    void closingMenuTakesNoPointer();
+    void closingMenuLetsThePointerThrough_data();
+    void closingMenuLetsThePointerThrough();
     void entriesInsertedWhileOpening_data();
     void entriesInsertedWhileOpening();
     void rolesForAssistiveTechnology();
@@ -490,19 +490,26 @@ void tst_MenuAnimation::hiddenEntriesAreNotCounted()
     COMPARE_RECT(sceneRect(backgroundOf(menu)), 16, 16, 112, 112);
 }
 
-void tst_MenuAnimation::closingMenuTakesNoPointer_data()
+void tst_MenuAnimation::closingMenuLetsThePointerThrough_data()
 {
     QTest::addColumn<bool>("touch");
-    QTest::newRow("mouse") << false;
-    QTest::newRow("touch") << true;
+    QTest::addColumn<bool>("byEntry"); // closed by triggering an entry, else by close()
+    QTest::newRow("mouse, close()") << false << false;
+    QTest::newRow("touch, close()") << true << false;
+    QTest::newRow("mouse, entry") << false << true;
+    QTest::newRow("touch, entry") << true << true;
 }
 
-// While the menu closes its entries are not triggered (flutter: widgets/routes.dart:
-// 1157-1160, 1223-1225, read at 3.41.7), they keep their looks, and a press beside the
-// menu still reaches nothing below.
-void tst_MenuAnimation::closingMenuTakesNoPointer()
+// While the menu closes it takes no pointer: the source's route ignores pointers on its
+// barrier and on its content while it runs backwards (flutter: widgets/routes.dart:
+// 1223-1225, 2281-2284, read at 3.41.7). A click beside the menu and a click on its
+// entries reach what is below, the entries are neither triggered nor pressed nor
+// hovered, and they keep their colors while they fade. Opened again while it closes, the
+// menu takes the pointer again.
+void tst_MenuAnimation::closingMenuLetsThePointerThrough()
 {
     QFETCH(bool, touch);
+    QFETCH(bool, byEntry);
     static QPointingDevice *touchScreen = QTest::createTouchDevice();
 
     SteppedScene scene(menuScene);
@@ -517,45 +524,94 @@ void tst_MenuAnimation::closingMenuTakesNoPointer()
             QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, point);
         }
     };
+    const auto below = [&] { return scene.root()->property("below").toInt(); };
+    const auto triggered = [&] { return scene.root()->property("triggered").toInt(); };
+    const QPoint onFirst(16 + 56, 24 + 24);
+    const QPoint onSecond(16 + 56, 24 + 48 + 24);
+    QQuickItem *first = scene.find(QStringLiteral("item0"));
+    QQuickItem *second = scene.find(QStringLiteral("item1"));
 
+    call(scene, "openMenu");
+    scene.step(0);
+    scene.step(MenuMotion::duration);
+    QCOMPARE(menu->property("opened").toBool(), true);
+    if (byEntry) {
+        click(onFirst);
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QCOMPARE(triggered(), 1);
+    } else {
+        call(scene, "closeMenu");
+    }
+    QCOMPARE(below(), 0);
+    scene.step(0);
+    scene.step(50);
+    QCOMPARE(menu->property("visible").toBool(), true);
+    QCOMPARE(menu->property("opened").toBool(), false);
+    QCOMPARE(second->opacity(), 1.0);
+
+    // on an entry: what is below gets the press
+    click(onSecond);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    scene.step(0);
+    QCOMPARE(below(), 1);
+    QCOMPARE(triggered(), byEntry ? 1 : 0);
+    QCOMPARE(second->property("down").toBool(), false);
+    QCOMPARE(second->isEnabled(), true);
+    // beside the menu as well
+    click(QPoint(200, 200));
+    SKIP_IF_ACTIVATION_LOST(scene);
+    scene.step(0);
+    QCOMPARE(below(), 2);
+    // a mouse on an entry does not hover it
+    QTest::mouseMove(window, onSecond - QPoint(0, 1));
+    QTest::mouseMove(window, onSecond);
+    scene.step(0);
+    QCOMPARE(second->property("hovered").toBool(), false);
+    QCOMPARE(first->property("hovered").toBool(), false);
+
+    // the closing goes on as if nothing had happened
+    QCOMPARE(menu->property("visible").toBool(), true);
+    scene.step(250);
+    QCOMPARE(menu->property("visible").toBool(), false);
+    QCOMPARE(triggered(), byEntry ? 1 : 0);
+    click(QPoint(200, 200));
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(below(), 3);
+
+    // Opened again while it closes, the menu goes on closing: the template does not
+    // run the opening while the closing runs (Qt 6.11.3, found by this test). Opened
+    // after that, it takes the pointer again: a click beside it closes it and reaches
+    // nothing, an entry is triggered.
     call(scene, "openMenu");
     scene.step(0);
     scene.step(MenuMotion::duration);
     call(scene, "closeMenu");
     scene.step(0);
     scene.step(50);
-    QCOMPARE(menu->property("visible").toBool(), true);
-    QQuickItem *entry = scene.find(QStringLiteral("item0"));
-    QCOMPARE(entry->opacity(), 1.0);
-
-    click(QPoint(16 + 56, 24 + 24));
-
-    SKIP_IF_ACTIVATION_LOST(scene);
+    call(scene, "openMenu");
     scene.step(0);
-    QCOMPARE(scene.root()->property("triggered").toInt(), 0);
-    QCOMPARE(entry->property("down").toBool(), false);
-    QCOMPARE(entry->isEnabled(), true);
-    click(QPoint(200, 200));
-    SKIP_IF_ACTIVATION_LOST(scene);
-    scene.step(0);
-    QCOMPARE(scene.root()->property("below").toInt(), 0);
-
-    // the closing goes on as if nothing had happened
-    scene.step(250);
+    QCOMPARE(menu->property("opened").toBool(), false);
+    scene.step(MenuMotion::duration);
     QCOMPARE(menu->property("visible").toBool(), false);
-    QCOMPARE(scene.root()->property("triggered").toInt(), 0);
-    // and what is below takes the pointer again
-    click(QPoint(200, 200));
-    SKIP_IF_ACTIVATION_LOST(scene);
-    QCOMPARE(scene.root()->property("below").toInt(), 1);
-
-    // open again, the entries work
     call(scene, "openMenu");
     scene.step(0);
     scene.step(MenuMotion::duration);
-    click(QPoint(16 + 56, 24 + 24));
+    QCOMPARE(menu->property("opened").toBool(), true);
+    QCOMPARE(menu->property("modal").toBool(), true);
+    click(QPoint(200, 200));
     SKIP_IF_ACTIVATION_LOST(scene);
-    QCOMPARE(scene.root()->property("triggered").toInt(), 1);
+    QCOMPARE(below(), 3);
+    QCOMPARE(menu->property("opened").toBool(), false);
+    scene.step(0);
+    scene.step(MenuMotion::duration);
+    QCOMPARE(menu->property("visible").toBool(), false);
+    call(scene, "openMenu");
+    scene.step(0);
+    scene.step(MenuMotion::duration);
+    click(onFirst);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(triggered(), byEntry ? 2 : 1);
+    QCOMPARE(below(), 3);
 }
 
 void tst_MenuAnimation::entriesInsertedWhileOpening_data()

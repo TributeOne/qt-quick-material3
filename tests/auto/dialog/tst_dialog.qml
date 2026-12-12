@@ -259,6 +259,65 @@ TestCase {
         fuzzyCompare(box(content).y + content.baselineOffset, 160.795, 0.011);
     }
 
+    // Insets of the safe area, as a phone's window has them, on the overlay
+    function setInsets(item: Item, left: real, top: real, right: real, bottom: real) {
+        item.SafeArea.additionalMargins.left = left;
+        item.SafeArea.additionalMargins.top = top;
+        item.SafeArea.additionalMargins.right = right;
+        item.SafeArea.additionalMargins.bottom = bottom;
+    }
+
+    // SafeArea around the dialog (dialog.dart:1835-1836): the dialog is in the middle of the
+    // part of the window inside the insets, and keeps 40 and 24 from that part's edges. The
+    // keyboard covers the lower inset, which counts no more then.
+    function test_safeArea() {
+        const dialog = openScene({
+            "actions": false
+        }, Theme.MacOS, false);
+        const overlay = dialog.Overlay.overlay;
+        compareExactBox(dialog.background, [40, 102, 280, 116], "no insets");
+        try {
+            // the room is 20 to 360 and 40 to 290: 340 - 80 wide, its middle at 190, 165
+            setInsets(overlay, 20, 40, 0, 30);
+            compareExactBox(dialog.background, [60, 107, 260, 116], "insets");
+            setInsets(overlay, 0, 40, 20, 30);
+            compareExactBox(dialog.background, [40, 107, 260, 116], "inset at the right");
+
+            // a keyboard lower than the inset moves nothing, a higher one ends the room
+            ViewInsets.bottom = 20;
+            wait(150);
+            compareExactBox(dialog.background, [40, 107, 260, 116], "low keyboard");
+            ViewInsets.bottom = 100;
+            tryVerify(() => Math.abs(box(dialog.background).y - 72) < 0.001, 5000, "above the keyboard");
+            ViewInsets.bottom = undefined;
+            tryVerify(() => Math.abs(box(dialog.background).y - 107) < 0.001, 5000, "without the keyboard");
+
+            // a place of the app's own stays
+            dialog.anchors.centerIn = undefined;
+            dialog.x = 10;
+            dialog.y = 12;
+            const own = box(dialog.background);
+            compare(own.x, 10);
+            compare(own.y, 12);
+        } finally {
+            ViewInsets.bottom = undefined;
+            setInsets(overlay, 0, 0, 0, 0);
+        }
+    }
+
+    function test_safeAreaLimitsTheHeight() {
+        const dialog = openDialog(highComponent, {});
+        const overlay = dialog.Overlay.overlay;
+        compare(dialog.height, 320 - 48);
+        try {
+            setInsets(overlay, 0, 40, 0, 30);
+            compare(dialog.height, 320 - 48 - 70);
+            compare(box(dialog.background).y, 40 + 24);
+        } finally {
+            setInsets(overlay, 0, 0, 0, 0);
+        }
+    }
+
     function test_colors_data(): list<var> {
         // generated/color_scheme_defaults.g.dart: surfaceContainerHigh :47 and :99,
         // onSurface :36 and :88, secondary :20 and :72
@@ -844,6 +903,19 @@ TestCase {
         id: robotoMedium
 
         source: Qt.resolvedUrl("../../../tools/golden/fonts/Roboto-Medium.ttf")
+    }
+
+    Component {
+        id: highComponent
+
+        PlainDialog {
+            title: "Title"
+
+            Item {
+                implicitWidth: 100
+                implicitHeight: 1000
+            }
+        }
     }
 
     Component {

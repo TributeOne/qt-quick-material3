@@ -38,7 +38,12 @@ import Material3
 //   280 (popup_menu.dart:47-49, 772-777)
 // - as high as its entries; where the window is too low for that, the menu is as high as
 //   fits and its entries scroll (popup_menu.dart:784-787, 859-864)
-// - kept 8 away from the edges of the window, by being moved (popup_menu.dart:50, 908-925)
+// - kept 8 away from the edges of the window, by being moved (popup_menu.dart:50, 908-925),
+//   and from the window's safe area: 8 further in than its insets, the SafeArea.margins of
+//   the window's overlay (popup_menu.dart:859-864, 907-922). An app's margins take the place
+//   of the 8, and the insets are added to them; with margins below 0 the menu goes to the
+//   window's edges (Qt keeps it inside of them, Qt 6.11.3, found by test), and topMargin
+//   and the like, set by the app, are the whole distance of their edge.
 //
 // The barrier. The source's menu is a route with a barrier that has no color: a press
 // beside the open menu dismisses it when it is released and reaches nothing below, and
@@ -124,8 +129,8 @@ import Material3
 //   yet (docs/decisions/0018). The menu has the template's role, a popup menu, and no
 //   name.
 // - Not ported: initialValue (popup_menu.dart:754-757, 1006-1012), constraints,
-//   clipBehavior, the safe-area padding and display features of the position
-//   (popup_menu.dart:859-864, 889-895), the scroll bar a desktop platform shows in a
+//   clipBehavior, the display features of the position (popup_menu.dart:889-895), the
+//   scroll bar a desktop platform shows in a
 //   menu that scrolls. Submenus have nothing in the source: cascade, overlap and the
 //   arrow are the template's defaults and are not styled.
 //
@@ -165,6 +170,12 @@ T.Menu {
         return Math.min(control.implicitHeight, Math.max(0, room));
     }
 
+    // The margin of an edge with an inset of the safe area; with margins below 0 the menu
+    // goes to the window's edges, and the insets are not asked
+    function withInset(inset: real): real {
+        return control.margins < 0 ? control.margins : control.margins + inset;
+    }
+
     // The insets are not part of the implicit size, unlike in Qt's styles: they are the
     // part of the menu the surface has not reached yet. The implicit height is the full
     // one, the list's with its margins; it does not read the paddings: the popup tells
@@ -180,6 +191,12 @@ T.Menu {
     modal: !control.closing
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnReleaseOutside
     margins: 8 // _kMenuScreenPadding, popup_menu.dart:50
+    // and the padding of the window's MediaQuery (popup_menu.dart:859-864, 907-922), whose
+    // bottom the on-screen keyboard takes away
+    topMargin: control.withInset(T.Overlay.overlay ? T.Overlay.overlay.SafeArea.margins.top : 0)
+    leftMargin: control.withInset(T.Overlay.overlay ? T.Overlay.overlay.SafeArea.margins.left : 0)
+    rightMargin: control.withInset(T.Overlay.overlay ? T.Overlay.overlay.SafeArea.margins.right : 0)
+    bottomMargin: control.withInset(T.Overlay.overlay ? Math.max(0, T.Overlay.overlay.SafeArea.margins.bottom - ViewInsets.bottom) : 0)
     // The padding of popup_menu_defaults_m3.g.dart:46 is the list's (see above)
     verticalPadding: 0
     // The list keeps the full height: the bottom padding reaches below the popup by what

@@ -575,6 +575,60 @@ TestCase {
         compare(box.y, 8);
     }
 
+    // Insets of the safe area, as a phone's window has them, on the overlay
+    function setInsets(item: Item, left: real, top: real, right: real, bottom: real) {
+        item.SafeArea.additionalMargins.left = left;
+        item.SafeArea.additionalMargins.top = top;
+        item.SafeArea.additionalMargins.right = right;
+        item.SafeArea.additionalMargins.bottom = bottom;
+    }
+
+    // The padding of the window's MediaQuery is added to the 8 (popup_menu.dart:859-864,
+    // 907-922); its bottom is what the keyboard leaves of the inset
+    function test_safeArea() {
+        const scene = createScene(Theme.MacOS, Theme.Light);
+        const menu = scene.menu;
+        const overlay = menu.Overlay.overlay;
+        try {
+            setInsets(overlay, 20, 30, 10, 24);
+            openSettled(menu, scene, 360, 360);
+            let box = sceneRect(menu.background);
+            compare(box.x, 400 - 10 - 8 - 112);
+            compare(box.y, 400 - 24 - 8 - 160);
+            ViewInsets.bottom = 14;
+            compare(sceneRect(menu.background).y, 400 - 10 - 8 - 160);
+            ViewInsets.bottom = 200;
+            compare(sceneRect(menu.background).y, 400 - 8 - 160);
+            ViewInsets.bottom = undefined;
+            menu.close();
+            tryCompare(menu, "visible", false);
+
+            openSettled(menu, scene, -50, -50);
+            box = sceneRect(menu.background);
+            compare(box.x, 20 + 8);
+            compare(box.y, 30 + 8);
+            // an app's margins take the place of the 8; below 0 the menu goes to the
+            // window's edges, which Qt keeps a menu inside of whatever its margins
+            menu.margins = 0;
+            compare(sceneRect(menu.background).x, 20);
+            compare(sceneRect(menu.background).y, 30);
+            menu.margins = -1;
+            compare(sceneRect(menu.background).x, 0);
+            compare(sceneRect(menu.background).y, 0);
+            menu.close();
+            tryCompare(menu, "visible", false);
+
+            // a menu that is too high gets the room between the insets
+            openSettled(scene.longMenu, scene.anchor, 0, 0);
+            box = sceneRect(scene.longMenu.background);
+            compare(box.y, 30 + 8);
+            compare(box.height, 400 - 30 - 24 - 16);
+        } finally {
+            ViewInsets.bottom = undefined;
+            setInsets(overlay, 0, 0, 0, 0);
+        }
+    }
+
     // A menu higher than the window is as high as fits between the margins, and its
     // entries scroll (popup_menu.dart:784-787, 859-864)
     function test_tooHighMenuScrolls() {

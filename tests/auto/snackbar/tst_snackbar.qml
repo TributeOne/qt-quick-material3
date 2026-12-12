@@ -264,6 +264,64 @@ TestCase {
         compareBox(box(bar.background), [0, 112, 360, 48], 0.001, "container");
     }
 
+    // Insets of the safe area, of the bar's parent or of the window
+    function setInsets(item: Item, left: real, top: real, right: real, bottom: real) {
+        item.SafeArea.additionalMargins.left = left;
+        item.SafeArea.additionalMargins.top = top;
+        item.SafeArea.additionalMargins.right = right;
+        item.SafeArea.additionalMargins.bottom = bottom;
+    }
+
+    // The fixed bar's color reaches the edges and its rows are inside the insets
+    // (SafeArea(top: false), snack_bar.dart:811-813)
+    function test_safeAreaFixed() {
+        const stage = createStage(Theme.MacOS, false);
+        const bar = createBar(stage, {});
+        setInsets(stage, 20, 50, 30, 34);
+        openBar(bar);
+        compareBox(box(bar.background), [0, 160 - 82, 360, 82], 0.001, "container");
+        compareBox(box(bar.labelItem), [20 + 24, 78 + 14, 360 - 50 - 48, 20], 0.001, "label");
+
+        bar.showCloseIcon = true;
+        // 2 and half of what the button is larger than its icon before the inset
+        compareBox(box(bar.closeIconItem), [360 - 30 - 2 - 8 - 24, 78 + 12, 24, 24], 0.001, "close icon");
+        const popupItem = bar.background.parent;
+        popupItem.LayoutMirroring.enabled = true;
+        popupItem.LayoutMirroring.childrenInherit = true;
+        compareBox(box(bar.closeIconItem), [20 + 2 + 8, 78 + 12, 24, 24], 0.001, "close icon, mirrored");
+    }
+
+    // The floating bar is above the lower inset with its margin (scaffold.dart:1345-1356)
+    // and inside the ones at its sides (snack_bar.dart:846)
+    function test_safeAreaFloating() {
+        const stage = createStage(Theme.MacOS, false);
+        const bar = createBar(stage, {
+            "behavior": SnackBar.Floating
+        });
+        setInsets(stage, 20, 50, 30, 34);
+        openBar(bar);
+        compareBox(box(bar.background), [20 + 15, 160 - 34 - 10 - 48, 360 - 50 - 30, 48], 0.001, "container");
+        compareBox(box(bar.labelItem), [35 + 16, 68 + 14, 280 - 32, 20], 0.001, "label");
+    }
+
+    // The window's inset counts as far as the parent reaches into it: the stage ends 16
+    // above the window's lower edge
+    function test_safeAreaOfTheWindow() {
+        const stage = createStage(Theme.MacOS, false);
+        const root = testCase.Window.contentItem;
+        const bar = createBar(stage, {});
+        compare(root.height, 176);
+        try {
+            setInsets(root, 0, 0, 0, 16);
+            openBar(bar);
+            compareBox(box(bar.background), [0, 112, 360, 48], 0.001, "above the inset");
+            setInsets(root, 0, 0, 0, 30);
+            compareBox(box(bar.background), [0, 112 - 14, 360, 48 + 14], 0.001, "into the inset");
+        } finally {
+            setInsets(root, 0, 0, 0, 0);
+        }
+    }
+
     function test_mirrored() {
         const stage = createStage(Theme.MacOS, false);
         const bar = createBar(stage, {

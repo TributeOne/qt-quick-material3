@@ -625,6 +625,14 @@ TestCase {
         compare(rectOf(bar.titleItem, bar).x, 360 - 78 - 170);
     }
 
+    // Insets of the safe area, on the window's content item
+    function setInsets(item: Item, left: real, top: real, right: real, bottom: real) {
+        item.SafeArea.additionalMargins.left = left;
+        item.SafeArea.additionalMargins.top = top;
+        item.SafeArea.additionalMargins.right = right;
+        item.SafeArea.additionalMargins.bottom = bottom;
+    }
+
     // SafeArea(bottom: false) while primary (app_bar.dart:1216-1218): the bar reaches
     // under the top inset and its toolbar starts below it; the start and end insets move
     // the toolbar's content as well
@@ -633,8 +641,17 @@ TestCase {
         const bar = stage.bar;
         bar.titleContent = testCase.createTitleBox(100);
         bar.canPop = true;
-        stage.inset = 24;
-        compare(bar.SafeArea.margins.top, 24);
+        const root = testCase.Window.contentItem;
+        try {
+            setInsets(root, 0, 24, 0, 0);
+            checkTopInset(bar);
+        } finally {
+            setInsets(root, 0, 0, 0, 0);
+        }
+        compare(bar.topPadding, 0);
+    }
+
+    function checkTopInset(bar: AppBar) {
         compare(bar.topPadding, 24);
         compare(bar.height, 80);
         compare(bar.background.height, 80);
@@ -646,6 +663,48 @@ TestCase {
         compare(bar.topPadding, 0);
         compare(bar.height, 56);
         compare(rectOf(bar.titleItem, bar).y, 18);
+        bar.primary = true;
+    }
+
+    // The insets are the window's wherever the bar is at the moment, as those of the
+    // source's MediaQuery: the bar of a page that slides in has its height and its title at
+    // their places from the start
+    function test_safeAreaOfAPageThatSlidesIn() {
+        const root = testCase.Window.contentItem;
+        const page = createTemporaryObject(pageComponent, root) as SlidingPage;
+        verify(page);
+        const bar = page.bar;
+        try {
+            setInsets(root, 20, 24, 10, 0);
+            for (const place of [Qt.point(0, 300), Qt.point(0, 100), Qt.point(0, 10), Qt.point(360, 0), Qt.point(90, 0), Qt.point(5, 0), Qt.point(0, 0)]) {
+                page.x = place.x;
+                page.y = place.y;
+                compare(bar.topPadding, 24, "top at " + place);
+                compare(bar.leftPadding, 20, "left at " + place);
+                compare(bar.rightPadding, 10, "right at " + place);
+                compare(bar.height, 80, "height at " + place);
+                compare(rectOf(bar.titleItem, bar).x, 20 + 16, "title at " + place);
+            }
+        } finally {
+            setInsets(root, 0, 0, 0, 0);
+        }
+    }
+
+    component SlidingPage: Item {
+        id: slidingPage
+
+        property alias bar: pageBar
+
+        width: 360
+        height: 400
+
+        AppBar {
+            id: pageBar
+
+            width: slidingPage.width
+            title: "Title"
+            centerTitle: false
+        }
     }
 
     component Stage: FocusScope {
@@ -656,7 +715,6 @@ TestCase {
         property alias list: list
         property alias ownLeading: ownLeading
         property alias ownBack: ownBack
-        property real inset: 0
 
         width: 360
         height: 400
@@ -678,7 +736,6 @@ TestCase {
 
         Item {
             anchors.fill: parent
-            SafeArea.additionalMargins.top: stage.inset
 
             AppBar {
                 id: bar
@@ -715,6 +772,12 @@ TestCase {
 
             visible: false
         }
+    }
+
+    Component {
+        id: pageComponent
+
+        SlidingPage {}
     }
 
     Component {

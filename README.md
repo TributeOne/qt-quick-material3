@@ -527,9 +527,9 @@ Each is stated where the code is, with its sources; the file is named here.
 - **TextField:** the selection toolbar, handles, magnifier, the counter of `maximumLength`
   and more than one line are not ported. A focus an app gives with `forceActiveFocus`
   selects nothing; only the tab key selects all, on desktop platforms (`TextField.qml`).
-- **Dialog:** a fade that is turned around begins anew. No safe area, no text-scale
-  paddings. Above the keyboard it is drawn higher, and its `y` stays that of the middle
-  of the window. An app's own footer, such as a `RowLayout`, gets no padding from
+- **Dialog:** a fade that is turned around begins anew. No text-scale paddings.
+  Above the keyboard and in the middle of the safe area it is drawn moved, and its `x`
+  and `y` stay those of the middle of the window. An app's own footer, such as a `RowLayout`, gets no padding from
   the style.
 - **Menu:** `popup()` with an item moves the menu so the item lies at the point (Qt);
   `PopupMenuButton` never passes one. An entry with `visible: false` can still become
@@ -537,7 +537,7 @@ Each is stated where the code is, with its sources; the file is named here.
   `menu.currentIndex` is not updated when entries are inserted in front of the current
   one. No expanded state for the button.
 - **SnackBar:** no queue or messenger; it sits in the window's overlay, above other
-  popups; the overflow rule uses the parent's width; no safe area, navigation bar or
+  popups; the overflow rule uses the parent's width; no navigation bar or
   floating-button handling; its buttons are not in the window's Tab order (once focused,
   Tab and Backtab lead back out); no swipe to dismiss; the floating margin always takes
   presses.

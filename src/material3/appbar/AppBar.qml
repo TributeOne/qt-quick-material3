@@ -91,8 +91,12 @@ import Material3
 // AB:861-862).
 //
 // primary: the bar reaches under the window's top inset and keeps its toolbar out of the
-// top, start and end insets (SafeArea(bottom: false), AB:1216-1218): SafeArea.margins as
-// its paddings, as Qt's own tool bars do.
+// top, start and end insets (SafeArea(bottom: false), AB:1216-1218), as its paddings. The
+// insets are the window's (the SafeArea.margins of its content item), as the source's
+// MediaQuery has them, and not the bar's own, which Qt measures at the place the bar is at:
+// the bar of a page that slides in would change its height and its content's place on the
+// way. A bar that is not at the window's top, below another bar say, has primary: false;
+// the source's Scaffold takes the top inset from its body there (scaffold.dart:3210).
 //
 // backgroundColor and foregroundColor are bound to the defaults, surface and onSurface
 // (ABD:25, 28); an app overrides them by assigning. That a color was assigned is seen by
@@ -186,9 +190,9 @@ T.ToolBar {
     implicitHeight: 56 + topPadding + bottomPadding
 
     // SafeArea(bottom: false) while primary (AB:1216-1218)
-    topPadding: control.primary ? control.SafeArea.margins.top : 0
-    leftPadding: control.primary ? control.SafeArea.margins.left : 0
-    rightPadding: control.primary ? control.SafeArea.margins.right : 0
+    topPadding: control.primary && control.Window.contentItem ? control.Window.contentItem.SafeArea.margins.top : 0
+    leftPadding: control.primary && control.Window.contentItem ? control.Window.contentItem.SafeArea.margins.left : 0
+    rightPadding: control.primary && control.Window.contentItem ? control.Window.contentItem.SafeArea.margins.right : 0
     bottomPadding: 0
 
     // toolbarTextStyle, the style the bar's children inherit (ABD:43, AB:1186)

@@ -39,6 +39,13 @@ import Material3
 // corners that keeps the distances of margin to the edges. The bar is as high as its
 // content: 48 with one line of text, more when the text wraps.
 //
+// The safe area. The insets are the SafeArea.margins of the bar's parent, so they count as
+// far as the parent reaches into them, and a parent that ends above them has none. The
+// color of a fixed bar reaches the edges and its content keeps out of the insets at the
+// left, the right and the bottom (snack_bar.dart:811-813); a floating bar is above the
+// inset at the bottom as a whole, with its margin (scaffold.dart:1345-1356), and inside
+// those at the left and the right (snack_bar.dart:846).
+//
 // Properties, with the source's names:
 // - content: the message. Plain text; the source's content is any widget, typically a Text.
 // - actionLabel: the label of the action; without one there is no action. actionPressed()
@@ -105,9 +112,8 @@ import Material3
 //   and menus.
 // - The width in the rule for the action's own line is the parent's; the source takes the
 //   window's (MediaQuery, snack_bar.dart:755).
-// - The source's Scaffold keeps the bar above a bottom navigation bar, moves a floating
-//   action button and pads for the safe area (scaffold.dart:1183-1361, snack_bar.dart:
-//   811-813, 846). None of that is here: an app chooses the parent.
+// - The source's Scaffold keeps the bar above a bottom navigation bar and moves a floating
+//   action button (scaffold.dart:1183-1361). Neither is here: an app chooses the parent.
 // - The action and the close icon are not in the window's Tab order (see Keyboard).
 // - The floating bar takes the presses of its margin, as the source's Dismissible does by
 //   default (snack_bar.dart:859-863), also when an app sets margin, where the source
@@ -170,9 +176,9 @@ T.Popup {
 
     // The bar lies on the bottom edge of its parent (scaffold.dart:1358-1361) as the box
     // of the source's Align: the share heightFactor of the full box (snack_bar.dart:883,
-    // 892)
+    // 892), a floating bar above the safe area's lower inset (scaffold.dart:1345-1356)
     x: 0
-    y: (control.parent ? control.parent.height : 0) - control.height
+    y: (control.parent ? control.parent.height : 0) - control.height - (layout.floating ? layout.safeBottom : 0)
     width: control.parent ? control.parent.width : 0
     height: control.implicitHeight * motion.heightFactor
     implicitWidth: control.parent ? control.parent.width : 0
@@ -227,16 +233,27 @@ T.Popup {
         // _singleLineVerticalPadding (snack_bar.dart:29)
         readonly property real verticalPadding: 14
 
+        // The safe area of the parent
+        readonly property real safeLeft: control.parent ? control.parent.SafeArea.margins.left : 0
+        readonly property real safeRight: control.parent ? control.parent.SafeArea.margins.right : 0
+        readonly property real safeBottom: control.parent ? control.parent.SafeArea.margins.bottom : 0
+
         // The full box: the bar, and around a floating bar its margin
-        // (snack_bar.dart:844)
-        readonly property real barX: layout.floating ? control.margin.left : 0
-        readonly property real barWidth: Math.max(0, control.width - (layout.floating ? control.margin.left + control.margin.right : 0))
+        // (snack_bar.dart:844) and the insets at its sides (snack_bar.dart:846)
+        readonly property real barX: layout.floating ? layout.safeLeft + control.margin.left : 0
+        readonly property real barWidth: Math.max(0, control.width - (layout.floating ? layout.safeLeft + control.margin.left + control.margin.right + layout.safeRight : 0))
         readonly property real boxHeight: layout.barHeight + (layout.floating ? control.margin.top + control.margin.bottom : 0)
         // The fixed bar is at the top of the box the popup is the upper part of
         // (AlignmentDirectional.topStart, snack_bar.dart:892), the floating bar at the
         // bottom of the box the popup is the lower part of (Alignment.bottomLeft,
         // snack_bar.dart:883)
         readonly property real barY: layout.floating ? control.height - layout.boxHeight + control.margin.top : 0
+
+        // The rows of a fixed bar are inside the insets (snack_bar.dart:811-813): where
+        // they begin, how wide they are and what is free below them
+        readonly property real rowX: layout.floating ? 0 : layout.safeLeft
+        readonly property real rowWidth: Math.max(0, layout.barWidth - (layout.floating ? 0 : layout.safeLeft + layout.safeRight))
+        readonly property real rowsBottom: layout.floating ? 0 : layout.safeBottom
 
         // The sizes of the two buttons as the rows lay them out: their tap targets
         readonly property real actionWidth: layout.hasAction ? action.implicitWidth : 0
@@ -265,27 +282,27 @@ T.Popup {
         // end (snack_bar.dart:712), or, with the action below, a box as wide as the
         // padding (snack_bar.dart:799)
         readonly property real contentEnd: layout.willOverflowAction || !(layout.hasAction || layout.hasCloseIcon) ? layout.horizontalPadding : layout.trailingWidth
-        readonly property real contentWidth: Math.max(0, layout.barWidth - layout.horizontalPadding - layout.contentEnd)
+        readonly property real contentWidth: Math.max(0, layout.rowWidth - layout.horizontalPadding - layout.contentEnd)
         // snack_bar.dart:791-796
         readonly property real contentHeight: layout.verticalPadding + label.implicitHeight + layout.verticalPadding
         // a Row is as high as its highest child and centers the others
         readonly property real firstRowHeight: layout.willOverflowAction ? layout.contentHeight : Math.max(layout.contentHeight, layout.trailingHeight)
         // The second row, with 14 below it (snack_bar.dart:802-806)
         readonly property real secondRowHeight: layout.willOverflowAction ? layout.trailingHeight + layout.verticalPadding : 0
-        readonly property real barHeight: layout.firstRowHeight + layout.secondRowHeight
+        readonly property real barHeight: layout.firstRowHeight + layout.secondRowHeight + layout.rowsBottom
 
         // The row the action and the icon are in: its top and its height
         readonly property real trailingRowY: layout.willOverflowAction ? layout.firstRowHeight : 0
         readonly property real trailingRowHeight: layout.willOverflowAction ? layout.trailingHeight : layout.firstRowHeight
-        // Both rows end at the end of the bar: the padding has no end beside an action
+        // In the coordinates of the rows. Both end at the end of the bar: the padding has no end beside an action
         // or an icon (snack_bar.dart:712), and the second row is aligned to its end
         // (snack_bar.dart:805)
-        readonly property real closeIconX: layout.barWidth - layout.iconHorizontalMargin - layout.closeIconWidth
-        readonly property real actionX: layout.barWidth - (layout.hasCloseIcon ? layout.closeIconWidth + 2 * layout.iconHorizontalMargin : 0) - layout.actionHorizontalMargin - layout.actionWidth
+        readonly property real closeIconX: layout.rowWidth - layout.iconHorizontalMargin - layout.closeIconWidth
+        readonly property real actionX: layout.rowWidth - (layout.hasCloseIcon ? layout.closeIconWidth + 2 * layout.iconHorizontalMargin : 0) - layout.actionHorizontalMargin - layout.actionWidth
 
-        // x of something that is wide, in the direction of the layout
+        // x in the bar of something that is wide, in the direction of the layout
         function directed(x: real, wide: real): real {
-            return control.mirrored ? layout.barWidth - x - wide : x;
+            return layout.rowX + (control.mirrored ? layout.rowWidth - x - wide : x);
         }
     }
 

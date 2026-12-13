@@ -59,7 +59,8 @@ import Material3
 // What is seen of an entry, its text and its state layers, is made when its menu opens for the
 // first time: most menus of a page are never opened. The entry itself is there from the start,
 // with its text, its action, its name for assistive technology and its implicit size, so a menu
-// has its width before it has been open.
+// has its width before it has been open. A background or a contentItem of the app's stays; null
+// cannot be told from not made yet, so an app that wants none assigns an empty Item.
 //
 // For measuring and tests: labelItem is the text, exactly the box of its lines (one line
 // of labelLarge is 20 high), null until it is made. The entry itself is the part the reference calls item_N.

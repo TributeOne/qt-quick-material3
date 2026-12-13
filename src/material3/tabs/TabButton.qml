@@ -40,7 +40,7 @@ import Material3
 // square of the icon (null where there is none), background the tab's ink, the whole tab
 // (ink/ControlInk.qml). It is made when the tab is hovered, focused or pressed for the first time:
 // until then background is null, also for an app that reads it. A background an app assigns
-// stays, and there is no ink then.
+// stays, and there is no ink then; null is no such background, an empty Item is.
 //
 // Known deviations from the source: the source fades a text out that does not fit (TB:196).
 // The focused state is the focus the keyboard gave, and Return and Enter click without a press

@@ -753,7 +753,9 @@ Each is stated where the code is, with its sources; the file is named here.
   `PopupMenuButton` never passes one. An entry with `visible: false` can still become
   current by the arrow keys: give it `enabled: false` as well. Arrow keys do not wrap.
   `menu.currentIndex` is not updated when entries are inserted in front of the current
-  one. No expanded state for the button.
+  one. No expanded state for the button. An entry's `background` and `contentItem` are null
+  until its menu opens for the first time, as a tab's `background` is until its first hover,
+  focus or press: to have none, assign an empty `Item`, not null.
 - **SnackBar:** no queue or messenger; it sits in the window's overlay, above other
   popups; the overflow rule uses the parent's width; no navigation bar or
   floating-button handling; its buttons are not in the window's Tab order (once focused,

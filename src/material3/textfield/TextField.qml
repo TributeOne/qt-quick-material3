@@ -168,6 +168,10 @@ T.TextField {
     selectionColor: "transparent"
     selectedTextColor: control.color
     verticalAlignment: TextInput.AlignTop
+    // textCapitalization is none by default (text_field.dart:279): the keyboard begins with
+    // small letters, where Qt's would begin a sentence with a capital. It corrects and
+    // suggests as the source's does (text_field.dart:296, :299).
+    inputMethodHints: Qt.ImhNoAutoUppercase
 
     // The label, and after it the hint while the source puts the hint into the field's
     // semantics: the hint's Text merges into the field after the label, joined by a line

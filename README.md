@@ -481,7 +481,11 @@ Column {
   `cursorWidth`, `cursorColor`, `scrollPadding` and `revealEnabled`
   (see [The on-screen keyboard](#the-on-screen-keyboard)). `placeholderText` is the source's hintText: a hint that does
   not float. The field takes the width it is given; its implicit width is that of the text
-  or hint plus the paddings.
+  or hint plus the paddings. The on-screen keyboard begins with small letters, as the
+  original's does by default; `inputMethodHints` sets something else (`Qt.ImhNone` for a
+  capital at the begin of a sentence). An app that sets other hints and wants small letters
+  adds `Qt.ImhNoAutoUppercase` to them. With `echoMode: TextInput.Password` Qt adds that
+  there are no capitals, no corrections and no suggestions.
 - **ItemDelegate:** list rows can be Qt's own `ItemDelegate`: in the style `Material3` it
   is the row of a one-line `ListTile`, 56 high on touch platforms and 48 on the desktop.
   `text` and `icon.name` become the title and the leading icon, and `highlighted` shows the
@@ -627,6 +631,10 @@ Each is stated where the code is, with its sources; the file is named here.
 - **TextField:** the selection toolbar, handles, magnifier, the counter of `maximumLength`
   and more than one line are not ported. A focus an app gives with `forceActiveFocus`
   selects nothing; only the tab key selects all, on desktop platforms (`TextField.qml`).
+- **A password field on iOS** is no secure text entry for the system, as the original's is:
+  Qt hides the characters itself and tells the keyboard only not to correct, suggest or
+  learn (Qt 6.11.3: `qquicktextinput.cpp:1198-1208` takes `ImhHiddenText` away, and
+  `qiostextresponder.mm:375` makes the secure entry from it).
 - **Keeping the line in view:** moving only the cursor or the selection scrolls nothing; the
   original's field follows the user there (flutter: `widgets/editable_text.dart:5147`), and
   Qt does not tell the user's move from the program's. A read-only field scrolls nothing;

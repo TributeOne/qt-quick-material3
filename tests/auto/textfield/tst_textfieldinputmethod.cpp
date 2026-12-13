@@ -29,6 +29,8 @@ private slots:
     void initTestCase();
     void cursorAfterReset_data();
     void cursorAfterReset();
+    void hints_data();
+    void hints();
 
 private:
     QQuickView m_view;
@@ -112,6 +114,44 @@ void tst_TextFieldInputMethod::cursorAfterReset()
     QCOMPARE(cursor->x(), expected.x());
     QCOMPARE(cursor->y(), expected.y());
     QCOMPARE(cursor->height(), expected.height());
+}
+
+void tst_TextFieldInputMethod::hints_data()
+{
+    QTest::addColumn<QByteArray>("properties");
+    QTest::addColumn<Qt::InputMethodHints>("expected");
+
+    // textCapitalization none, autocorrect and enableSuggestions on (text_field.dart:279,
+    // 296, 299)
+    QTest::newRow("default") << QByteArray() << Qt::InputMethodHints(Qt::ImhNoAutoUppercase);
+    QTest::newRow("sentences")
+            << QByteArray("inputMethodHints: Qt.ImhNone") << Qt::InputMethodHints(Qt::ImhNone);
+    QTest::newRow("email") << QByteArray("inputMethodHints: Qt.ImhEmailCharactersOnly")
+                           << Qt::InputMethodHints(Qt::ImhEmailCharactersOnly);
+    // added by Qt
+    QTest::newRow("password")
+            << QByteArray("echoMode: TextInput.Password")
+            << (Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText | Qt::ImhSensitiveData);
+}
+
+// What a platform's keyboard is told of the field: on iOS it begins with capitals unless
+// ImhNoAutoUppercase is there, and corrects and suggests unless ImhNoPredictiveText is (Qt
+// 6.11.3: qiostextresponder.mm:375-386)
+void tst_TextFieldInputMethod::hints()
+{
+    QFETCH(QByteArray, properties);
+    QFETCH(Qt::InputMethodHints, expected);
+
+    QQmlComponent component(m_view.engine());
+    component.setData("import QtQuick\nimport Material3\nTextField { " + properties + " }",
+                      QUrl());
+    std::unique_ptr<QQuickItem> field(qobject_cast<QQuickItem *>(component.create()));
+    QVERIFY2(field, qPrintable(component.errorString()));
+    field->setParentItem(m_view.contentItem());
+
+    QInputMethodQueryEvent query(Qt::ImHints);
+    QCoreApplication::sendEvent(field.get(), &query);
+    QCOMPARE(Qt::InputMethodHints(query.value(Qt::ImHints).toInt()), expected);
 }
 
 int main(int argc, char **argv)

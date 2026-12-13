@@ -535,6 +535,32 @@ Column {
   `enableDrag` (drag down to close; a list inside that can scroll keeps its own drags),
   `isDismissible` (a tap on the scrim or Escape closes it), `useSafeArea`,
   `backgroundColor`. Content is its children, `width: sheet.availableWidth`.
+- **A dialog or a sheet made when it is opened:** what is written into a `Dialog` or a
+  `BottomSheet` is made with the page, as everywhere in QML; the source builds it when it
+  shows it. Qt's `Loader` makes it at the first opening, which spares a page with many of them:
+
+  ```qml
+  Loader {
+      id: rename
+
+      active: false
+      sourceComponent: Dialog {
+          title: qsTr("Rename")
+      }
+  }
+
+  TextButton {
+      text: qsTr("Rename")
+      onClicked: {
+          rename.active = true;
+          rename.item.open();
+      }
+  }
+  ```
+
+  `sourceComponent` has to be written: a dialog that is simply a child of the `Loader` is made
+  at once. The ids inside cannot be seen from outside; `rename.item` is null before the first
+  opening. It is kept after closing, with what was typed into it; `active: false` removes it.
 - **Menus:** `Menu`, `MenuItem` and `MenuSeparator` are the source's popup menu: a
   surfaceContainer surface, radius 4, elevation 3, as wide as the widest shown entry
   rounded up to steps of 56 (112 to 280), 8 from the window's edges. Entries are 48 high
@@ -704,6 +730,9 @@ Each is stated where the code is, with its sources; the file is named here.
   value frame by frame itself. On iOS Qt also scrolls the
   whole window so that the cursor is above the keyboard; that is Qt's and is not handled
   by the style (`src/material3/viewinsets/viewinsets.h`).
+- **The page below a dialog, a sheet or a menu** stays in what assistive technology is told;
+  the source hides it (flutter 3.47.9: `widgets/modal_barrier.dart:264`). Qt has no way to leave
+  it out: `modal` only stops input (6.11.3).
 - **BottomSheet:** as wide as the room whatever its content; the velocity at the end of a
   drag is Qt's estimate; it closes where material_ui asks a `PopScope` first; no
   `DraggableScrollableSheet`, shape, elevation or animation style (`BottomSheet.qml`).

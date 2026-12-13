@@ -504,7 +504,8 @@ from the label or the tab as the painter does (`tabs.dart:609-648`).
 ## card
 
 `Card`, the elevated one. `box` (around an empty box of 160 x 72; light and
-dark) and `rows` (360 wide with two list tiles; `enabled`, and the first one
+dark), `raised` (the same with `secondaryContainer`, elevation 6, radius 28 and
+margin 12; light and dark) and `rows` (360 wide with two list tiles; `enabled`, and the first one
 `hovered` and `pressed-0150`; light); `ios` and `macos`. Parts `card` (with the
 margin), `container` (the `Material` inside it), `title_0`, `title_1`.
 

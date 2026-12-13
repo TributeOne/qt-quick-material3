@@ -12,25 +12,35 @@ import 'package:material_ui/material_ui.dart';
 
 import '../section.dart';
 
-class ScrollbarPage extends StatelessWidget {
+class ScrollbarPage extends StatefulWidget {
   const ScrollbarPage({super.key});
 
   @override
+  State<ScrollbarPage> createState() => _ScrollbarPageState();
+}
+
+class _ScrollbarPageState extends State<ScrollbarPage> {
+  int _taps = 0;
+
+  void _tap() => setState(() => ++_taps);
+
+  @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(16),
+    return Padding(
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 8,
         children: <Widget>[
-          PageText('while it moves'),
-          _Rows(),
-          PageText('always, with a track'),
-          _Rows(always: true),
-          PageText('shown only'),
-          _Rows(interactive: false),
-          PageText('sideways'),
-          _Rows(axis: Axis.horizontal),
+          const PageText('while it moves'),
+          _Rows(onTap: _tap),
+          const PageText('always, with a track'),
+          _Rows(onTap: _tap, always: true),
+          const PageText('shown only'),
+          _Rows(onTap: _tap, interactive: false),
+          const PageText('sideways'),
+          _Rows(onTap: _tap, axis: Axis.horizontal),
+          PageText('Taps on rows: $_taps'),
         ],
       ),
     );
@@ -39,11 +49,14 @@ class ScrollbarPage extends StatelessWidget {
 
 class _Rows extends StatefulWidget {
   const _Rows({
+    required this.onTap,
     this.interactive,
     this.always = false,
     this.axis = Axis.vertical,
   });
 
+  /// A tap on a row.
+  final VoidCallback onTap;
   final bool? interactive;
 
   /// Whether the bar and its track are always there.
@@ -84,9 +97,13 @@ class _RowsState extends State<_Rows> {
             padding: EdgeInsets.zero,
             itemCount: 40,
             itemExtent: sideways ? 80 : null,
-            itemBuilder: (BuildContext context, int index) => Padding(
-              padding: EdgeInsets.only(left: 16, top: sideways ? 8 : 0),
-              child: PageText('Row ${index + 1}'),
+            itemBuilder: (BuildContext context, int index) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.onTap,
+              child: Padding(
+                padding: EdgeInsets.only(left: 16, top: sideways ? 8 : 0),
+                child: PageText('Row ${index + 1}'),
+              ),
             ),
           ),
         ),

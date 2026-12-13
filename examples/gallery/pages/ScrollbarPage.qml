@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Material3
@@ -8,9 +9,17 @@ import Material3
 Item {
     id: root
 
-    // Lines of text in the height a list gets on this page, with a frame around them
+    // The list that scrolled last, for the color of the bar above the page (GalleryRoute.qml):
+    // the original's AppBar goes by every list that scrolls up and down below it
+    property Flickable scrolledList: null
+    property int taps: 0
+
+    // Lines of text in the height a list gets on this page, with a frame around them. A tap on
+    // one is counted, so that a tap beside the bar is seen.
     component Rows: ListView {
         id: rows
+
+        signal rowTapped
 
         Layout.fillWidth: true
         Layout.preferredHeight: 160
@@ -22,6 +31,10 @@ Item {
             width: ListView.view.width
             leftPadding: 16
             text: qsTr("Row %1").arg(index + 1)
+
+            TapHandler {
+                onTapped: rows.rowTapped()
+            }
         }
 
         Outline {
@@ -43,7 +56,11 @@ Item {
         }
 
         Rows {
+            id: scrollBarList
+
             objectName: "scrollBarList"
+            onContentYChanged: root.scrolledList = scrollBarList
+            onRowTapped: ++root.taps
 
             ScrollBar.vertical: ScrollBar {}
         }
@@ -53,7 +70,11 @@ Item {
         }
 
         Rows {
+            id: trackList
+
             objectName: "trackList"
+            onContentYChanged: root.scrolledList = trackList
+            onRowTapped: ++root.taps
 
             ScrollBar.vertical: ScrollBar {
                 policy: ScrollBar.AlwaysOn
@@ -66,7 +87,11 @@ Item {
         }
 
         Rows {
+            id: indicatorList
+
             objectName: "indicatorList"
+            onContentYChanged: root.scrolledList = indicatorList
+            onRowTapped: ++root.taps
 
             ScrollIndicator.vertical: ScrollIndicator {}
         }
@@ -86,9 +111,18 @@ Item {
                 leftPadding: 16
                 topPadding: 8
                 text: qsTr("Row %1").arg(index + 1)
+
+                TapHandler {
+                    onTapped: ++root.taps
+                }
             }
 
             ScrollBar.horizontal: ScrollBar {}
+        }
+
+        PageText {
+            objectName: "taps"
+            text: qsTr("Taps on rows: %1").arg(root.taps)
         }
     }
 }

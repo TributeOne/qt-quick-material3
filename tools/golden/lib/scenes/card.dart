@@ -1,7 +1,8 @@
 // Card (lib/src/card.dart:95), the elevated one. `container` is its Material,
 // which lies inside the card's margin of 4, `card` the whole box with it.
 //
-// `box` is a card around an empty box. `rows` is one over the full width with
+// `box` is a card around an empty box, `raised` one with a color, an elevation
+// of 6, a radius and a margin of its own. `rows` is one over the full width with
 // two list tiles; the first is hovered or pressed, and its ink covers the
 // card's rounded corners (Clip.none).
 
@@ -23,6 +24,19 @@ final List<Scene> cardScenes = <Scene>[
     parts: _parts(),
     builder: (SceneContext context) =>
         const Card(child: SizedBox(width: 160, height: 72)),
+  ),
+  Scene(
+    id: 'card/raised',
+    parts: _parts(),
+    builder: (SceneContext context) => Card(
+      color: context.colors.secondaryContainer,
+      elevation: 6,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(28)),
+      ),
+      margin: const EdgeInsets.all(12),
+      child: const SizedBox(width: 160, height: 72),
+    ),
   ),
   Scene(
     id: 'card/rows',

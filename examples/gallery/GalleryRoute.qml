@@ -73,7 +73,7 @@ Item {
         width: parent.width
         title: root.title
         canPop: root.canPop
-        scrollTarget: root.scrollTarget
+        scrollTarget: (root.page as ScrollbarPage)?.scrolledList ?? root.scrollTarget
         onBackRequested: root.backRequested()
     }
 }

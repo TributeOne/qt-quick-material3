@@ -222,10 +222,13 @@ the `contentY` at which such a part shows, above the keyboard as well.
 
 On iOS Qt also moves the whole window up so that the cursor is above the keyboard, and it
 does not notice that the page has scrolled (Qt 6.11.3: `qiosinputcontext.mm:441-501`,
-`680`). The two add up: the field ends too high, by up to the height of the keyboard, until
-the user types. Qt has no switch for it. An app either keeps Qt from moving the window with
-native code of its own, which is how it was tried, or it leaves it to Qt with
-`revealEnabled: false` on iOS, which should do but has not been tried.
+`680`). The two add up: the field ends too high, by up to the height of the keyboard. On a
+page it stays there while the user types, until the keyboard goes or Qt moves the window
+anew; in a bottom sheet it comes down with the first letter (seen in the Simulator of iOS
+17.5). Qt has no switch for it, and having it look again once the page has scrolled is no way
+out: the whole window then goes up and down again, for almost a second. An app either keeps
+Qt from moving the window with native code of its own, which is how it was tried, or it
+leaves it to Qt with `revealEnabled: false` on iOS, which should do but has not been tried.
 
 ### Text
 

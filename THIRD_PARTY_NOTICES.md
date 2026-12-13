@@ -70,6 +70,11 @@ carry a header saying so:
   `src/material3/reveal/flickablescroll_p.h`, `src/material3/reveal/flickablescroll.cpp`
   (from the framework)
 
+- `src/material3/scrollbar/scrollbargeometry.h`,
+  `src/material3/scrollbar/scrollbargeometry.cpp`, `src/material3/scrollbar/scrollbarlook.h`,
+  `src/material3/scrollbar/scrollbarlook.cpp`, `src/material3/scrollbar/ScrollIndicator.qml`
+  (from the framework, with numbers of `material_ui` and of `cupertino_ui`, see below)
+
 `material_ui` is distributed under the following license. The Flutter framework is
 distributed under the same terms, with the copyright line "Copyright 2014 The Flutter
 Authors. All rights reserved."
@@ -101,6 +106,16 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## Flutter (the Cupertino library, `cupertino_ui`)
+
+The scroll bar on iOS has the measures, the colors and the times of the
+`CupertinoScrollbar` of the package `cupertino_ui`
+(https://github.com/flutter/packages/tree/main/packages/cupertino_ui), which the Material
+library shows there. The version is written down in `cmake/SourcePin.cmake`. The files derived
+from it are those of `src/material3/scrollbar/` listed above. The package is distributed under
+the license of `material_ui` above, word for word, with the same copyright line, "Copyright
+2013 The Flutter Authors".
 
 ## Material Design icons (the icon fonts)
 

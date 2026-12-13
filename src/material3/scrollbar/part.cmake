@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# The scroll bar: the style's control ScrollIndicator. Helpers, not for apps:
+# scrollbargeometry.h, the bar's places, sizes and colors as functions; ScrollbarLook
+# (scrollbarlook.h), which shows them and says when; ScrollbarThumb, the thumb it makes when the
+# bar is first seen.
+material3_add_part(
+    SOURCES
+        scrollbargeometry.h scrollbargeometry.cpp
+        scrollbarlook.h scrollbarlook.cpp
+    QML_FILES
+        ScrollIndicator.qml
+        ScrollbarThumb.qml
+)

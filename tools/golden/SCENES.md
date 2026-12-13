@@ -483,6 +483,17 @@ from the label or the tab as the painter does (`tabs.dart:609-648`).
 inside the divider's larger layout box (`divider.dart:150-164`): 1 px thick,
 in `outlineVariant` (`generated/divider_defaults_m3.g.dart:17`).
 
+## scrollbar
+
+`list`: the bar over a list of 100 x 200 with a content of 600, which stays
+(`thumbVisibility`), at 100 (`enabled`), 20 before its start (`past_start`) and 30
+behind its end (`past_end`); `ios`, `macos` and `android`, light and dark. The part
+`thumb` is the rectangle the painter draws (framework `widgets/scrollbar.dart:430-468,
+572-650`). `ios` is the `CupertinoScrollbar` of the package `cupertino_ui` 1.1.8
+(`scrollbar.dart:16-33`): 3 thick, 3 from the edge and the ends, shorter past an end.
+`macos` 8 thick and 2 from the edge, `android` 4 thick at the edge, without round
+corners (`scrollbar.dart:12-16, 326-385`).
+
 ## text_field
 
 Three families, each 280 wide, on `ios` and `macos`:

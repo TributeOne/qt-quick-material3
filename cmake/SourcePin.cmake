@@ -19,6 +19,13 @@ set(MATERIAL3_PIN_MATERIAL_UI_SHA256
 set(MATERIAL3_PIN_FLUTTER_VERSION "3.47.9")
 set(MATERIAL3_PIN_FLUTTER_URL "https://github.com/flutter/flutter")
 
+# The Cupertino library of Flutter, as the package cupertino_ui on pub.dev: the scroll bar the
+# Material library shows on iOS. The version is the one that material_ui above resolves to in
+# tools/golden and tools/gallery_reference (their pubspec.lock). References name the package.
+set(MATERIAL3_PIN_CUPERTINO_UI_VERSION "1.1.8")
+set(MATERIAL3_PIN_CUPERTINO_UI_URL
+    "https://pub.dev/api/archives/cupertino_ui-${MATERIAL3_PIN_CUPERTINO_UI_VERSION}.tar.gz")
+
 # Skia, the graphics library the Flutter engine draws with when it makes the reference
 # images: the revision named in the DEPS file of the Flutter version above. The shadow of
 # an elevated surface is ported from it (src/material3/shadow/). References name its files

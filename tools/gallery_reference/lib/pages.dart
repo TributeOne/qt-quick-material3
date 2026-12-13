@@ -25,6 +25,7 @@ import 'pages/menu_page.dart';
 import 'pages/motion_page.dart';
 import 'pages/progress_indicators_page.dart';
 import 'pages/radio_page.dart';
+import 'pages/scrollbar_page.dart';
 import 'pages/segmented_button_page.dart';
 import 'pages/shapes_page.dart';
 import 'pages/slider_page.dart';
@@ -71,6 +72,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Motion', (_) => const MotionPage()),
   GalleryPage('Progress Indicators', (_) => const ProgressIndicatorsPage()),
   GalleryPage('Radio', (_) => const RadioPage()),
+  GalleryPage('Scrollbar', (_) => const ScrollbarPage()),
   GalleryPage('Segmented Button', (_) => const SegmentedButtonPage()),
   GalleryPage('Shapes', (_) => const ShapesPage()),
   GalleryPage('Slider', (_) => const SliderPage()),

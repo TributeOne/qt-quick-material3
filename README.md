@@ -28,7 +28,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Part | State |
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
-| Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
+| Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
 | Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
@@ -549,6 +549,15 @@ Column {
   that scrolls its lists itself can do so with `contentItem`, a `ListView`: it sets
   `interactive` to false and writes `contentX`. Not ported: `TabBarView` (pages that are
   swiped), indicators of an app's own, `tabAlignment` and the theme of the tabs.
+- `ScrollIndicator` is the source's `Scrollbar` without its presses, and Qt's in use:
+  `ScrollIndicator.vertical: ScrollIndicator {}` in a `ListView` or a `Flickable`. It comes with
+  every movement of the list, also with a `contentY` the app writes, and goes 600 ms after the
+  last one, 1200 ms on iOS; a list whose content fits shows none. An app that scrolls its lists
+  itself may write `active` while it does. It looks as the original's on each platform, and on
+  iOS the thumb becomes shorter past an end. It lies over the list, takes no room in it and
+  keeps out of the window's safe area. **The style shows a bar wherever an app puts one, on
+  every platform.** The original puts one beside a vertical list by itself on the desktop, and
+  none on iOS and Android: an app that wants to be like it leaves the bar out on a phone.
 - `CheckBox` and `CheckboxListTile` are the source's check box with its animations, the
   error colors (`isError`) and `tristate`; the tile places the check box at the end
   (`controlAffinity`, `CheckboxListTile.Leading` puts it at the start), and the tile takes
@@ -821,6 +830,9 @@ Each is stated where the code is, with its sources; the file is named here.
   name. `position: TabBar.Footer` leaves the indicator at the bottom, and a disabled tab looks
   like the others; the original has neither. In a bar that scrolls, the chosen tab rests 52
   beyond the middle, as in the original (`src/material3/tabs/TabBar.qml`).
+- **ScrollIndicator:** the original shortens its bar by all of the window's insets, also where the
+  list does not reach under them; here it is by the part that lies over the bar
+  (`src/material3/scrollbar/ScrollIndicator.qml`).
 - **A press outside a text field** takes the focus from it, as in the original: with a mouse or
   a stylus, and on a desktop with a finger too. The original's `TextFieldTapRegion`, for buttons
   that belong to a field, is not ported: set the field's `releaseFocusOnPressOutside` to false.

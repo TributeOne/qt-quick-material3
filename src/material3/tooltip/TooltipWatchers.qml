@@ -39,9 +39,7 @@ QtObject {
         whileDisabled: root.message !== ""
     }
 
-    // While a finger is on a disabled target, Qt Quick hovers the target as if a mouse
-    // were there, and the sensor cannot see the finger
-    readonly property bool mouseOver: sensor.hovered && (sensor.enabled || !touch.active)
+    readonly property bool mouseOver: sensor.hovered
 
     // Where a finger is watched: in the target, or while it is disabled in its nearest
     // ancestor that is not, which gets the touches that the target does not
@@ -67,8 +65,7 @@ QtObject {
 
     // A finger or a stylus on the target, the source's Listener (raw_tooltip.dart:
     // 879-883), with a passive grab only, which leaves the press to the target. Its
-    // item lies over the children of the target (or of touchHost) with no area, as
-    // HoverSensor's does, and the handler's margin reaches from its middle to the
+    // item lies over the children of the target (or of touchHost) with no area, and the handler's margin reaches from its middle to the
     // target's edges: a child that takes the press ends its delivery, and an item with
     // an area would be what childAt finds.
     readonly property Item touchArea: Item {

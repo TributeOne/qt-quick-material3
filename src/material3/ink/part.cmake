@@ -3,9 +3,12 @@
 # hovered, focused or pressed, with the ripple. inkripple.h is the source's ripple and its
 # highlights as functions of time, InkFeatures (the inside of StateLayer, not for apps) is
 # what a state layer shows at a moment, and statelayer.frag draws it. HoverSensor is the
-# hover of a mouse, never of a finger, that controls give to their state layer.
+# hover of a mouse, never of a finger, that controls give to their state layer; it asks
+# PointerWatch (not for apps), which tells the two apart.
 material3_add_part(
-    SOURCES inkripple.h inkripple.cpp inkfeatures.h inkfeatures.cpp
+    SOURCES
+        inkripple.h inkripple.cpp inkfeatures.h inkfeatures.cpp
+        pointerwatch.h pointerwatch.cpp
     QML_FILES StateLayer.qml HoverSensor.qml
     SHADERS statelayer.frag
 )

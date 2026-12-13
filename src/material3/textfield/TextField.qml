@@ -81,7 +81,8 @@ import Material3
 //   (engine behaviour, not read): the source's highlight, and its glyphs, stand 0.25 further
 //   right for bodyLarge, as every text of this module does against the original.
 // - Not ported: the toolbar, the handles and the magnifier of a selection, the counter of
-//   maximumLength, suffixText, more than one line (maxLines).
+//   maximumLength, suffixText. A field of more than one line (maxLines) is
+//   MultilineTextField.
 T.TextField {
     id: control
 
@@ -144,7 +145,7 @@ T.TextField {
     readonly property Item prefixItem: decoration.prefixItem
     // The underline, as high as the border is drawn, or the whole outline, which is the
     // container
-    readonly property Item indicatorItem: control.border === TextField.Outline ? control.background : underline
+    readonly property Item indicatorItem: control.border === TextField.Outline ? control.background : container.underlineItem
     // The line the text is edited in: between the paddings, as high as the style's line
     readonly property Item inputItem: inputBox
     // The highlight of the selection, as far as it lies in the input
@@ -221,47 +222,25 @@ T.TextField {
     }
 
     cursorDelegate: TextFieldCursor {
-        input: control
+        // the display text is named, since the input lays its text out again silently
+        function placeOf(cursor: rect, text: string): rect {
+            return cursor;
+        }
+
+        place: placeOf(control.cursorRectangle, control.displayText)
+        position: control.cursorPosition
+        shown: control.cursorVisible && !control.readOnly && control.selectionStart === control.selectionEnd
+        start: control.leftPadding
         cursorWidth: control.cursorWidth
         color: decoration.hasError ? control.Theme.colorScheme.error : control.cursorColor
         lineHeight: inputBox.height
         leading: inputBox.leading
     }
 
-    // The container: the fill, inside the border's outer shape, which has all four corners
-    // rounded by 4 for an outline (input_border.dart:333, :430-432) and the two upper ones
-    // for an underline (input_border.dart:155-158, :206-208)
-    background: Rectangle {
-        topLeftRadius: 4
-        topRightRadius: 4
-        bottomLeftRadius: decoration.outlined ? 4 : 0
-        bottomRightRadius: decoration.outlined ? 4 : 0
-        color: decoration.containerColor
+    background: TextFieldContainer {
+        id: container
 
-        // The underline: a line with square ends along the lower edge, inside the
-        // container (input_border.dart:268-273)
-        Rectangle {
-            id: underline
-
-            visible: !decoration.outlined
-            y: parent.height - underline.height
-            width: parent.width
-            height: decoration.borderWidth
-            color: decoration.borderColor
-        }
-
-        // The outline, inside the container's edge, open where the floated label is
-        // (input_border.dart:540-569): radius is the outer one, as the source's border
-        // has it before the stroke is taken off (input_border.dart:552-553)
-        Outline {
-            anchors.fill: parent
-            visible: decoration.outlined
-            color: decoration.borderColor
-            strokeWidth: decoration.borderWidth
-            radius: 4
-            gapStart: decoration.gapStart
-            gapExtent: decoration.gapExtent
-        }
+        look: decoration
     }
 
     // The hover that is shown is a mouse's, never a finger's (HoverSensor.qml)

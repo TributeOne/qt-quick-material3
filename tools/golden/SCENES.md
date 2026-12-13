@@ -607,6 +607,28 @@ and they are the same on `ios` and `macos`.
 | `filled`: indicator | `#49454f` / `#cac4d0` | `#1d1b20` / `#e6e0e9` |
 | `filled`: fill | `#e6e0e9` / `#36343b` | `#ddd7e0` / `#3e3c43` |
 
+## multiline_text_field
+
+`TextField`s of more than one line, 280 wide, on `ios` and `macos`, light.
+
+- `page` (`enabled`, `focused`, `error`) and `page_text` (`enabled`): `expands`
+  in a box 180 high, outlined, `textAlignVertical: TextAlignVertical.top`, the
+  hint "One thought per line", in `page_text` a text of 20 lines, which shows
+  from its begin.
+- `lines` (`enabled`, `focused`): three lines of text in a field with the label
+  "Label" and `maxLines: 4`. Focused, a selection from the first into the third
+  line.
+
+Parts as in `text_field`; `input` is the editable, as high as the lines of it
+that show (the hint's line where the field is empty), with the baseline of the
+first line. `hint` is the hint's text.
+
+- The tab key selects nothing in these fields (framework
+  `widgets/editable_text.dart:4968`): `selection` is what the controller has.
+- A highlighted line that is selected beyond its end reaches as far as the
+  longest line of the text (`BoxWidthStyle.max`, framework
+  `widgets/editable_text.dart:2110`).
+
 ## alert_dialog
 
 Opened with `showDialog`, captured settled, in a scene of 360 x 320.

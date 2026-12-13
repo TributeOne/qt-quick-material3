@@ -1,12 +1,16 @@
 # SPDX-License-Identifier: BSD-3-Clause
-# The text field: the style's TextField with the source's input decoration. The other files
-# are its inside and not for apps: TextFieldDecoration (the layout, the label, the hint, the
-# helper and error text, the icons) and TextFieldCursor. They are separate so that a text
-# area can use them. PasswordEntry makes iOS take a password field for one. The outline of
-# an outlined field is the module's Outline. PressOutside has the field give up the focus when
-# something else is pressed.
+# The text fields: the style's TextField with the source's input decoration, and
+# MultilineTextField, the same for several lines. The other files are their inside and not for
+# apps: TextFieldDecoration (the layout, the label, the hint, the text before the input, the
+# helper and error text, the icons), TextFieldContainer (the fill and the border) and
+# TextFieldCursor. LineLayout gives the document of a TextEdit lines of the style's height, and
+# EditorLines is what MultilineTextField has otherwise than Qt's TextArea. PasswordEntry makes
+# iOS take a password field for one. The outline of an outlined field is the module's
+# Outline. PressOutside has the field give up the focus when something else is pressed.
 material3_add_part(
     SOURCES passwordentry.h passwordentry.cpp composedtext.h composedtext.cpp
-        pressoutside.h pressoutside.cpp
-    QML_FILES TextField.qml TextFieldDecoration.qml TextFieldCursor.qml
+        pressoutside.h pressoutside.cpp linelayout.h linelayout.cpp
+        editorlines.h editorlines.cpp
+    QML_FILES TextField.qml MultilineTextField.qml TextFieldDecoration.qml
+        TextFieldContainer.qml TextFieldCursor.qml
 )

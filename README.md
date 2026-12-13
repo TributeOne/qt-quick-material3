@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`, `MultilineTextField`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -221,7 +221,8 @@ Flickable {
 A page that ends above the keyboard by itself needs no margin, and neither does a `Dialog`.
 What `bottomMargin` covers counts as not shown, so the two are never added up.
 
-Qt's own inputs, a `TextArea` say, get the same with a `CaretReveal`:
+A `MultilineTextField` does it too. Qt's own inputs, a `TextArea` say, get the same with a
+`CaretReveal`:
 
 ```qml
 TextArea {
@@ -656,6 +657,34 @@ Column {
   there are no capitals, no corrections and no suggestions, and on iOS the field is a secure
   text entry for the system, as the original's is (Qt's own `TextField` is none there). Not
   with `TextInput.PasswordEchoOnEdit`.
+- **MultilineTextField:** the source's `TextField` with more than one line. It has the
+  decoration of `TextField` (`labelText`, `placeholderText`, `helperText`, `errorText`, the two
+  icons, `filled`, `border` with the values of `TextField`, ...) and `minLines` (1) and
+  `maxLines` (0, no limit): without a height of the app's the field is as high as its text
+  between the two, and then the text scrolls. With a height it fills it, the source's `expands`.
+
+  ```qml
+  MultilineTextField { width: parent.width; labelText: qsTr("Description"); maxLines: 4 }
+  MultilineTextField { anchors.fill: parent; border: TextField.Outline; placeholderText: qsTr("Your text") }
+  ```
+
+  `text`, `length`, `readOnly` and `inputMethodHints` are at the field, everything else of the
+  text at `editor`, Qt's `TextArea` (`editor.cursorPosition`, `editor.select()`, `editor.undo()`,
+  `editor.textEdited`). `flickable` scrolls the text and is as large as the part that shows. An
+  app attaches a scroll bar to it, or gives it to a scroller of its own:
+
+  ```qml
+  MultilineTextField {
+      id: field
+
+      ScrollBar { id: bar; parent: field; x: field.width - width; y: field.flickable.y; height: field.flickable.height }
+      Component.onCompleted: field.flickable.ScrollBar.vertical = bar
+  }
+  ```
+
+  The field takes the focus for its editor: `field.forceActiveFocus()`. Tab leaves it, Return
+  begins a line. `Accessible.name` and `Accessible.description` on the field reach the editor,
+  which is the element for assistive technology.
 - **ItemDelegate:** list rows can be Qt's own `ItemDelegate`: in the style `Material3` it
   is the row of a one-line `ListTile`, 56 high on touch platforms and 48 on the desktop.
   `text` and `icon.name` become the title and the leading icon, and `highlighted` shows the
@@ -876,11 +905,19 @@ Each is stated where the code is, with its sources; the file is named here.
   a group out (read, not tried). Qt gives a tap on the chosen button a `clicked()`, where the
   original says nothing. A screen reader hears a radio button and whether it is checked, not
   its place in the group (`src/material3/radio/RadioButton.qml`, `radiochoice.h`).
-- **TextField:** the selection toolbar, handles, magnifier, the counter of `maximumLength`,
-  `suffixText` and more than one line are not ported. The `prefixText` is an element of its own
+- **TextField:** the selection toolbar, handles, magnifier, the counter of `maximumLength`
+  and `suffixText` are not ported. The `prefixText` is an element of its own
   for assistive technology in the original, read before the field; here it is the first line of
   the field's name, while it shows as there. A focus an app gives with `forceActiveFocus`
   selects nothing; only the tab key selects all, on desktop platforms (`TextField.qml`).
+- **MultilineTextField:** the text of a field that is higher than its lines begins at the top;
+  the original puts a short one into the middle of an outlined field, unless
+  `textAlignVertical` is `TextAlignVertical.top`. No `maxLength`, `textAlign` and `prefixText`.
+  After a press of the mouse that was held for long without moving, a drag selects nothing, here
+  and in `TextField` (Qt 6.11.3: `qquickpresshandler.cpp:65-82`). Page Up and Page Down go by
+  the place of the cursor each time; the original remembers the one the first of them began at.
+  `editor.contentWidth` is the width the text is wrapped at
+  (`src/material3/textfield/MultilineTextField.qml`, `linelayout.h`).
 - **Switch:** an app that handles `onPressAndHold` gets no toggle from a press that was held
   that long, also when the thumb is dragged afterwards: the thumb goes back (Qt 6.11.3:
   `qquickabstractbutton.cpp:189`). A mouse's hover and the keyboard focus show the circle on

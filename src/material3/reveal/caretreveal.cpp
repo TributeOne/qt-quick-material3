@@ -17,6 +17,7 @@
 #include <QtQuick/QQuickWindow>
 
 #include <algorithm>
+#include <utility>
 
 namespace Material3 {
 
@@ -52,6 +53,14 @@ void CaretReveal::setInput(QQuickItem *input)
     }
     focusChanged();
     emit inputChanged();
+}
+
+void CaretReveal::setViewport(QQuickItem *viewport)
+{
+    if (m_viewport == viewport)
+        return;
+    m_viewport = viewport;
+    emit viewportChanged();
 }
 
 void CaretReveal::setCaretRectangle(const QRectF &rectangle)
@@ -116,6 +125,7 @@ void CaretReveal::unfollow()
         return;
     m_following = false;
     m_due = false;
+    m_viewportOnly = false;
     disconnect(m_frameConnection);
     if (m_insets)
         disconnect(m_insets, nullptr, this, nullptr);
@@ -237,8 +247,18 @@ void CaretReveal::placeChanged()
 
 void CaretReveal::stopScrolling()
 {
-    for (const auto &scroll : m_scrolls)
-        scroll->stop();
+    for (const auto &scroll : m_scrolls) {
+        if (scroll->flickable() != m_viewport)
+            scroll->stop();
+    }
+}
+
+void CaretReveal::showCaret()
+{
+    if (m_due || !m_viewport)
+        return;
+    schedule(false);
+    m_viewportOnly = m_due;
 }
 
 // Asks for a look at the end of the next frame, when its layout is done (flutter: widgets/
@@ -246,8 +266,14 @@ void CaretReveal::stopScrolling()
 void CaretReveal::schedule(bool animated)
 {
     QQuickWindow *window = m_input ? m_input->window() : nullptr;
-    if (m_due || !m_following || !window)
+    if (!m_following || !window)
         return;
+    if (m_due) {
+        // an edit moves the cursor too, and may tell of that first
+        if (std::exchange(m_viewportOnly, false))
+            m_animated = animated;
+        return;
+    }
     m_due = true;
     m_animated = animated;
     // after the items were polished and before they are drawn
@@ -259,7 +285,11 @@ void CaretReveal::schedule(bool animated)
 void CaretReveal::look()
 {
     m_due = false;
-    if (!m_revealEnabled || !m_input || m_input->property("readOnly").toBool())
+    const bool viewportOnly = std::exchange(m_viewportOnly, false);
+    if (!m_input || (!viewportOnly && m_input->property("readOnly").toBool()))
+        return;
+    const bool all = m_revealEnabled && !viewportOnly;
+    if (!all && !m_viewport)
         return;
     findFlickables();
     const QRectF line = m_caretRectangle.isEmpty() ? m_input->property("cursorRectangle").toRectF()
@@ -277,11 +307,15 @@ void CaretReveal::look()
         if (!self || !m_following || !m_input || !scroll || !scroll->flickable())
             return;
         QQuickItem *flickable = scroll->flickable();
+        const bool isViewport = flickable == m_viewport;
+        if (!all && !isViewport)
+            continue;
+        const qreal padding = isViewport ? 0 : m_scrollPadding;
         const auto *content = flickable->property("contentItem").value<QQuickItem *>();
         const QRectF part = m_input->mapRectToItem(content, line).translated(0, -moved);
         const qreal contentY = flickable->property("contentY").toReal();
-        const qreal place = Reveal::offset(flickable, part.top() - m_scrollPadding,
-                                           part.bottom() + m_scrollPadding, bottomInset);
+        const qreal place = Reveal::offset(flickable, part.top() - padding,
+                                           part.bottom() + padding, bottomInset);
         // what is at its place goes on if it is scrolling
         if (place != contentY && scroll->scrollTo(place, m_animated) && m_animated)
             moved += place - contentY;

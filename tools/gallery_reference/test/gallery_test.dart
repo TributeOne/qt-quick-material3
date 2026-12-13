@@ -576,6 +576,20 @@ void main() {
       expect(find.text('Supporting text'), findsNWidgets(3));
     });
 
+    testWidgets('Multiline Text Field: the switch shows the error texts', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Multiline Text Field');
+      expect(find.byType(TextField), findsNWidgets(3));
+      expect(find.text('Supporting text'), findsOneWidget);
+      expect(find.text('Error text'), findsNothing);
+
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(find.text('Error text'), findsNWidgets(2));
+      expect(find.text('Supporting text'), findsNothing);
+    });
+
     testWidgets('Theme: the values the app gives the page', (tester) async {
       await pumpPage(tester, 'Theme');
       expect(find.text('brightness'), findsOneWidget);

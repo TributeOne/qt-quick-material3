@@ -62,6 +62,11 @@ class ViewInsets;
 //         bottomMargin: ViewInsets.bottom
 //     }
 //
+// An input of several lines that lies in a Flickable of its own, as large as the lines that show,
+// names it as viewport. It is scrolled like the others, but only to the line itself, without
+// scrollPadding (:4053-4103, :4624-4628), and also where the rest moves nothing: with
+// revealEnabled false, and at once when showCaret() is called.
+//
 // The user wins: a drag, a wheel or a flick ends the 100 ms, and so does anything else that
 // writes contentY meanwhile.
 //
@@ -72,9 +77,10 @@ class ViewInsets;
 // - revealEnabled is not in the source.
 // - A read-only input scrolls nothing. The source's does not at the focus either (:4947),
 //   but follows a growing inset.
-// - Where the user moves the cursor or the selection alone, nothing scrolls. The source's
-//   field does (:5147-5152); Qt does not tell such a move from a program's. It matters for
-//   the arrow keys in an input of several lines that is higher than what shows of it.
+// - Where the user moves the cursor or the selection alone, nothing scrolls but the viewport,
+//   when the input calls showCaret(). The source's field scrolls all (:5147-5152, :5171-5177);
+//   Qt does not tell such a move from a program's. It matters for the arrow keys in an input of
+//   several lines that is higher than what shows of it and has no viewport.
 // - A drag on a Flickable wins over a look, too: the source's ends the drag, which Qt has
 //   no way to do from outside.
 // - More room below the line for the handle of a selection on Android (:4580-4591) is not
@@ -85,6 +91,8 @@ class CaretReveal : public QObject
     Q_OBJECT
     // The TextInput or TextEdit to follow, so also a TextField or a TextArea
     Q_PROPERTY(QQuickItem *input READ input WRITE setInput NOTIFY inputChanged FINAL)
+    // The Flickable around the input that is its own, see above
+    Q_PROPERTY(QQuickItem *viewport READ viewport WRITE setViewport NOTIFY viewportChanged FINAL)
     // The line being edited, in the input's coordinates, for an input that draws it another
     // way than cursorRectangle says. Empty: the input's cursorRectangle
     Q_PROPERTY(QRectF caretRectangle READ caretRectangle WRITE setCaretRectangle NOTIFY
@@ -93,9 +101,9 @@ class CaretReveal : public QObject
     // Counts from the next look on
     Q_PROPERTY(qreal scrollPadding READ scrollPadding WRITE setScrollPadding NOTIFY
                scrollPaddingChanged FINAL)
-    // Whether it scrolls, for an app that wants something else to show first. It is asked
-    // in the frame that would scroll; false stops a scroll that runs, at once, and true
-    // scrolls nothing by itself
+    // Whether it scrolls the Flickables that are not the viewport, for an app that wants
+    // something else to show first. It is asked in the frame that would scroll; false stops a
+    // scroll that runs, at once, and true scrolls nothing by itself
     Q_PROPERTY(bool revealEnabled READ isRevealEnabled WRITE setRevealEnabled NOTIFY
                revealEnabledChanged FINAL)
     QML_ELEMENT
@@ -107,6 +115,9 @@ public:
     QQuickItem *input() const { return m_input; }
     void setInput(QQuickItem *input);
 
+    QQuickItem *viewport() const { return m_viewport; }
+    void setViewport(QQuickItem *viewport);
+
     QRectF caretRectangle() const { return m_caretRectangle; }
     void setCaretRectangle(const QRectF &rectangle);
 
@@ -116,8 +127,13 @@ public:
     bool isRevealEnabled() const { return m_revealEnabled; }
     void setRevealEnabled(bool enabled);
 
+    // The cursor has moved, without an edit: scrolls the viewport to it, in the next frame and
+    // at once
+    Q_INVOKABLE void showCaret();
+
 signals:
     void inputChanged();
+    void viewportChanged();
     void caretRectangleChanged();
     void scrollPaddingChanged();
     void revealEnabledChanged();
@@ -141,6 +157,7 @@ private:
     qreal inset() const;
 
     QPointer<QQuickItem> m_input;
+    QPointer<QQuickItem> m_viewport;
     QMetaObject::Connection m_focusConnection;
     QRectF m_caretRectangle;
     qreal m_scrollPadding = 20; // flutter: widgets/editable_text.dart:888
@@ -162,6 +179,8 @@ private:
     QMetaObject::Connection m_frameConnection;
     bool m_due = false;
     bool m_animated = false;
+    // only showCaret() has asked
+    bool m_viewportOnly = false;
 };
 
 } // namespace Material3

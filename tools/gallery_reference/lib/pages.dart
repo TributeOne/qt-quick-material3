@@ -25,6 +25,7 @@ import 'pages/icons_page.dart';
 import 'pages/list_tile_page.dart';
 import 'pages/menu_page.dart';
 import 'pages/motion_page.dart';
+import 'pages/multiline_text_field_page.dart';
 import 'pages/progress_indicators_page.dart';
 import 'pages/radio_page.dart';
 import 'pages/scrollbar_page.dart';
@@ -74,6 +75,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('List Tile', (_) => const ListTilePage()),
   GalleryPage('Menu', (_) => const MenuPage()),
   GalleryPage('Motion', (_) => const MotionPage()),
+  GalleryPage('Multiline Text Field', (_) => const MultilineTextFieldPage()),
   GalleryPage('Progress Indicators', (_) => const ProgressIndicatorsPage()),
   GalleryPage('Radio', (_) => const RadioPage()),
   GalleryPage('Scrollbar', (_) => const ScrollbarPage()),

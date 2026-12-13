@@ -12,10 +12,11 @@
 import QtQuick
 import Material3
 
-// The cursor of the style's TextField, its cursorDelegate, and nothing an app uses: it may
-// change with the text field at any time. The input gives the delegate the place of its
-// own cursor, at the top of the letters; what is drawn is centered on the line around
-// them.
+// The cursor of the style's TextField and MultilineTextField, the cursorDelegate of their
+// inputs, and nothing an app uses: it may change with them at any time. A TextInput and a
+// TextEdit have no type in common that has a cursor, so the field tells what its input knows.
+// The input gives the delegate the place of its own cursor, at the top of the letters; what is
+// drawn is centered on the line around them.
 //
 // - On iOS and macOS (Theme.platform) the cursor is 2 higher than the line and has round
 //   ends (text_field.dart:1641, :1656; flutter 3.41.7:
@@ -41,27 +42,6 @@ import Material3
 Item {
     id: root
 
-    // The input the cursor belongs to
-    required property TextInput input
-    // text_field.dart:312
-    property real cursorWidth: 2
-    property color color
-    // The height of the input's line, and what it has above the letters
-    property real lineHeight
-    property real leading
-
-    readonly property bool cupertino: root.Theme.platform === Theme.IOS || root.Theme.platform === Theme.MacOS
-    readonly property int flashTime: Application.styleHints.cursorFlashTime
-    // the source shows no cursor beside a selection, and Qt none in a field that is read
-    // only
-    readonly property bool shown: root.input.cursorVisible && !root.input.readOnly && root.input.selectionStart === root.input.selectionEnd
-    readonly property bool blinking: root.shown && root.flashTime > 0
-    // iOSHorizontalOffset (selectable_text.dart:35), in pixels of the screen
-    readonly property real offset: root.cupertino ? Math.max(-2 / Screen.devicePixelRatio, root.input.leftPadding - root.x) : 0
-
-    // What is drawn, for tests
-    readonly property Item caretItem: caret
-
     // Where Qt places a cursor delegate: at its input's cursor rectangle, in the input's
     // coordinates (qquicktextinput.cpp:2941-2945). Qt places it only when it announces a
     // new rectangle, and an input method's reset does not: on iOS the reset reaches a field
@@ -71,13 +51,29 @@ Item {
     // (qquicktextinput.cpp:3695-3710, :859-871; qquicktextutil.cpp:15-29). The rectangle is
     // computed when it is read, so it is right once the text is laid out again, which
     // changes the display text; the delegate follows it here as well.
-    readonly property rect place: root.placeOf(root.input.cursorRectangle, root.input.displayText)
+    required property rect place
+    // The cursor's position in the text
+    required property int position
+    // Whether the input shows a cursor: the source shows none beside a selection, and Qt none
+    // in a field that is read only
+    required property bool shown
+    // Where the input's text begins, in the input's coordinates
+    property real start: 0
+    // text_field.dart:312
+    property real cursorWidth: 2
+    property color color
+    // The height of the input's line, and what it has above the letters
+    property real lineHeight
+    property real leading
 
-    // What the place depends on beyond the rectangle is named, since the input lays its text
-    // out again silently
-    function placeOf(cursor: rect, text: string): rect {
-        return cursor;
-    }
+    readonly property bool cupertino: root.Theme.platform === Theme.IOS || root.Theme.platform === Theme.MacOS
+    readonly property int flashTime: Application.styleHints.cursorFlashTime
+    readonly property bool blinking: root.shown && root.flashTime > 0
+    // iOSHorizontalOffset (selectable_text.dart:35), in pixels of the screen
+    readonly property real offset: root.cupertino ? Math.max(-2 / Screen.devicePixelRatio, root.start - root.x) : 0
+
+    // What is drawn, for tests
+    readonly property Item caretItem: caret
 
     function restart() {
         caret.opacity = 1;
@@ -88,9 +84,10 @@ Item {
     }
 
     width: root.cursorWidth
-    visible: root.shown
 
     onBlinkingChanged: caret.opacity = 1
+    // the cursor is shown whole when it moves, and the blinking begins again
+    onPositionChanged: root.restart()
 
     // A Binding, since Qt's own placing assigns the position and would end a plain binding
     Binding {
@@ -102,6 +99,9 @@ Item {
     Rectangle {
         id: caret
 
+        // not the delegate itself, whose visible Qt's TextEdit writes when its text is long
+        // and scrolled (qquicktextedit.cpp, transformChanged())
+        visible: root.shown
         x: root.offset
         // in the middle of the line, whose top is the leading above this item
         y: -root.leading + (root.lineHeight - caret.height) / 2
@@ -109,15 +109,6 @@ Item {
         height: root.cupertino ? root.lineHeight + 2 : root.lineHeight
         radius: root.cupertino ? 2 : 0
         color: root.color
-    }
-
-    // the cursor is shown whole when it moves, and the blinking begins again
-    Connections {
-        function onCursorPositionChanged() {
-            root.restart();
-        }
-
-        target: root.input
     }
 
     SequentialAnimation {

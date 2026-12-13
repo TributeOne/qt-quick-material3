@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: BSD-3-Clause
+#pragma once
+
+#include "textfield/linelayout.h"
+
+#include <QtQml/qqmlregistration.h>
+#include <QtQuick/QQuickItem>
+#include <QtCore/QObject>
+#include <QtCore/QPointF>
+#include <QtCore/QPointer>
+#include <QtCore/QRectF>
+
+QT_BEGIN_NAMESPACE
+class QMouseEvent;
+class QTextDocument;
+QT_END_NAMESPACE
+
+namespace Material3 {
+
+// What the editor of a MultilineTextField, a TextArea of plain text, has otherwise than Qt's. It
+// is the inside of the field and not an interface for apps.
+//
+// - Its lines have the height of the style (LineLayout). The layout goes into the document before
+//   the editor has its text, since a TextEdit does not hear of a new one.
+// - After a program has set a text the cursor is at its end, as in a TextInput. In the source it
+//   has no place until the focus comes, and is at the end then (flutter 3.47.9:
+//   widgets/editable_text.dart:4976-4979).
+// - A drag of the mouse straight up or down selects. A TextArea holds a press back until the mouse
+//   has gone sideways: it asks for the way in x alone (Qt 6.11.3: qquickpresshandler.cpp:43,
+//   mouseMoveEvent()). So a mouse that has gone far enough in y is told to the editor once with a
+//   way in x before. No event is changed, and no finger's is added. It can go when Qt asks for the
+//   way in y as well.
+// - A finger scrolls from the first time on. A Flickable asks at the press whether what lies there
+//   keeps a drag for itself (Qt 6.11.3: qquickflickable.cpp:3043), and a TextEdit says so from the
+//   begin and after each press of a mouse, until it has seen one of a finger (qquicktextedit.cpp:
+//   2137, :2802). Here it says so only while a mouse is pressed.
+// - lineCount counts what is composed too. A TextEdit that has no text yet reports one line for it,
+//   however long it is (Qt 6.11.3: qquicktextedit.cpp:3053).
+class EditorLines : public QObject
+{
+    Q_OBJECT
+    // The TextArea. It is named once, before its text is set
+    Q_PROPERTY(QQuickItem *editor READ editor WRITE setEditor NOTIFY editorChanged FINAL)
+    // The source's height of the style, the multiple of the font's size. Named before editor
+    Q_PROPERTY(qreal lineHeight READ lineHeight WRITE setLineHeight NOTIFY lineHeightChanged FINAL)
+    // How many lines there are, one at least
+    Q_PROPERTY(int lineCount READ lineCount NOTIFY lineCountChanged FINAL)
+    QML_ELEMENT
+
+public:
+    explicit EditorLines(QObject *parent = nullptr);
+
+    QQuickItem *editor() const { return m_editor; }
+    void setEditor(QQuickItem *editor);
+
+    qreal lineHeight() const { return m_lineHeight; }
+    void setLineHeight(qreal height);
+
+    int lineCount() const { return m_lineCount; }
+
+    // The line, counted from 0, that a rectangle of the editor (cursorRectangle,
+    // positionToRectangle()) is in. Its middle is asked: letters of a higher font reach out of
+    // their line.
+    Q_INVOKABLE int lineAt(const QRectF &rectangle) const;
+    // The width of the longest line, which the editor's contentWidth does not tell (LineLayout)
+    Q_INVOKABLE qreal longestLine() const;
+
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
+signals:
+    void editorChanged();
+    void lineHeightChanged();
+    void lineCountChanged();
+    // The cursor has moved, but not because a program set a text
+    void cursorMoved();
+
+private slots:
+    // connected by name: the signals are those of Qt's private classes
+    void textChanged();
+    void cursorPositionChanged();
+    void countLines();
+
+private:
+    void install();
+    void startDrag(const QMouseEvent *event);
+
+    QPointer<QQuickItem> m_editor;
+    QPointer<QTextDocument> m_document;
+    QPointer<LineLayout> m_layout;
+    qreal m_lineHeight = 0;
+    int m_lineCount = 1;
+    // where the cursor was put after a program had set a text, or -1
+    int m_placed = -1;
+    // the press of a mouse that has not become a drag yet
+    bool m_pressed = false;
+    QPointF m_pressPosition;
+};
+
+} // namespace Material3

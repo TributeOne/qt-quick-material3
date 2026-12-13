@@ -10,12 +10,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Material3
 
-// The inside of the style's TextField, and nothing an app uses: it may change with the
-// text field at any time. It is what the source's InputDecorator puts around an input: the
-// label that floats, the hint, the text before the input, the helper and the error text, the
-// two icons, and the numbers the field needs to place its text and to draw its container. It
-// fills the field and is told what the field knows (focused, hovered, empty, the paddings in
-// effect); it does not know the field's type, so that a text area could use it too.
+// The inside of the style's TextField and MultilineTextField, and nothing an app uses: it may
+// change with them at any time. It is what the source's InputDecorator puts around an input:
+// the label that floats, the hint, the text before the input, the helper and the error text,
+// the two icons, and the numbers the field needs to place its text and to draw its container.
+// It fills the field and is told what the field knows (focused, hovered, empty, the paddings
+// in effect); it does not know the field's type.
 //
 // Lengths along the line are counted from the start: the left edge, or the right edge when
 // mirrored.
@@ -63,6 +63,8 @@ Item {
     // (input_decorator.dart:2246-2251)
     property font inputFont
     property real inputLineHeight: root.Theme.textTheme.bodyLarge.pixelLineHeight
+    // The height the input asks for, the lines of it that show
+    property real inputHeight: root.inputLineHeight
     // Where the field has its text, from the start and from the end: its paddings in effect
     property real inputStart: root.startInset
     property real inputEnd: root.endInset
@@ -131,7 +133,7 @@ Item {
     // well (input_decorator.dart:1070-1072)
     readonly property real topHeight: !root.hasLabel || root.outlined ? 0 : 4 + root.finalLabelScale * labelLine.font.pixelSize
     // input_decorator.dart:1126-1136
-    readonly property real contentHeight: Math.max(root.hasPrefixIcon || root.hasSuffixIcon ? root.iconSlotHeight : 0, root.topHeight + root.contentPaddingTop + root.inputLineHeight + root.contentPaddingBottom + root.densityOffset)
+    readonly property real contentHeight: Math.max(root.hasPrefixIcon || root.hasSuffixIcon ? root.iconSlotHeight : 0, root.topHeight + root.contentPaddingTop + root.inputHeight + root.contentPaddingBottom + root.densityOffset)
     // input_decorator.dart:1137-1139
     readonly property real minContainerHeight: root.Theme.minInteractiveDimension
     // input_decorator.dart:1141-1143
@@ -141,10 +143,11 @@ Item {
 
     // The container as it is: the field without the supporting text below it
     readonly property real containerHeight: Math.max(0, root.height - root.supportingHeight)
-    // The top of the input's line. With an underline it hangs from the top
+    // The top of the input's first line. With an underline it hangs from the top
     // (input_decorator.dart:1164-1170, :1199-1200), in an outlined field it is centered in
-    // the container (input_decorator.dart:1188-1189).
-    readonly property real inputTop: root.outlined ? (root.containerHeight - root.inputLineHeight) / 2 : root.contentPaddingTop + root.topHeight + root.interactiveAdjustment + root.densityOffset / 2
+    // the container (input_decorator.dart:1188-1189). A field that may be higher than its
+    // lines sets another one.
+    property real inputTop: root.outlined ? (root.containerHeight - root.inputLineHeight) / 2 : root.contentPaddingTop + root.topHeight + root.interactiveAdjustment + root.densityOffset / 2
 
     // supportingTextGap (input_decorator.dart:742, :953)
     readonly property real supportingGap: 4
@@ -238,6 +241,11 @@ Item {
     // also while the text does not show (input_decorator.dart:1022-1028, :1567)
     property Text prefixLine: null
     property real prefixWidth: 0
+    // For an input of several lines: the hint's lines and their height
+    property alias hintWrapMode: hintLine.wrapMode
+    property alias hintMaximumLineCount: hintLine.maximumLineCount
+    property alias hintHeight: hintLine.implicitHeight
+    readonly property alias hintItem: hintLine
     // The width the hint would like to have
     readonly property real hintImplicitWidth: hintMetrics.advanceWidth
 
@@ -449,7 +457,7 @@ Item {
         text: root.hintText
         textFormat: Text.PlainText
         // one line, as the field has one (text_field.dart:1248-1249,
-        // input_decorator.dart:2382-2386)
+        // input_decorator.dart:2382-2386); a field of several lines sets more
         elide: Text.ElideRight
         maximumLineCount: 1
         font: root.inputFont

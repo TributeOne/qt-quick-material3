@@ -1080,6 +1080,25 @@
       ]
     },
     {
+      "id": "list_tile/labels",
+      "size": [
+        360,
+        88
+      ],
+      "states": [
+        "enabled",
+        "disabled",
+        "selected"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
       "id": "list_tile/switch",
       "size": [
         360,
@@ -1786,6 +1805,24 @@
       ]
     },
     {
+      "id": "card/raised",
+      "size": [
+        240,
+        120
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "card/rows",
       "size": [
         360,
@@ -2024,6 +2061,27 @@
       ]
     },
     {
+      "id": "text_field/plain_prefix",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "enabled",
+        "focused"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "the package's default decoration: underline, not filled (input_decorator.dart:3014)"
+      ]
+    },
+    {
       "id": "text_field/filled",
       "size": [
         320,
@@ -2097,6 +2155,27 @@
       ],
       "states": [
         "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "differs from the default decoration by InputDecoration(filled: true)"
+      ]
+    },
+    {
+      "id": "text_field/filled_prefix",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "enabled",
+        "focused"
       ],
       "platforms": [
         "ios",
@@ -2196,6 +2275,99 @@
       ]
     },
     {
+      "id": "text_field/outlined_prefix",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "enabled",
+        "focused"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "differs from the default decoration by InputDecoration(border: OutlineInputBorder())"
+      ]
+    },
+    {
+      "id": "multiline_text_field/page",
+      "size": [
+        320,
+        220
+      ],
+      "states": [
+        "enabled",
+        "focused",
+        "error"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "multiline_text_field/page_text",
+      "size": [
+        320,
+        220
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "multiline_text_field/lines",
+      "size": [
+        320,
+        160
+      ],
+      "states": [
+        "enabled",
+        "focused"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "selectable_text/lines",
+      "size": [
+        280,
+        160
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "alert_dialog/actions",
       "size": [
         360,
@@ -2236,6 +2408,41 @@
       "id": "alert_dialog/icon",
       "size": [
         360,
+        320
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "simple_dialog/options",
+      "size": [
+        400,
+        320
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "simple_dialog/radios",
+      "size": [
+        400,
         320
       ],
       "states": [
@@ -2708,6 +2915,23 @@
       ],
       "notes": [
         "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "wrap/lines",
+      "size": [
+        260,
+        120
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
       ]
     },
     {

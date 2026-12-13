@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "scene": "simple_dialog/radios",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    400,
+    320
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        60,
+        64,
+        280,
+        192
+      ]
+    },
+    "title": {
+      "kind": "text",
+      "rect": [
+        84,
+        88,
+        232,
+        28
+      ],
+      "baseline": 109.49
+    },
+    "row_0": {
+      "kind": "surface",
+      "rect": [
+        60,
+        128,
+        280,
+        56
+      ]
+    },
+    "text_0": {
+      "kind": "text",
+      "rect": [
+        132,
+        144,
+        184,
+        24
+      ],
+      "baseline": 161.469
+    },
+    "row_1": {
+      "kind": "surface",
+      "rect": [
+        60,
+        184,
+        280,
+        56
+      ]
+    },
+    "text_1": {
+      "kind": "text",
+      "rect": [
+        132,
+        200,
+        184,
+        24
+      ],
+      "baseline": 217.469
+    }
+  }
+}

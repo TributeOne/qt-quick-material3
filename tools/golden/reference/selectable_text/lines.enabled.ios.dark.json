@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "scene": "selectable_text/lines",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    280,
+    160
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "text": {
+      "kind": "text",
+      "rect": [
+        20,
+        29,
+        240,
+        102
+      ],
+      "baseline": 54.003
+    }
+  }
+}

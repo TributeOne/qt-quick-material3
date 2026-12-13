@@ -57,6 +57,10 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
+            // The view keeps a highlight on its current item also when none is to be seen, and
+            // grows it at 400 pixels a second when the window gets its size: a dozen pictures
+            // after the start of the app in which nothing changes. -1: no animation.
+            highlightResizeVelocity: -1
             model: root.titles
             delegate: ItemDelegate {
                 id: entry

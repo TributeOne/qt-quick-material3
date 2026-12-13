@@ -21,6 +21,13 @@ int main(int argc, char *argv[])
     // Up to 120 Hz on an iPhone that has it, as the original's apps run there; before the
     // application object, which creates Qt's display link (ios/refreshrate.mm)
     Gallery::requestHighRefreshRate();
+    // Letters and icons with gray edges, as the original draws them. Qt Quick smooths text with
+    // the colored stripes of a pixel and takes gray by itself only with OpenGL ES, not with
+    // Metal (Qt 6.11.3: scenegraph/qsgdefaultcontext.cpp). It has no other switch for it than
+    // this variable, which its documentation does not name; a Qt that no longer knows it draws
+    // the colored edges again, and nothing else changes. A value set from outside stays.
+    if (!qEnvironmentVariableIsSet("QSG_DISTANCEFIELD_ANTIALIASING"))
+        qputenv("QSG_DISTANCEFIELD_ANTIALIASING", "gray");
 #endif
     // Before the application object as well (galleryscrollers.h)
     Gallery::GalleryScrollers::prepareApplication();

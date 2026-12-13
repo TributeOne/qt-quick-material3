@@ -161,15 +161,24 @@ T.ToolBar {
     // The automatic back or close button was pressed
     signal backRequested
 
-    // Makes the actions the children of the row, in their order
+    // Makes the actions the children of the row, in their order. One that is in its place
+    // stays there: Qt's Row hides an item while it has no size, and one that is taken out of it
+    // meanwhile and put in again is never shown (Qt 6.11.3: qquickpositioners.cpp:323-331,
+    // 360-366)
     function adoptActions(): void {
         for (let i = 0; i < content.adoptedActions.length; ++i) {
             const old = content.adoptedActions[i] as Item;
-            if (old.parent === actionsRow)
+            if (old.parent === actionsRow && control.actions.indexOf(old) < 0)
                 old.parent = null;
         }
+        let inPlace = true;
         for (let i = 0; i < control.actions.length; ++i) {
             const item = control.actions[i] as Item;
+            inPlace = inPlace && actionsRow.children[i] === item;
+            if (inPlace)
+                continue;
+            // behind the others
+            item.parent = null;
             item.parent = actionsRow;
             content.centerInRow(item);
         }

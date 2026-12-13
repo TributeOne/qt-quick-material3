@@ -441,6 +441,77 @@ TestCase {
         verify(action.activeFocus);
     }
 
+    function test_actionWithALateSize_data(): var {
+        return [
+            {
+                tag: "before the row is laid out",
+                wait: false
+            },
+            {
+                tag: "after it",
+                wait: true
+            }
+        ];
+    }
+
+    // An action that gets its size only when the bar has been made, a row of an app's own for
+    // example, is shown and takes a press
+    function test_actionWithALateSize(data: var) {
+        const stage = createTemporaryObject(lateComponent, testCase.parent) as LateStage;
+        verify(stage);
+        const late = stage.late;
+        compare(late.width, 0);
+        if (data.wait)
+            wait(50);
+        late.implicitWidth = 48;
+        late.implicitHeight = 48;
+        tryVerify(() => rectOf(late, stage.bar).x === 360 - 48);
+        mouseClick(late);
+        compare(stage.taps, 1);
+    }
+
+    // A title that takes all the room it gets leaves the button before it its presses, the
+    // automatic one and an app's own
+    function test_pressBesideAWideTitle() {
+        const stage = createStage(Theme.Android);
+        const bar = stage.bar;
+        const title = createTemporaryObject(wideTitleComponent, testCase) as WideTitle;
+        bar.titleContent = title;
+        bar.canPop = true;
+        tryVerify(() => bar.leadingItem !== null && bar.leadingItem.width > 0);
+        let asked = 0;
+        bar.backRequested.connect(() => ++asked);
+        mouseClick(bar, 28, 28);
+        compare(asked, 1);
+        mouseClick(bar, 200, 28);
+        compare(asked, 1);
+        compare(title.taps, 1);
+
+        const own = createIconButton("menu");
+        let clicks = 0;
+        own.clicked.connect(() => ++clicks);
+        bar.leading = own;
+        mouseClick(bar, 28, 28);
+        compare(clicks, 1);
+        compare(title.taps, 1);
+    }
+
+    // The order of the row is that of actions, whatever was there before
+    function test_orderOfActions() {
+        const bar = createStage(Theme.Android).bar;
+        const a = createIconButton("search");
+        const b = createIconButton("check");
+        const c = createIconButton("close");
+        const orders = [[b, c], [a, b, c], [c, a, b], [a, c], [b], [a, b, c], [c, b, a], []];
+        for (const order of orders) {
+            bar.actions = order;
+            const shown = [a, b, c].filter(item => item.parent === bar.actionsItem && item.parent !== null);
+            compare(shown.length, order.length);
+            for (let i = 0; i < order.length; ++i)
+                tryVerify(() => rectOf(order[i], bar).x === 360 - 48 * (order.length - i), 1000, "at " + i + " of " + order.length);
+        }
+    }
+
     // BackButtonIcon (action_buttons.dart:138-147): arrow_back on Android, Fuchsia, Linux
     // and Windows, arrow_back_ios_new_rounded on iOS and macOS
     function test_backIcon_data(): var {
@@ -746,6 +817,61 @@ TestCase {
             title: "Title"
             centerTitle: false
         }
+    }
+
+    component WideTitle: Item {
+        id: wideTitle
+
+        property int taps: 0
+
+        implicitWidth: 2000
+        implicitHeight: 56
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: ++wideTitle.taps
+        }
+    }
+
+    Component {
+        id: wideTitleComponent
+
+        WideTitle {}
+    }
+
+    component LateStage: Item {
+        id: lateStage
+
+        property alias bar: lateBar
+        property alias late: lateItem
+        property int taps: 0
+
+        width: 360
+        height: 400
+
+        AppBar {
+            id: lateBar
+
+            width: parent.width
+
+            Item {
+                id: lateItem
+
+                width: lateItem.implicitWidth
+                height: lateItem.implicitHeight
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: ++lateStage.taps
+                }
+            }
+        }
+    }
+
+    Component {
+        id: lateComponent
+
+        LateStage {}
     }
 
     component Stage: FocusScope {

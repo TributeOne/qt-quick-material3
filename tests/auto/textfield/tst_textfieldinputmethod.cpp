@@ -8,6 +8,7 @@
 #include <QtGui/QInputMethodEvent>
 #include <QtGui/QTextCharFormat>
 #include <QtTest/QTest>
+#include <QtCore/QMetaEnum>
 
 #include <memory>
 
@@ -31,6 +32,7 @@ private slots:
     void cursorAfterReset();
     void hints_data();
     void hints();
+    void passwordOnIos();
 
 private:
     QQuickView m_view;
@@ -152,6 +154,62 @@ void tst_TextFieldInputMethod::hints()
     QInputMethodQueryEvent query(Qt::ImHints);
     QCoreApplication::sendEvent(field.get(), &query);
     QCOMPARE(Qt::InputMethodHints(query.value(Qt::ImHints).toInt()), expected);
+}
+
+// What iOS is told of a password field, as the field asks for it there: the hidden text that
+// makes a secure text entry (qiostextresponder.mm:375). It goes and comes with echoMode, and
+// Qt says each time that the hints have changed.
+void tst_TextFieldInputMethod::passwordOnIos()
+{
+    QQmlComponent component(m_view.engine());
+    component.setData("import QtQuick\nimport Material3\nTextField {\n"
+                      "function asOnIos() { PasswordEntry.watch(this) } }",
+                      QUrl());
+    std::unique_ptr<QQuickItem> field(qobject_cast<QQuickItem *>(component.create()));
+    QVERIFY2(field, qPrintable(component.errorString()));
+    field->setParentItem(m_view.contentItem());
+    enum { Normal, NoEcho, Password, PasswordEchoOnEdit };
+    const auto hints = [&field] {
+        QInputMethodQueryEvent query(Qt::ImHints | Qt::ImEnabled | Qt::ImSurroundingText);
+        QCoreApplication::sendEvent(field.get(), &query);
+        // the rest of the answer stays the input's, which tells the shown text instead of the
+        // real one for PasswordEchoOnEdit (qquicktextinput.cpp:2069-2074)
+        const QVariant text = field->property(
+                field->property("echoMode").toInt() == PasswordEchoOnEdit ? "displayText" : "text");
+        if (!query.isAccepted() || !query.value(Qt::ImEnabled).toBool()
+            || query.value(Qt::ImSurroundingText) != text) {
+            return Qt::InputMethodHints(Qt::ImhNone);
+        }
+        return Qt::InputMethodHints(query.value(Qt::ImHints).toInt());
+    };
+    const auto setEchoMode = [&field](int mode) { return field->setProperty("echoMode", mode); };
+    const Qt::InputMethodHints secret =
+            Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText | Qt::ImhSensitiveData;
+    QVERIFY(field->setProperty("text", QStringLiteral("abc")));
+
+    // the enumeration is Qt's, and its numbers are counted on
+    const QMetaObject *meta = field->metaObject();
+    const QMetaEnum modes = meta->property(meta->indexOfProperty("echoMode")).enumerator();
+    QCOMPARE(modes.keyToValue("Password"), int(Password));
+
+    QVERIFY(setEchoMode(Password));
+    QCOMPARE(hints(), secret); // not on other platforms
+    QVERIFY(QMetaObject::invokeMethod(field.get(), "asOnIos"));
+    QCOMPARE(hints(), secret | Qt::ImhHiddenText);
+
+    // the eye that shows the password, and hides it again
+    QVERIFY(setEchoMode(Normal));
+    QCOMPARE(hints(), Qt::InputMethodHints(Qt::ImhNoAutoUppercase));
+    QVERIFY(setEchoMode(Password));
+    QCOMPARE(hints(), secret | Qt::ImhHiddenText);
+
+    // an app that asks for hidden text itself, which Qt takes away, gets it as well
+    QVERIFY(field->setProperty("inputMethodHints", int(Qt::ImhHiddenText | Qt::ImhSensitiveData)));
+    QCOMPARE(hints(), secret | Qt::ImhHiddenText);
+    QVERIFY(field->setProperty("inputMethodHints", int(Qt::ImhNoAutoUppercase)));
+
+    QVERIFY(setEchoMode(PasswordEchoOnEdit));
+    QCOMPARE(hints(), secret);
 }
 
 int main(int argc, char **argv)

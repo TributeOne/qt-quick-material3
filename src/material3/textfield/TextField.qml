@@ -187,6 +187,12 @@ T.TextField {
     // (input_decorator.dart:2747-2756).
     Accessible.description: control.errorText !== "" ? control.errorText : control.helperText
 
+    // The system's keyboard for passwords (passwordentry.h)
+    Component.onCompleted: {
+        if (Qt.platform.os === "ios")
+            PasswordEntry.watch(control);
+    }
+
     // The whole text is selected when the focus comes by the tab key on macOS, Linux and
     // Windows; on the other platforms the cursor stays where it is, which is the end of a
     // text that was set (flutter 3.41.7:

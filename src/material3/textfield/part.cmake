@@ -2,7 +2,9 @@
 # The text field: the style's TextField with the source's input decoration. The other files
 # are its inside and not for apps: TextFieldDecoration (the layout, the label, the hint, the
 # helper and error text, the icons) and TextFieldCursor. They are separate so that a text
-# area can use them. The outline of an outlined field is the module's Outline.
+# area can use them. PasswordEntry makes iOS take a password field for one. The outline of
+# an outlined field is the module's Outline.
 material3_add_part(
+    SOURCES passwordentry.h passwordentry.cpp
     QML_FILES TextField.qml TextFieldDecoration.qml TextFieldCursor.qml
 )

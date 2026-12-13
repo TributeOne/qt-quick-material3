@@ -1026,3 +1026,8 @@ of 36 (button file, line 69) that the compact density of `linux` reduces to
 the measured 28, a padding of 20, 0, 20, 3 (line 19) and labels of 14 px
 with a letter spacing of -0.15 (lines 12-17), black at 87 % in light and
 white in dark (lines 42-43).
+
+## wrap
+
+`lines`: four text buttons in a `Wrap` 260 wide with `spacing` 8 and
+`runSpacing` 4; light; `ios` and `macos`. Parts `label_0` to `label_3`.

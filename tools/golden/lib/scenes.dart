@@ -35,6 +35,7 @@ import 'scenes/text_field.dart';
 import 'scenes/text_selection.dart';
 import 'scenes/tooltip.dart';
 import 'scenes/type_scale.dart';
+import 'scenes/wrap.dart';
 
 final List<Scene> allScenes = <Scene>[
   ...colorRoleScenes,
@@ -69,6 +70,7 @@ final List<Scene> allScenes = <Scene>[
   ...bottomAppBarScenes,
   ...tooltipScenes,
   ...progressScenes,
+  ...wrapScenes,
   ...textSelectionScenes,
   desktopToolbarScene,
 ];

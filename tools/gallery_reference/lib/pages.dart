@@ -40,6 +40,7 @@ import 'pages/theme_page.dart';
 import 'pages/tokens_page.dart';
 import 'pages/tooltip_page.dart';
 import 'pages/typography_page.dart';
+import 'pages/wrap_page.dart';
 
 class GalleryPage {
   const GalleryPage(this.title, this.builder);
@@ -90,4 +91,5 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Tokens', (_) => const TokensPage()),
   GalleryPage('Tooltip', (_) => const TooltipPage()),
   GalleryPage('Typography', (_) => const TypographyPage()),
+  GalleryPage('Wrap', (_) => const WrapPage()),
 ];

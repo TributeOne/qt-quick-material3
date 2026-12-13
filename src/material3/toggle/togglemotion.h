@@ -16,6 +16,7 @@
 
 #include "color/colorscheme.h"
 #include "motion/animationcontroller.h"
+#include "motion/motionclock.h"
 
 #include <QtQml/qqmlparserstatus.h>
 #include <QtQml/qqmlregistration.h>
@@ -23,8 +24,6 @@
 #include <QtCore/QObject>
 
 namespace Material3 {
-
-class ToggleClock;
 
 // What moves in a check box and in a radio button, and nothing an app uses:
 // CheckBoxIndicator.qml and RadioLook (radio/radiolook.h) give it the states and draw what it
@@ -35,9 +34,8 @@ class ToggleClock;
 // - the reaction to a press, 100 ms along fastOutSlowIn
 // - the fades of the hover and of the focus, 50 ms along fastOutSlowIn
 //
-// Time comes from one animation of the program for all toggles, which is made with the first
-// movement and runs only while something moves: a toggle at rest has no clock, and choosing
-// another radio button moves two of them with one.
+// Time comes from the clock of all small motions (motion/motionclock.h): a toggle at rest has
+// none.
 //
 // The curves are evaluated by QEasingCurve, which solves them exactly; the source's Cubic ends
 // its search within 0.001 of the time (flutter: animation/curves.dart:396-427), so on the way a
@@ -45,7 +43,7 @@ class ToggleClock;
 //
 // What is set before the component is complete is shown at once, without a way to it: initState
 // (TG:150-182).
-class ToggleMotion : public QObject, public QQmlParserStatus
+class ToggleMotion : public QObject, public QQmlParserStatus, private MotionClock::Client
 {
     Q_OBJECT
     Q_INTERFACES(QQmlParserStatus)
@@ -113,11 +111,9 @@ signals:
     void reactionChanged();
 
 private:
-    friend class ToggleClock;
-
     void changeInput();
-    void advance(double milliseconds);
-    bool isRunning() const;
+    void advance(double milliseconds) override;
+    bool isRunning() const override;
     void update();
 
     bool m_complete = false;
@@ -132,8 +128,6 @@ private:
     AnimationController m_reaction { reactionDuration };
     AnimationController m_hoverFade { fadeDuration };
     AnimationController m_focusFade { fadeDuration };
-    // The time of the clock this has been moved to, while it moves
-    int m_time = 0;
 
     double m_shownPosition = 0.0;
     bool m_reactionShown = false;

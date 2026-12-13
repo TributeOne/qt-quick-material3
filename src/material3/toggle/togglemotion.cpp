@@ -8,65 +8,10 @@
 
 #include "color/colormath.h"
 
-#include <QtCore/QAbstractAnimation>
-#include <QtCore/QCoreApplication>
 #include <QtCore/QEasingCurve>
-#include <QtCore/QList>
 #include <QtCore/QPointF>
-#include <QtCore/QPointer>
 
 namespace Material3 {
-
-// The clock of all toggles that move. It belongs to the application, whose animations are over
-// before it goes.
-class ToggleClock : public QAbstractAnimation
-{
-public:
-    static void add(ToggleMotion *motion)
-    {
-        static QPointer<ToggleClock> clock;
-        if (!clock)
-            clock = new ToggleClock(QCoreApplication::instance());
-        clock->run(motion);
-    }
-
-    // until it is stopped
-    int duration() const override { return -1; }
-
-protected:
-    void updateCurrentTime(int time) override
-    {
-        // what a toggle tells can end another one, or begin its way
-        const QList<QPointer<ToggleMotion>> motions = m_motions;
-        for (const QPointer<ToggleMotion> &motion : motions) {
-            if (!motion || motion->m_time == time)
-                continue;
-            const int elapsed = time - motion->m_time;
-            motion->m_time = time;
-            motion->advance(elapsed);
-        }
-        m_motions.removeIf([](const QPointer<ToggleMotion> &motion) {
-            return !motion || !motion->isRunning();
-        });
-        if (m_motions.isEmpty())
-            stop();
-    }
-
-private:
-    using QAbstractAnimation::QAbstractAnimation;
-
-    void run(ToggleMotion *motion)
-    {
-        if (m_motions.contains(motion))
-            return;
-        motion->m_time = state() == Running ? currentTime() : 0;
-        m_motions.append(motion);
-        if (state() != Running)
-            start();
-    }
-
-    QList<QPointer<ToggleMotion>> m_motions;
-};
 
 static QEasingCurve cubic(double a, double b, double c, double d)
 {
@@ -115,7 +60,7 @@ void ToggleMotion::componentComplete()
     m_focusFade.setValue(m_hovered || m_focused ? 1.0 : 0.0);
     m_complete = true;
     if (isRunning())
-        ToggleClock::add(this);
+        MotionClock::run(this);
     update();
 }
 
@@ -123,7 +68,7 @@ void ToggleMotion::changeInput()
 {
     if (m_complete) {
         if (isRunning())
-            ToggleClock::add(this);
+            MotionClock::run(this);
         update();
     }
     emit inputsChanged();

@@ -79,6 +79,8 @@ private slots:
 
     void dragWins();
     void otherWriterWins();
+    void endsAFlingOfAnotherScroller_data();
+    void endsAFlingOfAnotherScroller();
     void roundedContentYIsNoOtherWriter();
 
     void nestedFlickables();
@@ -602,7 +604,7 @@ void tst_CaretReveal::firstAskDecides()
     focusField(field);
     insetsOf(scene)->setBottom(keyboard);
     frame(scene);
-    QCOMPARE(contentY(flick), 0.0);
+    COMPARE_NEAR(contentY(flick), 0); // it begins with a move that does not show
     scene.step(0);
     scene.step(50);
     const qreal halfway = contentY(flick);
@@ -752,6 +754,80 @@ void tst_CaretReveal::otherWriterWins()
     QCOMPARE(contentY(flick), halfway - 3.3);
     scene.step(100);
     QCOMPARE(contentY(flick), halfway - 3.3);
+}
+
+void tst_CaretReveal::endsAFlingOfAnotherScroller_data()
+{
+    QTest::addColumn<qreal>("start");
+    QTest::addColumn<qreal>("speed");
+
+    QTest::newRow("line above, going away") << 500.0 << 6.5;
+    QTest::newRow("line above, coming back") << 500.0 << -0.5;
+    QTest::newRow("line below, going away") << 100.0 << -1.5;
+    // a whole number next to it would be taken for Qt's rounding
+    QTest::newRow("the step away from a whole one") << 400 + 1.0 / 128 << 6.0;
+    QTest::newRow("on a whole one") << 400.0 << 6.0;
+}
+
+// A scroller of the app's flings the page when the user types. It has been at it for a while
+// and writes contentY first in every frame, until it hears that somebody else did. So it has
+// to hear of it with the key: the source's animateTo() ends the fling (flutter 3.47.9:
+// widgets/scroll_position_with_single_context.dart, animateTo -> beginActivity).
+void tst_CaretReveal::endsAFlingOfAnotherScroller()
+{
+    QFETCH(qreal, start);
+    QFETCH(qreal, speed);
+
+    SteppedScene scene(pageQml(fieldQml("field", start > 300 ? 200 : 900)));
+    QVERIFY(scene.isValid());
+    auto *flick = scene.find(QStringLiteral("flick"));
+    auto *field = scene.find(QStringLiteral("field"));
+    focusField(field);
+    frame(scene);
+    pass(scene, 100);
+
+    flick->setProperty("contentY", start);
+    bool flings = true;
+    bool writes = false;
+    qreal written = start;
+    Listener other([&] {
+        const qreal now = contentY(flick);
+        // what a native list scroller takes for Qt's rounding
+        if (!writes && !(std::abs(now - written) < 1 && now == std::round(now)))
+            flings = false;
+    });
+    connect(flick, SIGNAL(contentYChanged()), &other, SLOT(heard()));
+    const auto fling = [&] {
+        if (!flings)
+            return;
+        writes = true;
+        written += speed;
+        flick->setProperty("contentY", written);
+        writes = false;
+    };
+    scene.step(0);
+    for (int i = 0; i < 2; ++i) {
+        fling();
+        scene.step(10);
+        frame(scene);
+    }
+    QVERIFY(flings);
+
+    QTest::keyClick(scene.root()->window(), Qt::Key_A);
+    const qreal before = contentY(flick);
+    frame(scene);
+    QVERIFY(!flings);
+    COMPARE_NEAR(contentY(flick), before); // nothing to be seen yet
+    for (int i = 0; i < 12; ++i) {
+        fling();
+        scene.step(10);
+        frame(scene);
+    }
+    QCOMPARE(field->property("text").toString(), QStringLiteral("a"));
+    if (start > 300)
+        COMPARE_NEAR(lineOf(field).top(), 20);
+    else
+        COMPARE_NEAR(roomBelow(field, 0), 20);
 }
 
 // A Flickable puts contentY on a whole pixel when its height or its content's changes (Qt
@@ -1267,7 +1343,7 @@ void tst_CaretReveal::appTakesTheFocusMeanwhile()
             insetsOf(scene)->setBottom(keyboard);
         focusField(field);
         frame(scene);
-        QCOMPARE(contentY(flick), 0.0);
+        COMPARE_NEAR(contentY(flick), 0);
 
         int moves = 0;
         Listener listener([&] {

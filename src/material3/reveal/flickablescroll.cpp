@@ -10,6 +10,7 @@
 
 #include <QtQuick/QQuickItem>
 
+#include <algorithm>
 #include <cmath>
 
 namespace Material3 {
@@ -56,6 +57,24 @@ bool FlickableScroll::scrollTo(qreal contentY, bool animated)
     connect(m_flickable, SIGNAL(contentYChanged()), this, SLOT(contentYMoved()));
     m_animation.start();
     return true;
+}
+
+// The animation begins by writing where contentY is already, and nobody hears of that. A
+// scroller of the app's that flings the page would write again before the next step, and be
+// taken for the one that wins. So there is a first move at once, much too small to be seen. Not
+// to a whole number: so close by, that looks like a Flickable's rounding (contentYMoved()).
+void FlickableScroll::takeOver()
+{
+    if (!m_flickable || m_animation.state() != QAbstractAnimation::Running)
+        return;
+    // one that was on its way before has moved
+    if (m_flickable->property("contentY").toReal() != m_from)
+        return;
+    const qreal way = m_to - m_from;
+    qreal move = std::copysign(std::min(1.0 / 128, std::abs(way)), way);
+    if (m_from + move == std::round(m_from + move))
+        move /= 2;
+    write(m_from + move);
 }
 
 void FlickableScroll::stop()

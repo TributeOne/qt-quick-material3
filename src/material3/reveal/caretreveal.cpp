@@ -278,6 +278,12 @@ void CaretReveal::look()
         if (place != contentY && scroll->scrollTo(place, m_animated) && m_animated)
             moved += place - contentY;
     }
+    for (const QPointer<FlickableScroll> &scroll : std::as_const(scrolls)) {
+        if (!self || !m_following)
+            return;
+        if (scroll)
+            scroll->takeOver();
+    }
 }
 
 } // namespace Material3

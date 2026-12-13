@@ -36,6 +36,9 @@ public:
     QQuickItem *flickable() const { return m_flickable; }
     // Returns whether it does: the user's finger may have it
     bool scrollTo(qreal contentY, bool animated);
+    // Has a scroller of the app's hear that contentY is written by somebody else now. After
+    // an animated scrollTo(), once no place is told from this Flickable any more
+    void takeOver();
 
     // The height and the bottom margin last seen (CaretReveal)
     qreal height = 0;

@@ -314,7 +314,11 @@ T.Menu {
             (control.itemAt(i) as MenuItem)?.makeLook();
     }
     onAboutToHide: control.closing = true
-    onOpened: control.closing = false
+    onOpened: {
+        control.closing = false;
+        // VoiceOver may have asked while the last entries were still invisible
+        FadedIn.tell(control.contentItem);
+    }
     onClosed: control.closing = false
 
     // The current entry of a menu that scrolls is brought into view here; see

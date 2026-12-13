@@ -3,6 +3,9 @@
 #include "icons/icondata.h"
 
 #include <QtGui/QGuiApplication>
+#if defined(Q_OS_IOS)
+#  include <QtGui/QClipboard>
+#endif
 #include <QtQml/QQmlApplicationEngine>
 #include <QtQuick/QQuickWindow>
 #include <QtQuickControls2/QQuickStyle>
@@ -22,6 +25,15 @@ int main(int argc, char *argv[])
     // Before the application object as well (galleryscrollers.h)
     Gallery::GalleryScrollers::prepareApplication();
     QGuiApplication app(argc, argv);
+#if defined(Q_OS_IOS)
+    // Up to Qt 6.11.3 every text field reads the pasteboard when its content has changed, so
+    // also when the app comes back after another app has copied something. iOS then asks
+    // whether the app may paste, and the app stands still until the answer. Without the
+    // clipboard's signals no field reads unasked; copy, cut and paste do not need them. The
+    // app gets no QClipboard::dataChanged() either, which the gallery does not use. To be
+    // removed with the Qt version that has the fix (QTBUG-149610, qtdeclarative 7d0a433a9d).
+    QGuiApplication::clipboard()->blockSignals(true);
+#endif
     // This project's style, and no fallback style on purpose: a control that is not ported
     // yet shows up as Qt's Basic one, which keeps visible what is missing. An app sets
     // QQuickStyle::setFallbackStyle("Material") here instead (README.md).

@@ -35,7 +35,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: 12
 
-                ComboBox {
+                ChoiceBox {
                     id: durationBox
 
                     objectName: "durationBox"

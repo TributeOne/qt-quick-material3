@@ -30,7 +30,7 @@ Item {
                 text: qsTr("Brightness")
             }
 
-            ComboBox {
+            ChoiceBox {
                 objectName: "brightnessBox"
                 Layout.fillWidth: true
                 // in the order of Theme's enumerators
@@ -42,7 +42,7 @@ Item {
                 text: qsTr("Platform")
             }
 
-            ComboBox {
+            ChoiceBox {
                 objectName: "platformBox"
                 Layout.fillWidth: true
                 // in the order of Theme's enumerators

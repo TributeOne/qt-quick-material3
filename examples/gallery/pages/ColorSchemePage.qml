@@ -235,7 +235,7 @@ Item {
                     text: qsTr("Seed color")
                 }
 
-                ComboBox {
+                ChoiceBox {
                     objectName: "seedBox"
                     Layout.fillWidth: true
                     model: root.seeds.map(seed => seed === "" ? qsTr("None (baseline scheme)") : seed)

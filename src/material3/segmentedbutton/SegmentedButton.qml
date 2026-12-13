@@ -251,6 +251,7 @@ T.Control {
                 required property ButtonSegment modelData
                 required property int index
 
+                objectName: segmentItem.modelData.buttonObjectName
                 segment: segmentItem.modelData
                 x: layout.visualIndex(segmentItem.index) * layout.segmentWidth
                 width: layout.segmentWidth

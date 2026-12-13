@@ -35,4 +35,8 @@ QtObject {
     // Whether the segment can be selected (segmented_button.dart:47, default true at :29). A
     // disabled segment has the disabled colors and takes no tap and no focus.
     property bool enabled: true
+
+    // The objectName of the button that is drawn for the segment, for tests and tools that
+    // find it by that. Not in the source.
+    property string buttonObjectName
 }

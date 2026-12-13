@@ -106,6 +106,37 @@ T.Button {
     // (SB:651-657), not a check box; see IconButton.qml for what the platforms make of it
     Accessible.role: Accessible.Button
     Accessible.selected: control.selected
+    // Only iOS is told by Qt that a button is selected; macOS, Windows and Android say
+    // whether it is checked, and that only of one that can be (Qt 6.11.3:
+    // quiaccessibilityelement.mm:176, qcocoaaccessibility.mm:402-406,
+    // qwindowsuiamainprovider.cpp:316-319, androidjniaccessibility.cpp:808-809). Both on iOS
+    // would say it twice.
+    Accessible.checkable: tellsChecked.checkable
+    Accessible.checked: tellsChecked.checked
+    // The template writes its own over them, which is false, when the button is made while
+    // assistive technology is on, and when that is switched on later
+    // (QQuickAbstractButton::accessibilityActiveChanged())
+    Accessible.onCheckableChanged: tellsChecked.keep()
+    Accessible.onCheckedChanged: tellsChecked.keep()
+
+    QtObject {
+        id: tellsChecked
+
+        objectName: "tellsChecked"
+
+        property bool checkable: Qt.platform.os !== "ios"
+        readonly property bool checked: tellsChecked.checkable && control.selected
+
+        onCheckableChanged: tellsChecked.keep()
+        onCheckedChanged: tellsChecked.keep()
+
+        function keep(): void {
+            if (control.Accessible.checkable !== tellsChecked.checkable)
+                control.Accessible.checkable = tellsChecked.checkable;
+            if (control.Accessible.checked !== tellsChecked.checked)
+                control.Accessible.checked = tellsChecked.checked;
+        }
+    }
 
     // Return and Enter click it as Space does, which comes from the template: the source's
     // ActivateIntent (flutter 3.47.9: widgets/app.dart:1265-1267, 1346-1348, chosen at

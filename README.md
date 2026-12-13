@@ -443,7 +443,8 @@ Column {
   owns: a tap only asks for a new one with `selectionChanged(selection)`, by the
   original's rules (`multiSelectionEnabled`, `emptySelectionAllowed`). The selected
   segment shows a check (`showSelectedIcon`, `selectedIconName`); `enabled: false`
-  disables the whole button. A segment's `tooltip` shows over it. Every segment is as
+  disables the whole button. A segment's `tooltip` shows over it, and its
+  `buttonObjectName` is the `objectName` of its button, for tests. Every segment is as
   wide as the widest, and a width given to the button is split equally. Not ported:
   segments without a label, the vertical direction, and the outline in two colors where
   only some segments are disabled.
@@ -548,7 +549,8 @@ Column {
   `text` as its name (an `IconButton` draws no text: its `text`, or else its `tooltip`,
   is the name, and a tooltip beside a text is the description), a
   checkable `IconButton` is a button that is selected while checked, a segment of a
-  `SegmentedButton` a button that is selected while its segment is, a tile has the role
+  `SegmentedButton` a button that is selected while its segment is (and, except on iOS,
+  checked, since Qt tells the other platforms only that), a tile has the role
   of a list item with its title as name (an `ItemDelegate` its `text`, selected while
   `highlighted`), a progress indicator the role of a progress bar
   with its value (an indeterminate one has none), a divider the role of a separator.

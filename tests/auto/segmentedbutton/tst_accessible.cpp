@@ -8,6 +8,7 @@
 #include <QtGui/QAccessible>
 #include <QtGui/QGuiApplication>
 #include <QtTest/QTest>
+#include <QtCore/QScopeGuard>
 
 #include <memory>
 
@@ -21,6 +22,9 @@ class tst_SegmentedButtonAccessible : public QObject
 private slots:
     void initTestCase();
     void segments();
+    void checkedState_data();
+    void checkedState();
+    void buttonName();
 
 private:
     std::unique_ptr<QQuickItem> create(const QByteArray &qml);
@@ -58,9 +62,9 @@ QQuickItem *tst_SegmentedButtonAccessible::segmentAt(QQuickItem *button, int ind
     return segment;
 }
 
-// Each segment is a button with its label as name, selected while it is selected and
-// never checkable: the source wraps each segment's TextButton in Semantics with selected
-// (segmented_button.dart:651-657), as the toggle of buttons/IconButton.qml does
+// Each segment is a button with its label as name, selected while it is selected: the source
+// wraps each segment's TextButton in Semantics with selected (segmented_button.dart:651-657),
+// as the toggle of buttons/IconButton.qml does. For checked see checkedState().
 void tst_SegmentedButtonAccessible::segments()
 {
     const std::unique_ptr<QQuickItem> button = create(
@@ -80,8 +84,6 @@ void tst_SegmentedButtonAccessible::segments()
         QVERIFY(interface);
         QCOMPARE(interface->role(), QAccessible::Button);
         QCOMPARE(interface->text(QAccessible::Name), names.at(i));
-        QVERIFY(!interface->state().checkable);
-        QVERIFY(!interface->state().checked);
         QCOMPARE(bool(interface->state().selected), i == 1);
         QCOMPARE(bool(interface->state().disabled), i == 2);
         QCOMPARE(bool(interface->state().focusable), i != 2);
@@ -103,6 +105,69 @@ void tst_SegmentedButtonAccessible::segments()
         QVERIFY(interface->state().disabled);
         QCOMPARE(interface->role(), QAccessible::Button);
     }
+}
+
+void tst_SegmentedButtonAccessible::checkedState_data()
+{
+    QTest::addColumn<bool>("ios");
+    QTest::addColumn<bool>("late");
+    QTest::newRow("told as checked") << false << false;
+    QTest::newRow("told as checked, listened to later") << false << true;
+    QTest::newRow("told as selected") << true << false;
+    QTest::newRow("told as selected, listened to later") << true << true;
+}
+
+// Which segment is selected reaches the user on every platform: Qt tells iOS of selected, and
+// the others of checked, of a button that is checkable. Not both on iOS, which would say it
+// twice. The template writes its own state when assistive technology is switched on.
+void tst_SegmentedButtonAccessible::checkedState()
+{
+    QFETCH(bool, ios);
+    QFETCH(bool, late);
+    const auto active = qScopeGuard([] { QAccessible::setActive(true); });
+    if (late)
+        QAccessible::setActive(false);
+    const std::unique_ptr<QQuickItem> button = create(
+            "SegmentedButton { selected: [1]\n"
+            "ButtonSegment { label: \"Day\" } ButtonSegment { label: \"Week\" } }");
+    QVERIFY(button);
+    for (int i = 0; i < 2; ++i) {
+        auto *rule = segmentAt(button.get(), i)->findChild<QObject *>("tellsChecked");
+        QVERIFY(rule);
+        QCOMPARE(rule->property("checkable").toBool(), true); // the test does not run on iOS
+        rule->setProperty("checkable", !ios);
+    }
+    if (late)
+        QAccessible::setActive(true);
+
+    const auto check = [&](int selected) {
+        for (int i = 0; i < 2; ++i) {
+            const QAccessibleInterface *interface =
+                    QAccessible::queryAccessibleInterface(segmentAt(button.get(), i));
+            QVERIFY(interface);
+            QCOMPARE(interface->role(), QAccessible::Button);
+            QCOMPARE(bool(interface->state().selected), i == selected);
+            QCOMPARE(bool(interface->state().checkable), !ios);
+            QCOMPARE(bool(interface->state().checked), !ios && i == selected);
+        }
+    };
+    check(1);
+    if (QTest::currentTestFailed())
+        return;
+    QVERIFY(QQmlProperty::write(button.get(), QStringLiteral("selected"),
+                                QVariant::fromValue(QList<int> { 0 })));
+    check(0);
+}
+
+void tst_SegmentedButtonAccessible::buttonName()
+{
+    const std::unique_ptr<QQuickItem> button = create(
+            "SegmentedButton { selected: [0]\n"
+            "ButtonSegment { label: \"Day\"; buttonObjectName: \"day\" }\n"
+            "ButtonSegment { label: \"Week\" } }");
+    QVERIFY(button);
+    QCOMPARE(segmentAt(button.get(), 0)->objectName(), QStringLiteral("day"));
+    QCOMPARE(segmentAt(button.get(), 1)->objectName(), QString());
 }
 
 int main(int argc, char **argv)

@@ -6,6 +6,7 @@
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
 
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Templates as T
 import Material3
@@ -36,6 +37,10 @@ import Material3
 //   pressedOverlayColor, which one of the buttons needs
 //   (outlined_icon_button_defaults_m3.g.dart:65-73); it is then a second layer over the
 //   first, since a StateLayer has one color.
+// - Most buttons have no outline or no shadow, and are never hovered, focused or pressed. So
+//   the outline, the shadow and the state layers (ButtonInk) are made when there is something
+//   of them to see, and stay. The elevation and the outline's color are on their way as if
+//   they had been there.
 //
 // Known deviations from the source: when an opaque fill becomes translucent while the
 // elevation falls to 0, the source changes the fill only after the elevation
@@ -75,8 +80,30 @@ Rectangle {
 
     readonly property bool pressHasOwnColor: !Qt.colorEqual(root.pressedOverlayColor, root.overlayColor)
 
-    // The outline as it is drawn
-    readonly property alias outline: outlineItem
+    // The outline as it is drawn; null until there is one to see
+    property Outline outline: null
+    property ElevationShadow shadow: null
+    property ButtonInk ink: null
+
+    readonly property bool needsOutline: root.outlineColor.a > 0 || root.animatedOutlineColor.a > 0
+    readonly property bool needsShadow: root.elevation > 0 || root.animatedElevation > 0
+    readonly property bool needsInk: root.hovered || root.control.visualFocus || root.control.down
+
+    function makeNeeded(): void {
+        if (root.needsShadow && root.shadow === null)
+            root.shadow = shadowComponent.createObject(root) as ElevationShadow;
+        if (root.needsOutline && root.outline === null)
+            root.outline = outlineComponent.createObject(root) as Outline;
+        if (root.needsInk && root.ink === null)
+            root.ink = inkComponent.createObject(root, {
+                container: root
+            }) as ButtonInk;
+    }
+
+    onNeedsOutlineChanged: root.makeNeeded()
+    onNeedsShadowChanged: root.makeNeeded()
+    onNeedsInkChanged: root.makeNeeded()
+    Component.onCompleted: root.makeNeeded()
 
     // StadiumBorder (text_button_defaults_m3.g.dart:103)
     radius: Shapes.full
@@ -97,82 +124,42 @@ Rectangle {
         }
     }
 
-    ElevationShadow {
-        anchors.fill: parent
-        z: -1
-        topLeftRadius: root.topLeftRadius
-        topRightRadius: root.topRightRadius
-        bottomLeftRadius: root.bottomLeftRadius
-        bottomRightRadius: root.bottomRightRadius
-        elevation: root.animatedElevation
-        color: root.shadowColor
-    }
+    Component {
+        id: shadowComponent
 
-    Outline {
-        id: outlineItem
-
-        anchors.fill: parent
-        topLeftRadius: root.topLeftRadius
-        topRightRadius: root.topRightRadius
-        bottomLeftRadius: root.bottomLeftRadius
-        bottomRightRadius: root.bottomRightRadius
-        strokeWidth: 1 // flutter: painting/borders.dart:71
-        color: root.animatedOutlineColor
-    }
-
-    // hovered and focused, and the press where it has their color
-    StateLayer {
-        id: layer
-
-        anchors.fill: parent
-        topLeftRadius: root.topLeftRadius
-        topRightRadius: root.topRightRadius
-        bottomLeftRadius: root.bottomLeftRadius
-        bottomRightRadius: root.bottomRightRadius
-        color: root.overlayColor
-        hoverOpacity: root.hoverOpacity
-        focusOpacity: root.focusOpacity
-        pressedOpacity: root.pressedOpacity
-        hovered: root.hovered
-        focused: root.control.visualFocus
-        pressed: root.control.down && !root.pressHasOwnColor
-        // the control's place of the press, seen from the container
-        pressX: root.control.pressX - root.x
-        pressY: root.control.pressY - root.y
-        rippleRect: root.rippleRect
-    }
-
-    // the press in a color of its own
-    StateLayer {
-        id: pressLayer
-
-        anchors.fill: parent
-        topLeftRadius: root.topLeftRadius
-        topRightRadius: root.topRightRadius
-        bottomLeftRadius: root.bottomLeftRadius
-        bottomRightRadius: root.bottomRightRadius
-        color: root.pressedOverlayColor
-        pressedOpacity: root.pressedOpacity
-        pressed: root.control.down && root.pressHasOwnColor
-        pressX: root.control.pressX - root.x
-        pressY: root.control.pressY - root.y
-        rippleRect: root.rippleRect
-    }
-
-    Connections {
-        // only a release is a tap (StateLayer.confirm)
-        function onDownChanged() {
-            if (root.control.down)
-                return;
-            layer.cancel();
-            pressLayer.cancel();
+        ElevationShadow {
+            anchors.fill: parent
+            z: -1
+            topLeftRadius: root.topLeftRadius
+            topRightRadius: root.topRightRadius
+            bottomLeftRadius: root.bottomLeftRadius
+            bottomRightRadius: root.bottomRightRadius
+            elevation: root.animatedElevation
+            color: root.shadowColor
         }
+    }
 
-        function onReleased() {
-            layer.confirm();
-            pressLayer.confirm();
+    Component {
+        id: outlineComponent
+
+        Outline {
+            anchors.fill: parent
+            topLeftRadius: root.topLeftRadius
+            topRightRadius: root.topRightRadius
+            bottomLeftRadius: root.bottomLeftRadius
+            bottomRightRadius: root.bottomRightRadius
+            strokeWidth: 1 // flutter: painting/borders.dart:71
+            color: root.animatedOutlineColor
         }
+    }
 
-        target: root.control
+    Component {
+        id: inkComponent
+
+        ButtonInk {
+            anchors.fill: parent
+            // over the outline, whichever was made first
+            z: 1
+        }
     }
 }

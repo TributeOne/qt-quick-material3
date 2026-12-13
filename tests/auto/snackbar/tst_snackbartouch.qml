@@ -47,16 +47,6 @@ TestCase {
         return bar;
     }
 
-    // The state layer of a button: what shows the hover
-    function stateLayerOf(container: Item): StateLayer {
-        for (let i = 0; i < container.children.length; ++i) {
-            if (container.children[i] instanceof StateLayer)
-                return container.children[i] as StateLayer;
-        }
-        fail("no state layer");
-        return null;
-    }
-
     // The button a part belongs to
     function buttonOf(part: Item): T.AbstractButton {
         let item = part;
@@ -82,7 +72,8 @@ TestCase {
         const bar = createBar();
         const container = data.part === "actionItem" ? bar.actionItem : buttonOf(bar.closeIconItem).background;
         const button = container.parent as T.AbstractButton;
-        const layer = stateLayerOf(container);
+        // its hovered is what the state layer shows
+        const layer = container as ButtonContainer;
         const touch = touchEvent(button);
         touch.press(0, button, button.width / 2, button.height / 2).commit();
         testCase.skipIfActivationLost();

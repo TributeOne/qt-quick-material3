@@ -81,6 +81,11 @@ TestCase {
         return Math.abs(a.r - b.r) <= step && Math.abs(a.g - b.g) <= step && Math.abs(a.b - b.b) <= step && Math.abs(a.a - b.a) <= step;
     }
 
+    // A container without an outline to see has none (ButtonContainer.qml)
+    function outlineShown(container: ButtonContainer): color {
+        return container.outline !== null ? container.outline.color : "#00000000";
+    }
+
     // A color that is on its way for 200 ms
     function tryColor(read: var, expected: color, what: string) {
         tryVerify(() => sameColor(read(), expected), 2000);
@@ -548,8 +553,9 @@ TestCase {
         compare(label.color, expected.foreground);
         compare(icon.color, expected.foreground);
         compare(container.color, expected.background);
-        compare(container.outline.color, expected.outline);
-        compare(container.outline.strokeWidth, 1);
+        compare(outlineShown(container), expected.outline);
+        if (container.outline !== null)
+            compare(container.outline.strokeWidth, 1);
         // StadiumBorder
         compare(container.radius, Shapes.full);
         // the overlay: the foreground color at 0.1 pressed, 0.08 hovered, 0.1 focused
@@ -566,7 +572,7 @@ TestCase {
         tryColor(() => label.color, withOpacity(scheme.onSurface, 0.38), "disabled label");
         tryColor(() => icon.color, withOpacity(scheme.onSurface, 0.38), "disabled icon");
         compare(container.color, expected.disabledBackground);
-        tryColor(() => container.outline.color, expected.disabledOutline, "disabled outline");
+        tryColor(() => outlineShown(container), expected.disabledOutline, "disabled outline");
         compare(container.elevation, 0);
 
         // and back, with the theme of the other brightness
@@ -778,7 +784,7 @@ TestCase {
         button.forceActiveFocus(Qt.TabFocusReason);
         verify(button.visualFocus);
         compare(container.outlineColor, scheme.primary);
-        tryColor(() => container.outline.color, scheme.primary, "focused outline");
+        tryColor(() => outlineShown(container), scheme.primary, "focused outline");
         button.focus = false;
         compare(container.outlineColor, scheme.outline);
     }
@@ -800,7 +806,7 @@ TestCase {
         button.enabled = false;
         compare(button.sideColor, withOpacity(scheme.onSurface, 0.12));
         compare(container.outlineColor, withOpacity(scheme.onSurface, 0.12));
-        tryColor(() => container.outline.color, withOpacity(scheme.onSurface, 0.12), "disabled outline");
+        tryColor(() => outlineShown(container), withOpacity(scheme.onSurface, 0.12), "disabled outline");
     }
 
     // A side given to styleFrom holds in every state, focused and disabled included
@@ -814,15 +820,15 @@ TestCase {
         }) as OutlinedButton;
         const container = button.background as ButtonContainer;
         compare(container.outlineColor, scheme.error);
-        tryColor(() => container.outline.color, scheme.error, "enabled outline");
+        tryColor(() => outlineShown(container), scheme.error, "enabled outline");
         button.forceActiveFocus(Qt.TabFocusReason);
         verify(button.visualFocus);
         compare(container.outlineColor, scheme.error);
-        tryColor(() => container.outline.color, scheme.error, "focused outline");
+        tryColor(() => outlineShown(container), scheme.error, "focused outline");
         button.focus = false;
         button.enabled = false;
         compare(container.outlineColor, scheme.error);
-        tryColor(() => container.outline.color, scheme.error, "disabled outline");
+        tryColor(() => outlineShown(container), scheme.error, "disabled outline");
     }
 
     function test_labelButtonOverrides_data(): list<var> {
@@ -970,7 +976,7 @@ TestCase {
             compare(container.hoverOpacity, 0.08, what + ": hover opacity");
             compare(container.focusOpacity, row[5], what + ": focus opacity");
             compare(container.outlineColor, row[6], what + ": outline");
-            tryColor(() => container.outline.color, row[6], what + ": outline shown");
+            tryColor(() => outlineShown(container), row[6], what + ": outline shown");
             compare(container.elevation, 0);
             compare(container.radius, Shapes.full);
 

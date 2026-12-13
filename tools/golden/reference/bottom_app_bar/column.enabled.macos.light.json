@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "scene": "bottom_app_bar/column",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        0,
+        360,
+        80
+      ]
+    },
+    "icon_0": {
+      "kind": "icon",
+      "rect": [
+        168,
+        18,
+        24,
+        24
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        159.428,
+        42,
+        41.145,
+        20
+      ],
+      "baseline": 56.795
+    }
+  }
+}

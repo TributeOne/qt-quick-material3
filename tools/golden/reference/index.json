@@ -2215,6 +2215,58 @@
       ]
     },
     {
+      "id": "bottom_app_bar/buttons",
+      "size": [
+        360,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "bottom_app_bar/column",
+      "size": [
+        360,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "bottom_app_bar/inset",
+      "size": [
+        360,
+        114
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
       "id": "tooltip/below",
       "size": [
         240,

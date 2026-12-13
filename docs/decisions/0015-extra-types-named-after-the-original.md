@@ -35,7 +35,7 @@ item of a button of 64 x 48 with paddings of 12 was 40 x 24, the line of its lab
   `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `Divider`, `VerticalDivider`,
   `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`,
   `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`,
-  `CloseButton`, `Tooltip`), built on the template that gives it behavior, keyboard handling and
+  `CloseButton`, `BottomAppBar`, `Tooltip`), built on the template that gives it behavior, keyboard handling and
   accessibility (`T.Button`, `T.ItemDelegate`, `T.SwitchDelegate`, `T.CheckDelegate`,
   `T.RadioDelegate`, `T.ProgressBar`, `T.Dialog`, `T.Popup`, `T.ToolBar`, `T.Control` for a
   row of buttons), or on `Item` where there is no behavior.

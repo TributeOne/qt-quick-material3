@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "scene": "bottom_app_bar/buttons",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    360,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        0,
+        360,
+        80
+      ]
+    },
+    "icon_0": {
+      "kind": "icon",
+      "rect": [
+        28,
+        28,
+        24,
+        24
+      ]
+    },
+    "icon_1": {
+      "kind": "icon",
+      "rect": [
+        76,
+        28,
+        24,
+        24
+      ]
+    }
+  }
+}

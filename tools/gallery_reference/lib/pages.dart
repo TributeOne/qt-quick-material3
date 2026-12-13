@@ -9,6 +9,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'pages/app_bar_page.dart';
+import 'pages/bottom_app_bar_page.dart';
 import 'pages/bottom_sheet_page.dart';
 import 'pages/buttons_page.dart';
 import 'pages/checkbox_page.dart';
@@ -50,6 +51,7 @@ class GalleryPage {
 
 final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('App Bar', (_) => const AppBarPage()),
+  GalleryPage('Bottom App Bar', (_) => const BottomAppBarPage()),
   GalleryPage('Bottom Sheet', (_) => const BottomSheetPage()),
   GalleryPage('Buttons', (_) => const ButtonsPage()),
   GalleryPage('Checkbox', (_) => const CheckboxPage()),

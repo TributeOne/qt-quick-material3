@@ -747,6 +747,25 @@ leading, the title, an `IconButton` with `bookmark_border` and a
   reads before its scroll listener (`app_bar.dart:941-945`); the Qt scene sets
   `scrolledUnder`.
 
+## bottom_app_bar
+
+`BottomAppBar` as the `bottomNavigationBar` of a `Scaffold`, over the whole
+scene. `buttons` (two `IconButton`s in a `Row`; 360 x 80; light and dark),
+`column` (an icon above the text "Queue" in the middle; 360 x 80; light),
+`inset` (the bar of `buttons` with the window's insets 34 at the bottom and 20
+at the left; 360 x 114; light); `ios` and `macos`. Parts `container`, `icon_0`,
+`icon_1`, and in `column` `icon_0` and `label`.
+
+- 80 high (`generated/bottom_app_bar_defaults_m3.g.dart:14`) with the padding
+  of 12 and 16 inside (`bottom_app_bar.dart:222-233`): the child is 56 high.
+  Fill `surfaceContainer` (line 22), neither a shadow nor a tint at the
+  elevation 3 (lines 13, 25, 28).
+- The `SafeArea` lies around the 80 (`bottom_app_bar.dart:238`), the fill
+  reaches to the edge. The `Scaffold` takes the inset at the top away only
+  (`scaffold.dart:3350-3361`).
+- The text of `column` is `bodyMedium`, which the bar's `Material` hands on
+  (`material.dart:471-472`).
+
 ## tooltip
 
 `Tooltip` with the message "Settings" around a box of 40 x 40 (the size of an

@@ -234,6 +234,24 @@ void main() {
       );
     });
 
+    testWidgets('Bottom App Bar: the whole content of a bar takes a tap', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Bottom App Bar');
+      final Finder bars = find.byType(BottomAppBar);
+      expect(bars, findsNWidgets(3));
+      expect(tester.getSize(bars.first).height, 80);
+      expect(find.text('Taps: 0'), findsOneWidget);
+
+      final Rect bar = tester.getRect(bars.at(1));
+      await tester.tapAt(bar.topLeft + const Offset(17, 13));
+      await tester.pumpAndSettle();
+      expect(find.text('Taps: 1'), findsOneWidget);
+      await tester.tapAt(bar.topLeft + const Offset(8, 40));
+      await tester.pumpAndSettle();
+      expect(find.text('Taps: 1'), findsOneWidget);
+    });
+
     testWidgets('Bottom Sheet: a sheet opens and a row closes it', (
       tester,
     ) async {

@@ -4,6 +4,7 @@
 import 'scene.dart';
 import 'scenes/alert_dialog.dart';
 import 'scenes/app_bar.dart';
+import 'scenes/bottom_app_bar.dart';
 import 'scenes/bottom_sheet.dart';
 import 'scenes/checkbox.dart';
 import 'scenes/color_roles.dart';
@@ -55,6 +56,7 @@ final List<Scene> allScenes = <Scene>[
   ...popupMenuScenes,
   ...snackBarScenes,
   ...appBarScenes,
+  ...bottomAppBarScenes,
   ...tooltipScenes,
   ...progressScenes,
   ...textSelectionScenes,

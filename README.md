@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -173,7 +173,8 @@ ApplicationWindow {
 `AppBar` (while `primary`), `Dialog`, `Menu` and `SnackBar` keep their content out of the
 insets themselves, `BottomSheet` with `useSafeArea` those at the top and the sides; its
 content minds the one at the bottom. An `AppBar` takes the window's insets wherever it is:
-a bar that is not at the window's top has `primary: false`.
+a bar that is not at the window's top has `primary: false`. A `BottomAppBar` does the same
+at the lower edge.
 
 The text of the status bar then lies over the app bar. Its color follows the color scheme of
 the application and not `Theme.brightness`: an app that sets a brightness of its own sets
@@ -622,6 +623,24 @@ Column {
   `backRequested()`. The title is centered on iOS and macOS with fewer than two actions.
   `scrolledUnder`, or a `scrollTarget` Flickable that is scrolled, tints the bar. Icon
   buttons in it get the bar's icon colors unless they have their own.
+- **BottomAppBar:** the bar at the bottom of a page, for `ApplicationWindow.footer` or
+  `Page.footer`, or placed by the app: 80 high (`barHeight`), in `surfaceContainer`
+  (`color`), with whatever the app puts in. While `primary` the window's insets at the
+  bottom and the sides are added around that. The content's box is 12 and 16 further in
+  (`verticalContentPadding`, `horizontalContentPadding`); an item with
+  `anchors.fill: parent` fills it:
+
+  ```qml
+  footer: BottomAppBar {
+      RowLayout {
+          anchors.fill: parent
+
+          IconButton { icon.name: "menu"; text: qsTr("Menu") }
+          IconButton { icon.name: "search"; text: qsTr("Search") }
+      }
+  }
+  ```
+
 - **Tooltip:** declared in the item it explains (its `target`), with a `message`. A mouse
   shows it at once while it rests on the target and hides it 100 ms after it left
   (`waitDuration`, `exitDuration`); a finger shows it by a long press of 500 ms that does
@@ -790,6 +809,9 @@ Each is stated where the code is, with its sources; the file is named here.
   floating-button handling; its buttons are not in the window's Tab order (once focused,
   Tab and Backtab lead back out); no swipe to dismiss; the floating margin always takes
   presses.
+- **BottomAppBar:** no notch, floating action button, elevation, shadow, tint or clip. It
+  takes every press that its items do not. Behind the on-screen keyboard it keeps the
+  lower inset, which the source's bar loses there (`BottomAppBar.qml`).
 - **The on-screen keyboard:** by default `ViewInsets.bottom` takes the keyboard's height
   from Qt and assumes it docked at the screen's lower edge; it changes when Qt reports
   the keyboard, not frame by frame with the keyboard's animation as in the source, so what

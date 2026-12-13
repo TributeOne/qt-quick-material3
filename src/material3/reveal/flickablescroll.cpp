@@ -7,7 +7,6 @@
 
 #include "flickablescroll_p.h"
 #include "reveal.h"
-#include "motion/easings.h"
 
 #include <QtQuick/QQuickItem>
 
@@ -16,14 +15,11 @@
 
 namespace Material3 {
 
-// _caretAnimationDuration and _caretAnimationCurve, Curves.fastOutSlowIn (flutter:
-// widgets/editable_text.dart:4558-4559, animation/curves.dart:1867)
-static constexpr int duration = 100;
-static constexpr Cubic fastOutSlowIn { 0.4, 0.0, 0.2, 1.0 };
-
-FlickableScroll::FlickableScroll(QQuickItem *flickable) : m_flickable(flickable)
+FlickableScroll::FlickableScroll(QQuickItem *flickable, Qt::Orientation orientation,
+                                 int milliseconds, const Cubic &curve)
+    : m_flickable(flickable), m_orientation(orientation), m_curve(curve)
 {
-    m_animation.setDuration(duration);
+    m_animation.setDuration(milliseconds);
     m_animation.setStartValue(0.0);
     m_animation.setEndValue(1.0);
     connect(&m_animation, &QVariantAnimation::valueChanged, this, [this](const QVariant &value) {
@@ -42,34 +38,42 @@ bool FlickableScroll::scrolls(const QQuickItem *flickable, const QQuickItem *ite
     return content && content->isAncestorOf(item);
 }
 
-bool FlickableScroll::scrollTo(qreal contentY, bool animated)
+qreal FlickableScroll::place() const
+{
+    return m_flickable->property(m_orientation == Qt::Vertical ? "contentY" : "contentX").toReal();
+}
+
+bool FlickableScroll::scrollTo(qreal place, bool animated)
 {
     // a drag goes on from where the finger is, whatever is written meanwhile
     if (!m_flickable || m_flickable->property("dragging").toBool())
         return false;
     stop();
     if (!animated) {
-        write(contentY);
+        write(place);
         return true;
     }
-    m_from = m_written = m_flickable->property("contentY").toReal();
-    m_to = contentY;
+    m_from = m_written = this->place();
+    m_to = place;
     connect(m_flickable, SIGNAL(movementStarted()), this, SLOT(stop()));
-    connect(m_flickable, SIGNAL(contentYChanged()), this, SLOT(contentYMoved()));
+    if (m_orientation == Qt::Vertical)
+        connect(m_flickable, SIGNAL(contentYChanged()), this, SLOT(moved()));
+    else
+        connect(m_flickable, SIGNAL(contentXChanged()), this, SLOT(moved()));
     m_animation.start();
     return true;
 }
 
-// The animation begins by writing where contentY is already, and nobody hears of that. A
+// The animation begins by writing where the content is already, and nobody hears of that. A
 // scroller of the app's that flings the page would write again before the next step, and be
 // taken for the one that wins. So there is a first move at once, much too small to be seen. Not
-// to a whole number: so close by, that looks like a Flickable's rounding (contentYMoved()).
+// to a whole number: so close by, that looks like a Flickable's rounding (moved()).
 void FlickableScroll::takeOver()
 {
     if (!m_flickable || m_animation.state() != QAbstractAnimation::Running)
         return;
     // one that was on its way before has moved
-    if (m_flickable->property("contentY").toReal() != m_from)
+    if (place() != m_from)
         return;
     const qreal way = m_to - m_from;
     qreal move = std::copysign(std::min(1.0 / 128, std::abs(way)), way);
@@ -91,29 +95,29 @@ void FlickableScroll::step(qreal progress)
         stop();
         return;
     }
-    write(m_from + (m_to - m_from) * fastOutSlowIn.transform(progress));
+    write(m_from + (m_to - m_from) * m_curve.transform(progress));
 }
 
-void FlickableScroll::write(qreal contentY)
+void FlickableScroll::write(qreal place)
 {
     m_writing = true;
-    m_flickable->setProperty("contentY", contentY);
+    m_flickable->setProperty(m_orientation == Qt::Vertical ? "contentY" : "contentX", place);
     m_writing = false;
     if (m_flickable)
-        m_written = m_flickable->property("contentY").toReal();
+        m_written = this->place();
 }
 
-void FlickableScroll::contentYMoved()
+void FlickableScroll::moved()
 {
     if (m_writing)
         return;
     // Somebody else moves it: the user, through a scroller of the app's. But a Flickable
-    // also puts contentY on a whole pixel when its height, its content's or a margin
+    // also puts its content on a whole pixel when its size, its content's or a margin
     // changes (Qt 6.11.3: QQuickFlickablePrivate::fixup() in qquickflickable.cpp).
-    const qreal contentY = m_flickable->property("contentY").toReal();
-    if (std::abs(contentY - m_written) < 1 && contentY == std::round(contentY))
+    const qreal now = place();
+    if (std::abs(now - m_written) < 1 && now == std::round(now))
         return;
-    if (!springsBack(contentY))
+    if (!springsBack(now))
         stop();
 }
 
@@ -122,12 +126,12 @@ void FlickableScroll::contentYMoved()
 // by itself, at its last step maybe a little too far. That is nobody who wants to be elsewhere,
 // and the next step goes on from ours. The source has no spring beside its animation
 // (flutter 3.47.9: widgets/scroll_position.dart:1012-1029).
-bool FlickableScroll::springsBack(qreal contentY) const
+bool FlickableScroll::springsBack(qreal place) const
 {
-    const auto [first, last] = Reveal::ends(m_flickable);
+    const auto [first, last] = Reveal::ends(m_flickable, m_orientation);
     if (m_written < first)
-        return contentY > m_written && contentY <= first + 1;
-    return m_written > last && contentY < m_written && contentY >= last - 1;
+        return place > m_written && place <= first + 1;
+    return m_written > last && place < m_written && place >= last - 1;
 }
 
 } // namespace Material3

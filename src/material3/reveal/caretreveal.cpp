@@ -18,6 +18,11 @@
 
 namespace Material3 {
 
+// _caretAnimationDuration and _caretAnimationCurve, Curves.fastOutSlowIn (flutter:
+// widgets/editable_text.dart:4558-4559, animation/curves.dart:1867)
+static constexpr int duration = 100;
+static constexpr Cubic fastOutSlowIn { 0.4, 0.0, 0.2, 1.0 };
+
 static void disconnectAll(QList<QMetaObject::Connection> &connections)
 {
     for (const QMetaObject::Connection &connection : std::as_const(connections))
@@ -158,7 +163,8 @@ void CaretReveal::findFlickables()
                 });
         scrolls.push_back(known != m_scrolls.end()
                                   ? std::move(*known)
-                                  : std::make_unique<FlickableScroll>(flickable));
+                                  : std::make_unique<FlickableScroll>(
+                                          flickable, Qt::Vertical, duration, fastOutSlowIn));
         m_flickableConnections
                 << connect(flickable, &QQuickItem::heightChanged, this, &CaretReveal::placeChanged)
                 << connect(flickable, SIGNAL(bottomMarginChanged()), this, SLOT(placeChanged()));

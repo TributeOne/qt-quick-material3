@@ -41,12 +41,17 @@ qreal Reveal::offset(QQuickItem *flickable, qreal top, qreal bottom, qreal inset
                    top, bottom, first, last);
 }
 
-std::pair<qreal, qreal> Reveal::ends(const QQuickItem *flickable)
+std::pair<qreal, qreal> Reveal::ends(const QQuickItem *flickable, Qt::Orientation orientation)
 {
-    const qreal originY = flickable->property("originY").toReal();
-    const qreal first = originY - flickable->property("topMargin").toReal();
-    const qreal last = originY + flickable->property("contentHeight").toReal()
-            + flickable->property("bottomMargin").toReal() - flickable->height();
+    const bool vertical = orientation == Qt::Vertical;
+    const auto value = [flickable, vertical](const char *down, const char *sideways) {
+        return flickable->property(vertical ? down : sideways).toReal();
+    };
+    const qreal origin = value("originY", "originX");
+    const qreal first = origin - value("topMargin", "leftMargin");
+    const qreal last = origin + value("contentHeight", "contentWidth")
+            + value("bottomMargin", "rightMargin")
+            - (vertical ? flickable->height() : flickable->width());
     // a content that fits stays at its begin
     return { first, qMax(first, last) };
 }

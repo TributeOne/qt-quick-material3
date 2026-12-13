@@ -64,8 +64,10 @@ public:
     // The part of an item, in its own units and from its lower edge, that a keyboard
     // covers which takes the lowest inset of the window; 0 without a window
     static qreal keyboardPart(const QQuickItem *item, qreal inset);
-    // The first and the last contentY a Flickable can scroll to, its margins included
-    static std::pair<qreal, qreal> ends(const QQuickItem *flickable);
+    // The first and the last contentY a Flickable can scroll to, or contentX for the
+    // horizontal orientation, its margins included
+    static std::pair<qreal, qreal> ends(const QQuickItem *flickable,
+                                        Qt::Orientation orientation = Qt::Vertical);
 
 private:
     explicit Reveal(ViewInsets *insets);

@@ -19,6 +19,10 @@ carry a header saying so:
 - `src/material3/controls/ApplicationWindow.qml`
 - `src/material3/motion/durations.h`, `src/material3/motion/easings.h`,
   `src/material3/motion/easings.cpp`
+- `src/material3/motion/animationcontroller.h`, `src/material3/motion/animationcontroller.cpp`,
+  `src/material3/gesture/dragfilter.h`, `src/material3/gesture/dragfilter.cpp` (from the
+  framework), `src/material3/color/colormath.h`, `src/material3/color/colormath.cpp` (from
+  its engine)
 - `src/material3/shape/shapes.h`, `src/material3/elevation/elevations.h`,
   `src/material3/state/statelayers.h`
 - `src/material3/icons/icondata.h`, `src/material3/icons/icondata.cpp`,

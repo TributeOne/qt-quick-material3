@@ -16,6 +16,7 @@
 #pragma once
 
 #include "color/colorscheme.h"
+#include "motion/animationcontroller.h"
 #include "switchinput.h"
 
 #include <QtQml/qqmlparserstatus.h>
@@ -27,41 +28,7 @@
 
 namespace Material3 {
 
-// The source's AnimationController with the direction its CurvedAnimations go by: a value
-// from 0 to 1 that runs linearly to one of its ends in the share of the duration that is
-// left (flutter: animation/animation_controller.dart:652-669). Time comes in by advance().
-struct SwitchController
-{
-    enum Status { Dismissed, Forward, Reverse, Completed };
-
-    explicit SwitchController(double milliseconds) : duration(milliseconds) { }
-
-    // forward() and reverse()
-    void run(bool forward);
-    // The value set by hand: the controller comes to rest, between the ends with the status
-    // of the direction it had last, as the source's value setter does
-    // (flutter: animation/animation_controller.dart, _internalSetValue)
-    void setValue(double newValue);
-    void advance(double milliseconds);
-
-    // Whether a curve for the way back applies. A CurvedAnimation keeps the curve of the
-    // direction it started in until the controller rests at an end
-    // (flutter: animation/animations.dart:424-435).
-    bool usesReverseCurve() const;
-
-    double duration;
-    double value = 0.0;
-    Status status = Dismissed;
-    bool running = false;
-
-private:
-    void setStatus(Status newStatus);
-
-    bool m_forward = true;
-    // The status a curve was chosen for, Dismissed while none is kept
-    Status m_curve = Dismissed;
-    double m_left = 0.0;
-};
+using SwitchController = AnimationController;
 
 // What a switch shows at a moment, and nothing an app uses: SwitchIndicator.qml gives it the
 // states and a clock and draws what it computes. It may change with SwitchIndicator at any
@@ -117,7 +84,7 @@ public:
     static constexpr double toggleDuration = 300.0; // SD:221
     static constexpr double reactionDuration = 100.0; // constants.dart:45, switch.dart:772
     static constexpr double fadeDuration = 50.0; // TG:24
-    static constexpr double pressTimeout = 100.0; // flutter: gestures/constants.dart:14
+    static constexpr double pressTimeout = PressTimer::timeout;
     static constexpr double trackLength = 20.0; // 52 - 32, SD:210, 213, switch.dart:834-837
     static constexpr double offRadius = 8.0; // SD:189
     static constexpr double onRadius = 12.0; // SD:152
@@ -140,8 +107,7 @@ public:
     static QSizeF thumbSizeAt(double value, bool back, const QSizeF &off, const QSizeF &on);
     // reaction.value and the fades (TG:163, 169-181)
     static double reactionAt(double value);
-    // Color.lerp (flutter 3.47.9: engine/src/flutter/lib/ui/painting.dart:424-456): each
-    // component on its own, not premultiplied, kept in [0, 1]
+    // Color.lerp (color/colormath.h)
     static QColor mix(const QColor &a, const QColor &b, double share);
 
     QQuickItem *control() const { return m_input.control(); }
@@ -246,8 +212,7 @@ private:
     // A drag ended that changes the value, and the value has not changed yet
     // (_needsPositionAnimation, switch.dart:860-870)
     bool m_dragSettles = false;
-    // The time since the press, negative while none waits for the press timeout
-    double m_sincePress = -1.0;
+    PressTimer m_pressTimer;
     // The radii the thumb has at the two ends (_pressedInactiveThumbRadius and
     // _pressedActiveThumbRadius, switch.dart:1484-1534)
     double m_offRadius = offRadius;

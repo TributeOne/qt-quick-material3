@@ -6,6 +6,7 @@
 
 #include "switchmotion.h"
 
+#include "color/colormath.h"
 #include "motion/easings.h"
 
 #include <algorithm>
@@ -37,81 +38,6 @@ static double lerp(double a, double b, double t)
 static QSizeF lerp(const QSizeF &a, const QSizeF &b, double t)
 {
     return { lerp(a.width(), b.width(), t), lerp(a.height(), b.height(), t) };
-}
-
-// Color.withOpacity keeps 8 bits of the opacity (flutter 3.47.9:
-// engine/src/flutter/lib/ui/painting.dart:345-348)
-static QColor withOpacity(QColor color, double opacity)
-{
-    color.setAlpha(int(std::round(255.0 * opacity)));
-    return color;
-}
-
-// Color.alphaBlend over an opaque background (flutter 3.47.9:
-// engine/src/flutter/lib/ui/painting.dart:468-484)
-static QColor blendOver(const QColor &color, const QColor &background)
-{
-    if (color.alpha() == 255)
-        return color;
-    const float alpha = color.alphaF();
-    const auto channel = [alpha](float a, float b) { return alpha * a + (1.0f - alpha) * b; };
-    return QColor::fromRgbF(channel(color.redF(), background.redF()),
-                            channel(color.greenF(), background.greenF()),
-                            channel(color.blueF(), background.blueF()));
-}
-
-void SwitchController::run(bool forward)
-{
-    m_forward = forward;
-    const double target = forward ? 1.0 : 0.0;
-    m_left = duration * std::abs(target - value);
-    running = m_left > 0.0;
-    if (running)
-        setStatus(forward ? Forward : Reverse);
-    else
-        setStatus(forward ? Completed : Dismissed);
-}
-
-void SwitchController::setValue(double newValue)
-{
-    running = false;
-    value = std::clamp(newValue, 0.0, 1.0);
-    if (value == 0.0)
-        setStatus(Dismissed);
-    else if (value == 1.0)
-        setStatus(Completed);
-    else
-        setStatus(m_forward ? Forward : Reverse);
-}
-
-void SwitchController::advance(double milliseconds)
-{
-    if (!running)
-        return;
-    m_left -= milliseconds;
-    // a share of the duration is not exactly whole
-    if (m_left < 1e-6) {
-        running = false;
-        value = m_forward ? 1.0 : 0.0;
-        setStatus(m_forward ? Completed : Dismissed);
-        return;
-    }
-    const double left = m_left / duration;
-    value = m_forward ? 1.0 - left : left;
-}
-
-void SwitchController::setStatus(Status newStatus)
-{
-    status = newStatus;
-    if (status == Dismissed || status == Completed)
-        m_curve = Dismissed;
-    else if (m_curve == Dismissed)
-        m_curve = status;
-}
-
-bool SwitchController::usesReverseCurve() const
-{
-    return m_curve == Reverse;
 }
 
 double SwitchMotion::positionAt(double value, bool reverseCurve, bool linear)
@@ -159,15 +85,7 @@ double SwitchMotion::reactionAt(double value)
 
 QColor SwitchMotion::mix(const QColor &a, const QColor &b, double share)
 {
-    if (share == 0.0)
-        return a;
-    if (share == 1.0)
-        return b;
-    const auto channel = [share](float from, float to) {
-        return float(std::clamp(lerp(from, to, share), 0.0, 1.0));
-    };
-    return QColor::fromRgbF(channel(a.redF(), b.redF()), channel(a.greenF(), b.greenF()),
-                            channel(a.blueF(), b.blueF()), channel(a.alphaF(), b.alphaF()));
+    return mixColors(a, b, share);
 }
 
 SwitchMotion::SwitchMotion(QObject *parent) : QObject(parent), m_input(this) { }
@@ -306,13 +224,13 @@ void SwitchMotion::beginPress(bool onSwitch)
 {
     setPress(onSwitch, false, false);
     if (onSwitch)
-        m_sincePress = 0.0;
+        m_pressTimer.start();
     update();
 }
 
 void SwitchMotion::endPress()
 {
-    m_sincePress = -1.0;
+    m_pressTimer.stop();
     m_reaction.run(false);
     setPress(m_pressOnSwitch, false, false);
     update();
@@ -320,7 +238,7 @@ void SwitchMotion::endPress()
 
 void SwitchMotion::loseTap()
 {
-    m_sincePress = -1.0;
+    m_pressTimer.stop();
     m_reaction.run(false);
     setPress(m_pressOnSwitch, false, true);
     update();
@@ -328,7 +246,7 @@ void SwitchMotion::loseTap()
 
 void SwitchMotion::beginDrag()
 {
-    m_sincePress = -1.0;
+    m_pressTimer.stop();
     m_reaction.run(true);
     setPress(m_pressOnSwitch, false, true);
     update();
@@ -356,7 +274,7 @@ bool SwitchMotion::endDrag()
 
 void SwitchMotion::abortPress()
 {
-    m_sincePress = -1.0;
+    m_pressTimer.stop();
     m_reaction.run(false);
     setPress(m_pressOnSwitch, false, true);
     if (m_position.value != (m_checked ? 1.0 : 0.0))
@@ -369,7 +287,7 @@ void SwitchMotion::settle()
     m_input.abort();
     m_dragSettles = false;
     m_linear = false;
-    m_sincePress = -1.0;
+    m_pressTimer.stop();
     m_position.setValue(m_checked ? 1.0 : 0.0);
     m_reaction.setValue(0.0);
     m_hoverFade.setValue(m_hovered ? 1.0 : 0.0);
@@ -398,14 +316,11 @@ void SwitchMotion::advance(double elapsed)
     m_reaction.advance(elapsed);
     m_hoverFade.advance(elapsed);
     m_focusFade.advance(elapsed);
-    if (m_sincePress >= 0.0) {
-        m_sincePress += elapsed;
-        if (m_sincePress >= pressTimeout) {
-            m_reaction.run(true);
-            m_reaction.advance(m_sincePress - pressTimeout);
-            m_sincePress = -1.0;
-            setPress(m_pressOnSwitch, true, false);
-        }
+    double excess = 0.0;
+    if (m_pressTimer.advance(elapsed, &excess)) {
+        m_reaction.run(true);
+        m_reaction.advance(excess);
+        setPress(m_pressOnSwitch, true, false);
     }
     update();
 }
@@ -508,7 +423,7 @@ void SwitchMotion::update()
     }
 
     const bool animating = m_position.running || m_reaction.running || m_hoverFade.running
-            || m_focusFade.running || m_dragSettles || m_sincePress >= 0.0;
+            || m_focusFade.running || m_dragSettles || m_pressTimer.isRunning();
     if (m_animating != animating) {
         m_animating = animating;
         emit animatingChanged();

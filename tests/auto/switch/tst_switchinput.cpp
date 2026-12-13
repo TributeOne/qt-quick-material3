@@ -45,6 +45,7 @@ private slots:
     void listTakesThePress();
     void switchKeepsAHorizontalDrag_data();
     void switchKeepsAHorizontalDrag();
+    void switchKeepsADragAt45Degrees();
     void takenAway_data();
     void takenAway();
     void destroyedDuringTheDrag();
@@ -638,6 +639,25 @@ void tst_SwitchInput::switchKeepsAHorizontalDrag()
     pointer.release();
     QCOMPARE(control.told(), (QList<int> { 1, 1, 1, 0 }));
     QVERIFY(control.checked());
+}
+
+// The two recognizers have their 18 pixels with the same event (flutter:
+// gestures/monodrag.dart:697-710). The first that accepts wins (gestures/arena.dart:233-240),
+// and that of the switch hears of the event before that of the list around it.
+void tst_SwitchInput::switchKeepsADragAt45Degrees()
+{
+    SCENE(inList(QByteArray(switchQml) + "}", true));
+    QQuickItem *list = scene.find(QStringLiteral("list"));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(control.center());
+    for (int i = 0; i < 14; ++i)
+        pointer.move({ 3, 3 });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(list->property("contentY").toReal(), 0.0);
+    QVERIFY(control.pressed());
+    QCOMPARE(control.place(), 1.0);
+    pointer.release();
+    QCOMPARE(control.told(), (QList<int> { 1, 1, 1, 0 }));
 }
 
 void tst_SwitchInput::takenAway_data()

@@ -158,6 +158,11 @@ TestCase {
         mouseRelease(testCase, x, y + Math.sign(dy) * step * steps, Qt.LeftButton, Qt.NoModifier, delay);
     }
 
+    function waitForFrames() {
+        const from = frames.currentFrame;
+        tryVerify(() => frames.currentFrame >= from + 2);
+    }
+
     // The scrim of an open popup: the item Qt Quick Controls puts below it in the overlay
     function barrierOf(popup: T.Popup): Rectangle {
         const overlay = popup.background.parent.parent;
@@ -493,7 +498,7 @@ TestCase {
 
     // A finger drags only after 18 px (kTouchSlop, flutter 3.47.9: gestures/constants.dart:
     // 65, gestures/events.dart:2552-2563), and the way up to there is not counted. Qt Quick
-    // compresses touch moves to one per frame: the test waits between them.
+    // compresses touch moves to one per frame: the test waits for two frames between them.
     function test_touchDrag() {
         const sheet = testCase.openSheet(sheetComponent, {
             "bodyHeight": 400
@@ -504,9 +509,9 @@ TestCase {
         // the move to 530 starts the drag and is not counted
         const tops = [400, 400, 400, 430];
         for (let i = 0; i < ys.length; ++i) {
-            wait(50);
+            testCase.waitForFrames();
             touch.move(0, testCase, 350, ys[i]).commit();
-            wait(50);
+            testCase.waitForFrames();
             fuzzyCompare(testCase.topOf(sheet), tops[i], 0.001, "at " + ys[i]);
         }
         wait(200);
@@ -751,6 +756,12 @@ TestCase {
         sheet.open();
         tryCompare(sheet, "opened", true);
         compare(testCase.topOf(sheet), 400);
+    }
+
+    FrameAnimation {
+        id: frames
+
+        running: true
     }
 
     Component {

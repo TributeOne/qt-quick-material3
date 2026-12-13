@@ -43,6 +43,8 @@ carry a header saying so:
 - `src/material3/switch/switchmotion.h`, `src/material3/switch/switchmotion.cpp`,
   `src/material3/switch/switchinput.h`, `src/material3/switch/switchinput.cpp`,
   `src/material3/switch/Switch.qml`, `src/material3/switch/SwitchIndicator.qml`
+- `src/material3/toggle/togglemotion.h`, `src/material3/toggle/togglemotion.cpp` (with the
+  framework)
 - `src/material3/slider/slidermotion.h`, `src/material3/slider/slidermotion.cpp`,
   `src/material3/slider/sliderinput.h`, `src/material3/slider/sliderinput.cpp`,
   `src/material3/slider/Slider.qml`, `src/material3/slider/SliderThumb.qml`,

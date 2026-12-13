@@ -27,14 +27,14 @@ import Material3
 // painted box of 18 lies in its middle (CB:438, 873). A disabled check box is the item's
 // effective enabled (that of CheckBox or CheckboxListTile it belongs to).
 //
-// The source animates a change of the value in 200 ms (TG:21, 152-161): the fill comes in
-// over the first quarter, the side gives way to the fill over the first half while the
-// box shrinks by one pixel on each side, and the check mark is drawn over the second half
-// while the box grows back (CB:761-776, 868-919). The reaction is a circle around the
-// middle of the item, below the box (CB:870, TG:620-647): it grows to the splash radius
-// in 100 ms on a press (TG:106, 162-163, 228-235) and shrinks on the release; while the
-// check box is hovered or focused it has the splash radius at once and fades in within
-// 50 ms (TG:24, 164-181, 640-642).
+// What moves is computed by a ToggleMotion (toggle/togglemotion.h). The source animates a
+// change of the value in 200 ms (TG:21, 152-161): the fill comes in over the first quarter,
+// the side gives way to the fill over the first half while the box shrinks by one pixel on
+// each side, and the check mark is drawn over the second half while the box grows back
+// (CB:761-776, 868-919). The reaction is a circle around the middle of the item, below the
+// box (CB:870, TG:620-647): it grows to the splash radius in 100 ms on a press (TG:106,
+// 162-163, 228-235) and shrinks on the release; while the check box is hovered or focused it
+// has the splash radius at once and fades in within 50 ms (TG:24, 164-181, 640-642).
 //
 // The parts, for measuring and tests (read-only): boxItem is the box as it is drawn at the
 // moment (18 by 18 when settled), sideItem the ring of the side inside it, checkItem the
@@ -62,10 +62,8 @@ Item {
 
     // The value before the last change, which the painter draws from (CB:448-463)
     readonly property int previousCheckState: internal.previousCheckState
-    // position.value of the source (TG:56-57, 157-161): the controller's value along easeIn,
-    // or easeOut while the controller runs back, in [0, 1]. It is the t the painter draws
-    // with in every case (CB:874-919).
-    readonly property real position: internal.positionCurveReverse ? internal.easeOut.valueForProgress(positionController.value) : internal.easeIn.valueForProgress(positionController.value)
+    // position.value of the source, the t the painter draws with in every case (CB:874-919)
+    readonly property real position: motion.position
 
     // The square of the box: 18 (CB:438, 686), in the middle of the item (CB:873)
     readonly property real edgeSize: 18
@@ -119,24 +117,11 @@ Item {
         return "#00000000"; // CBD:80
     }
 
-    // The colors of the reaction (CB:596-637): the overlay color (CBD:85-121) for the
-    // states with the focus, with the hover, and with a press, the last for the selected
-    // and the unselected states. While a press is down, the hover and the focus have the
-    // press's color (CB:630-637).
-    readonly property color activePressedColor: root.overlayColor(true, false, false, true)
-    readonly property color inactivePressedColor: root.overlayColor(false, false, false, true)
-    readonly property color pressedColor: root.selected ? root.activePressedColor : root.inactivePressedColor
-    readonly property color hoverColor: root.pressed ? root.pressedColor : root.overlayColor(root.selected, true, root.focused, false)
-    readonly property color focusColor: root.pressed ? root.pressedColor : root.overlayColor(root.selected, root.hovered, true, false)
-
-    // The color the reaction is painted with: the press colors by the position, then the
-    // hover's and the focus's by their fades (TG:626-635)
-    readonly property color reactionColor: root.lerpColor(root.lerpColor(root.lerpColor(root.inactivePressedColor, root.activePressedColor, root.position), root.hoverColor, internal.fastOutSlowIn.valueForProgress(hoverFadeController.value)), root.focusColor, internal.fastOutSlowIn.valueForProgress(focusFadeController.value))
-    // The radius of the reaction: the splash radius 20 (CBD:124) while hovered or focused,
-    // else the press's share of it (TG:636-642)
-    readonly property real reactionRadius: root.hovered || root.focused ? 20 : 20 * internal.fastOutSlowIn.valueForProgress(reactionController.value)
-    // The reaction is painted while one of its animations is not dismissed (TG:625)
-    readonly property bool reactionShown: reactionController.value > 0 || reactionController.animating || hoverFadeController.value > 0 || hoverFadeController.animating || focusFadeController.value > 0 || focusFadeController.animating
+    // The reaction as it is painted: its color (CB:596-637), its radius, the splash radius 20
+    // (CBD:124) or the press's share of it, and whether there is one
+    readonly property color reactionColor: motion.reactionColor
+    readonly property real reactionRadius: motion.reactionRadius
+    readonly property bool reactionShown: motion.reactionShown
 
     // The box at the painter's t (CB:874-919). From or to false, the box shrinks by one
     // pixel on each side at t 0.5 (CB:761-770); between null and true it keeps its size.
@@ -170,36 +155,6 @@ Item {
         return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t);
     }
 
-    // The resolved overlay color (CBD:85-121) for the given states, with the check box's
-    // error and enabled
-    function overlayColor(selected: bool, hovered: bool, focused: bool, pressed: bool): color {
-        const colors = root.Theme.colorScheme;
-        if (root.isError) {
-            if (pressed)
-                return root.withOpacity(colors.error, 0.1); // CBD:89
-            if (hovered)
-                return root.withOpacity(colors.error, 0.08); // CBD:92
-            if (focused)
-                return root.withOpacity(colors.error, 0.1); // CBD:95
-        }
-        if (selected) {
-            if (pressed)
-                return root.withOpacity(colors.onSurface, 0.1); // CBD:100
-            if (hovered)
-                return root.withOpacity(colors.primary, 0.08); // CBD:103
-            if (focused)
-                return root.withOpacity(colors.primary, 0.1); // CBD:106
-            return "#00000000"; // CBD:108
-        }
-        if (pressed)
-            return root.withOpacity(colors.primary, 0.1); // CBD:111
-        if (hovered)
-            return root.withOpacity(colors.onSurface, 0.08); // CBD:114
-        if (focused)
-            return root.withOpacity(colors.onSurface, 0.1); // CBD:117
-        return "#00000000"; // CBD:119
-    }
-
     // _drawCheck (CB:818-847) without mark insets, whose square is the box of 18: from
     // start to mid while t is below 0.5, then from mid towards end
     function checkPoints(t: real): list<point> {
@@ -227,13 +182,6 @@ Item {
         return [Qt.point(start + (mid - start) * (1 - t), y), Qt.point(mid + (end - mid) * t, y)];
     }
 
-    // animateToValue (TG:189-206): to a value of null the controller starts again from 0
-    function animateToValue() {
-        if (root.checkState === Qt.PartiallyChecked)
-            positionController.setValue(0);
-        positionController.animateTo(root.checkState === Qt.Unchecked ? 0 : 1);
-    }
-
     // The size of the tap target: kMinInteractiveDimension, 8 less for shrinkWrap
     // (CB:549-559; constants.dart:27)
     implicitWidth: root.padded ? Theme.minInteractiveDimension : Theme.minInteractiveDimension - 8
@@ -243,21 +191,10 @@ Item {
     onCheckStateChanged: {
         internal.previousCheckState = internal.shownCheckState;
         internal.shownCheckState = root.checkState;
-        root.animateToValue();
     }
-    // The source's reaction controller runs forward on a press and back at its end
-    // (TG:228-235, 252-259)
-    onPressedChanged: reactionController.animateTo(root.pressed ? 1 : 0)
-    // _handleHoverChanged and _handleFocusHighlightChanged (TG:261-287)
-    onHoveredChanged: hoverFadeController.animateTo(root.hovered ? 1 : 0)
-    onFocusedChanged: focusFadeController.animateTo(root.focused ? 1 : 0)
     Component.onCompleted: {
         internal.previousCheckState = root.checkState;
         internal.shownCheckState = root.checkState;
-        // initState (TG:152-181)
-        positionController.setValue(root.checkState === Qt.Unchecked ? 0 : 1);
-        hoverFadeController.setValue(root.hovered || root.focused ? 1 : 0);
-        focusFadeController.setValue(root.hovered || root.focused ? 1 : 0);
     }
 
     QtObject {
@@ -265,55 +202,17 @@ Item {
 
         property int previousCheckState: Qt.Unchecked
         property int shownCheckState: Qt.Unchecked
-        // CurvedAnimation keeps the curve of the direction it started in until the
-        // controller comes to rest (flutter: animation/animations.dart:424-434)
-        readonly property bool positionCurveReverse: positionController.direction < 0
-
-        // Curves.easeIn, Cubic(0.42, 0.0, 1.0, 1.0) (flutter: animation/curves.dart:1529),
-        // and Curves.easeOut, Cubic(0.0, 0.0, 0.58, 1.0) (flutter:
-        // animation/curves.dart:1632), the position's curves (TG:157-161)
-        readonly property easingCurve easeIn: ({
-                type: Easing.BezierSpline,
-                bezierCurve: [0.42, 0.0, 1.0, 1.0, 1, 1]
-            })
-        readonly property easingCurve easeOut: ({
-                type: Easing.BezierSpline,
-                bezierCurve: [0.0, 0.0, 0.58, 1.0, 1, 1]
-            })
-        // Curves.fastOutSlowIn, Cubic(0.4, 0.0, 0.2, 1.0) (flutter:
-        // animation/curves.dart:1867), the same curve as Easings.legacy: the curve of the
-        // reaction and of the fades (TG:163, 169-172, 178-181)
-        readonly property easingCurve fastOutSlowIn: ({
-                type: Easing.BezierSpline,
-                bezierCurve: Easings.legacy
-            })
     }
 
-    // _positionController (TG:152-156)
-    Controller {
-        id: positionController
+    ToggleMotion {
+        id: motion
 
-        duration: 200
-    }
-
-    // _reactionController: kRadialReactionDuration (CB:480-481, constants.dart:45)
-    Controller {
-        id: reactionController
-
-        duration: 100
-    }
-
-    // _reactionHoverFadeController and _reactionFocusFadeController (TG:24, 164-177)
-    Controller {
-        id: hoverFadeController
-
-        duration: 50
-    }
-
-    Controller {
-        id: focusFadeController
-
-        duration: 50
+        checkState: root.checkState
+        hovered: root.hovered
+        focused: root.focused
+        pressed: root.pressed
+        isError: root.isError
+        colorScheme: root.Theme.colorScheme
     }
 
     // The reaction, below the box (CB:870; TG:643-645)
@@ -386,45 +285,6 @@ Item {
             PathPolyline {
                 path: root.markPoints
             }
-        }
-    }
-
-    // The source's AnimationController as far as the painter needs it: a value from 0 to 1
-    // that runs linearly towards a target in the share of the duration that is left
-    // (flutter: animation/animation_controller.dart:652-669), and the direction it
-    // started in, kept until it comes to rest (flutter: animation/animations.dart:424-434)
-    component Controller: QtObject {
-        id: controller
-
-        property real value: 0
-        property int duration: 0
-        // 1 while it started forward, -1 while it started in reverse, 0 at rest
-        property int direction: 0
-        readonly property bool animating: controller.animation.running
-        property NumberAnimation animation: NumberAnimation {
-            target: controller
-            property: "value"
-            easing.type: Easing.Linear
-            onStopped: controller.direction = 0
-        }
-
-        function animateTo(target: real) {
-            const kept = controller.animation.running ? controller.direction : 0;
-            controller.animation.stop();
-            const distance = Math.abs(target - controller.value);
-            if (distance === 0)
-                return;
-            controller.animation.to = target;
-            controller.animation.duration = Math.round(controller.duration * distance);
-            controller.direction = kept !== 0 ? kept : (target > controller.value ? 1 : -1);
-            controller.animation.start();
-        }
-
-        // AnimationController.value: stops and comes to rest at the value
-        function setValue(value: real) {
-            controller.animation.stop();
-            controller.direction = 0;
-            controller.value = value;
         }
     }
 }

@@ -29,7 +29,7 @@ namespace Material3 {
 // each of the states hovered, focused and pressed, and the ripples, of which the last one
 // is the current one while its press lasts. The highlights fade on their own and are
 // painted over each other; with one color for all of them that is one layer whose opacity
-// is highlightOpacity. A ripple is a circle (x, y, radius, opacity) that is painted over
+// is highlightOpacity. A ripple is a circle (x, y, radius, opacity) that is painted under
 // the highlights. The highlights are weighed by colorAlpha, the alpha of the layer's
 // color, and the ripples by rippleColorAlpha, that of the ripple's color, which is the
 // same unless the ripple has a color of its own (the source's splash color beside its

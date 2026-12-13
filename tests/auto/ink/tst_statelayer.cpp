@@ -321,8 +321,9 @@ void tst_StateLayer::rippleInItsOwnColor_data()
 void tst_StateLayer::rippleInItsOwnColor()
 {
     // A ripple with a color of its own, as the source's splash color beside its highlight
-    // color (ink_well.dart:1073-1078, 1132-1135): the pressed highlight in color, the
-    // ripple over it in rippleColor.
+    // color (ink_well.dart:1073-1078, 1132-1135): the ripple in rippleColor, and over it
+    // the pressed highlight in color, which the source adds after the splash
+    // (ink_well.dart:1266-1271).
     QFETCH(QByteArray, rippleColor);
     QFETCH(int, rippleAlpha);
 
@@ -343,10 +344,10 @@ void tst_StateLayer::rippleInItsOwnColor()
     const QImage image = scene.grab();
     const double highlight = 102 / 255.0;
     const double ripple = rippleAlpha / 255.0;
-    // the highlight on white, and the ripple on that
+    // the ripple on white, and the highlight on that
     const auto expected = [&](int ink, int splash) {
-        const double underRipple = onWhite(ink, highlight);
-        return underRipple - (underRipple - splash) * ripple;
+        const double underHighlight = onWhite(splash, ripple);
+        return underHighlight - (underHighlight - ink) * highlight;
     };
     for (const QPointF point : { QPointF(60.0, 40.0), QPointF(4.0, 4.0), QPointF(116.0, 76.0) }) {
         const QColor color = layerColorAt(image, point.x(), point.y());

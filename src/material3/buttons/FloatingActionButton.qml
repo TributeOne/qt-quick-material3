@@ -65,9 +65,7 @@ import Material3
 // focus the keyboard gave, where the source takes any focus (ink_well.dart:1200). Space shows
 // the pressed state while it is held; Return and Enter click without a press image, where the
 // source's InkWell starts a splash on ActivateIntent (ink_well.dart:924). The ripple is
-// StateLayer's on every platform and lies over the highlight of the press, where the source
-// paints it below: the two have different colors here, which makes a difference of at most 6
-// of 255 inside the ripple.
+// StateLayer's on every platform.
 // Not ported: the regular, the small and the large button, isExtended false and the change to
 // it, heroTag, mini, shape, the colors of the states and the elevations as properties, the
 // spacing, padding and text style as properties, the theme, clipBehavior,

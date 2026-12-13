@@ -943,11 +943,11 @@ TestCase {
         container.hovered = false;
         tryVerify(() => shows(surface));
 
-        // pressed: the highlight, and once it has grown the ripple in the splash color over
-        // it (ink_well.dart:1073-1078, 1132-1135)
+        // pressed: the highlight, and once it has grown the ripple in the splash color under
+        // it (ink_well.dart:1073-1078, 1132-1135, 1266-1271)
         const alpha = data.highlightAlpha / 255;
         container.pressed = true;
-        tryVerify(() => shows(over(over(surface, data.highlight, alpha), data.splash, alpha)), 3000);
+        tryVerify(() => shows(over(over(surface, data.splash, alpha), data.highlight, alpha)), 3000);
         container.pressed = false;
         tryVerify(() => shows(surface), 3000);
 

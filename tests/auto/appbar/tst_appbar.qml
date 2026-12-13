@@ -400,6 +400,47 @@ TestCase {
         compare(bar.leadingItem, null);
     }
 
+    function buttonsIn(item: Item): int {
+        let count = (item as IconButton) !== null ? 1 : 0;
+        for (const child of item.children)
+            count += testCase.buttonsIn(child as Item);
+        return count;
+    }
+
+    // An automatic button is made when it is first shown, and then stays the same one
+    function test_automaticButtonOnDemand() {
+        const bar = createStage(Theme.IOS).bar;
+        compare(testCase.buttonsIn(bar), 0);
+        bar.fullscreenDialog = true;
+        compare(testCase.buttonsIn(bar), 0);
+        bar.fullscreenDialog = false;
+        bar.canPop = true;
+        compare(testCase.buttonsIn(bar), 1);
+        const back = bar.leadingItem;
+        bar.canPop = false;
+        verify(!back.visible);
+        bar.canPop = true;
+        compare(bar.leadingItem, back);
+        bar.fullscreenDialog = true;
+        compare(testCase.buttonsIn(bar), 2);
+        verify(!back.visible);
+    }
+
+    // Tab goes from the automatic button to the actions, also when it came after them
+    function test_automaticButtonIsFirst() {
+        const stage = createStage(Theme.IOS);
+        const bar = stage.bar;
+        const action = testCase.createIconButton("search");
+        bar.actions = [action];
+        bar.canPop = true;
+        stage.before.forceActiveFocus();
+        testCase.tabTo(bar.leadingItem);
+        verify(bar.leadingItem.activeFocus);
+        verify(!action.activeFocus);
+        testCase.tabTo(action);
+        verify(action.activeFocus);
+    }
+
     // BackButtonIcon (action_buttons.dart:138-147): arrow_back on Android, Fuchsia, Linux
     // and Windows, arrow_back_ios_new_rounded on iOS and macOS
     function test_backIcon_data(): var {

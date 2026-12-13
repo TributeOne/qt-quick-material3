@@ -7,6 +7,7 @@
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
 
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Templates as T
 import Material3
@@ -204,6 +205,7 @@ T.ToolBar {
     font: control.Theme.textTheme.bodyMedium.font
 
     onActionsChanged: control.adoptActions()
+    onFullscreenDialogChanged: content.makeImplied()
     onLeadingChanged: {
         content.adoptedLeading = content.adopt(control.leading, content.adoptedLeading);
         if (content.completed)
@@ -215,6 +217,7 @@ T.ToolBar {
         content.adoptedTitleContent = content.adopt(control.titleContent, content.adoptedTitleContent);
         control.adoptActions();
         content.completed = true;
+        content.makeImplied();
         control.colorButtons();
     }
 
@@ -238,7 +241,11 @@ T.ToolBar {
 
         // The automatic button (AB:1035-1042)
         readonly property bool impliesLeading: control.leading === null && control.automaticallyImplyLeading && control.canPop
-        readonly property Item leadingItem: control.leading ?? (content.impliesLeading ? (control.fullscreenDialog ? closeButton : backButton) : null)
+        readonly property Item leadingItem: control.leading ?? (content.impliesLeading ? (control.fullscreenDialog ? content.closeButton : content.backButton) : null)
+        // Most bars never show one of these two, and each costs more than the rest of the bar:
+        // it is made when it is first shown, and kept
+        property BackButton backButton: null
+        property CloseButton closeButton: null
         readonly property bool leadingIsIconButton: (content.leadingItem as IconButton) !== null
         // _kLeadingWidth (AB:45, 1077-1082)
         readonly property real leadingWidth: content.leadingItem !== null ? 56 : 0
@@ -296,6 +303,15 @@ T.ToolBar {
             return button.variant === IconButton.Standard && !button.checkable && Qt.colorEqual(button.color, button.Theme.colorScheme.onSurfaceVariant);
         }
 
+        function makeImplied(): void {
+            if (!content.completed || !content.impliesLeading)
+                return;
+            if (control.fullscreenDialog && content.closeButton === null)
+                content.closeButton = closeComponent.createObject(impliedPlace) as CloseButton;
+            else if (!control.fullscreenDialog && content.backButton === null)
+                content.backButton = backComponent.createObject(impliedPlace) as BackButton;
+        }
+
         function adopt(item: Item, adopted: Item): Item {
             if (adopted !== item && adopted !== null && adopted.parent === content)
                 adopted.parent = null;
@@ -314,6 +330,8 @@ T.ToolBar {
         }
 
         implicitWidth: content.leadingWidth + (control.titleItem !== null ? control.titleItem.implicitWidth + content.titleSpacing * 2 : 0) + actionsRow.implicitWidth
+
+        onImpliesLeadingChanged: content.makeImplied()
 
         LayoutMirroring.enabled: control.mirrored
         LayoutMirroring.childrenInherit: true
@@ -374,20 +392,33 @@ T.ToolBar {
             when: control.titleContent !== null
         }
 
-        BackButton {
-            id: backButton
-
-            visible: content.leadingItem === backButton
-            color: content.leadingColor
-            onClicked: control.backRequested()
+        // Keeps the automatic button before the title and the actions in the order of Tab
+        Item {
+            id: impliedPlace
         }
 
-        CloseButton {
-            id: closeButton
+        Component {
+            id: backComponent
 
-            visible: content.leadingItem === closeButton
-            color: content.leadingColor
-            onClicked: control.backRequested()
+            BackButton {
+                id: back
+
+                visible: content.leadingItem === back
+                color: content.leadingColor
+                onClicked: control.backRequested()
+            }
+        }
+
+        Component {
+            id: closeComponent
+
+            CloseButton {
+                id: close
+
+                visible: content.leadingItem === close
+                color: content.leadingColor
+                onClicked: control.backRequested()
+            }
         }
 
         Label {

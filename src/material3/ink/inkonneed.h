@@ -22,7 +22,8 @@ namespace Material3 {
 // and at its place.
 //
 // The control is one of Qt's templates: its down, visualFocus and background are used by name,
-// since the classes are private. A control that has a background already gets no ink.
+// since the classes are private. A control that has a background already gets no ink, unless
+// the background is one that asks for it (setPlace()).
 class InkOnNeed : public QObject
 {
     Q_OBJECT
@@ -40,6 +41,9 @@ public:
 
     QQuickItem *control() const { return m_control; }
     void setControl(QQuickItem *control);
+    // Another type of the module than ControlInk, made as a child of an item that is there
+    // already, a background with a fill of its own, instead of as the control's background
+    void setPlace(const char *type, QQuickItem *parent);
     // A mouse over the control, never a finger (HoverSensor)
     bool isHovered() const { return m_hovered; }
     void setHovered(bool hovered);
@@ -64,6 +68,8 @@ private slots:
 private:
     QPointer<QQuickItem> m_control;
     QPointer<QQuickItem> m_ink;
+    const char *m_type = "ControlInk";
+    QPointer<QQuickItem> m_parent;
     QColor m_overlayColor;
     QColor m_pressedColor;
     bool m_hovered = false;

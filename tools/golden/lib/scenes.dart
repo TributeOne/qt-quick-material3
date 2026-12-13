@@ -17,6 +17,7 @@ import 'scenes/list_tile.dart';
 import 'scenes/outlined_button.dart';
 import 'scenes/popup_menu.dart';
 import 'scenes/progress.dart';
+import 'scenes/radio.dart';
 import 'scenes/segmented_button.dart';
 import 'scenes/shapes.dart';
 import 'scenes/slider.dart';
@@ -43,6 +44,7 @@ final List<Scene> allScenes = <Scene>[
   ...segmentedButtonScenes,
   ...listTileScenes,
   ...checkboxScenes,
+  ...radioScenes,
   ...switchScenes,
   ...sliderScenes,
   ...tabsScenes,

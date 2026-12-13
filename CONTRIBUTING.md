@@ -242,15 +242,16 @@ The existing parts:
 | `elevation` | The singleton `Elevations` |
 | `state` | The singleton `StateLayers` |
 | `icons` | `Icon`, the table of icon names and the icon fonts |
-| `ink` | `StateLayer`, with the ripple (`rippleColor` for a splash color of its own); `HoverSensor`, the hover of a mouse and never of a finger. Not for apps: `InkOnNeed`, which makes a control's `ControlInk` with the first hover, focus or press |
+| `ink` | `StateLayer`, with the ripple (`rippleColor` for a splash color of its own); `HoverSensor`, the hover of a mouse and never of a finger. Not for apps: `InkOnNeed`, which makes a control's `ControlInk` (or a `ListTileInk`) with the first hover, focus or press |
 | `shadow` | `ElevationShadow` |
 | `buttons` | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton` |
 | `segmentedbutton` | The extra type `SegmentedButton` with its segments declared as `ButtonSegment`. Parts: `background` (the outline), `itemAt(i)` the button of a segment with its `background` (the fill as clipped), `labelItem`, `iconItem`; `dividerAt(i)`. Not for apps: `SegmentedButtonSegment` |
-| `listtile` | `ListTile`, `SwitchListTile`, `CheckboxListTile`, with the layout of a tile as a function (`listtilelayout.h`) |
+| `listtile` | `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, with the layout of a tile as a function (`listtilelayout.h`). Not for apps: `ListTileSurface` (`listtilesurface.h`), a container that makes the feedback of the states when it is first needed |
 | `switch` | The style's `Switch`: the track and the thumb with their motion, the radial reaction and the drag; icons in the thumb still open. Parts of `SwitchIndicator`: `trackItem`, `outlineItem`, `thumbItem`, `reactionItem` (null until it is first shown). Not for apps: `SwitchMotion` (what is shown at a moment, with the curves as functions), `SwitchInput` (its tap and drag on `DragFilter`, `switchinput.h`) |
 | `slider` | The style's `Slider`, continuous and discrete, with the secondary track and the value indicator. Parts: `trackItem` (the background, a `SliderTrack` with `activeItem`, `inactiveItem`, `secondaryItem`, `ticks`), `thumbItem` (the handle), `overlayItem` and `valueIndicatorItem` (null until they are first shown). Not for apps: `SliderTrack`, `SliderThumb`, `SliderValueIndicator`, `SliderMotion` (what is shown at a moment, with the rules as functions), `SliderInput` (its press, tap and drag on `DragFilter`, `sliderinput.h`) |
 | `toggle` | Not for apps: `ToggleMotion`, what moves in a check box and a radio button: the way between off and on and the radial reaction, on one clock for all of them |
 | `checkbox` | The style's `CheckBox`: the box, the check mark and the dash, the error colors, the toggle animation and the radial reaction. Parts of `CheckBoxIndicator`: `boxItem`, `sideItem`, `checkItem`, `reactionItem` |
+| `radio` | The style's `RadioButton`: the ring, the dot and the radial reaction, and the keyboard of a group. Parts of `RadioIndicator`: `ringItem`, `dotItem`, `reactionItem` (the last two null until they are first seen). Not for apps: `RadioLook` (`radiolook.h`), what a radio button shows at a moment, and `RadioChoice` (`radiochoice.h`), the arrow keys and the one stop of the Tab key |
 | `itemdelegate` | The style's `ItemDelegate`: the row of a one-line `ListTile` with the template's `text` and `icon.name` (container `ListTileBackground`, content `ListTileContent` of the part `listtile`). Parts: `background`, `labelItem`, `iconItem` (both null when an app replaced `contentItem`) |
 | `divider` | `Divider` and `VerticalDivider` |
 | `progress` | `LinearProgressIndicator` and `CircularProgressIndicator`, with what they paint as functions of time (`progressmotion.h`) |

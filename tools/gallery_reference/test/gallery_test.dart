@@ -204,7 +204,7 @@ void main() {
     });
   });
 
-  group('pages App Bar, Bottom Sheet, Checkbox, Segmented Button, Slider', () {
+  group('pages App Bar, Bottom Sheet, Checkbox, Radio, Slider', () {
     testWidgets('App Bar: the list under the bar scrolls', (tester) async {
       await pumpPage(tester, 'App Bar');
       expect(find.text('Title only'), findsOneWidget);
@@ -270,6 +270,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Every value: 50'), findsOneWidget);
       expect(find.text('Last value: 50'), findsOneWidget);
+    });
+
+    testWidgets('Radio: a group chooses one, a model answers later', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Radio');
+      expect(find.text('Chosen: none'), findsOneWidget);
+      // after the four of "States"
+      await tester.tap(find.byType(Radio<String>).at(1));
+      await tester.pumpAndSettle();
+      expect(find.text('Chosen: Medium'), findsOneWidget);
+
+      String? quality() => tester
+          .widgetList<RadioGroup<String>>(find.byType(RadioGroup<String>))
+          .last
+          .groupValue;
+      await tester.ensureVisible(find.text('High'));
+      await tester.tap(find.text('High'));
+      await tester.pump();
+      expect(quality(), 'Low');
+      await tester.pump(const Duration(seconds: 1));
+      expect(quality(), 'High');
     });
 
     testWidgets('Checkbox: a box toggles, a tristate one cycles', (

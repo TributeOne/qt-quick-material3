@@ -154,6 +154,11 @@ void tst_ComposedText::isThereWhenClicked_data()
             << QByteArray("IconButton { text: \"Label\"; checkable: true }") << true;
     QTest::newRow("BackButton") << QByteArray("BackButton {}") << false;
     QTest::newRow("CheckBox") << QByteArray("CheckBox {}") << true;
+    // a second click on a chosen radio button is no change
+    QTest::newRow("RadioButton")
+            << QByteArray("RadioButton { onToggled: Qt.callLater(() => checked = false) }") << true;
+    QTest::newRow("RadioButton, the app's model chooses")
+            << QByteArray("RadioButton { checkable: false; autoExclusive: false }") << false;
     QTest::newRow("Switch") << QByteArray("Switch {}") << true;
     QTest::newRow("SegmentedButton")
             << QByteArray("SegmentedButton { selected: [1]; ButtonSegment { label: \"Day\" } "
@@ -170,6 +175,14 @@ void tst_ComposedText::isThereWhenClicked_data()
     QTest::newRow("ListTile") << QByteArray("ListTile { width: 320; title: \"Label\" }") << false;
     QTest::newRow("CheckboxListTile")
             << QByteArray("CheckboxListTile { width: 320; title: \"Label\" }") << true;
+    QTest::newRow("RadioListTile")
+            << QByteArray("RadioListTile { width: 320; title: \"Label\";"
+                          " onToggled: Qt.callLater(() => checked = false) }")
+            << true;
+    QTest::newRow("RadioListTile, the app's model chooses")
+            << QByteArray("RadioListTile { width: 320; title: \"Label\"; checkable: false;"
+                          " autoExclusive: false }")
+            << false;
     QTest::newRow("SwitchListTile")
             << QByteArray("SwitchListTile { width: 320; title: \"Label\" }") << true;
 }
@@ -198,6 +211,7 @@ void tst_ComposedText::isThereWhenClicked()
     QCOMPARE(reader.read, whole);
 
     // a screen reader presses it without a pointer
+    QCoreApplication::processEvents();
     m_field->setProperty("text", QStringLiteral("one "));
     m_field->forceActiveFocus();
     m_field->setProperty("cursorPosition", 4);

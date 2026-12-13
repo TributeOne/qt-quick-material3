@@ -1169,6 +1169,138 @@
       ]
     },
     {
+      "id": "radio/off",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "enabled",
+        "focused",
+        "pressed-0150",
+        "disabled",
+        "released-0050",
+        "released-0150"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "tolerance": {
+        "max_ratio": 0.007,
+        "reason": "a small picture with three round edges one in the other, which the two renderers smooth differently; measured up to 0.0055, with every different pixel at an edge"
+      }
+    },
+    {
+      "id": "radio/on",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "enabled",
+        "focused",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "tolerance": {
+        "max_ratio": 0.007,
+        "reason": "a small picture with three round edges one in the other, which the two renderers smooth differently; measured up to 0.0055, with every different pixel at an edge"
+      }
+    },
+    {
+      "id": "radio/off_hovered",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "hovered"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "tolerance": {
+        "max_ratio": 0.007,
+        "reason": "a small picture with three round edges one in the other, which the two renderers smooth differently; measured up to 0.0055, with every different pixel at an edge"
+      }
+    },
+    {
+      "id": "radio/on_hovered",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "hovered"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "tolerance": {
+        "max_ratio": 0.007,
+        "reason": "a small picture with three round edges one in the other, which the two renderers smooth differently; measured up to 0.0055, with every different pixel at an edge"
+      }
+    },
+    {
+      "id": "radio/tile",
+      "size": [
+        360,
+        88
+      ],
+      "states": [
+        "enabled",
+        "selected",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "radio/tile_trailing",
+      "size": [
+        360,
+        88
+      ],
+      "states": [
+        "enabled",
+        "selected",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
       "id": "switch/off",
       "size": [
         96,

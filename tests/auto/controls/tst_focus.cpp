@@ -104,6 +104,7 @@ void tst_Focus::controls()
     QTest::newRow("BackButton") << QByteArray("BackButton {}");
     QTest::newRow("CloseButton") << QByteArray("CloseButton {}");
     QTest::newRow("CheckBox") << QByteArray("CheckBox {}");
+    QTest::newRow("RadioButton") << QByteArray("RadioButton {}");
     QTest::newRow("Switch") << QByteArray("Switch {}");
     QTest::newRow("SegmentedButton")
             << QByteArray("SegmentedButton { selected: [1]; ButtonSegment { label: \"Day\" } "
@@ -116,6 +117,8 @@ void tst_Focus::controls()
     QTest::newRow("ListTile") << QByteArray("ListTile { width: 320; title: \"Label\" }");
     QTest::newRow("CheckboxListTile")
             << QByteArray("CheckboxListTile { width: 320; title: \"Label\" }");
+    QTest::newRow("RadioListTile")
+            << QByteArray("RadioListTile { width: 320; title: \"Label\" }");
     QTest::newRow("SwitchListTile") << QByteArray("SwitchListTile { width: 320; title: \"Label\" }");
 }
 

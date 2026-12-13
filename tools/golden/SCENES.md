@@ -341,6 +341,30 @@ the scene takes the middle 18 x 18.
 - A press does not change the value; the tap does, at the release
   (`toggleable.dart:228-259`).
 
+## radio
+
+`off` and `on` (chosen in its `RadioGroup`): states `enabled`, `focused`,
+`pressed-0150` and `disabled`, `off` also `released-0050` and `released-0150`,
+light and dark; `off_hovered` and `on_hovered`: the state `hovered`, `macos`
+only, for the reason given under checkbox. Scenes 96 x 80. `tile` and
+`tile_trailing`, a `RadioListTile` with the radio button at the start (the
+default) and at the end: `enabled`, `selected` (chosen) and `pressed-0150`,
+light, 360 x 88. `ios` and `macos` unless said otherwise.
+
+Parts: `tap_target` is the `Radio` itself, 48 x 48 on `ios` and 32 x 32 on
+`macos`: shrink-wrapped to 40 and 8 less for the density of the theme
+(`radio.dart:713-723`, `generated/radio_defaults_m3.g.dart:83`), which a check
+box does not take. `ring` is the painted circle of 18 in its middle, the radius 8
+and half the stroke of 2 (`radio.dart:33, 725-741`). In the tiles `container`,
+`title` and `leading` or `trailing`, the box of the `Radio`: 40 x 40 on `ios`,
+32 x 32 on `macos`.
+
+- `released-<ms>`: the pointer was held 200 ms, then the value changes: the dot
+  grows to its radius of 4.5 in 200 ms along `Curves.easeIn` while the circle of
+  the reaction, of radius 20, shrinks in 100 ms.
+- Colors: `generated/radio_defaults_m3.g.dart:18-77`, the overlay colors those
+  of a check box.
+
 ## switch
 
 `off` (value false at the start) and `on` (value true): states `enabled`,

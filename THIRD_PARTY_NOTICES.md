@@ -45,6 +45,10 @@ carry a header saying so:
   `src/material3/switch/Switch.qml`, `src/material3/switch/SwitchIndicator.qml`
 - `src/material3/toggle/togglemotion.h`, `src/material3/toggle/togglemotion.cpp` (with the
   framework)
+- `src/material3/radio/radiolook.h`, `src/material3/radio/radiolook.cpp`,
+  `src/material3/radio/RadioButton.qml`, `src/material3/radio/RadioIndicator.qml`,
+  `src/material3/radio/radiochoice.h`, `src/material3/radio/radiochoice.cpp` (the last two from
+  the framework)
 - `src/material3/slider/slidermotion.h`, `src/material3/slider/slidermotion.cpp`,
   `src/material3/slider/sliderinput.h`, `src/material3/slider/sliderinput.cpp`,
   `src/material3/slider/Slider.qml`, `src/material3/slider/SliderThumb.qml`,

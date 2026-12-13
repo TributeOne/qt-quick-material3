@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "scene": "radio/off",
+  "state": "pressed-0150",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    96,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "ring": {
+      "kind": "surface",
+      "rect": [
+        39,
+        31,
+        18,
+        18
+      ]
+    },
+    "tap_target": {
+      "kind": "surface",
+      "rect": [
+        32,
+        24,
+        32,
+        32
+      ]
+    }
+  }
+}

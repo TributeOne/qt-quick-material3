@@ -29,6 +29,12 @@ void InkOnNeed::setControl(QQuickItem *control)
     emit controlChanged();
 }
 
+void InkOnNeed::setPlace(const char *type, QQuickItem *parent)
+{
+    m_type = type;
+    m_parent = parent;
+}
+
 void InkOnNeed::setHovered(bool hovered)
 {
     if (m_hovered == hovered)
@@ -54,13 +60,16 @@ void InkOnNeed::makeIfNeeded()
              || m_control->property("visualFocus").toBool()))
         return;
     // an app's own
-    if (m_control->property("background").value<QQuickItem *>())
+    if (!m_parent && m_control->property("background").value<QQuickItem *>())
         return;
-    m_ink = createModuleItem("ControlInk", m_control,
+    m_ink = createModuleItem(m_type, m_parent ? m_parent : m_control,
                              { { QStringLiteral("ink"), QVariant::fromValue(this) } });
     if (!m_ink)
         return;
-    m_control->setProperty("background", QVariant::fromValue(m_ink.data()));
+    if (m_parent)
+        m_ink->setParentItem(m_parent);
+    else
+        m_control->setProperty("background", QVariant::fromValue(m_ink.data()));
     m_begun = true;
     emit begunChanged();
 }

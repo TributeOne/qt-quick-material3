@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "scene": "radio/tile_trailing",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    88
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        16,
+        360,
+        56
+      ]
+    },
+    "title": {
+      "kind": "text",
+      "rect": [
+        16,
+        32,
+        264,
+        24
+      ],
+      "baseline": 49.469
+    },
+    "trailing": {
+      "kind": "surface",
+      "rect": [
+        296,
+        24,
+        40,
+        40
+      ]
+    }
+  }
+}

@@ -28,8 +28,8 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Part | State |
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
-| Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `Switch`, `Slider`, `TabBar`, `TabButton`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
+| Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -433,6 +433,14 @@ Column {
     }
     SwitchListTile { width: 360; title: qsTr("Notifications"); checked: true }
     CheckboxListTile { width: 360; title: qsTr("Downloads"); onToggled: console.log(checked) }
+    RadioListTile {
+        width: 360
+        title: qsTr("High")
+        checkable: false                     // the app's model chooses: a tap only asks
+        autoExclusive: false
+        checked: settings.quality === "high"
+        onClicked: settings.askFor("high")
+    }
     Divider { width: 360; indent: 16 }
 
     SegmentedButton {
@@ -513,6 +521,20 @@ Column {
   for assistive technology and is not shown, unlike that of the `CheckBox` of Qt Quick
   Controls, whose place it takes in a file that imports `Material3`. For a box with a
   label use `CheckboxListTile`.
+- `RadioButton` and `RadioListTile` are the source's radio button, whose ring fills with a dot
+  when it is chosen; the tile has the radio button at the start (`controlAffinity`,
+  `RadioListTile.Trailing` puts it at the end) and takes every tap. A `RadioButton` draws no
+  `text`, as a `CheckBox`. There are two ways to choose. Qt's: the radio buttons with one
+  parent, or with one `ButtonGroup.group`, let one of them be checked, and `toggled()` tells
+  it. Or the app's model chooses, as in the example above: with `checkable: false` and
+  `autoExclusive: false` a tap gives `clicked()` and nothing else, also one on the chosen
+  button; the dot moves when the `checked` the app has bound changes, which may be later or
+  never. In a group the arrow keys choose the next or the previous button and the Tab key stops
+  once, as in the source's `RadioGroup`; where the app's model chooses, that takes a
+  `ButtonGroup.group`, and without one every button is a stop. Name the group with
+  `ButtonGroup.group`: a button does not know of a `ButtonGroup` that has it in its list
+  `buttons`, and goes by its parent then. Not ported: `toggleable`, own colors and radii,
+  `radioScaleFactor`, the adaptive constructors.
 - A file that sets a property this style adds to one of Qt's controls imports
   `Material3`; with `import QtQuick.Controls` alone it runs, but qmllint reports the
   property as missing.
@@ -621,7 +643,9 @@ Column {
   checkable `IconButton` is a button that is selected while checked, a segment of a
   `SegmentedButton` a button that is selected while its segment is (and, except on iOS,
   checked, since Qt tells the other platforms only that), a `TabButton` the role of a tab
-  that is selected in the same way and can be pressed, a tile has the role
+  that is selected in the same way and can be pressed, a `RadioButton` and a `RadioListTile`
+  the role of a radio button that is checked or not, also where the app's model chooses, any
+  other tile has the role
   of a list item with its title as name (an `ItemDelegate` its `text`, selected while
   `highlighted`), a progress indicator the role of a progress bar
   with its value (an indeterminate one has none), a divider the role of a separator.
@@ -703,6 +727,11 @@ Each is stated where the code is, with its sources; the file is named here.
 - **CheckBox:** a mouse's hover shows on every platform. On ios and android the source
   shows it only after a key was pressed (or with a mouse connected from the start): its
   focus highlight mode, which the style does not have (`src/material3/checkbox/CheckBox.qml`).
+- **RadioButton:** what is said of `CheckBox` about the hover. In a group whose chosen button
+  is disabled the Tab key stops at the first one that is not; the original seems to leave such
+  a group out (read, not tried). Qt gives a tap on the chosen button a `clicked()`, where the
+  original says nothing. A screen reader hears a radio button and whether it is checked, not
+  its place in the group (`src/material3/radio/RadioButton.qml`, `radiochoice.h`).
 - **TextField:** the selection toolbar, handles, magnifier, the counter of `maximumLength`
   and more than one line are not ported. A focus an app gives with `forceActiveFocus`
   selects nothing; only the tab key selects all, on desktop platforms (`TextField.qml`).

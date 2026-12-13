@@ -37,43 +37,43 @@ Item {
             TextButton {
                 objectName: "actionsButton"
                 text: qsTr("Alert with actions")
-                onClicked: actionsDialog.open()
+                onClicked: actionsDialog.show()
             }
 
             TextButton {
                 objectName: "iconButton"
                 text: qsTr("Alert with an icon")
-                onClicked: iconDialog.open()
+                onClicked: iconDialog.show()
             }
 
             TextButton {
                 objectName: "plainButton"
                 text: qsTr("Alert without actions")
-                onClicked: plainDialog.open()
+                onClicked: plainDialog.show()
             }
 
             TextButton {
                 objectName: "standardButton"
                 text: qsTr("Dialog with standard buttons")
-                onClicked: standardDialog.open()
+                onClicked: standardDialog.show()
             }
 
             TextButton {
                 objectName: "notDismissibleButton"
                 text: qsTr("Not dismissible")
-                onClicked: notDismissibleDialog.open()
+                onClicked: notDismissibleDialog.show()
             }
 
             TextButton {
                 objectName: "longButton"
                 text: qsTr("Long title, stacked actions")
-                onClicked: longDialog.open()
+                onClicked: longDialog.show()
             }
 
             TextButton {
                 objectName: "textInputButton"
                 text: qsTr("Dialog with a text field")
-                onClicked: textInputDialog.open()
+                onClicked: textInputDialog.show()
             }
 
             PageText {
@@ -83,142 +83,168 @@ Item {
         }
     }
 
-    AlertDialog {
+    OnDemand {
         id: actionsDialog
 
-        title: qsTr("Title")
-        content: qsTr("Supporting text")
-        onAccepted: root.lastResult = qsTr("accepted")
-        onRejected: root.lastResult = qsTr("rejected")
+        sourceComponent: AlertDialog {
+            id: actionsDialogPopup
 
-        footer: DialogButtonBox {
-            TextButton {
-                text: qsTr("Cancel")
-                onClicked: actionsDialog.reject()
-            }
+            title: qsTr("Title")
+            content: qsTr("Supporting text")
+            onAccepted: root.lastResult = qsTr("accepted")
+            onRejected: root.lastResult = qsTr("rejected")
 
-            TextButton {
-                text: qsTr("OK")
-                onClicked: actionsDialog.accept()
+            footer: DialogButtonBox {
+                TextButton {
+                    text: qsTr("Cancel")
+                    onClicked: actionsDialogPopup.reject()
+                }
+
+                TextButton {
+                    text: qsTr("OK")
+                    onClicked: actionsDialogPopup.accept()
+                }
             }
         }
     }
 
-    AlertDialog {
+    OnDemand {
         id: iconDialog
 
-        icon: "delete_outline"
-        title: qsTr("Delete the file?")
-        content: qsTr("It cannot be restored.")
+        sourceComponent: AlertDialog {
+            id: iconDialogPopup
 
-        footer: DialogButtonBox {
-            TextButton {
-                text: qsTr("Cancel")
-                onClicked: iconDialog.reject()
-            }
+            icon: "delete_outline"
+            title: qsTr("Delete the file?")
+            content: qsTr("It cannot be restored.")
 
-            TextButton {
-                text: qsTr("Open another")
-                onClicked: nestedDialog.open()
-            }
+            footer: DialogButtonBox {
+                TextButton {
+                    text: qsTr("Cancel")
+                    onClicked: iconDialogPopup.reject()
+                }
 
-            TextButton {
-                text: qsTr("Delete")
-                onClicked: iconDialog.accept()
+                TextButton {
+                    text: qsTr("Open another")
+                    onClicked: nestedDialog.show()
+                }
+
+                TextButton {
+                    text: qsTr("Delete")
+                    onClicked: iconDialogPopup.accept()
+                }
             }
         }
     }
 
-    AlertDialog {
+    OnDemand {
         id: nestedDialog
 
-        title: qsTr("A dialog from a dialog")
-        content: qsTr("Tap beside it or press Escape to go back.")
+        sourceComponent: AlertDialog {
+            title: qsTr("A dialog from a dialog")
+            content: qsTr("Tap beside it or press Escape to go back.")
+        }
     }
 
     // A text entered in a dialog, as an app's rename does: with the keyboard up the dialog
     // keeps above it (ViewInsets)
-    AlertDialog {
+    OnDemand {
         id: textInputDialog
 
-        title: qsTr("Rename")
-        onAccepted: root.lastResult = qsTr("saved")
-        onRejected: root.lastResult = qsTr("rejected")
+        sourceComponent: AlertDialog {
+            id: textInputDialogPopup
 
-        contentContent: TextField {
-            objectName: "nameField"
-            labelText: qsTr("Name")
-            border: TextField.Outline
-        }
+            title: qsTr("Rename")
+            onAccepted: root.lastResult = qsTr("saved")
+            onRejected: root.lastResult = qsTr("rejected")
 
-        footer: DialogButtonBox {
-            TextButton {
-                text: qsTr("Cancel")
-                onClicked: textInputDialog.reject()
+            contentContent: TextField {
+                objectName: "nameField"
+                labelText: qsTr("Name")
+                border: TextField.Outline
             }
 
-            TextButton {
-                text: qsTr("Save")
-                onClicked: textInputDialog.accept()
+            footer: DialogButtonBox {
+                TextButton {
+                    text: qsTr("Cancel")
+                    onClicked: textInputDialogPopup.reject()
+                }
+
+                TextButton {
+                    text: qsTr("Save")
+                    onClicked: textInputDialogPopup.accept()
+                }
             }
         }
     }
 
-    AlertDialog {
+    OnDemand {
         id: plainDialog
 
-        title: qsTr("Title")
-        content: qsTr("Supporting text")
+        sourceComponent: AlertDialog {
+            title: qsTr("Title")
+            content: qsTr("Supporting text")
+        }
     }
 
-    Dialog {
+    OnDemand {
         id: standardDialog
 
-        title: qsTr("Rename")
-        standardButtons: Dialog.Cancel | Dialog.Ok
-        onAccepted: root.lastResult = qsTr("accepted")
-        onRejected: root.lastResult = qsTr("rejected")
+        sourceComponent: Dialog {
+            title: qsTr("Rename")
+            standardButtons: Dialog.Cancel | Dialog.Ok
+            onAccepted: root.lastResult = qsTr("accepted")
+            onRejected: root.lastResult = qsTr("rejected")
 
-        Label {
-            text: qsTr("Content of the app's own")
+            Label {
+                text: qsTr("Content of the app's own")
+            }
         }
     }
 
-    AlertDialog {
+    OnDemand {
         id: notDismissibleDialog
 
-        barrierDismissible: false
-        title: qsTr("Not dismissible")
-        content: qsTr("Only the button closes it.")
+        sourceComponent: AlertDialog {
+            id: notDismissibleDialogPopup
 
-        footer: DialogButtonBox {
-            TextButton {
-                text: qsTr("Close")
-                onClicked: notDismissibleDialog.close()
+            barrierDismissible: false
+            title: qsTr("Not dismissible")
+            content: qsTr("Only the button closes it.")
+
+            footer: DialogButtonBox {
+                TextButton {
+                    text: qsTr("Close")
+                    onClicked: notDismissibleDialogPopup.close()
+                }
             }
         }
     }
 
-    AlertDialog {
+    OnDemand {
         id: longDialog
 
-        title: qsTr("A title that is far too long for one line of a dialog")
-        content: qsTr("The actions do not fit side by side and stand below each other.")
+        sourceComponent: AlertDialog {
+            id: longDialogPopup
 
-        footer: DialogButtonBox {
-            TextButton {
-                text: qsTr("A first long action")
-                onClicked: longDialog.close()
-            }
+            title: qsTr("A title that is far too long for one line of a dialog")
+            content: qsTr("The actions do not fit side by side and stand below each other.")
 
-            TextButton {
-                text: qsTr("Another long action")
-                onClicked: longDialog.close()
-            }
+            footer: DialogButtonBox {
+                TextButton {
+                    text: qsTr("A first long action")
+                    onClicked: longDialogPopup.close()
+                }
 
-            TextButton {
-                text: qsTr("Third")
-                onClicked: longDialog.close()
+                TextButton {
+                    text: qsTr("Another long action")
+                    onClicked: longDialogPopup.close()
+                }
+
+                TextButton {
+                    text: qsTr("Third")
+                    onClicked: longDialogPopup.close()
+                }
             }
         }
     }

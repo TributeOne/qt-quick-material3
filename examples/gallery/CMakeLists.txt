@@ -92,6 +92,7 @@ qt_add_qml_module(Material3GalleryQml
         StartPage.qml
         PageText.qml
         ChoiceBox.qml
+        OnDemand.qml
         SectionTitle.qml
         ${gallery_pages}
         "${page_list}"

@@ -75,7 +75,7 @@ Item {
 
             TextButton {
                 text: qsTr("Short sheet")
-                onClicked: shortSheet.open()
+                onClicked: shortSheet.show()
             }
 
             SectionTitle {
@@ -84,7 +84,7 @@ Item {
 
             TextButton {
                 text: qsTr("Long sheet")
-                onClicked: longSheet.open()
+                onClicked: longSheet.show()
             }
 
             SectionTitle {
@@ -93,7 +93,7 @@ Item {
 
             TextButton {
                 text: qsTr("Form sheet")
-                onClicked: formSheet.open()
+                onClicked: formSheet.show()
             }
 
             SectionTitle {
@@ -102,7 +102,7 @@ Item {
 
             TextButton {
                 text: qsTr("Without handle")
-                onClicked: withoutHandleSheet.open()
+                onClicked: withoutHandleSheet.show()
             }
 
             SectionTitle {
@@ -111,7 +111,7 @@ Item {
 
             TextButton {
                 text: qsTr("Not draggable")
-                onClicked: notDraggableSheet.open()
+                onClicked: notDraggableSheet.show()
             }
 
             SectionTitle {
@@ -120,7 +120,7 @@ Item {
 
             TextButton {
                 text: qsTr("Not dismissible")
-                onClicked: notDismissibleSheet.open()
+                onClicked: notDismissibleSheet.show()
             }
 
             SectionTitle {
@@ -129,7 +129,7 @@ Item {
 
             TextButton {
                 text: qsTr("Dark scrim")
-                onClicked: darkScrimSheet.open()
+                onClicked: darkScrimSheet.show()
             }
 
             PageText {
@@ -144,12 +144,12 @@ Item {
 
             TextButton {
                 text: qsTr("Default scrim")
-                onClicked: defaultScrimDialog.open()
+                onClicked: defaultScrimDialog.show()
             }
 
             TextButton {
                 text: qsTr("Black 54 % scrim")
-                onClicked: darkScrimDialog.open()
+                onClicked: darkScrimDialog.show()
             }
 
             PageText {
@@ -160,151 +160,179 @@ Item {
         }
     }
 
-    BottomSheet {
+    OnDemand {
         id: shortSheet
 
-        showDragHandle: true
-        isScrollControlled: true
-        useSafeArea: true
+        sourceComponent: BottomSheet {
+            id: shortSheetPopup
 
-        ActionRows {
-            sheet: shortSheet
+            showDragHandle: true
+            isScrollControlled: true
+            useSafeArea: true
+
+            ActionRows {
+                sheet: shortSheetPopup
+            }
         }
     }
 
-    BottomSheet {
+    OnDemand {
         id: longSheet
 
-        showDragHandle: true
-        isScrollControlled: true
-        useSafeArea: true
+        sourceComponent: BottomSheet {
+            id: longSheetPopup
 
-        // A drag on the list scrolls it; a drag on the handle moves the sheet
-        ListView {
-            width: longSheet.availableWidth
-            height: longSheet.availableHeight
-            implicitHeight: contentHeight + bottomMargin
-            // the last row ends above the home indicator, as in a ListView of the source
-            // without a padding (flutter 3.47.9: widgets/scroll_view.dart:902-925)
-            bottomMargin: root.Window.contentItem ? root.Window.contentItem.SafeArea.margins.bottom : 0
-            clip: true
-            model: 40
-            delegate: ListTile {
-                required property int index
+            showDragHandle: true
+            isScrollControlled: true
+            useSafeArea: true
 
-                width: ListView.view.width
-                title: qsTr("Playlist %1").arg(index + 1)
-                // a row without a tap, as the counter gallery's
-                interactive: false
+            // A drag on the list scrolls it; a drag on the handle moves the sheet
+            ListView {
+                width: longSheetPopup.availableWidth
+                height: longSheetPopup.availableHeight
+                implicitHeight: contentHeight + bottomMargin
+                // the last row ends above the home indicator, as in a ListView of the source
+                // without a padding (flutter 3.47.9: widgets/scroll_view.dart:902-925)
+                bottomMargin: root.Window.contentItem ? root.Window.contentItem.SafeArea.margins.bottom : 0
+                clip: true
+                model: 40
+                delegate: ListTile {
+                    required property int index
+
+                    width: ListView.view.width
+                    title: qsTr("Playlist %1").arg(index + 1)
+                    // a row without a tap, as the counter gallery's
+                    interactive: false
+                }
             }
         }
     }
 
-    BottomSheet {
+    OnDemand {
         id: formSheet
 
-        showDragHandle: true
-        isScrollControlled: true
+        sourceComponent: BottomSheet {
+            id: formSheetPopup
 
-        // The sheet stays at the window's bottom edge, as the source's does; its content
-        // pads itself with the keyboard's inset to stay above the keyboard, as content of
-        // the source's sheet does with MediaQuery.viewInsetsOf(context).bottom
-        ColumnLayout {
-            id: form
+            showDragHandle: true
+            isScrollControlled: true
 
-            // ViewInsets.bottom as it comes, without an animation of its own, as a sheet's
-            // content takes MediaQuery.viewInsetsOf(context).bottom in the source: the inset
-            // itself follows the keyboard (frame by frame where an app feeds ViewInsets so,
-            // in one step from Qt's input method otherwise)
-            property real keyboardInset: ViewInsets.bottom
+            // The sheet stays at the window's bottom edge, as the source's does; its content
+            // pads itself with the keyboard's inset to stay above the keyboard, as content of
+            // the source's sheet does with MediaQuery.viewInsetsOf(context).bottom
+            ColumnLayout {
+                id: form
 
-            width: formSheet.availableWidth
-            spacing: 16
+                // ViewInsets.bottom as it comes, without an animation of its own, as a sheet's
+                // content takes MediaQuery.viewInsetsOf(context).bottom in the source: the inset
+                // itself follows the keyboard (frame by frame where an app feeds ViewInsets so,
+                // in one step from Qt's input method otherwise)
+                property real keyboardInset: ViewInsets.bottom
 
-            Label {
-                Layout.leftMargin: 24
-                Layout.rightMargin: 24
-                text: qsTr("Edit info")
-                font: Theme.textTheme.titleLarge.font
-                lineHeight: Theme.textTheme.titleLarge.pixelLineHeight
-            }
+                width: formSheetPopup.availableWidth
+                spacing: 16
 
-            TextField {
-                Layout.fillWidth: true
-                Layout.leftMargin: 24
-                Layout.rightMargin: 24
-                labelText: qsTr("Title")
-            }
+                Label {
+                    Layout.leftMargin: 24
+                    Layout.rightMargin: 24
+                    text: qsTr("Edit info")
+                    font: Theme.textTheme.titleLarge.font
+                    lineHeight: Theme.textTheme.titleLarge.pixelLineHeight
+                }
 
-            TextField {
-                Layout.fillWidth: true
-                Layout.leftMargin: 24
-                Layout.rightMargin: 24
-                labelText: qsTr("Artist")
-            }
+                TextField {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 24
+                    Layout.rightMargin: 24
+                    labelText: qsTr("Title")
+                }
 
-            FilledButton {
-                Layout.alignment: Qt.AlignRight
-                Layout.rightMargin: 24
-                Layout.bottomMargin: 24 + form.keyboardInset
-                text: qsTr("Save")
-                onClicked: formSheet.close()
+                TextField {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 24
+                    Layout.rightMargin: 24
+                    labelText: qsTr("Artist")
+                }
+
+                FilledButton {
+                    Layout.alignment: Qt.AlignRight
+                    Layout.rightMargin: 24
+                    Layout.bottomMargin: 24 + form.keyboardInset
+                    text: qsTr("Save")
+                    onClicked: formSheetPopup.close()
+                }
             }
         }
     }
 
-    BottomSheet {
+    OnDemand {
         id: withoutHandleSheet
 
-        ActionRows {
-            sheet: withoutHandleSheet
+        sourceComponent: BottomSheet {
+            id: withoutHandleSheetPopup
+
+            ActionRows {
+                sheet: withoutHandleSheetPopup
+            }
         }
     }
 
-    BottomSheet {
+    OnDemand {
         id: notDraggableSheet
 
-        showDragHandle: true
-        enableDrag: false
+        sourceComponent: BottomSheet {
+            id: notDraggableSheetPopup
 
-        ActionRows {
-            sheet: notDraggableSheet
+            showDragHandle: true
+            enableDrag: false
+
+            ActionRows {
+                sheet: notDraggableSheetPopup
+            }
         }
     }
 
-    BottomSheet {
+    OnDemand {
         id: notDismissibleSheet
 
-        isDismissible: false
+        sourceComponent: BottomSheet {
+            id: notDismissibleSheetPopup
 
-        ColumnLayout {
-            width: notDismissibleSheet.availableWidth
+            isDismissible: false
 
-            PageText {
-                Layout.margins: 24
-                text: qsTr("Only the button closes it.")
-            }
+            ColumnLayout {
+                width: notDismissibleSheetPopup.availableWidth
 
-            TextButton {
-                Layout.alignment: Qt.AlignRight
-                Layout.rightMargin: 16
-                Layout.bottomMargin: 16
-                text: qsTr("Close")
-                onClicked: notDismissibleSheet.close()
+                PageText {
+                    Layout.margins: 24
+                    text: qsTr("Only the button closes it.")
+                }
+
+                TextButton {
+                    Layout.alignment: Qt.AlignRight
+                    Layout.rightMargin: 16
+                    Layout.bottomMargin: 16
+                    text: qsTr("Close")
+                    onClicked: notDismissibleSheetPopup.close()
+                }
             }
         }
     }
 
-    BottomSheet {
+    OnDemand {
         id: darkScrimSheet
 
-        showDragHandle: true
-        isScrollControlled: true
-        useSafeArea: true
-        barrierColor: root.darkScrim
+        sourceComponent: BottomSheet {
+            id: darkScrimSheetPopup
 
-        ActionRows {
-            sheet: darkScrimSheet
+            showDragHandle: true
+            isScrollControlled: true
+            useSafeArea: true
+            barrierColor: root.darkScrim
+
+            ActionRows {
+                sheet: darkScrimSheetPopup
+            }
         }
     }
 
@@ -343,13 +371,17 @@ Item {
         }
     }
 
-    ReplaceDialog {
+    OnDemand {
         id: defaultScrimDialog
+
+        sourceComponent: ReplaceDialog {}
     }
 
-    ReplaceDialog {
+    OnDemand {
         id: darkScrimDialog
 
-        barrierColor: root.darkScrim
+        sourceComponent: ReplaceDialog {
+            barrierColor: root.darkScrim
+        }
     }
 }

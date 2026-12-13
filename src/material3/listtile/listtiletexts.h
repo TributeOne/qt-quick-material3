@@ -62,6 +62,15 @@ class ListTileTexts : public QQuickItem
     // What the texts show now
     Q_PROPERTY(QColor titleColor READ titleColor NOTIFY titleColorChanged FINAL)
     Q_PROPERTY(QColor subtitleColor READ subtitleColor NOTIFY subtitleColorChanged FINAL)
+    // What assistive technology is told of the two texts. On iOS the name is both, as the
+    // source's merged semantics have it; a description is only a hint there, which comes late
+    // or never (Qt 6.11.3: quiaccessibilityelement.mm:93-101). Elsewhere the subtitle is the
+    // description of the title. What an app sets itself wins: the tiles only bind to these.
+    Q_PROPERTY(QString toldName READ toldName NOTIFY toldChanged FINAL)
+    Q_PROPERTY(QString toldDescription READ toldDescription NOTIFY toldChanged FINAL)
+    // Whether the tile tells what iOS needs, its kind too: Qt makes nothing of a list item
+    // there (quiaccessibilityelement.mm:179-200). Set by tests only.
+    Q_PROPERTY(bool toldAsOnIos READ isToldAsOnIos WRITE setToldAsOnIos NOTIFY toldChanged FINAL)
     QML_ELEMENT
 
 public:
@@ -90,6 +99,11 @@ public:
     QColor titleColor() const { return m_shown.title; }
     QColor subtitleColor() const { return m_shown.subtitle; }
 
+    QString toldName() const;
+    QString toldDescription() const { return m_toldAsOnIos ? QString() : m_subtitle; }
+    bool isToldAsOnIos() const { return m_toldAsOnIos; }
+    void setToldAsOnIos(bool told);
+
 signals:
     void titleChanged();
     void subtitleChanged();
@@ -97,6 +111,7 @@ signals:
     void colorsChanged();
     void titleColorChanged();
     void subtitleColorChanged();
+    void toldChanged();
 
 protected:
     void componentComplete() override;
@@ -137,6 +152,11 @@ private:
     Colors m_shown;
     std::unique_ptr<Fade> m_fade;
     bool m_selected = false;
+#ifdef Q_OS_IOS
+    bool m_toldAsOnIos = true;
+#else
+    bool m_toldAsOnIos = false;
+#endif
     // Until the next frame is prepared: what is shown is there for the first time, and a
     // change of the state waits for its decision
     bool m_new = true;

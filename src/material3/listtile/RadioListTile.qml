@@ -115,8 +115,8 @@ T.RadioDelegate {
 
     // See RadioButton.qml
     Accessible.role: choice.toldAsSelected ? Accessible.Button : Accessible.RadioButton
-    Accessible.name: control.title
-    Accessible.description: control.subtitle
+    Accessible.name: content.toldName
+    Accessible.description: content.toldDescription
     Accessible.selectable: true
     Accessible.selected: control.selected || (choice.toldAsSelected && control.checked)
     Accessible.checkable: !choice.toldAsSelected

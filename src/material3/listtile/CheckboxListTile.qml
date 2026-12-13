@@ -48,7 +48,8 @@ import Material3
 // For assistive technology it is one element, as the source's MergeSemantics makes it
 // (checkbox_list_tile.dart:609): a list item with the title as its name, the subtitle as
 // its description, the selected state, the checked state and, for a tristate tile that is
-// partially checked, the mixed state.
+// partially checked, the mixed state. On iOS it is a check box named by both texts
+// (listtiletexts.h).
 //
 // For measuring and tests, read-only: background is the container, titleItem and
 // subtitleItem as in ListTile, leadingItem and trailingItem the items at the start and
@@ -145,9 +146,9 @@ T.CheckDelegate {
             ComposedText.commit();
     }
 
-    Accessible.role: Accessible.ListItem
-    Accessible.name: control.title
-    Accessible.description: control.subtitle
+    Accessible.role: content.toldAsOnIos ? Accessible.CheckBox : Accessible.ListItem
+    Accessible.name: content.toldName
+    Accessible.description: content.toldDescription
     Accessible.selectable: true
     Accessible.selected: control.selected
     Accessible.checkable: true

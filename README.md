@@ -760,6 +760,10 @@ Each is stated where the code is, with its sources; the file is named here.
 - **CheckBox:** a mouse's hover shows on every platform. On ios and android the source
   shows it only after a key was pressed (or with a mouse connected from the start): its
   focus highlight mode, which the style does not have (`src/material3/checkbox/CheckBox.qml`).
+- **What iOS is told:** Qt tells the value of a `CheckBox` and a `Switch`, 1 or 0, as the original
+  does, and not that they are switches. A list tile is named there by its title and its subtitle,
+  as the original's; an app that sets `Accessible.name` itself puts in what belongs to it, for a
+  description is only a hint on iOS. On the other platforms the subtitle is the description.
 - **The texts of a list tile** fade when the tile is selected or enabled, or no longer. The
   original fades them for every change of their color; here a change of the theme, the color
   scheme, `textColor` or `selectedColor` is shown at once and ends a fade that is on its way

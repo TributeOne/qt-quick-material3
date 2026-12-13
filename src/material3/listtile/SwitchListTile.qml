@@ -38,7 +38,8 @@ import Material3
 //   enabled false here.
 //
 // For assistive technology it is a list item with the title as its name, the subtitle as
-// its description, the selected state and the checked state.
+// its description, the selected state and the checked state. On iOS it is a switch named by both
+// texts (listtiletexts.h).
 //
 // For measuring and tests, read-only: background is the container, titleItem and
 // subtitleItem as in ListTile, leadingItem is secondary, and trailingItem is the box of
@@ -117,9 +118,9 @@ T.SwitchDelegate {
             ComposedText.commit();
     }
 
-    Accessible.role: Accessible.ListItem
-    Accessible.name: control.title
-    Accessible.description: control.subtitle
+    Accessible.role: content.toldAsOnIos ? Accessible.Switch : Accessible.ListItem
+    Accessible.name: content.toldName
+    Accessible.description: content.toldDescription
     Accessible.selectable: true
     Accessible.selected: control.selected
     Accessible.checkable: true

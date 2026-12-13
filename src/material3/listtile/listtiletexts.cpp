@@ -50,6 +50,7 @@ void ListTileTexts::setTitle(const QString &title)
     m_title = title;
     beginAnew();
     emit titleChanged();
+    emit toldChanged();
 }
 
 void ListTileTexts::setSubtitle(const QString &subtitle)
@@ -59,6 +60,24 @@ void ListTileTexts::setSubtitle(const QString &subtitle)
     m_subtitle = subtitle;
     beginAnew();
     emit subtitleChanged();
+    emit toldChanged();
+}
+
+QString ListTileTexts::toldName() const
+{
+    if (!m_toldAsOnIos || m_subtitle.isEmpty())
+        return m_title;
+    // a line each, as the source joins them (flutter:
+    // semantics/semantics.dart:6999)
+    return m_title.isEmpty() ? m_subtitle : m_title + QLatin1Char('\n') + m_subtitle;
+}
+
+void ListTileTexts::setToldAsOnIos(bool told)
+{
+    if (m_toldAsOnIos == told)
+        return;
+    m_toldAsOnIos = told;
+    emit toldChanged();
 }
 
 void ListTileTexts::setSelected(bool selected)

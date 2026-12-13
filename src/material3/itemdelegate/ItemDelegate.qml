@@ -120,7 +120,8 @@ T.ItemDelegate {
     // InkWell takes no focus at all (ink_well.dart:1349-1353, 1397-1398).
     focusPolicy: control.interactive ? Qt.TabFocus : Qt.NoFocus
 
-    Accessible.role: Accessible.ListItem
+    // on iOS as in ListTile
+    Accessible.role: !content.toldAsOnIos ? Accessible.ListItem : control.interactive ? Accessible.Button : Accessible.StaticText
     Accessible.name: control.text
     Accessible.selectable: true
     Accessible.selected: control.highlighted // list_tile.dart:1003
@@ -183,6 +184,8 @@ T.ItemDelegate {
     }
 
     contentItem: ListTileContent {
+        id: content
+
         title: control.text
         leading: control.icon.name !== "" ? glyph : null
         selected: control.highlighted

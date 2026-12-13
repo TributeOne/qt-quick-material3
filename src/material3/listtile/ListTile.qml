@@ -78,7 +78,8 @@ import Material3
 // Keyboard: reached with the Tab key; Space, Return and Enter click it (the source's
 // ActivateIntent, flutter: widgets/app.dart:1346-1348). For assistive technology it is a
 // list item with the title as its name, the subtitle as its description and the selected
-// state.
+// state. On iOS it is a button, or a text where it takes no tap, named by both texts (toldName in
+// listtiletexts.h).
 //
 // For measuring and tests, read-only: background is the container, titleItem and
 // subtitleItem are what stands in the place of the two texts: the content item where there
@@ -203,9 +204,10 @@ T.ItemDelegate {
     // InkWell takes no focus at all (ink_well.dart:1349-1353, 1397-1398).
     focusPolicy: control.interactive ? Qt.TabFocus : Qt.NoFocus
 
-    Accessible.role: Accessible.ListItem
-    Accessible.name: control.title
-    Accessible.description: control.subtitle
+    // on iOS a button, or a text without a tap, as the source's (list_tile.dart:1002)
+    Accessible.role: !content.toldAsOnIos ? Accessible.ListItem : control.interactive ? Accessible.Button : Accessible.StaticText
+    Accessible.name: content.toldName
+    Accessible.description: content.toldDescription
     Accessible.selectable: true
     Accessible.selected: control.selected // list_tile.dart:1003
 

@@ -26,6 +26,7 @@ before changing it.
 | [0018](0018-english-default-strings.md) | The library carries the original's English texts, marked for translation |
 | [0019](0019-counter-gallery-from-the-original.md) | A counter gallery built from the original, kept in sync with the gallery by a test |
 | [0020](0020-gallery-scrolling-as-a-build-setting.md) | The gallery can scroll with the original's physics, as a build setting of its own |
+| [0021](0021-each-page-has-its-app-bar-and-the-page-stack-is-a-build-setting.md) | Each gallery page has its own app bar, and the page stack follows the build setting of 0020 |
 
 ## Adding a record
 

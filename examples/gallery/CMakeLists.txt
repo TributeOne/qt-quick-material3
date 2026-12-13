@@ -68,9 +68,18 @@ if(MATERIAL3_GALLERY_NATIVEEXTRAS)
     add_subdirectory("${MATERIAL3_GALLERY_NATIVEEXTRAS}" "${CMAKE_CURRENT_BINARY_DIR}/nativeextras"
         EXCLUDE_FROM_ALL)
     set(gallery_scrollers galleryscrollers_nativeextras.cpp)
+    set(gallery_page_stack PageStack_nativeextras.qml)
+    # for qmllint, as Material3 below: the module that PageStack_nativeextras.qml imports
+    set(gallery_page_stack_module TARGET NativeExtrasNavigation)
 else()
     set(gallery_scrollers galleryscrollers_plain.cpp)
+    set(gallery_page_stack PageStack_plain.qml)
+    set(gallery_page_stack_module)
 endif()
+# the type PageStack, from one of its two sources
+set_source_files_properties(${gallery_page_stack} PROPERTIES
+    QT_QML_SOURCE_TYPENAME PageStack
+    QT_RESOURCE_ALIAS PageStack.qml)
 
 qt_add_library(Material3GalleryQml STATIC)
 qt_add_qml_module(Material3GalleryQml
@@ -78,6 +87,8 @@ qt_add_qml_module(Material3GalleryQml
     OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Material3Gallery"
     QML_FILES
         Main.qml
+        GalleryRoute.qml
+        ${gallery_page_stack}
         StartPage.qml
         PageText.qml
         ChoiceBox.qml
@@ -87,7 +98,7 @@ qt_add_qml_module(Material3GalleryQml
     SOURCES galleryscrollers.h ${gallery_scrollers}
     # the pages import Material3: naming the target is what lets qmllint and the QML tooling
     # find the module in the build directory
-    DEPENDENCIES TARGET Material3
+    DEPENDENCIES TARGET Material3 ${gallery_page_stack_module}
 )
 target_link_libraries(Material3GalleryQml PUBLIC
     Qt6::Quick
@@ -98,7 +109,7 @@ target_link_libraries(Material3GalleryQml PUBLIC
 # the generated type registration includes galleryscrollers.h by its name
 target_include_directories(Material3GalleryQml PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 if(MATERIAL3_GALLERY_NATIVEEXTRAS)
-    target_link_libraries(Material3GalleryQml PRIVATE NativeExtras::Physics)
+    target_link_libraries(Material3GalleryQml PRIVATE NativeExtras::Physics NativeExtras::Navigation)
 endif()
 
 qt_add_executable(Material3Gallery main.cpp)

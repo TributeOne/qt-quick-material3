@@ -17,7 +17,7 @@ namespace Gallery {
 //   (decision 0020), the PlatformScroller of the project qt-native-extras, which scrolls
 //   with the original's scroll physics.
 //
-// Main.qml calls attach() in both builds, so the gallery's QML imports nothing of another
+// Main.qml and GalleryRoute.qml call attach() in both builds, so the gallery's QML imports nothing of another
 // project and qmllint sees one API.
 class GalleryScrollers : public QObject
 {

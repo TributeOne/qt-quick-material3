@@ -773,7 +773,9 @@ configure it with the source directory of the related project qt-native-extras, 
 ```
 
 The same option works for iOS. At its start the gallery then logs a line per page and popup
-with the scrollers it gave it (`GalleryScrollers: 1 scroller on AppBarPage`). Only the
+with the scrollers it gave it (`GalleryScrollers: 1 scroller on AppBarPage`). The page
+stack is then the `PageNavigator` of that project, with the original's page transition and
+back swipe ([decision 0021](docs/decisions/0021-each-page-has-its-app-bar-and-the-page-stack-is-a-build-setting.md)). Only the
 gallery links the other project; the style and its tests never do.
 
 ### CMake options
@@ -786,7 +788,7 @@ gallery links the other project; the style and its tests never do.
 | `MATERIAL3_SOURCE_DIR` | empty | An unpacked `material_ui` at the pinned version (the directory that holds its `pubspec.yaml`), for the tests that check values against the source. The build does not need it |
 | `MATERIAL3_DEVELOPMENT_TEAM` | empty | iOS: Apple Development team ID for signing the gallery |
 | `MATERIAL3_GALLERY_BUNDLE_ID` | `com.example.material3.gallery` | Bundle identifier of the gallery |
-| `MATERIAL3_GALLERY_NATIVEEXTRAS` | empty | The source directory of qt-native-extras: the gallery scrolls with its `PlatformScroller` (decision 0020) |
+| `MATERIAL3_GALLERY_NATIVEEXTRAS` | empty | The source directory of qt-native-extras: the gallery scrolls with its `PlatformScroller` (decision 0020) and moves its pages with its `PageNavigator` (decision 0021) |
 
 ### Checks against the source
 

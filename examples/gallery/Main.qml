@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import Material3
@@ -11,23 +12,6 @@ import Material3
 ApplicationWindow {
     id: window
 
-    // the index of the open page in the page list, -1 on the start page
-    property int currentPage: -1
-
-    // The open page's list, for the header's scrolled-under color: the Flickable that is a
-    // direct child of the page's root, as most pages have it; null on the start page and
-    // on pages without one
-    function flickableOf(page: Item): Flickable {
-        if (page === null)
-            return null;
-        for (const child of page.children) {
-            const flickable = child as Flickable;
-            if (flickable !== null)
-                return flickable;
-        }
-        return null;
-    }
-
     width: 400
     height: 720
     visible: true
@@ -38,9 +22,11 @@ ApplicationWindow {
     // flag Qt keeps the window out of both. Not on the desktop, where the flag would put the
     // page under the title bar.
     flags: Qt.platform.os === "ios" || Qt.platform.os === "android" ? Qt.Window | Qt.ExpandedClientAreaHint : Qt.Window
-    // ApplicationWindow would keep its content above the lower inset (by default its
-    // bottomPadding is that inset); the pages go to the window's edge, as the source's
-    // Scaffold lets its body, and what is at the edge minds the inset itself
+    // ApplicationWindow would keep its content out of the insets at the top and the bottom
+    // (by default its paddings are those insets); the pages go to the window's edges, as the
+    // source's Scaffold does, and what is at an edge minds the inset itself: the app bar of
+    // each page the one at the top
+    topPadding: 0
     bottomPadding: 0
 
     // The palette roles the Basic style reads in the controls the gallery uses (Button,
@@ -64,44 +50,22 @@ ApplicationWindow {
         dark: window.Theme.colorScheme.onSurfaceVariant
     }
 
-    header: AppBar {
-        title: window.currentPage >= 0 ? pageList.titles[window.currentPage] : window.title
-        canPop: window.currentPage >= 0
-        scrollTarget: window.currentPage >= 0 ? window.flickableOf(stack.currentItem) : null
-        onBackRequested: {
-            stack.pop();
-            window.currentPage = -1;
-        }
-    }
-
-    // Gives the pages' and the popups' Flickables another scroller when the gallery is built
-    // for it, and does nothing otherwise (galleryscrollers.h, docs/decisions/0020): the open
-    // page whenever it changes, and the overlay once, where the popups open
+    // Gives the popups' Flickables another scroller when the gallery is built for it, and does
+    // nothing otherwise (galleryscrollers.h, docs/decisions/0020): the overlay once, where the
+    // popups open. Each page does it for its own (GalleryRoute.qml).
     Component.onCompleted: GalleryScrollers.attach(window.Overlay.overlay)
 
     PageList {
         id: pageList
     }
 
-    // What the on-screen keyboard covers of the open page, as room at its end, so that the
-    // last text fields come above it. Here once for all pages, which reach down to the
-    // window's edge. The fields go there by themselves. The original's Scaffold ends its
-    // body above the keyboard instead.
-    Binding {
-        target: window.flickableOf(stack.currentItem)
-        property: "bottomMargin"
-        value: ViewInsets.bottom
-    }
-
-    StackView {
+    // The pages, each with its own app bar, which moves with it
+    PageStack {
         id: stack
 
         anchors.fill: parent
-        onCurrentItemChanged: {
-            if (stack.currentItem !== null)
-                GalleryScrollers.attach(stack.currentItem);
-        }
-        initialItem: StartPage {
+        initialTitle: window.title
+        initialContent: StartPage {
             titles: pageList.titles
             onBrightnessSelected: brightness => {
                 window.Theme.brightness = brightness;
@@ -111,10 +75,7 @@ ApplicationWindow {
                 Application.styleHints.colorScheme = brightness === Theme.Light ? Qt.Light : brightness === Theme.Dark ? Qt.Dark : Qt.Unknown;
             }
             onPlatformSelected: platform => window.Theme.platform = platform
-            onPageSelected: index => {
-                window.currentPage = index;
-                stack.push(pageList.pages[index]);
-            }
+            onPageSelected: index => stack.open(pageList.titles[index], pageList.pages[index])
         }
     }
 }

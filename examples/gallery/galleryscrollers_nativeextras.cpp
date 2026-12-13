@@ -110,6 +110,12 @@ int attachTree(QQuickItem *item)
         // pressThrough mode needs for its event filter
         scroller->setTarget(item);
         scroller->setPressThrough(true);
+        // Content that fits: a ListView or GridView can be dragged all the same, a plain
+        // Flickable cannot. That is the original's rule: ListView, GridView and
+        // CustomScrollView bring AlwaysScrollableScrollPhysics when nothing else is given
+        // (flutter 3.47.9: widgets/scroll_view.dart), SingleChildScrollView, which the
+        // gallery's Flickables stand for, does not (scroll_physics.dart:218-224)
+        scroller->setAlwaysScrollable(item->inherits("QQuickItemView"));
         ++made;
     }
     return made;

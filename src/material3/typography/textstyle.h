@@ -24,6 +24,15 @@ namespace Material3 {
 //         lineHeight: Theme.textTheme.titleLarge.pixelLineHeight
 //     }
 //
+// Another size or weight, as the source's copyWith(fontSize:, fontWeight:,
+// letterSpacing:):
+//
+//     font: Theme.textTheme.headlineSmall.copyWith(40, Font.Bold).font
+//
+// and not font.pixelSize beside it: the letter spacing in the font goes with the size in the
+// system font of iOS and macOS. There the copy keeps the shapes too: the seven large styles
+// have those for large texts on iOS, the others those for small ones in any size.
+//
 // font carries the families, the size in pixels, the weight and the letter spacing in
 // pixels. The color and the line height are not part of a font in Qt and are set beside it.
 //
@@ -44,6 +53,12 @@ namespace Material3 {
 //   25/64, 0.15 becomes 9/64, 0.1 becomes 6/64; the other values of the text theme are
 //   exact. A text is narrower by at most 0.24 % for it (measured against images of the
 //   original). letterSpacing has the source's number, font.letterSpacing what is drawn.
+//   In the system font of iOS and macOS that is another number, which takes away a spacing
+//   the font has of its own and the source does not draw (systemtracking_p.h).
+// - Kerning in the system font of iOS and macOS. Qt gives HarfBuzz no variations (Qt 6.11.3:
+//   qharfbuzzng.cpp:677-696), so that all shapes of the font get the kerning of the large ones.
+//   'Supporting text' is 0.3 % wider in the small ones (displayLarge on macOS: 413.58 against
+//   412.51).
 // - The place of the glyphs in a line is computed from the line height in whole pixels,
 //   where the source computes it from the product before rounding: the baseline differs by
 //   half of what the rounding takes, at most 0.1 pixels in the fifteen styles
@@ -74,9 +89,17 @@ public:
     TextStyle() = default;
     // families: the family and its fallbacks (the source's fontFamily and
     // fontFamilyFallback). fontSize and letterSpacing in logical pixels, fontWeight from 100
-    // to 900, lineHeight as a multiple of fontSize.
+    // to 900, lineHeight as a multiple of fontSize. opticalSize chooses the shapes of a font
+    // that has them for several sizes (the axis opsz); 0 leaves it to the font.
     TextStyle(const QStringList &families, qreal fontSize, int fontWeight, qreal letterSpacing,
-              qreal lineHeight, const QColor &color);
+              qreal lineHeight, const QColor &color, qreal opticalSize = 0);
+
+    // The same style in another size in pixels, weight and letter spacing: the source's copyWith.
+    // What is not given stays, and so does the multiple lineHeight. A size that is not above 0
+    // gives a font of one pixel.
+    Q_INVOKABLE Material3::TextStyle copyWith(qreal fontSize) const;
+    Q_INVOKABLE Material3::TextStyle copyWith(qreal fontSize, int fontWeight) const;
+    Q_INVOKABLE Material3::TextStyle copyWith(qreal fontSize, int fontWeight, qreal letterSpacing) const;
 
     QFont font() const { return m_font; }
     QColor color() const { return m_color; }
@@ -102,6 +125,7 @@ private:
     qreal m_fontSize = 0.0;
     int m_fontWeight = 0;
     qreal m_letterSpacing = 0.0;
+    qreal m_opticalSize = 0.0;
 };
 
 } // namespace Material3

@@ -72,10 +72,23 @@ TestCase {
         // the font of a style carries its numbers
         compare(theme.bodyMedium.font.pixelSize, 14);
         compare(theme.bodyMedium.font.weight, Font.Normal);
-        compare(theme.bodyMedium.font.letterSpacing, 0.25);
+        // on iOS and macOS without the spacing of the system font (tst_systemtracking.cpp)
+        if (Qt.platform.os !== "osx" && Qt.platform.os !== "ios")
+            compare(theme.bodyMedium.font.letterSpacing, 0.25);
         compare(theme.titleMedium.font.pixelSize, 16);
         compare(theme.titleMedium.font.weight, Font.Medium);
         compare(theme.displayLarge.font.pixelSize, 57);
+    }
+
+    function test_copyWith() {
+        const tree = createTree();
+        const style = tree.Theme.textTheme.headlineSmall.copyWith(40, Font.Bold);
+        compare(style.fontSize, 40);
+        compare(style.font.pixelSize, 40);
+        compare(style.font.weight, Font.Bold);
+        compare(tree.Theme.textTheme.headlineSmall.copyWith(40).font.weight, Font.Normal);
+        compare(tree.Theme.textTheme.bodyMedium.copyWith(40, Font.Bold).letterSpacing, 0.25);
+        compare(tree.Theme.textTheme.bodyMedium.copyWith(40, Font.Bold, 0).letterSpacing, 0);
     }
 
     function test_fifteenStyles() {

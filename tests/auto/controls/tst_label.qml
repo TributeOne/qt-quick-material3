@@ -152,7 +152,10 @@ TestCase {
         // generated/typography_defaults_m3.g.dart:145-147
         compare(window.label.font.pixelSize, 14);
         compare(window.label.font.weight, Font.Normal);
-        compare(window.label.font.letterSpacing, 0.25);
+        // the 0.25 of the style, and in the system font of iOS and macOS what takes its own
+        // spacing away (tst_systemtracking.cpp)
+        compare(bodyMedium.letterSpacing, 0.25);
+        compare(window.label.font.letterSpacing, bodyMedium.font.letterSpacing);
         compare(window.label.font.family, bodyMedium.font.family);
         compare(window.label.font, bodyMedium.font);
     }

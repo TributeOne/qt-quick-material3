@@ -140,7 +140,7 @@ Item {
                         required property string modelData
 
                         Layout.fillWidth: true
-                        font.pixelSize: 14
+                        font: Theme.textTheme.bodyMedium.font
                         text: modelData + "\n" + Durations[modelData]
                     }
                 }

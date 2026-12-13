@@ -259,6 +259,11 @@ Label {
   paddings `TextLeading.topPadding(font, lineHeight, verticalAlignment)` and
   `TextLeading.bottomPadding(font, lineHeight, verticalAlignment)`, which put the glyphs
   in the middle of their line as `Label` has them.
+- Another size or weight is a style too, as with the original's `copyWith`:
+  `font: Theme.textTheme.headlineSmall.copyWith(40, Font.Bold).font`. Do not set only
+  `font.pixelSize`: the system font of iOS and macOS has a spacing of its own for every size,
+  which the original does not draw and Qt 6.11.3 draws twice. The styles take it away in
+  `font.letterSpacing`, for their size. A text with a font of its own keeps Qt's spacing.
 - A line is a whole number of pixels high, as in the source: 20 for `bodyMedium`. A
   `Label` that only sets its own `font.pixelSize` keeps the multiple of `bodyMedium`, 1.43,
   rounded: 29 pixels at the size 20.
@@ -607,6 +612,8 @@ Each is stated where the code is, with its sources; the file is named here.
   outline by a fraction of a pixel, and the outline's gap in an outlined `TextField` ends
   up to 0.06 device pixels earlier than in the original
   (`src/material3/typography/textstyle.h`).
+- **Kerning in the system font of iOS and macOS** is that of its large shapes for all sizes
+  in Qt; "Supporting text" is up to 0.3 % wider for it (`src/material3/typography/textstyle.h`).
 - **Glyph positions:** the original's text engine puts half of the letter spacing before
   each glyph, Qt does not. Glyphs, and a text field's selection, start 0.25 further left
   for bodyLarge (`src/material3/textfield/TextField.qml`).

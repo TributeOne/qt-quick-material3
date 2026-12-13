@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "color/colorscheme.h"
 #include "theme/theme.h"
+#include "typography/systemtracking_p.h"
 #include "typography/textstyle.h"
 #include "typography/texttheme.h"
 #include "typography/typography.h"
@@ -10,6 +11,7 @@
 #include <QtGui/QFontDatabase>
 #include <QtTest/QTest>
 #include <QtCore/QMetaProperty>
+#include <QtCore/QRegularExpression>
 #include <QtCore/QStringList>
 
 using Material3::ColorScheme;
@@ -38,6 +40,8 @@ private slots:
     void fontFamilyKeepsTheFallbackList();
     void colors();
     void equality();
+    void copyWith();
+    void copyWithoutASize();
     void defaultIsEmpty();
 };
 
@@ -111,9 +115,11 @@ void tst_TextTheme::geometry()
         QCOMPARE(font.pixelSize(), int(fontSize));
         QCOMPARE(int(font.weight()), fontWeight);
         QCOMPARE(font.letterSpacingType(), QFont::AbsoluteSpacing);
-        // QFont keeps the spacing in 64ths of a pixel, cut off: 0.4 is 25/64 there
-        QVERIFY2(font.letterSpacing() <= letterSpacing
-                         && letterSpacing - font.letterSpacing() < 1.0 / 64.0,
+        // QFont keeps the spacing in 64ths of a pixel, cut off: 0.4 is 25/64 there. In the
+        // system font of iOS and macOS it is another one (tst_systemtracking.cpp).
+        const qreal drawn = letterSpacing
+                + Material3::SystemTracking::correction(font.families(), int(fontSize));
+        QVERIFY2(qAbs(drawn - font.letterSpacing()) < 1.0 / 64.0,
                  qPrintable(QString::number(font.letterSpacing())));
     }
 }
@@ -292,6 +298,58 @@ void tst_TextTheme::equality()
 }
 
 // What a property of the type holds before a theme is assigned
+// The source's copyWith(fontSize:, fontWeight:): the rest stays
+void tst_TextTheme::copyWith()
+{
+    for (const Theme::Platform platform : { Theme::Android, Theme::IOS }) {
+        const TextTheme theme = Typography::textTheme(platform, ColorScheme::light());
+        const TextStyle body = theme.bodyLarge();
+        const TextStyle larger = body.copyWith(40);
+        QCOMPARE(larger.fontSize(), 40);
+        QCOMPARE(larger.font().pixelSize(), 40);
+        QCOMPARE(larger.fontWeight(), body.fontWeight());
+        QCOMPARE(larger.letterSpacing(), 0.5);
+        QCOMPARE(larger.lineHeight(), body.lineHeight());
+        QCOMPARE(larger.pixelLineHeight(), 60);
+        QCOMPARE(larger.color(), body.color());
+        QCOMPARE(larger.font().families(), body.font().families());
+
+        const TextStyle bold = body.copyWith(37.4, QFont::Bold);
+        QCOMPARE(bold.fontSize(), 37.4);
+        QCOMPARE(bold.font().pixelSize(), 37);
+        QCOMPARE(bold.fontWeight(), 700);
+        QCOMPARE(int(bold.font().weight()), 700);
+
+        // there and back is the same style, the spacing of the font included
+        QCOMPARE(larger.copyWith(16), body);
+        QCOMPARE(body.copyWith(16, 400), body);
+        QCOMPARE(body.copyWith(16, 400, 0.5), body);
+
+        // the letter spacing given is the source's number; the font has what is drawn
+        const TextStyle plain = body.copyWith(31, QFont::Bold, 0);
+        QCOMPARE(plain.letterSpacing(), 0);
+        QCOMPARE(plain.fontWeight(), 700);
+        QVERIFY(qAbs(body.copyWith(31, QFont::Bold).font().letterSpacing()
+                     - plain.font().letterSpacing() - 0.5) < 1.0 / 32);
+        const TextStyle head = theme.headlineSmall();
+        QCOMPARE(head.copyWith(57).font(), theme.displayMedium().copyWith(57).font());
+#ifdef Q_OS_DARWIN
+        // a small style made large keeps its shapes, as in the source
+        if (platform == Theme::IOS)
+            QVERIFY(body.copyWith(57).font() != theme.displayMedium().copyWith(57).font());
+#endif
+    }
+}
+
+// A page that is being taken down may have no size for a moment
+void tst_TextTheme::copyWithoutASize()
+{
+    QTest::failOnWarning(QRegularExpression(QStringLiteral(".*")));
+    const TextStyle body = Typography::textTheme(Theme::IOS, ColorScheme::light()).bodyLarge();
+    for (const qreal size : { 0.0, -3.0, 0.2, qQNaN() })
+        QCOMPARE(body.copyWith(size, QFont::Bold).font().pixelSize(), 1);
+}
+
 void tst_TextTheme::defaultIsEmpty()
 {
     const TextTheme theme;

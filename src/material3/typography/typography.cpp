@@ -101,8 +101,8 @@ static Families familiesOf(FamilyTheme theme)
         // blackCupertino and whiteCupertino name CupertinoSystemDisplay for displayLarge to
         // titleLarge (typography.dart:1032-1068) and CupertinoSystemText for the others
         // (:1074-1116). Both are the framework's names for the one system font, at large
-        // and at small sizes (flutter: painting/text_style.dart:473-478); Core Text picks
-        // the cut for a size by itself when Qt asks it for the system font.
+        // and at small sizes (flutter: painting/text_style.dart:473-478). Core Text picks
+        // the cut for a size by itself; for the first seven see opticalSizeOf().
     case RedwoodCity:
         // blackRedwoodCity and whiteRedwoodCity, typography.dart:1228, :1326:
         // .AppleSystemUIFont, the system font by its name on macOS.
@@ -114,6 +114,28 @@ static Families familiesOf(FamilyTheme theme)
         return { QFontDatabase::systemFont(QFontDatabase::GeneralFont).families(), {} };
     }
     return {};
+}
+
+// The optical size of a style, 0 for the font's own. Apple's system font has other shapes for
+// every size from 17 to 28, the larger the narrower. The source's engine takes the font at one
+// size and draws every size with those shapes: CupertinoSystemDisplay at 29 (flutter 3.47.9:
+// engine/src/flutter/txt/src/txt/platform_mac.mm:21-25, 79-113), and the system font by any
+// other name, on macOS all styles, at Core Text's default size of 12 (Skia:
+// src/ports/SkFontMgr_mac_ct.cpp:48, :124), which is below the smallest, 17. Only for that font:
+// another system's may have the axis too.
+static qreal opticalSizeOf(FamilyTheme theme, int style)
+{
+#ifdef Q_OS_DARWIN
+    const int displayStyles = 7; // displayLarge to titleLarge
+    if (theme == Cupertino)
+        return style < displayStyles ? 29 : 17;
+    if (theme == RedwoodCity)
+        return 17;
+#else
+    Q_UNUSED(theme)
+    Q_UNUSED(style)
+#endif
+    return 0;
 }
 
 TextTheme Typography::textTheme(Theme::Platform platform, const ColorScheme &colorScheme,
@@ -170,7 +192,8 @@ TextTheme Typography::textTheme(Theme::Platform platform, const ColorScheme &col
         const Geometry &geometry = englishLike[i];
         data->styles[i] = TextStyle(all, geometry.fontSize, geometry.fontWeight,
                                     geometry.letterSpacing, geometry.lineHeight,
-                                    QColor::fromRgba(rgba));
+                                    QColor::fromRgba(rgba),
+                                    fontFamily.isEmpty() ? opticalSizeOf(familyTheme, i) : 0);
     }
     const TextTheme theme(data);
 

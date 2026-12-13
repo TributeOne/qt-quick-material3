@@ -150,8 +150,8 @@ T.Popup {
     rightPadding: layout.desktop ? 8 : 16
     topPadding: 4
     bottomPadding: 4
-    // bodyMedium (tooltip.dart:557, 572), with the size of the platform on the label
-    font: control.Theme.textTheme.bodyMedium.font
+    // bodyMedium with the size of the platform (tooltip.dart:557-559, 572-574)
+    font: control.Theme.textTheme.bodyMedium.copyWith(layout.fontSize).font
     // FadeTransition (tooltip.dart:621-622)
     opacity: TooltipMotion.opacity(state.progress)
 
@@ -505,7 +505,6 @@ T.Popup {
             text: control.message
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
-            font.pixelSize: layout.fontSize
             // Colors.white in a light theme and Colors.black in a dark one
             // (tooltip.dart:557-558, 572-573; colors.dart:405, 304)
             color: control.Theme.dark ? "#ff000000" : "#ffffffff"

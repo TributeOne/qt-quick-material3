@@ -487,6 +487,31 @@ TestCase {
         verify(subtitleText.visible);
     }
 
+    // The items are in the order of the source's slots, leading, title, subtitle, trailing
+    // (list_tile.dart:1346), for the Tab key and assistive technology, whichever came first
+    function test_orderOfTheItems() {
+        const stage = createStage(Theme.MacOS, 200);
+        const tile = stage.tile;
+        const trailing = createIcon(stage, "more_vert");
+        const subtitle = createIcon(stage, "search");
+        const title = createIcon(stage, "check");
+        const leading = createIcon(stage, "bookmark_border");
+        tile.trailing = trailing;
+        tile.subtitleContent = subtitle;
+        tile.titleContent = title;
+        tile.leading = leading;
+        const order = () => [leading, title, subtitle, trailing].map(item => tile.contentItem.children.indexOf(item));
+        const places = order();
+        verify(places[0] >= 0);
+        for (let i = 1; i < 4; ++i)
+            verify(places[i] > places[i - 1], places.join(" "));
+        // one that comes later
+        const another = createIcon(stage, "close");
+        tile.leading = another;
+        compare(leading.parent, null);
+        verify(tile.contentItem.children.indexOf(another) < tile.contentItem.children.indexOf(title));
+    }
+
     // A subtitleContent higher than the room of a tile of two lines: the title and the
     // content are stacked between the smallest paddings (list_tile.dart:1631-1648)
     function test_tallSubtitleContent() {

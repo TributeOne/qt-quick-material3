@@ -7,6 +7,7 @@
 #include <QtQml/QQmlProperty>
 #include <QtGui/QAccessible>
 #include <QtGui/QGuiApplication>
+#include <QtGui/QStyleHints>
 #include <QtTest/QTest>
 
 #include <memory>
@@ -27,6 +28,7 @@ private slots:
     void initTestCase();
     void bar();
     void ownBackButton();
+    void order();
 
 private:
     std::unique_ptr<QQuickItem> create(const QByteArray &qml);
@@ -111,6 +113,61 @@ void tst_AppBarAccessible::ownBackButton()
     QCOMPARE(interface->role(), QAccessible::Button);
     QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Back"));
     QVERIFY(interface->state().focusable);
+}
+
+static void collect(QAccessibleInterface *parent, QStringList *names)
+{
+    for (int i = 0; i < parent->childCount(); ++i) {
+        QAccessibleInterface *child = parent->child(i);
+        if (!child || child->state().invisible)
+            continue;
+        if (child->role() == QAccessible::Button)
+            names->append(child->text(QAccessible::Name));
+        collect(child, names);
+    }
+}
+
+// The app's own leading item comes before the title's and the actions (the slots of
+// NavigationToolbar, flutter 3.47.9: widgets/navigation_toolbar.dart:70-74), for assistive
+// technology and for the Tab key, also when it comes after them
+void tst_AppBarAccessible::order()
+{
+    const Qt::TabFocusBehavior before = QGuiApplication::styleHints()->tabFocusBehavior();
+    QGuiApplication::styleHints()->setTabFocusBehavior(Qt::TabFocusAllControls);
+    const std::unique_ptr<QQuickItem> bar = create(
+            "AppBar { id: bar; width: 360\n"
+            "property Item menu: IconButton { text: \"Menu\"; parent: null }\n"
+            "property Item other: IconButton { text: \"Other\"; parent: null }\n"
+            "leading: IconButton { text: \"First\" }\n"
+            "titleContent: IconButton { text: \"Title\" }\n"
+            "IconButton { text: \"Search\" }\nIconButton { text: \"More\" } }");
+    QVERIFY(bar);
+    QAccessibleInterface *interface = QAccessible::queryAccessibleInterface(bar.get());
+    const auto names = [interface] {
+        QStringList list;
+        collect(interface, &list);
+        return list;
+    };
+    const auto tabs = [&bar] {
+        QStringList list;
+        const QQuickItem *item = bar.get();
+        for (int i = 0; i < 4; ++i) {
+            item = const_cast<QQuickItem *>(item)->nextItemInFocusChain();
+            list.append(item->property("text").toString());
+        }
+        return list;
+    };
+    const QStringList own { QStringLiteral("First"), QStringLiteral("Title"),
+                            QStringLiteral("Search"), QStringLiteral("More") };
+    QCOMPARE(names(), own);
+    QCOMPARE(tabs(), own);
+    const QStringList later { QStringLiteral("Menu"), QStringLiteral("Other"),
+                              QStringLiteral("Search"), QStringLiteral("More") };
+    bar->setProperty("leading", bar->property("menu"));
+    bar->setProperty("titleContent", bar->property("other"));
+    QCOMPARE(names(), later);
+    QCOMPARE(tabs(), later);
+    QGuiApplication::styleHints()->setTabFocusBehavior(before);
 }
 
 int main(int argc, char **argv)

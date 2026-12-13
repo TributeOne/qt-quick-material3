@@ -117,20 +117,23 @@ Item {
         return item;
     }
 
-    // _RenderListTile.computeMaxIntrinsicWidth (list_tile.dart:1487-1496)
-    implicitWidth: layout.titleStart + Math.max(root.titleItem?.implicitWidth ?? 0, root.subtitleItem?.implicitWidth ?? 0) + layout.adjustedTrailingWidth
-    implicitHeight: layout.tileHeight
-
-    onLeadingChanged: root.adoptedLeading = root.adopt(root.leading, root.adoptedLeading)
-    onTrailingChanged: root.adoptedTrailing = root.adopt(root.trailing, root.adoptedTrailing)
-    onTitleContentChanged: root.adoptedTitleContent = root.adopt(root.titleContent, root.adoptedTitleContent)
-    onSubtitleContentChanged: root.adoptedSubtitleContent = root.adopt(root.subtitleContent, root.adoptedSubtitleContent)
-    Component.onCompleted: {
+    function adoptItems(): void {
         root.adoptedLeading = root.adopt(root.leading, root.adoptedLeading);
         root.adoptedTrailing = root.adopt(root.trailing, root.adoptedTrailing);
         root.adoptedTitleContent = root.adopt(root.titleContent, root.adoptedTitleContent);
         root.adoptedSubtitleContent = root.adopt(root.subtitleContent, root.adoptedSubtitleContent);
+        layout.arrange(root, root.leading, root.titleContent, root.subtitleContent, root.trailing);
     }
+
+    // _RenderListTile.computeMaxIntrinsicWidth (list_tile.dart:1487-1496)
+    implicitWidth: layout.titleStart + Math.max(root.titleItem?.implicitWidth ?? 0, root.subtitleItem?.implicitWidth ?? 0) + layout.adjustedTrailingWidth
+    implicitHeight: layout.tileHeight
+
+    onLeadingChanged: root.adoptItems()
+    onTrailingChanged: root.adoptItems()
+    onTitleContentChanged: root.adoptItems()
+    onSubtitleContentChanged: root.adoptItems()
+    Component.onCompleted: root.adoptItems()
 
     ListTileLayout {
         id: layout

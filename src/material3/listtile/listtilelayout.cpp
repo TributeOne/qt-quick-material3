@@ -100,6 +100,19 @@ ListTileLayout::Geometry ListTileLayout::compute(const Input &input)
     return geometry;
 }
 
+void ListTileLayout::arrange(QQuickItem *content, QQuickItem *leading, QQuickItem *title,
+                             QQuickItem *subtitle, QQuickItem *trailing)
+{
+    QQuickItem *last = nullptr;
+    for (QQuickItem *item : { leading, title, subtitle, trailing }) {
+        if (!item || item->parentItem() != content)
+            continue;
+        if (last)
+            item->stackAfter(last);
+        last = item;
+    }
+}
+
 ListTileLayout::ListTileLayout(QObject *parent)
     : QObject(parent)
 {

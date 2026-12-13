@@ -207,14 +207,14 @@ T.ToolBar {
     onActionsChanged: control.adoptActions()
     onFullscreenDialogChanged: content.makeImplied()
     onLeadingChanged: {
-        content.adoptedLeading = content.adopt(control.leading, content.adoptedLeading);
+        content.adoptedLeading = content.adopt(control.leading, content.adoptedLeading, leadingPlace);
         if (content.completed)
             control.colorButtons();
     }
-    onTitleContentChanged: content.adoptedTitleContent = content.adopt(control.titleContent, content.adoptedTitleContent)
+    onTitleContentChanged: content.adoptedTitleContent = content.adopt(control.titleContent, content.adoptedTitleContent, titlePlace)
     Component.onCompleted: {
-        content.adoptedLeading = content.adopt(control.leading, content.adoptedLeading);
-        content.adoptedTitleContent = content.adopt(control.titleContent, content.adoptedTitleContent);
+        content.adoptedLeading = content.adopt(control.leading, content.adoptedLeading, leadingPlace);
+        content.adoptedTitleContent = content.adopt(control.titleContent, content.adoptedTitleContent, titlePlace);
         control.adoptActions();
         content.completed = true;
         content.makeImplied();
@@ -307,16 +307,16 @@ T.ToolBar {
             if (!content.completed || !content.impliesLeading)
                 return;
             if (control.fullscreenDialog && content.closeButton === null)
-                content.closeButton = closeComponent.createObject(impliedPlace) as CloseButton;
+                content.closeButton = closeComponent.createObject(leadingPlace) as CloseButton;
             else if (!control.fullscreenDialog && content.backButton === null)
-                content.backButton = backComponent.createObject(impliedPlace) as BackButton;
+                content.backButton = backComponent.createObject(leadingPlace) as BackButton;
         }
 
-        function adopt(item: Item, adopted: Item): Item {
-            if (adopted !== item && adopted !== null && adopted.parent === content)
+        function adopt(item: Item, adopted: Item, place: Item): Item {
+            if (adopted !== item && adopted !== null && adopted.parent === place)
                 adopted.parent = null;
             if (item !== null)
-                item.parent = content;
+                item.parent = place;
             return item;
         }
 
@@ -392,9 +392,13 @@ T.ToolBar {
             when: control.titleContent !== null
         }
 
-        // Keeps the automatic button before the title and the actions in the order of Tab
+        // The app's items and the automatic button are children of two places, which keep
+        // them in the order of the source's slots, leading, title, actions (NT:70-74), for
+        // the Tab key and for assistive technology, whenever they come
         Item {
-            id: impliedPlace
+            id: leadingPlace
+
+            anchors.fill: parent
         }
 
         Component {
@@ -443,6 +447,12 @@ T.ToolBar {
             // header: true (AB:1097-1107)
             Accessible.role: Accessible.Heading
             Accessible.name: control.title
+        }
+
+        Item {
+            id: titlePlace
+
+            anchors.fill: parent
         }
 
         Row {

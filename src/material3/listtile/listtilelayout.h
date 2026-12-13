@@ -11,6 +11,7 @@
 #include "density/visualdensity.h"
 
 #include <QtQml/qqmlregistration.h>
+#include <QtQuick/QQuickItem>
 #include <QtCore/QObject>
 
 namespace Material3 {
@@ -152,6 +153,12 @@ public:
     static Geometry compute(const Input &input);
 
     explicit ListTileLayout(QObject *parent = nullptr);
+
+    // Puts those of a tile's items that are children of content in the order of the source's
+    // slots, for the Tab key and for assistive technology, whichever came first: leading,
+    // title, subtitle, trailing (_RenderListTile.children, list_tile.dart:1346)
+    Q_INVOKABLE static void arrange(QQuickItem *content, QQuickItem *leading, QQuickItem *title,
+                                    QQuickItem *subtitle, QQuickItem *trailing);
 
     void setTileWidth(qreal value) { set(m_tileWidth, value); }
     void setHasLeading(bool value) { set(m_hasLeading, value); }

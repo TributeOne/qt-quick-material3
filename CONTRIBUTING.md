@@ -236,7 +236,7 @@ The existing parts:
 | `typography` | The value types of `Theme.textTheme`, the singleton `TextLeading` |
 | `density` | The value type of `Theme.visualDensity` |
 | `motion` | The singletons `Durations` and `Easings`. Not for apps: `AnimationController`, the source's controller on the clock of a control |
-| `gesture` | Not for apps: `DragFilter`, a press that may become a tap or a sideways drag as the source's recognizers see it, an event filter on a control, and `PressTimer`, its press timeout; `Switch` uses them |
+| `gesture` | Not for apps: `DragFilter`, a press that may become a tap or a sideways drag as the source's recognizers see it, an event filter on a control, and `PressTimer`, its press timeout; `Switch` and `Slider` use them |
 | `shape` | The singleton `Shapes` |
 | `elevation` | The singleton `Elevations` |
 | `state` | The singleton `StateLayers` |
@@ -247,6 +247,7 @@ The existing parts:
 | `segmentedbutton` | The extra type `SegmentedButton` with its segments declared as `ButtonSegment`. Parts: `background` (the outline), `itemAt(i)` the button of a segment with its `background` (the fill as clipped), `labelItem`, `iconItem`; `dividerAt(i)`. Not for apps: `SegmentedButtonSegment` |
 | `listtile` | `ListTile`, `SwitchListTile`, `CheckboxListTile`, with the layout of a tile as a function (`listtilelayout.h`) |
 | `switch` | The style's `Switch`: the track and the thumb with their motion, the radial reaction and the drag; icons in the thumb still open. Parts of `SwitchIndicator`: `trackItem`, `outlineItem`, `thumbItem`, `reactionItem` (null until it is first shown). Not for apps: `SwitchMotion` (what is shown at a moment, with the curves as functions), `SwitchInput` (its tap and drag on `DragFilter`, `switchinput.h`) |
+| `slider` | The style's `Slider`, continuous and discrete, with the secondary track and the value indicator. Parts: `trackItem` (the background, a `SliderTrack` with `activeItem`, `inactiveItem`, `secondaryItem`, `ticks`), `thumbItem` (the handle), `overlayItem` and `valueIndicatorItem` (null until they are first shown). Not for apps: `SliderTrack`, `SliderThumb`, `SliderValueIndicator`, `SliderMotion` (what is shown at a moment, with the rules as functions), `SliderInput` (its press, tap and drag on `DragFilter`, `sliderinput.h`) |
 | `checkbox` | The style's `CheckBox`: the box, the check mark and the dash, the error colors, the toggle animation and the radial reaction. Parts of `CheckBoxIndicator`: `boxItem`, `sideItem`, `checkItem`, `reactionItem` |
 | `itemdelegate` | The style's `ItemDelegate`: the row of a one-line `ListTile` with the template's `text` and `icon.name` (container `ListTileBackground`, content `ListTileContent` of the part `listtile`). Parts: `background`, `labelItem`, `iconItem` (both null when an app replaced `contentItem`) |
 | `divider` | `Divider` and `VerticalDivider` |

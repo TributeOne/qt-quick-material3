@@ -206,6 +206,8 @@ Future<TestGesture> _hover(WidgetTester tester, Scene scene) async {
     kind: PointerDeviceKind.mouse,
   );
   await mouse.addPointer(location: tester.getCenter(scene.target));
+  // A slider looks where the mouse is when it moves, not when it appears.
+  await mouse.moveTo(tester.getCenter(scene.target));
   return mouse;
 }
 

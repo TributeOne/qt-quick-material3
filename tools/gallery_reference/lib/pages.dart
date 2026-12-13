@@ -24,6 +24,7 @@ import 'pages/motion_page.dart';
 import 'pages/progress_indicators_page.dart';
 import 'pages/segmented_button_page.dart';
 import 'pages/shapes_page.dart';
+import 'pages/slider_page.dart';
 import 'pages/snack_bar_page.dart';
 import 'pages/state_layer_page.dart';
 import 'pages/text_field_page.dart';
@@ -62,6 +63,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Progress Indicators', (_) => const ProgressIndicatorsPage()),
   GalleryPage('Segmented Button', (_) => const SegmentedButtonPage()),
   GalleryPage('Shapes', (_) => const ShapesPage()),
+  GalleryPage('Slider', (_) => const SliderPage()),
   GalleryPage('Snack Bar', (_) => const SnackBarPage()),
   GalleryPage('State Layer', (_) => const StateLayerPage()),
   GalleryPage('Text Field', (_) => const TextFieldPage()),

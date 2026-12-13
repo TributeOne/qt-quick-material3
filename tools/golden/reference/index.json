@@ -1277,6 +1277,124 @@
       }
     },
     {
+      "id": "slider/start",
+      "size": [
+        280,
+        120
+      ],
+      "states": [
+        "enabled",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "slider/middle",
+      "size": [
+        280,
+        120
+      ],
+      "states": [
+        "enabled",
+        "disabled",
+        "focused",
+        "pressed-0250",
+        "disabling-0040"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "slider/end",
+      "size": [
+        280,
+        120
+      ],
+      "states": [
+        "enabled",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "slider/secondary",
+      "size": [
+        280,
+        120
+      ],
+      "states": [
+        "enabled",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "slider/discrete",
+      "size": [
+        280,
+        120
+      ],
+      "states": [
+        "enabled",
+        "disabled",
+        "focused",
+        "pressed-0250",
+        "change-0040"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "slider/hovered",
+      "size": [
+        280,
+        120
+      ],
+      "states": [
+        "hovered"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "divider/horizontal",
       "size": [
         240,

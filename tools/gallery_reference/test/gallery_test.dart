@@ -204,7 +204,7 @@ void main() {
     });
   });
 
-  group('pages App Bar, Bottom Sheet, Checkbox, Segmented Button', () {
+  group('pages App Bar, Bottom Sheet, Checkbox, Segmented Button, Slider', () {
     testWidgets('App Bar: the list under the bar scrolls', (tester) async {
       await pumpPage(tester, 'App Bar');
       expect(find.text('Title only'), findsOneWidget);
@@ -257,6 +257,19 @@ void main() {
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
       expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('Slider: a tap moves it and tells the last value', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Slider');
+      expect(find.byType(Slider), findsNWidgets(7));
+      expect(find.text('Last value: 40'), findsOneWidget);
+
+      await tester.tap(find.byType(Slider).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Every value: 50'), findsOneWidget);
+      expect(find.text('Last value: 50'), findsOneWidget);
     });
 
     testWidgets('Checkbox: a box toggles, a tristate one cycles', (

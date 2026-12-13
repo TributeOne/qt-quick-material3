@@ -378,6 +378,33 @@ show it.
   beyond the end.
 - Colors: `generated/switch_defaults_m3.g.dart:17-123`.
 
+## slider
+
+`start` (value 0), `middle` (0.4), `end` (1), `secondary` (0.4 with a secondary
+value of 0.7), `discrete` (0.4 in ten divisions, with its value in percent as the
+label) and `hovered` (0.5, `macos` only, for the reason given under checkbox).
+Light and dark, `ios` and `macos` unless said otherwise. Scenes 280 x 120, the
+slider 240 wide. All have `enabled` and `disabled`; `middle` and `discrete` also
+`focused` and `pressed-0250`, `middle` `disabling-0040`, `discrete`
+`change-0040`.
+
+Parts: `tap_target` is the `Slider` itself, 240 x 48; `track` is the way of its
+track, 192 x 4 (`slider_parts.dart:224-259`). Everything is drawn by one painter,
+so the thumb, the overlay, the tick marks and the value indicator are no parts:
+the pixels show them.
+
+- `pressed-<ms>`: the press is in the middle, so the value becomes 0.5. Without a
+  rival for the touch the original's slider takes it at the press, the port after
+  100 ms, as the original does in a list. Only a settled press is compared: the
+  overlay of radius 24 and, in `discrete`, the value indicator.
+- There is no `released-<ms>`: the pointer is lifted after 200 ms, the very moment
+  at which the port's overlay has just grown.
+- `change-<ms>`: the value is set to 1 right after the first frame. A discrete
+  slider takes 75 ms along `Curves.easeInOut` (`slider.dart:1327-1337`).
+- `disabling-<ms>`: the colors change in 75 ms along `Curves.easeInOut`
+  (`slider.dart:663, 1248`).
+- Colors: `slider.dart:2260-2325`.
+
 ## divider
 
 `horizontal` (light and dark), `indented` (indent 16, end indent 24),

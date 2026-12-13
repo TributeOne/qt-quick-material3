@@ -28,7 +28,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Part | State |
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
-| Controls of the style | `ApplicationWindow`, `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `Switch`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
+| Controls of the style | `ApplicationWindow`, `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `Switch`, `Slider`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
 | Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
@@ -486,6 +486,17 @@ Column {
   shows the way to the value of its new row unless the delegate calls its `settle()` in
   `ListView.onReused`; a `SwitchListTile` that is the delegate does that itself. Icons in the
   thumb are not ported.
+- `Slider` is the source's slider in its look of 2023, the source's default, with Qt's
+  properties. A `stepSize` makes it discrete, with tick marks where they have room and with
+  `label`, a text for the value, above the thumb while it is dragged. `secondaryTrackValue` is
+  a second value, what is buffered of a song for example. `moved()` tells each value a user
+  chooses, `changeEnded()` once the last one, also when a list took the touch in the middle of
+  a drag. While a finger or a mouse is down the thumb stays with it, whatever value the app
+  sets. A range should be a multiple of `stepSize`: else the last step ends before `to`. The
+  label is the slider's name for assistive technology unless the app gives one, so a slider
+  with a label needs an `Accessible.name` ("Volume"). Not ported: the look of
+  `year2023: false`, vertical sliders, `RangeSlider`, `allowedInteraction`,
+  `Slider.adaptive`, other shapes.
 - `CheckBox` and `CheckboxListTile` are the source's check box with its animations, the
   error colors (`isError`) and `tristate`; the tile places the check box at the end
   (`controlAffinity`, `CheckboxListTile.Leading` puts it at the start), and the tile takes
@@ -689,13 +700,22 @@ Each is stated where the code is, with its sources; the file is named here.
   that long, also when the thumb is dragged afterwards: the thumb goes back (Qt 6.11.3:
   `qquickabstractbutton.cpp:189`). A mouse's hover and the keyboard focus show the circle on
   every platform.
+- **Slider:** a finger's press changes the value after 100 ms, at the release of a tap or when
+  it went 18 pixels sideways, wherever the slider is. In the source it waits only where
+  something else wants the finger, as in a list, and jumps at the press elsewhere; a mouse
+  does that here too, and a stylus, which the source treats as a finger. A scroller of the app
+  that holds a press back before it hands it on delays the slider by that time too, and one
+  that takes a touch by itself has to respect `QQuickItem::keepTouchGrab()`. A value the app sets
+  during a drag does not move the thumb; the source shows it until the next move. Assistive
+  technology hears the value as a number, not as a percentage or as the label: Qt has no text
+  for it (`src/material3/slider/Slider.qml`, `sliderinput.h`).
 - **A press outside a text field** takes the focus from it, as in the original: with a mouse or
   a stylus, and on a desktop with a finger too. The original's `TextFieldTapRegion`, for buttons
   that belong to a field, is not ported: set the field's `releaseFocusOnPressOutside` to false.
   The focus goes to the focus scope around the field: a dialog or a bottom sheet closes with
   Escape as before, and a `Page` or a `FocusScope` goes on hearing keys with `Keys`. An `Item`
-  that does so around a field hears none after such a press. A control of the style does not take the focus itself. An app
-  that wants that sets `focusPolicy: Qt.StrongFocus`.
+  that does so around a field hears none after such a press. A control of the style does not
+  take the focus itself. An app that wants that sets `focusPolicy: Qt.StrongFocus`.
 - **A word that is still being composed** (Japanese or Chinese, most words on Android) is in
   the original's text already; Qt keeps it apart in `preeditText`. So that `clicked()` and
   `toggled()` find the whole `text`, a control of the style ends the composing when it is

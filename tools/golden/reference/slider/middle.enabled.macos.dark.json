@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "scene": "slider/middle",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    280,
+    120
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "track": {
+      "kind": "surface",
+      "rect": [
+        44,
+        58,
+        192,
+        4
+      ]
+    },
+    "tap_target": {
+      "kind": "surface",
+      "rect": [
+        20,
+        36,
+        240,
+        48
+      ]
+    }
+  }
+}

@@ -43,6 +43,10 @@ carry a header saying so:
 - `src/material3/switch/switchmotion.h`, `src/material3/switch/switchmotion.cpp`,
   `src/material3/switch/switchinput.h`, `src/material3/switch/switchinput.cpp`,
   `src/material3/switch/Switch.qml`, `src/material3/switch/SwitchIndicator.qml`
+- `src/material3/slider/slidermotion.h`, `src/material3/slider/slidermotion.cpp`,
+  `src/material3/slider/sliderinput.h`, `src/material3/slider/sliderinput.cpp`,
+  `src/material3/slider/Slider.qml`, `src/material3/slider/SliderThumb.qml`,
+  `src/material3/slider/SliderTrack.qml`, `src/material3/slider/SliderValueIndicator.qml`
 - `src/material3/shadow/physicalshadow.h`, `src/material3/shadow/physicalshadow.cpp`,
   `src/material3/shadow/ElevationShadow.qml` (with numbers of the framework's engine, which
   is part of the Flutter repository)

@@ -202,16 +202,23 @@ void tst_ShortTap::scrollTakesThePress()
     const qreal held = inkOf(item).ripple;
     QVERIFY(held > 0.05);
 
-    // small steps in the list, which takes the finger while it is still on the control
+    // Small steps in the list, until it has the finger. Qt Quick delivers the moves of a touch
+    // together with the next frame, so the finger may have left a low button before that: then
+    // the button lets go first, and the list takes the finger all the same.
     QObject *flickable = scene.find<QObject>(QStringLiteral("list"));
     QPoint now = at;
-    for (int i = 0; i < 40 && item->property("down").toBool(); ++i) {
+    const QObject *watched = list ? flickable : item;
+    const char *property = list ? "dragging" : "down";
+    const bool before = watched->property(property).toBool();
+    for (int i = 0; i < 40 && watched->property(property).toBool() == before; ++i) {
         // a Flickable asks the time between the events
         QTest::qWait(10);
         now += list ? QPoint(0, i < 6 ? -3 : -1) : QPoint(0, -10);
         QTest::touchEvent(window, m_touch).move(0, now, window);
     }
     QCOMPARE(flickable->property("dragging").toBool(), list);
+    if (list)
+        QVERIFY(!item->property("down").toBool());
     scene.step(0);
     // the fade has its interval in the last 0.4 of the 75 ms: whole until 45, half at 60
     scene.step(45);

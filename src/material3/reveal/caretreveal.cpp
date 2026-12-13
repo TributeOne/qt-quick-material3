@@ -10,6 +10,8 @@
 #include "reveal.h"
 #include "viewinsets/viewinsets.h"
 
+#include <QtGui/QGuiApplication>
+#include <QtGui/QInputMethod>
 #include <QtQml/QQmlEngine>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
@@ -289,6 +291,14 @@ void CaretReveal::look()
             return;
         if (scroll)
             scroll->takeOver();
+    }
+    // Qt tells the input method where the field is at the end of a polish, if it has moved since
+    // the frame before (Qt 6.11.3: qquickwindow.cpp, polishItems()). What was written here comes
+    // after the polish and counts as drawn at the next one, so the last move of a field would never
+    // be told, and on iOS the handles of a selection would stand beside it.
+    if (self && m_input && m_input == QGuiApplication::focusObject()) {
+        QGuiApplication::inputMethod()->setInputItemTransform(
+                m_input->itemTransform(nullptr, nullptr));
     }
 }
 

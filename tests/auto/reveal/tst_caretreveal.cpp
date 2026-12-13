@@ -5,6 +5,7 @@
 #include "reveal/caretreveal.h"
 #include "viewinsets/viewinsets.h"
 
+#include <QtGui/QInputMethod>
 #include <QtGui/QInputMethodEvent>
 #include <QtGui/QPointingDevice>
 #include <QtQml/QQmlEngine>
@@ -70,6 +71,8 @@ private slots:
 
     void keyboardGrows_data();
     void keyboardGrows();
+    void platformHearsThePlace_data();
+    void platformHearsThePlace();
     void keyboardShrinks();
     void keyboardGoes();
     void firstAskDecides();
@@ -555,6 +558,40 @@ void tst_CaretReveal::keyboardGrows()
     const qreal place = contentY(flick);
     pass(scene, 200);
     QCOMPARE(contentY(flick), place);
+}
+
+void tst_CaretReveal::platformHearsThePlace_data()
+{
+    QTest::addColumn<int>("steps");
+    QTest::newRow("at once") << 1;
+    QTest::newRow("with the keyboard") << 10;
+}
+
+// What the platform draws beside the text, the handles of a selection on iOS, is placed by what
+// the input method knows of the field: that is where the field is when it has come to rest
+void tst_CaretReveal::platformHearsThePlace()
+{
+    QFETCH(int, steps);
+
+    SteppedScene scene(pageQml(fieldQml("field", 500)));
+    QVERIFY(scene.isValid());
+    auto *flick = scene.find(QStringLiteral("flick"));
+    focusField(scene.find(QStringLiteral("field")));
+    frame(scene);
+    pass(scene, 100);
+    auto *input = qobject_cast<QQuickItem *>(QGuiApplication::focusObject());
+    QVERIFY(input);
+    const qreal before = contentY(flick);
+    for (int step = 1; step <= steps; ++step) {
+        insetsOf(scene)->setBottom(keyboard * step / steps);
+        frame(scene);
+    }
+    for (int i = 0; i < 5; ++i)
+        pass(scene, 100);
+    QVERIFY(contentY(flick) > before + 100);
+    const QPointF known = QGuiApplication::inputMethod()->inputItemTransform().map(QPointF());
+    COMPARE_NEAR(known.y(), input->mapToScene(QPointF()).y());
+    COMPARE_NEAR(known.x(), input->mapToScene(QPointF()).x());
 }
 
 // A keyboard that covers less moves nothing, while the page may stand where it is

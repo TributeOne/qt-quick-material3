@@ -4,11 +4,14 @@
 # highlights as functions of time, InkFeatures (the inside of StateLayer, not for apps) is
 # what a state layer shows at a moment, and statelayer.frag draws it. HoverSensor is the
 # hover of a mouse, never of a finger, that controls give to their state layer; it asks
-# PointerWatch (not for apps), which tells the two apart.
+# PointerWatch (not for apps), which tells the two apart. InkOnNeed makes the ink of a control,
+# a ControlInk, with the first hover, focus or press (not for apps); moduleitem_p.h makes an
+# item of the module for it.
 material3_add_part(
     SOURCES
         inkripple.h inkripple.cpp inkfeatures.h inkfeatures.cpp
         pointerwatch.h pointerwatch.cpp
-    QML_FILES StateLayer.qml HoverSensor.qml
+        inkonneed.h inkonneed.cpp moduleitem_p.h moduleitem.cpp
+    QML_FILES StateLayer.qml HoverSensor.qml ControlInk.qml
     SHADERS statelayer.frag
 )

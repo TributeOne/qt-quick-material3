@@ -22,6 +22,7 @@ import 'scenes/shapes.dart';
 import 'scenes/slider.dart';
 import 'scenes/snack_bar.dart';
 import 'scenes/switch.dart';
+import 'scenes/tabs.dart';
 import 'scenes/text_button.dart';
 import 'scenes/text_field.dart';
 import 'scenes/text_selection.dart';
@@ -44,6 +45,7 @@ final List<Scene> allScenes = <Scene>[
   ...checkboxScenes,
   ...switchScenes,
   ...sliderScenes,
+  ...tabsScenes,
   ...dividerScenes,
   ...textFieldScenes,
   ...alertDialogScenes,

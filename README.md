@@ -28,7 +28,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Part | State |
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
-| Controls of the style | `ApplicationWindow`, `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `Switch`, `Slider`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
+| Controls of the style | `ApplicationWindow`, `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `Switch`, `Slider`, `TabBar`, `TabButton`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
 | Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
@@ -497,6 +497,15 @@ Column {
   with a label needs an `Accessible.name` ("Volume"). Not ported: the look of
   `year2023: false`, vertical sliders, `RangeSlider`, `allowedInteraction`,
   `Slider.adaptive`, other shapes.
+- `TabBar` with its `TabButton`s is the source's `TabBar`, and Qt's in use: `currentIndex`,
+  a `Repeater` of tabs, `TabBar.tabBar` and `TabBar.index`. `variant` chooses
+  `TabBar.Primary` (the default, the indicator below the label) or `TabBar.Secondary` (below
+  the whole tab); `text`, `icon.name` or both make a tab; `scrollable: true` gives the tabs
+  their own widths, begins 52 after the start and rolls to the chosen one. The indicator and
+  the colors move in 300 ms when `currentIndex` changes, not when tabs join or leave. An app
+  that scrolls its lists itself can do so with `contentItem`, a `ListView`: it sets
+  `interactive` to false and writes `contentX`. Not ported: `TabBarView` (pages that are
+  swiped), indicators of an app's own, `tabAlignment` and the theme of the tabs.
 - `CheckBox` and `CheckboxListTile` are the source's check box with its animations, the
   error colors (`isError`) and `tristate`; the tile places the check box at the end
   (`controlAffinity`, `CheckboxListTile.Leading` puts it at the start), and the tile takes
@@ -611,7 +620,8 @@ Column {
   is the name, and a tooltip beside a text is the description), a
   checkable `IconButton` is a button that is selected while checked, a segment of a
   `SegmentedButton` a button that is selected while its segment is (and, except on iOS,
-  checked, since Qt tells the other platforms only that), a tile has the role
+  checked, since Qt tells the other platforms only that), a `TabButton` the role of a tab
+  that is selected in the same way and can be pressed, a tile has the role
   of a list item with its title as name (an `ItemDelegate` its `text`, selected while
   `highlighted`), a progress indicator the role of a progress bar
   with its value (an indeterminate one has none), a divider the role of a separator.
@@ -709,6 +719,12 @@ Each is stated where the code is, with its sources; the file is named here.
   during a drag does not move the thumb; the source shows it until the next move. Assistive
   technology hears the value as a number, not as a percentage or as the label: Qt has no text
   for it (`src/material3/slider/Slider.qml`, `sliderinput.h`).
+- **TabBar:** a text that does not fit its tab ends in an ellipsis; the original fades it out.
+  The arrow keys move the focus from tab to tab and stop at the last one. The place of a tab,
+  "Tab 1 of 3", is its description for assistive technology, where the original adds it to the
+  name. `position: TabBar.Footer` leaves the indicator at the bottom, and a disabled tab looks
+  like the others; the original has neither. In a bar that scrolls, the chosen tab rests 52
+  beyond the middle, as in the original (`src/material3/tabs/TabBar.qml`).
 - **A press outside a text field** takes the focus from it, as in the original: with a mouse or
   a stylus, and on a desktop with a finger too. The original's `TextFieldTapRegion`, for buttons
   that belong to a field, is not ported: set the field's `releaseFocusOnPressOutside` to false.

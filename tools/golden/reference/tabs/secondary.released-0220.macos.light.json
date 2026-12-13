@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "scene": "tabs/secondary",
+  "state": "released-0220",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    48
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        0,
+        360,
+        48
+      ]
+    },
+    "tab_0": {
+      "kind": "surface",
+      "rect": [
+        0,
+        0,
+        120,
+        48
+      ]
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        38.691,
+        13,
+        42.618,
+        20
+      ],
+      "baseline": 27.795
+    },
+    "tab_1": {
+      "kind": "surface",
+      "rect": [
+        120,
+        0,
+        120,
+        48
+      ]
+    },
+    "label_1": {
+      "kind": "text",
+      "rect": [
+        155.72,
+        13,
+        48.561,
+        20
+      ],
+      "baseline": 27.795
+    },
+    "tab_2": {
+      "kind": "surface",
+      "rect": [
+        240,
+        0,
+        120,
+        48
+      ]
+    },
+    "label_2": {
+      "kind": "text",
+      "rect": [
+        278.597,
+        13,
+        42.805,
+        20
+      ],
+      "baseline": 27.795
+    }
+  }
+}

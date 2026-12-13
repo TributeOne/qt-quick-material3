@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "scene": "tabs/scrollable",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    48
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        0,
+        360,
+        48
+      ]
+    },
+    "tab_3": {
+      "kind": "surface",
+      "rect": [
+        184.338,
+        0,
+        95.323,
+        48
+      ]
+    },
+    "label_1": {
+      "kind": "text",
+      "rect": [
+        56.256,
+        13,
+        53.282,
+        20
+      ],
+      "baseline": 27.795
+    },
+    "label_2": {
+      "kind": "text",
+      "rect": [
+        141.538,
+        13,
+        26.8,
+        20
+      ],
+      "baseline": 27.795
+    },
+    "label_3": {
+      "kind": "text",
+      "rect": [
+        200.338,
+        13,
+        63.323,
+        20
+      ],
+      "baseline": 27.795
+    },
+    "label_4": {
+      "kind": "text",
+      "rect": [
+        295.662,
+        13,
+        25.012,
+        20
+      ],
+      "baseline": 27.795
+    },
+    "indicator": {
+      "kind": "surface",
+      "rect": [
+        200.338,
+        45,
+        63.323,
+        3
+      ]
+    }
+  }
+}

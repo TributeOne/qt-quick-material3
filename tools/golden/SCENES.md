@@ -405,6 +405,33 @@ the pixels show them.
   (`slider.dart:663, 1248`).
 - Colors: `slider.dart:2260-2325`.
 
+## tabs
+
+`TabBar` with three texts, the first one chosen, 360 wide; `ios` and `macos`.
+`primary` and `secondary` (`TabBar.secondary`): states `enabled`, `hovered`,
+`focused`, `pressed-0150`, `released-0050`, `released-0120` and `released-0220`,
+light and dark, on the last tab, which is not chosen. `primary_chosen`:
+`hovered`, `focused`, `pressed-0150`, light, on the first one, which is.
+`icons`: a tab with icon and text, one with an icon, one with a text (the bar is
+74 high then). `scrollable`: eight tabs of their own widths, the fourth chosen.
+
+Parts: `container` (the bar's box), `tab_<i>` (the `InkWell` of a tab, its tap
+target), `label_<i>`, `icon_<i>`, and `indicator` in the settled states. The
+painter draws the indicator without a widget of its own, so its box is computed
+from the label or the tab as the painter does (`tabs.dart:609-648`).
+
+- Heights 46 and 72 with the weight 2 of the indicator below
+  (`tabs.dart:32-33, 1064, 2184`); the indicator is 3 high in a primary bar and 2
+  in a secondary one (`generated/tabs_defaults_m3.g.dart:76-81, 155`).
+- `released-<ms>`: the tap chooses the last tab, and 300 ms along `Curves.ease`
+  begin (`constants.dart:51`, `tab_controller.dart:272`): the primary indicator
+  stretches on its way (`tabs.dart:702-781`), the secondary one goes over the tab
+  between (`tabs.dart:681-689`), and the two labels change their colors. The
+  ripple of the tap fades out meanwhile.
+- `scrollable`: the first tab begins 52 after the start, which the offset of the
+  chosen one leaves out (`tabs.dart:1892-1908, 2235-2237`): it rests 52 beyond the
+  middle.
+
 ## divider
 
 `horizontal` (light and dark), `indented` (indent 16, end indent 24),

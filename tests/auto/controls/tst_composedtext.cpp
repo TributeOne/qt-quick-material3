@@ -159,6 +159,11 @@ void tst_ComposedText::isThereWhenClicked_data()
             << QByteArray("SegmentedButton { selected: [1]; ButtonSegment { label: \"Day\" } "
                           "ButtonSegment { label: \"Week\" } }")
             << false;
+    // the tab that changes the choice, with toggled(), is in tabs/tst_tabbar.cpp
+    QTest::newRow("TabButton")
+            << QByteArray("TabBar { width: 320; TabButton { text: \"One\" } "
+                          "TabButton { text: \"Two\" } }")
+            << false;
     QTest::newRow("MenuItem") << QByteArray("MenuItem { text: \"Label\" }") << false;
     QTest::newRow("ItemDelegate")
             << QByteArray("ItemDelegate { width: 320; text: \"Label\" }") << false;

@@ -39,7 +39,7 @@ carry a header saying so:
 - `src/material3/controls/Label.qml`
 - `src/material3/ink/inkripple.h`, `src/material3/ink/inkripple.cpp`,
   `src/material3/ink/inkfeatures.h`, `src/material3/ink/inkfeatures.cpp`,
-  `src/material3/ink/StateLayer.qml`
+  `src/material3/ink/StateLayer.qml`, `src/material3/ink/ControlInk.qml`
 - `src/material3/switch/switchmotion.h`, `src/material3/switch/switchmotion.cpp`,
   `src/material3/switch/switchinput.h`, `src/material3/switch/switchinput.cpp`,
   `src/material3/switch/Switch.qml`, `src/material3/switch/SwitchIndicator.qml`
@@ -47,6 +47,9 @@ carry a header saying so:
   `src/material3/slider/sliderinput.h`, `src/material3/slider/sliderinput.cpp`,
   `src/material3/slider/Slider.qml`, `src/material3/slider/SliderThumb.qml`,
   `src/material3/slider/SliderTrack.qml`, `src/material3/slider/SliderValueIndicator.qml`
+- `src/material3/tabs/tabmotion.h`, `src/material3/tabs/tabmotion.cpp`,
+  `src/material3/tabs/tabstrip.h`, `src/material3/tabs/tabstrip.cpp`,
+  `src/material3/tabs/TabBar.qml`, `src/material3/tabs/TabButton.qml`
 - `src/material3/shadow/physicalshadow.h`, `src/material3/shadow/physicalshadow.cpp`,
   `src/material3/shadow/ElevationShadow.qml` (with numbers of the framework's engine, which
   is part of the Flutter repository)

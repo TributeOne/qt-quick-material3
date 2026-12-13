@@ -108,6 +108,9 @@ void tst_Focus::controls()
     QTest::newRow("SegmentedButton")
             << QByteArray("SegmentedButton { selected: [1]; ButtonSegment { label: \"Day\" } "
                           "ButtonSegment { label: \"Week\" } }");
+    QTest::newRow("TabButton")
+            << QByteArray("TabBar { width: 320; TabButton { text: \"One\" } "
+                          "TabButton { text: \"Two\" } }");
     QTest::newRow("MenuItem") << QByteArray("MenuItem { text: \"Label\" }");
     QTest::newRow("ItemDelegate") << QByteArray("ItemDelegate { width: 320; text: \"Label\" }");
     QTest::newRow("ListTile") << QByteArray("ListTile { width: 320; title: \"Label\" }");

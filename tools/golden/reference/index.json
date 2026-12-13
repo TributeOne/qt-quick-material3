@@ -1395,6 +1395,111 @@
       ]
     },
     {
+      "id": "tabs/primary",
+      "size": [
+        360,
+        48
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "released-0050",
+        "released-0120",
+        "released-0220"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "tabs/primary_chosen",
+      "size": [
+        360,
+        48
+      ],
+      "states": [
+        "hovered",
+        "focused",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "tabs/secondary",
+      "size": [
+        360,
+        48
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "released-0050",
+        "released-0120",
+        "released-0220"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "tabs/icons",
+      "size": [
+        360,
+        74
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "tabs/scrollable",
+      "size": [
+        360,
+        48
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "tolerance": {
+        "max_ratio": 0.01,
+        "reason": "the first and the last label are cut off by the edge, so they are no parts, and their letters are compared by pixels, which the two renderers smooth differently; measured 0.0065"
+      }
+    },
+    {
       "id": "divider/horizontal",
       "size": [
         240,

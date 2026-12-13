@@ -241,7 +241,7 @@ The existing parts:
 | `elevation` | The singleton `Elevations` |
 | `state` | The singleton `StateLayers` |
 | `icons` | `Icon`, the table of icon names and the icon fonts |
-| `ink` | `StateLayer`, with the ripple (`rippleColor` for a splash color of its own); `HoverSensor`, the hover of a mouse and never of a finger |
+| `ink` | `StateLayer`, with the ripple (`rippleColor` for a splash color of its own); `HoverSensor`, the hover of a mouse and never of a finger. Not for apps: `InkOnNeed`, which makes a control's `ControlInk` with the first hover, focus or press |
 | `shadow` | `ElevationShadow` |
 | `buttons` | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton` |
 | `segmentedbutton` | The extra type `SegmentedButton` with its segments declared as `ButtonSegment`. Parts: `background` (the outline), `itemAt(i)` the button of a segment with its `background` (the fill as clipped), `labelItem`, `iconItem`; `dividerAt(i)`. Not for apps: `SegmentedButtonSegment` |
@@ -254,12 +254,13 @@ The existing parts:
 | `progress` | `LinearProgressIndicator` and `CircularProgressIndicator`, with what they paint as functions of time (`progressmotion.h`) |
 | `outline` | `Outline`, the stroke of a rounded rectangle as the original's renderer draws it, with its coverage as a function (`outlinecoverage.h`) |
 | `textfield` | The style's `TextField` with the source's `InputDecoration` laid flat on it. Parts: `background` (container, ends above the supporting text), `labelItem` (the label's scaled box), `inputItem` (the editable line), `supportingItem`, `prefixIconItem`, `suffixIconItem`, `indicatorItem` (the underline as drawn; for an outline the container, drawn by `Outline`), `selectionItem` (the highlight the field draws itself) |
-| `reveal` | `CaretReveal`, which scrolls the Flickables around a text input so that the line being edited shows, and the singleton `Reveal`, where a Flickable has to stand for a part of it to show, with the arithmetic as functions (`reveal.h`). Not for apps: `FlickableScroll` (one Flickable on its way) |
+| `reveal` | `CaretReveal`, which scrolls the Flickables around a text input so that the line being edited shows, and the singleton `Reveal`, where a Flickable has to stand for a part of it to show, with the arithmetic as functions (`reveal.h`). Not for apps: `FlickableScroll` (one Flickable on its way, also for the tab bar) |
 | `dialog` | The style's `Dialog` and `DialogButtonBox`, the extra type `AlertDialog`. Parts: `background`, `iconItem`, `titleItem`, `contentTextItem`; buttons through `footer.itemAt(i)`. Not for apps: `DialogHeader`, `DialogBarrier` (also the bottom sheet's scrim), `DialogButtonBoxLayout` |
 | `bottomsheet` | The extra type `BottomSheet` on `T.Popup`, the source's modal bottom sheet. Parts: `background` (the surface where it is at the moment), `dragHandleItem` (the bar of the drag handle). Not for apps: `BottomSheetMotion` |
 | `menu` | The style's `Menu`, `MenuItem`, `MenuSeparator`, the extra type `PopupMenuButton`. Parts: the menu's `background`, `MenuItem.labelItem`, `MenuSeparator.dividerItem`, the button's `background`. Not for apps: `MenuEntries`, `MenuMotion`, `MenuEntryTracker` |
 | `snackbar` | The extra type `SnackBar` on `T.Popup`. Parts: `background` (the sliding surface at a moment), `labelItem`, `actionItem` (the painted box of the action), `closeIconItem` (the 24 square). Not for apps: `SnackBarMargin`, `SnackBarMotion` |
 | `appbar` | The extra type `AppBar` on `T.ToolBar`, and the extra types `BackButton` and `CloseButton` (`IconButton`s). Parts: `background`, `titleItem`, `leadingItem`, `actionsItem` |
+| `tabs` | The style's `TabBar` (`variant`, `scrollable`) and `TabButton`. Parts: the bar's `indicatorItem` and `dividerItem`, a tab's `labelItem`, `iconItem` and `background` (null until its first hover, focus or press). Not for apps: `TabStrip` and `TabLook` (`tabstrip.h`), the arithmetic as functions of a place between two tabs (`tabmotion.h`) |
 | `tooltip` | The extra type `Tooltip` on `T.Popup`. Parts: `background` (the box), `labelItem` (the lines of the message). Not for apps: `TooltipMotion` (the times, the fade and the place as functions), `TooltipCoordinator` (what all tooltips share: one at a time, a press anywhere, Escape, the long press that takes the press) |
 | `viewinsets` | The singleton `ViewInsets`: `bottom`, the part of the window that the on-screen keyboard covers, measured from Qt's report unless an app assigns it (reset with `undefined`), with the measure as a function (`ViewInsets::keyboardInset()`). Not for apps: `KeyboardRoom`, the attached mark of a `Dialog` that moves out of the keyboard's way by itself |
 

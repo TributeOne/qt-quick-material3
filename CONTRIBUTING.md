@@ -236,7 +236,7 @@ The existing parts:
 | `color` | The value type of `Theme.colorScheme` (baseline and seed schemes), the singleton `ElevationOverlay`. Not for apps: the source's arithmetic with colors (`colormath.h`) |
 | `typography` | The value types of `Theme.textTheme`, the singleton `TextLeading` |
 | `density` | The value type of `Theme.visualDensity` |
-| `motion` | The singletons `Durations` and `Easings`. Not for apps: `AnimationController`, the source's controller on the clock of a control, and `MotionClock`, the one animation that moves the toggles and the colors of the list tiles |
+| `motion` | The singletons `Durations` and `Easings`. Not for apps: `AnimationController`, the source's controller on the clock of a control, and `MotionClock`, the one animation that moves the toggles, the expansion tiles and the colors of the list tiles, and whether somebody sees a change that would move (`itemseen.h`) |
 | `gesture` | Not for apps: `DragFilter`, a press that may become a tap or a sideways drag as the source's recognizers see it, an event filter on a control, and `PressTimer`, its press timeout; `Switch` and `Slider` use them |
 | `shape` | The singleton `Shapes` |
 | `elevation` | The singleton `Elevations` |
@@ -253,6 +253,7 @@ The existing parts:
 | `checkbox` | The style's `CheckBox`: the box, the check mark and the dash, the error colors, the toggle animation and the radial reaction. Parts of `CheckBoxIndicator`: `boxItem`, `sideItem`, `checkItem`, `reactionItem` |
 | `radio` | The style's `RadioButton`: the ring, the dot and the radial reaction, and the keyboard of a group. Parts of `RadioIndicator`: `ringItem`, `dotItem`, `reactionItem` (the last two null until they are first seen). Not for apps: `RadioLook` (`radiolook.h`), what a radio button shows at a moment, and `RadioChoice` (`radiochoice.h`), the arrow keys and the one stop of the Tab key |
 | `itemdelegate` | The style's `ItemDelegate`: the row of a one-line `ListTile` with the template's `text` and `icon.name` (container `ListTileBackground`, content `ListTileContent` of the part `listtile`). Parts: `background`, `labelItem`, `iconItem` (both null when an app replaced `contentItem`) |
+| `expansiontile` | The extra type `ExpansionTile`. Parts: `headerItem` (its `ListTile`, with the parts of one; `trailingItem` is the arrow), `bodyItem` (the box of the content, null while closed). Not for apps: `ExpansionFrame` (`expansionframe.h`), its size, its content and its motion, with the curves as functions |
 | `card` | The extra type `Card` on `T.Pane`. Part: `background` (the surface, without the margin) |
 | `divider` | `Divider` and `VerticalDivider` |
 | `progress` | `LinearProgressIndicator` and `CircularProgressIndicator`, with what they paint as functions of time (`progressmotion.h`) |

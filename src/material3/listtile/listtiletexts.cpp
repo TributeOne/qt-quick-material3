@@ -7,11 +7,8 @@
 #include "listtiletexts.h"
 
 #include "color/colormath.h"
+#include "motion/itemseen.h"
 #include "motion/motionclock.h"
-
-#include <QtQml/qqml.h>
-#include <QtQuick/QQuickRenderControl>
-#include <QtQuick/QQuickWindow>
 
 namespace Material3 {
 
@@ -163,46 +160,13 @@ void ListTileTexts::changeState()
 {
     if (!isComponentComplete() || m_stateChanged)
         return;
-    if (m_new || !isSeen()) {
+    if (m_new || !isSeen(this)) {
         settle();
         return;
     }
     m_stateChanged = true;
-    listenToViews();
+    listenToReuse(this, SLOT(beginAnew()));
     polish();
-}
-
-// Whether the next frame shows this item. A window that is hidden or covered draws none; one
-// that is drawn by a QQuickRenderControl (QQuickWidget) is seen with the window around it.
-bool ListTileTexts::isSeen() const
-{
-    if (!isVisible() || !window())
-        return false;
-    const QWindow *shownIn = QQuickRenderControl::renderWindowFor(window());
-    return (shownIn ? shownIn : window())->isExposed();
-}
-
-// The signals pooled() and reused() of the delegates this item is in. A view has made its
-// attached object for each of its delegates, the children of its contentItem; the tile may be
-// such a delegate or deep in one. The classes of the views are private, so the attached object
-// is found by the view's meta object.
-void ListTileTexts::listenToViews()
-{
-    for (QQuickItem *item = this; item->parentItem(); item = item->parentItem()) {
-        QQuickItem *view = item->parentItem()->parentItem();
-        if (!view || !view->inherits("QQuickFlickable"))
-            continue;
-        for (const QMetaObject *type = view->metaObject(); type; type = type->superClass()) {
-            const QQmlAttachedPropertiesFunc function = qmlAttachedPropertiesFunction(view, type);
-            const QObject *attached =
-                    function ? qmlAttachedPropertiesObject(item, function, false) : nullptr;
-            if (!attached || attached->metaObject()->indexOfSignal("reused()") < 0)
-                continue;
-            connect(attached, SIGNAL(pooled()), this, SLOT(beginAnew()), Qt::UniqueConnection);
-            connect(attached, SIGNAL(reused()), this, SLOT(beginAnew()), Qt::UniqueConnection);
-            break;
-        }
-    }
 }
 
 void ListTileTexts::updatePolish()

@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "scene": "expansion_tile/moving",
+  "state": "closing-0100",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    200
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        0,
+        360,
+        109.438
+      ]
+    },
+    "header": {
+      "kind": "surface",
+      "rect": [
+        0,
+        1,
+        360,
+        72
+      ]
+    },
+    "title": {
+      "kind": "text",
+      "rect": [
+        56,
+        14.868,
+        240,
+        24
+      ],
+      "baseline": 32.337
+    },
+    "subtitle": {
+      "kind": "text",
+      "rect": [
+        56,
+        38.868,
+        240,
+        20
+      ],
+      "baseline": 53.663
+    },
+    "leading": {
+      "kind": "icon",
+      "rect": [
+        16,
+        25,
+        24,
+        24
+      ]
+    }
+  }
+}

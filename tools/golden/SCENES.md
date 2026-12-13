@@ -313,6 +313,31 @@ one (`generated/checkbox_defaults_m3.g.dart:130`). The affinity: the default
 padding the check box starts at 0 and the title at 56 (`ios`) or 52
 (`macos`).
 
+## expansion_tile
+
+`ExpansionTile` 360 wide with a leading icon, the title "Title", the subtitle
+"Supporting text" and two list tiles as children; `ios` and `macos`. `closed`
+(states `enabled`, `pressed-0150`, `disabled`; light and dark), `open` (made
+open; light and dark), `moving` (`opening-0100` and `closing-0100`, 100 ms
+after it began; light), `in_card` (the last of three rows in a `Card`, without
+a subtitle and with dense rows; closed as `enabled`, open as `expanded`; light
+and dark).
+
+Parts: `container` (the tile), `header` (its `ListTile`), `title`,
+`subtitle`, `leading`, `arrow`, `row_0`, `row_1` (the titles of the content),
+and in `in_card` `card`, the card's surface.
+
+- The tile is 2 higher than its list tile and its content, which lie one below
+  its top: the padding of its border (`expansion_tile.dart:750`), also while
+  the border is transparent. The border is in the theme's `dividerColor`
+  (lines 853-856), the color scheme's `outline` (`theme_data.dart:549`).
+- Both texts are `onSurface`, the icons `onSurfaceVariant` closed and `primary`
+  open (`generated/expansion_tile_defaults_m3.g.dart:18-27`).
+- 200 ms (line 29): the height, the arrow's half turn and the icons' color along
+  `easeIn`, the border along `easeOut` (lines 530-532), in both directions.
+  The content stands in the middle of what is shown of it (framework
+  `widgets/expansible.dart:466-468`).
+
 ## checkbox
 
 `unchecked` (value false) and `checked` (value true): states `enabled`,

@@ -1134,6 +1134,81 @@
       ]
     },
     {
+      "id": "expansion_tile/closed",
+      "size": [
+        360,
+        104
+      ],
+      "states": [
+        "enabled",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "expansion_tile/open",
+      "size": [
+        360,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "expansion_tile/moving",
+      "size": [
+        360,
+        200
+      ],
+      "states": [
+        "opening-0100",
+        "closing-0100"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "expansion_tile/in_card",
+      "size": [
+        360,
+        296
+      ],
+      "states": [
+        "enabled",
+        "expanded"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "checkbox/unchecked",
       "size": [
         96,
@@ -1691,6 +1766,43 @@
         "max_ratio": 0.01,
         "reason": "the first and the last label are cut off by the edge, so they are no parts, and their letters are compared by pixels, which the two renderers smooth differently; measured 0.0065"
       }
+    },
+    {
+      "id": "card/box",
+      "size": [
+        240,
+        120
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "card/rows",
+      "size": [
+        360,
+        144
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
     },
     {
       "id": "divider/horizontal",

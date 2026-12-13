@@ -138,8 +138,6 @@ private:
     void show(const Colors &colors);
     void settle();
     void changeState();
-    bool isSeen() const;
-    void listenToViews();
     void showFade();
 
     QString m_title;

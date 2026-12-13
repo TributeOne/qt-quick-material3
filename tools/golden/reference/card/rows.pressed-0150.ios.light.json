@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "scene": "card/rows",
+  "state": "pressed-0150",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    144
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "card": {
+      "kind": "surface",
+      "rect": [
+        0,
+        12,
+        360,
+        120
+      ]
+    },
+    "container": {
+      "kind": "surface",
+      "rect": [
+        4,
+        16,
+        352,
+        112
+      ]
+    },
+    "title_0": {
+      "kind": "text",
+      "rect": [
+        20,
+        32,
+        312,
+        24
+      ],
+      "baseline": 49.469
+    },
+    "title_1": {
+      "kind": "text",
+      "rect": [
+        20,
+        88,
+        312,
+        24
+      ],
+      "baseline": 105.469
+    }
+  }
+}

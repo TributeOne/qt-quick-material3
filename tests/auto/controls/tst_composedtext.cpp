@@ -187,6 +187,8 @@ void tst_ComposedText::isThereWhenClicked_data()
             << false;
     QTest::newRow("SwitchListTile")
             << QByteArray("SwitchListTile { width: 320; title: \"Label\" }") << true;
+    QTest::newRow("ExpansionTile")
+            << QByteArray("ExpansionTile { width: 320; title: \"Label\" }") << false;
 }
 
 void tst_ComposedText::isThereWhenClicked()

@@ -267,6 +267,25 @@ void main() {
       expect(find.text('Taps: 1'), findsOneWidget);
     });
 
+    testWidgets('Expansion Tile: one of the group is open, the card grows', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Expansion Tile');
+      expect(find.text('A text in the content'), findsOneWidget);
+      await tester.tap(find.text('Small'));
+      await tester.pumpAndSettle();
+      expect(find.text('Inside'), findsOneWidget);
+      await tester.tap(find.text('Large'));
+      await tester.pumpAndSettle();
+      expect(find.text('Inside'), findsOneWidget);
+
+      final double closed = tester.getSize(find.byType(Card)).height;
+      expect(closed, 8 + 72 + 2 * 56 + 58);
+      await tester.tap(find.text('Tracks').last);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byType(Card)).height, closed + 8 * 48);
+    });
+
     testWidgets('Floating Action Button: a fixed bar moves the button up', (
       tester,
     ) async {

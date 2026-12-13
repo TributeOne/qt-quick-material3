@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "scene": "expansion_tile/in_card",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    296
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "card": {
+      "kind": "surface",
+      "rect": [
+        4,
+        4,
+        352,
+        146
+      ]
+    },
+    "container": {
+      "kind": "surface",
+      "rect": [
+        4,
+        100,
+        352,
+        50
+      ]
+    },
+    "header": {
+      "kind": "surface",
+      "rect": [
+        4,
+        101,
+        352,
+        48
+      ]
+    },
+    "title": {
+      "kind": "text",
+      "rect": [
+        56,
+        113,
+        240,
+        24
+      ],
+      "baseline": 130.469
+    },
+    "first": {
+      "kind": "text",
+      "rect": [
+        20,
+        16,
+        312,
+        24
+      ],
+      "baseline": 33.469
+    },
+    "choice": {
+      "kind": "text",
+      "rect": [
+        64,
+        64,
+        268,
+        24
+      ],
+      "baseline": 81.469
+    }
+  }
+}

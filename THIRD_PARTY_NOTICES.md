@@ -58,6 +58,9 @@ carry a header saying so:
 - `src/material3/bottomappbar/BottomAppBar.qml`
 - `src/material3/buttons/FloatingActionButton.qml`
 - `src/material3/card/Card.qml`
+- `src/material3/expansiontile/ExpansionTile.qml`,
+  `src/material3/expansiontile/expansionframe.h`,
+  `src/material3/expansiontile/expansionframe.cpp` (with the framework)
 - `src/material3/tabs/tabmotion.h`, `src/material3/tabs/tabmotion.cpp`,
   `src/material3/tabs/tabstrip.h`, `src/material3/tabs/tabstrip.cpp`,
   `src/material3/tabs/TabBar.qml`, `src/material3/tabs/TabButton.qml`

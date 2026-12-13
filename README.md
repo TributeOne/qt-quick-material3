@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -601,6 +601,42 @@ Column {
   by default. The card is as high as its one child asks for, so several rows go into a
   `Column`. It clips nothing, takes no tap, and lets a press that its rows do not take go on to
   the list it is in. Only the elevated card is ported.
+- **ExpansionTile:** a `ListTile` with an arrow that shows its `content` below it and hides it
+  again, in 200 ms. `content` is one item with everything in it; it is made when the tile opens
+  and goes when it has closed, and the tile makes it as wide as itself. A tap turns `expanded`
+  and gives `toggled()`. With `expandable: false` the app's model has it: a tap gives
+  `clicked()` and nothing else, which is the way for a list, whose rows come and go:
+
+  ```qml
+  Card {
+      width: parent.width
+
+      Column {
+          width: parent.width
+
+          ListTile { width: parent.width; title: qsTr("Album") }
+          ExpansionTile {
+              width: parent.width
+              title: qsTr("Tracks")
+              expandable: false
+              expanded: page.tracksShown
+              onClicked: page.tracksShown = !page.tracksShown
+              content: Column {
+                  Repeater {
+                      model: 12
+
+                      ListTile { required property int index; width: parent.width; title: index }
+                  }
+              }
+          }
+      }
+  }
+  ```
+
+  A tile that is open when it is made shows its content at once. `headerItem` is its `ListTile`:
+  a name or a press action of the app's own for assistive technology is set there, and a test
+  taps it. Not ported: the source's controller, `maintainState`, an item of the app's own in
+  place of the arrow, colors, shapes and paddings as properties.
 - A file that sets a property this style adds to one of Qt's controls imports
   `Material3`; with `import QtQuick.Controls` alone it runs, but qmllint reports the
   property as missing.
@@ -731,7 +767,8 @@ Column {
   `SegmentedButton` a button that is selected while its segment is (and, except on iOS,
   checked, since Qt tells the other platforms only that), a `TabButton` the role of a tab
   that is selected in the same way and can be pressed, a `RadioButton` and a `RadioListTile`
-  the role of a radio button that is checked or not, also where the app's model chooses, any
+  the role of a radio button that is checked or not, also where the app's model chooses, the
+  header of an `ExpansionTile` a button whose description says "Expanded" or "Collapsed", any
   other tile has the role
   of a list item with its title as name (an `ItemDelegate` its `text`, selected while
   `highlighted`), a progress indicator the role of a progress bar
@@ -828,6 +865,11 @@ Each is stated where the code is, with its sources; the file is named here.
 - **Card:** a press on the bare surface reaches also an item that lies behind the card without
   being around it; the original keeps it from that one. Another elevation is shown at once
   (`src/material3/card/Card.qml`).
+- **ExpansionTile:** `enabled: false` disables the content too, as Qt Quick's `enabled` does; the
+  original's disables the header only. Whether the tile is open is told as text in the
+  description, since Qt Quick's `Accessible` has no expanded state, and Android hears no text
+  for what a tap does. When the content goes with the focus in it, the header gets the focus;
+  in the original what had it before (`src/material3/expansiontile/ExpansionTile.qml`).
 - **RadioButton:** what is said of `CheckBox` about the hover. In a group whose chosen button
   is disabled the Tab key stops at the first one that is not; the original seems to leave such
   a group out (read, not tried). Qt gives a tap on the chosen button a `clicked()`, where the
@@ -932,7 +974,8 @@ Each is stated where the code is, with its sources; the file is named here.
 - **Few texts of the library:** it carries the source's English texts, marked for
   translation, only where a part needs a name or a tooltip: "Back" and "Close" of
   `BackButton` and `CloseButton`, "Show menu" of `PopupMenuButton`, "Dismiss" of the
-  bottom sheet's drag handle (docs/decisions/0018). The source's "Popup menu", the
+  bottom sheet's drag handle, "Expanded", "Collapsed", "double tap to collapse" and "double tap
+  to expand" of `ExpansionTile` (docs/decisions/0018). The source's "Popup menu", the
   "Dismiss" of the dialog's and the menu's barrier and the snack bar's "Close" are not
   added yet. An app sets `Accessible.name` or `text` where it needs them; the snack bar's
   close icon is named through the button that `closeIconItem` lies in.

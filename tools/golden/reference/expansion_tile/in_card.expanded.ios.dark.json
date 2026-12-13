@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "scene": "expansion_tile/in_card",
+  "state": "expanded",
+  "platform": "ios",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    360,
+    296
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "card": {
+      "kind": "surface",
+      "rect": [
+        4,
+        4,
+        352,
+        266
+      ]
+    },
+    "container": {
+      "kind": "surface",
+      "rect": [
+        4,
+        116,
+        352,
+        154
+      ]
+    },
+    "header": {
+      "kind": "surface",
+      "rect": [
+        4,
+        117,
+        352,
+        56
+      ]
+    },
+    "title": {
+      "kind": "text",
+      "rect": [
+        60,
+        133,
+        232,
+        24
+      ],
+      "baseline": 150.469
+    },
+    "first": {
+      "kind": "text",
+      "rect": [
+        20,
+        20,
+        312,
+        24
+      ],
+      "baseline": 37.469
+    },
+    "choice": {
+      "kind": "text",
+      "rect": [
+        76,
+        76,
+        256,
+        24
+      ],
+      "baseline": 93.469
+    },
+    "row_0": {
+      "kind": "text",
+      "rect": [
+        20,
+        187,
+        312,
+        20
+      ],
+      "baseline": 201.193
+    },
+    "row_1": {
+      "kind": "text",
+      "rect": [
+        20,
+        235,
+        312,
+        20
+      ],
+      "baseline": 249.193
+    }
+  }
+}

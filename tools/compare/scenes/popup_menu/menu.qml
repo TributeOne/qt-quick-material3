@@ -30,7 +30,7 @@ Scene {
             button: surface(button.background)
         }) : scene.settledOpen ? ({
             button: surface(button.background),
-            container: surface(button.menu.background),
+            container: surface(button.menu?.background ?? null),
             item_0: surface(item0),
             label_0: text(item0.labelItem),
             item_1: surface(item1),
@@ -39,7 +39,7 @@ Scene {
             label_2: text(item2.labelItem)
         }) : ({
             button: surface(button.background),
-            container: surface(button.menu.background)
+            container: surface(button.menu?.background ?? null)
         })
     pointerTarget: scene.sceneState === "item_hovered" ? item1 : null
 

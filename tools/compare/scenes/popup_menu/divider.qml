@@ -22,7 +22,7 @@ Scene {
 
     parts: ({
             button: surface(button.background),
-            container: surface(button.menu.background),
+            container: surface(button.menu?.background ?? null),
             item_0: surface(item0),
             label_0: text(item0.labelItem),
             item_1: surface(item1),

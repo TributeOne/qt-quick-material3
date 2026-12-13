@@ -114,9 +114,10 @@ import Material3
 //   growing surface has not arrived yet, and the menu is kept inside the window by that
 //   width: the source places it by its width of the moment (popup_menu.dart:913-916),
 //   which reaches the full width after 1 / (entries + 1.5) of the time.
-// - A menu that is opened again while it closes goes on closing: the template does not
-//   run the opening while the closing runs (Qt 6.11.3, found by test). The source's
-//   showMenu() pushes a new route, which opens.
+// - popup() while the menu closes does nothing: the menu goes on closing (the template's
+//   doing, Qt 6.11.3, found by test). The source's showMenu() pushes a new route, which
+//   opens. PopupMenuButton opens its menu again; an app that calls popup() itself sets
+//   parent to null before, when closing is true.
 // - popup(parent, x, y, item) moves the menu so that the item lies at the point, which is
 //   the template's doing; the source's menu stays at its position whatever entry is
 //   initialValue (popup_menu.dart:868). PopupMenuButton passes no item.

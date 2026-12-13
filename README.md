@@ -645,7 +645,9 @@ Column {
   and a click beside it closes it and reaches nothing below. `PopupMenuButton` (an
   `IconButton` with `more_horiz` on Apple platforms, else `more_vert`) opens its entries
   over its own box, or under it with `position: PopupMenuButton.Under`, aligned to the
-  nearer window edge.
+  nearer window edge. With `menuComponent: Menu { ... }` in place of children the menu is
+  made when it is first opened and kept from then on; `menu` is null before. Use it where a
+  page has many of these buttons, such as one in every row of a list.
 - **SnackBar:** a short message at the bottom edge of the item it is declared in, fixed or
   floating, with an optional action and close icon. `open()` and `close()` animate as
   Material 3 does. It stays `duration` ms after entering unless `persist`, which defaults

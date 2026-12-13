@@ -53,11 +53,11 @@ Scene {
     parts: {
         const measured = {
             button: surface(button.background),
-            container: surface(button.menu.background)
+            container: surface(button.menu?.background ?? null)
         };
         // The Repeater makes the entries after the scene's first evaluation of its parts:
         // the count brings this up again once they are there
-        const end = Math.min(scene.endLabel, button.menu.count);
+        const end = Math.min(scene.endLabel, button.menu?.count ?? 0);
         for (let i = scene.firstLabel; i < end; ++i) {
             const entry = button.menu.itemAt(i) as MenuItem;
             if (entry)

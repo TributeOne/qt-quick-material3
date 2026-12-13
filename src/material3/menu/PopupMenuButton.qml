@@ -7,6 +7,7 @@
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
 
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Templates as T
 import Material3
@@ -25,6 +26,21 @@ import Material3
 //
 // The entries are the button's children; they go into menu, the style's Menu. What an
 // entry does is its triggered(), which stands for the source's onSelected.
+//
+// The source builds the entries when the menu opens (itemBuilder, popup_menu.dart:1730).
+// Where a page has many of these buttons, menuComponent does nearly the same: the menu is
+// made the first time it is opened and kept from then on, and until then there is none.
+//
+//     PopupMenuButton {
+//         menuComponent: Menu {
+//             MenuItem { text: qsTr("Rename"); onTriggered: ... }
+//         }
+//     }
+//
+// menu is null until then. An app that
+// reads something anew for every opening does it in the Menu's onAboutToShow. Children of
+// the button are not shown when it has a menuComponent.
+//
 // menuOpened() is emitted before the menu opens (popup_menu.dart:1733), menuCanceled()
 // when it begins to close without an entry having been triggered (popup_menu.dart:
 // 1754-1763: the route's result arrives when it is popped, before its closing
@@ -54,9 +70,13 @@ import Material3
 // its name for assistive technology while text is empty.
 //
 // A click on the button while the menu is open closes the menu and does not open it again:
-// the menu's barrier takes the press (Menu.qml).
+// the menu's barrier takes the press (Menu.qml). A click while the menu closes opens it
+// again, as in the source, where every opening is a new route.
 //
 // Known deviations from the source:
+// - Opened again while it closes, the menu begins anew from nothing. In the source the new
+//   menu opens over the old one, which goes on fading.
+// - The entries of a menuComponent are made once, not for every opening.
 // - The expanded state for assistive technology while the menu is open
 //   (popup_menu.dart:1827) is not told: Qt Quick's Accessible has no such property.
 // - Not ported: child (a button of the app's own), initialValue, the menu's elevation,
@@ -82,31 +102,68 @@ IconButton {
     property point offset: Qt.point(0, 0)
 
     // The entries of the menu
-    default property alias entries: popupMenu.contentData
+    default property list<QtObject> entries
 
-    readonly property Menu menu: Menu {
-        id: popupMenu
+    // Makes the menu when it is first opened, in place of the entries
+    property Component menuComponent
+
+    // With a menuComponent null until the menu was first opened, else until the button is
+    // complete: a binding asks with menu?.opened
+    readonly property Menu menu: opening.menu
+
+    // The menu and what its present opening comes to
+    readonly property QtObject session: QtObject {
+        id: opening
+
+        property Menu menu
 
         // An entry was triggered while the menu was open; what decides between selected
         // and canceled when it closes
         property bool selected: false
+        // The menu has begun to close and what came of it is not told yet
+        property bool ending: false
         property list<QtObject> watched
 
+        function make(component: Component) {
+            opening.menu = component.createObject(control) as Menu;
+            opening.menu?.aboutToHide.connect(opening.end);
+        }
+
         function markSelected() {
-            popupMenu.selected = true;
+            opening.selected = true;
+        }
+
+        function begin() {
+            opening.selected = false;
+            const watched = [];
+            for (let i = 0; i < opening.menu.count; ++i) {
+                const entry = opening.menu.itemAt(i) as T.MenuItem;
+                if (entry) {
+                    entry.triggered.connect(opening.markSelected);
+                    watched.push(entry);
+                }
+            }
+            opening.watched = watched;
         }
 
         // The menu closes on an entry's triggered() before the entry's own handlers have
         // run, so whether one was triggered is looked at once they are done
-        function finish() {
-            for (const entry of popupMenu.watched)
-                (entry as T.MenuItem)?.triggered.disconnect(popupMenu.markSelected);
-            popupMenu.watched = [];
-            if (!popupMenu.selected)
-                control.menuCanceled();
+        function end() {
+            opening.ending = true;
+            Qt.callLater(opening.finish);
         }
 
-        onAboutToHide: Qt.callLater(popupMenu.finish)
+        function finish() {
+            // told already, before the menu was opened again
+            if (!opening.ending)
+                return;
+            opening.ending = false;
+            for (const entry of opening.watched)
+                (entry as T.MenuItem)?.triggered.disconnect(opening.markSelected);
+            opening.watched = [];
+            if (!opening.selected)
+                control.menuCanceled();
+        }
     }
 
     signal menuOpened
@@ -114,21 +171,26 @@ IconButton {
 
     // Opens the menu as a click does
     function showButtonMenu() {
+        // with entries too: the item around the button may open it when it is complete itself,
+        // which is before the button is
+        if (!opening.menu)
+            opening.make(control.menuComponent ?? control.entriesComponent);
+        const popupMenu = opening.menu;
         // popup_menu.dart:1731-1732: nothing to show, nothing happens
-        if (popupMenu.count === 0 || popupMenu.visible)
+        if (!popupMenu || popupMenu.count === 0 || (popupMenu.visible && !popupMenu.closing))
             return;
+        opening.finish();
         control.menuOpened(); // popup_menu.dart:1733
+        opening.begin();
 
-        popupMenu.selected = false;
-        const watched = [];
-        for (let i = 0; i < popupMenu.count; ++i) {
-            const entry = popupMenu.itemAt(i) as T.MenuItem;
-            if (entry) {
-                entry.triggered.connect(popupMenu.markSelected);
-                watched.push(entry);
-            }
+        // A menu is visible for Qt until it has closed, and popup() does nothing for a visible
+        // one (Qt 6.11.3: qquickmenu.cpp, setVisible()). Without a parent it has no window; the
+        // parent that popup() gives it brings one, and with it the opening, which ends the
+        // closing (qquickpopup.cpp, setWindow() and transitionEnter()).
+        if (popupMenu.closing) {
+            popupMenu.parent = null;
+            popupMenu.closing = false;
         }
-        popupMenu.watched = watched;
 
         // popup_menu.dart:1697-1714: the button's box, moved by the offset
         let dy = control.offset.y;
@@ -154,4 +216,15 @@ IconButton {
     tooltip: qsTr("Show menu")
 
     onClicked: control.showButtonMenu()
+
+    Component.onCompleted: {
+        if (!control.menuComponent && !opening.menu)
+            opening.make(control.entriesComponent);
+    }
+
+    readonly property Component entriesComponent: Component {
+        Menu {
+            contentData: control.entries
+        }
+    }
 }

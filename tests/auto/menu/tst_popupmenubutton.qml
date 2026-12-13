@@ -116,6 +116,66 @@ TestCase {
         }
     }
 
+    // A button whose menu is made when it opens for the first time, and one whose menu has
+    // no entries then
+    component LazyScene: Item {
+        id: lazyRoot
+
+        readonly property Item root: lazyRoot.Window.contentItem
+        property alias button: lazyButton
+        property alias emptyButton: lazyEmpty
+        property int made: 0
+        property list<string> log
+
+        anchors.fill: parent
+        Theme.platform: Theme.MacOS
+        Theme.brightness: Theme.Dark
+        Theme.fontFamily: roboto.name
+
+        PopupMenuButton {
+            id: lazyButton
+
+            x: 16
+            y: 16
+            onMenuOpened: lazyRoot.log.push("opened")
+            onMenuCanceled: lazyRoot.log.push("canceled")
+            menuComponent: Menu {
+                onAboutToShow: lazyRoot.log.push("about to show")
+
+                MenuItem {
+                    text: "Item 1"
+                    onTriggered: lazyRoot.log.push("triggered")
+                    Component.onCompleted: ++lazyRoot.made
+                }
+
+                MenuItem {
+                    text: "Item 2"
+                }
+            }
+        }
+
+        PopupMenuButton {
+            id: lazyEmpty
+
+            x: 16
+            y: 300
+            onMenuOpened: lazyRoot.log.push("opened")
+            menuComponent: Menu {}
+        }
+    }
+
+    component CountedButton: PopupMenuButton {
+        property int entriesMade: 0
+    }
+
+    component OpeningScene: Item {
+        property CountedButton button
+        property int opened: 0
+
+        Theme.brightness: Theme.Light
+        Component.onCompleted: button.showButtonMenu()
+    }
+
     function createScene(platform: int, brightness: int, divider: bool): TestScene {
         const scene = createTemporaryObject(sceneComponent, testCase, {
             platform: platform,
@@ -275,14 +335,18 @@ TestCase {
     }
 
     function click(scene: TestScene, touch: bool, x: real, y: real) {
+        clickOn(scene.root, touch, x, y);
+    }
+
+    function clickOn(root: Item, touch: bool, x: real, y: real) {
         if (touch) {
-            touchEvent(scene.root).press(0, scene.root, x, y).commit();
+            touchEvent(root).press(0, root, x, y).commit();
             testCase.skipIfActivationLost();
-            touchEvent(scene.root).release(0, scene.root, x, y).commit();
+            touchEvent(root).release(0, root, x, y).commit();
         } else {
-            mousePress(scene.root, x, y);
+            mousePress(root, x, y);
             testCase.skipIfActivationLost();
-            mouseRelease(scene.root, x, y);
+            mouseRelease(root, x, y);
         }
         testCase.skipIfActivationLost();
     }
@@ -497,6 +561,203 @@ TestCase {
         compare(scene.button.menu.opened, true);
     }
 
+    // A click on the button while its menu closes opens the menu again, from its beginning:
+    // after close(), after a triggered entry, and while the opening was not over yet. What
+    // came of the opening before is told first.
+    function test_opensAgainWhileItCloses_data(): var {
+        const rows = [];
+        for (const how of ["close", "entry", "half open"]) {
+            for (const pointer of pointers())
+                rows.push({
+                    tag: how + ", " + pointer.tag,
+                    how: how,
+                    touch: pointer.touch
+                });
+        }
+        return rows;
+    }
+
+    function test_opensAgainWhileItCloses(data: var) {
+        const scene = createScene(Theme.MacOS, Theme.Light, false);
+        const menu = scene.button.menu;
+        const order = [];
+        scene.button.menuOpened.connect(() => order.push("opened"));
+        scene.button.menuCanceled.connect(() => order.push("canceled"));
+        scene.first.triggered.connect(() => order.push("triggered"));
+        scene.button.showButtonMenu();
+        if (data.how === "half open")
+            tryVerify(() => menu.openProgress > 0.5);
+        else
+            tryCompare(menu, "opened", true);
+        if (data.how === "entry")
+            scene.first.click();
+        else
+            menu.close();
+        compare(menu.closing, true);
+        wait(30);
+        compare(menu.visible, true);
+        compare(menu.closing, true);
+
+        click(scene, data.touch, 36, 36);
+        const result = data.how === "entry" ? "triggered" : "canceled";
+        compare(order, ["opened", result, "opened"]);
+        compare(menu.closing, false);
+        compare(menu.modal, true);
+        tryCompare(menu, "opened", true);
+        compareRect(sceneRect(menu.background), 16, 16, 112, 160, "container");
+        compare(menu.opacity, 1);
+        compare(menu.parent, scene.button);
+        compare(menu.count, 4);
+
+        // it is as after any opening: an entry is triggered, a click beside it cancels
+        click(scene, data.touch, 72, 96);
+        tryCompare(menu, "visible", false);
+        compare(scene.triggered, data.how === "entry" ? 2 : 1);
+        compare(order, ["opened", result, "opened"]);
+        click(scene, data.touch, 36, 36);
+        tryCompare(menu, "opened", true);
+        click(scene, data.touch, 300, 300);
+        tryCompare(menu, "visible", false);
+        compare(order, ["opened", result, "opened", "opened", "canceled"]);
+    }
+
+    // Closed and opened again within one handler
+    function test_opensAgainAtOnce() {
+        const scene = createScene(Theme.MacOS, Theme.Light, false);
+        const menu = scene.button.menu;
+        scene.button.showButtonMenu();
+        tryCompare(menu, "opened", true);
+        menu.close();
+        scene.button.showButtonMenu();
+        compare(scene.canceled, 1);
+        compare(scene.opened, 2);
+        tryCompare(menu, "opened", true);
+        wait(50);
+        compare(scene.canceled, 1);
+        scene.first.click();
+        tryCompare(menu, "visible", false);
+        compare(scene.triggered, 1);
+        compare(scene.canceled, 1);
+    }
+
+    // At the right edge the menu opened again has its place there
+    function test_opensAgainAtTheRightEdge() {
+        const scene = createScene(Theme.MacOS, Theme.Light, false);
+        const menu = scene.rightButton.menu;
+        scene.rightButton.showButtonMenu();
+        tryCompare(menu, "opened", true);
+        const before = sceneRect(menu.background);
+        menu.close();
+        wait(30);
+        scene.rightButton.showButtonMenu();
+        compare(menu.closing, false);
+        tryCompare(menu, "opened", true);
+        compareRect(sceneRect(menu.background), before.x, before.y, before.width, before.height, "container");
+    }
+
+    // The focus goes back to the button once the menu that was opened again has closed
+    function test_focusAfterOpeningAgain() {
+        const scene = createScene(Theme.MacOS, Theme.Light, false);
+        const menu = scene.button.menu;
+        // A menu that a test before this one left open and that went with its scene leaves its
+        // focus in Qt's overlay (Qt 6.11.3, found by test); one that closes clears it
+        scene.button.showButtonMenu();
+        tryCompare(menu, "opened", true);
+        menu.close();
+        tryCompare(menu, "visible", false);
+        scene.button.forceActiveFocus(Qt.TabFocusReason);
+        tryCompare(scene.button, "activeFocus", true);
+        scene.button.showButtonMenu();
+        tryCompare(menu, "opened", true);
+        compare(scene.button.activeFocus, false);
+        menu.close();
+        wait(30);
+        scene.button.showButtonMenu();
+        tryCompare(menu, "opened", true);
+        keyClick(Qt.Key_Down);
+        compare(menu.currentIndex, 0);
+        keyClick(Qt.Key_Escape);
+        tryCompare(menu, "visible", false);
+        tryCompare(scene.button, "activeFocus", true);
+    }
+
+    // A menuComponent: no menu and no entry before the first opening, then the whole menu
+    // in the turn of the click, the same one every time. An opening reads what it wants anew.
+    function test_menuComponent_data(): var {
+        return pointers();
+    }
+
+    function test_menuComponent(data: var) {
+        const scene = createTemporaryObject(lazyComponent, testCase) as LazyScene;
+        verify(scene);
+        waitForRendering(scene);
+        const button = scene.button;
+        compare(button.menu, null);
+        compare(scene.made, 0);
+
+        clickOn(scene.root, data.touch, 36, 36);
+        const menu = button.menu;
+        verify(menu);
+        compare(scene.made, 1);
+        compare(menu.count, 2);
+        compare(scene.log, ["opened", "about to show"]);
+        compare(Qt.colorEqual(menu.background.Theme.colorScheme.surface, button.Theme.colorScheme.surface), true);
+        tryCompare(menu, "opened", true);
+        compareRect(sceneRect(menu.background), 16, 16, 112, 112, "container");
+        clickOn(scene.root, data.touch, 72, 48);
+        tryCompare(menu, "visible", false);
+        compare(scene.log, ["opened", "about to show", "triggered"]);
+
+        button.showButtonMenu();
+        compare(button.menu, menu);
+        compare(scene.made, 1);
+        tryCompare(menu, "opened", true);
+        menu.close();
+        wait(30);
+        button.showButtonMenu();
+        compare(scene.made, 1);
+        tryCompare(menu, "opened", true);
+        menu.close();
+        tryCompare(menu, "visible", false);
+        compare(scene.log.slice(3), ["opened", "about to show", "canceled", "opened", "about to show", "canceled"]);
+    }
+
+    // The item around the button opens the menu when it is complete, before the button is
+    function test_openedByAnItemThatIsJustMade_data(): var {
+        return [
+            {
+                tag: "entries",
+                component: openingComponent
+            },
+            {
+                tag: "menuComponent",
+                component: lazyOpeningComponent
+            }
+        ];
+    }
+
+    function test_openedByAnItemThatIsJustMade(data: var) {
+        const scene = createTemporaryObject(data.component, testCase.Window.contentItem) as OpeningScene;
+        verify(scene);
+        tryVerify(() => scene.button.menu?.opened ?? false);
+        compare(scene.button.menu.count, 1);
+        compare(scene.opened, 1);
+        compare(scene.button.entriesMade, 1);
+        scene.button.menu.close();
+        tryCompare(scene.button.menu, "visible", false);
+    }
+
+    // Whether there are entries is asked once they are made (popup_menu.dart:1730-1732)
+    function test_menuComponentWithoutEntries() {
+        const scene = createTemporaryObject(lazyComponent, testCase) as LazyScene;
+        verify(scene);
+        waitForRendering(scene);
+        scene.emptyButton.showButtonMenu();
+        verify(scene.emptyButton.menu);
+        compare(scene.emptyButton.menu.visible, false);
+        compare(scene.log, []);
+    }
+
     // The entries are the menu's, in their order; a disabled button opens nothing
     function test_entriesAndDisabled() {
         const scene = createScene(Theme.MacOS, Theme.Light, false);
@@ -522,6 +783,53 @@ TestCase {
 
         // the font of the reference pictures; labelLarge is its Medium
         source: "../../../tools/golden/fonts/Roboto-Medium.ttf"
+    }
+
+    Component {
+        id: openingComponent
+
+        OpeningScene {
+            id: openingScene
+
+            button: CountedButton {
+                id: counted
+
+                parent: openingScene
+                onMenuOpened: ++openingScene.opened
+
+                MenuItem {
+                    text: "Item 1"
+                    Component.onCompleted: ++counted.entriesMade
+                }
+            }
+        }
+    }
+
+    Component {
+        id: lazyOpeningComponent
+
+        OpeningScene {
+            id: lazyOpeningScene
+
+            button: CountedButton {
+                id: lazyCounted
+
+                parent: lazyOpeningScene
+                onMenuOpened: ++lazyOpeningScene.opened
+                menuComponent: Menu {
+                    MenuItem {
+                        text: "Item 1"
+                        Component.onCompleted: ++lazyCounted.entriesMade
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: lazyComponent
+
+        LazyScene {}
     }
 
     Component {

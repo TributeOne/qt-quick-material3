@@ -34,14 +34,21 @@ qreal Reveal::offset(QQuickItem *flickable, qreal top, qreal bottom, qreal inset
     const qreal contentY = flickable->property("contentY").toReal();
     if (!flickable->inherits("QQuickFlickable"))
         return contentY;
-    const qreal originY = flickable->property("originY").toReal();
-    const qreal topMargin = flickable->property("topMargin").toReal();
     const qreal bottomMargin = flickable->property("bottomMargin").toReal();
-    const qreal contentHeight = flickable->property("contentHeight").toReal();
+    const auto [first, last] = ends(flickable);
     return nearest(contentY,
                    shownHeight(flickable->height(), bottomMargin, keyboardPart(flickable, inset)),
-                   top, bottom, originY - topMargin,
-                   originY + contentHeight + bottomMargin - flickable->height());
+                   top, bottom, first, last);
+}
+
+std::pair<qreal, qreal> Reveal::ends(const QQuickItem *flickable)
+{
+    const qreal originY = flickable->property("originY").toReal();
+    const qreal first = originY - flickable->property("topMargin").toReal();
+    const qreal last = originY + flickable->property("contentHeight").toReal()
+            + flickable->property("bottomMargin").toReal() - flickable->height();
+    // a content that fits stays at its begin
+    return { first, qMax(first, last) };
 }
 
 qreal Reveal::nearest(qreal contentY, qreal shown, qreal top, qreal bottom, qreal first,

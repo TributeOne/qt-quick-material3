@@ -6,6 +6,7 @@
 // (BSD-3-Clause, see LICENSE).
 
 #include "flickablescroll_p.h"
+#include "reveal.h"
 #include "motion/easings.h"
 
 #include <QtQuick/QQuickItem>
@@ -110,8 +111,23 @@ void FlickableScroll::contentYMoved()
     // also puts contentY on a whole pixel when its height, its content's or a margin
     // changes (Qt 6.11.3: QQuickFlickablePrivate::fixup() in qquickflickable.cpp).
     const qreal contentY = m_flickable->property("contentY").toReal();
-    if (std::abs(contentY - m_written) >= 1 || contentY != std::round(contentY))
+    if (std::abs(contentY - m_written) < 1 && contentY == std::round(contentY))
+        return;
+    if (!springsBack(contentY))
         stop();
+}
+
+// Whether the page was past an end of its content and now is nearer to it. A scroller of the
+// app's that has heard of our write lets go of the page, and a page past its end springs back
+// by itself, at its last step maybe a little too far. That is nobody who wants to be elsewhere,
+// and the next step goes on from ours. The source has no spring beside its animation
+// (flutter 3.47.9: widgets/scroll_position.dart:1012-1029).
+bool FlickableScroll::springsBack(qreal contentY) const
+{
+    const auto [first, last] = Reveal::ends(m_flickable);
+    if (m_written < first)
+        return contentY > m_written && contentY <= first + 1;
+    return m_written > last && contentY < m_written && contentY >= last - 1;
 }
 
 } // namespace Material3

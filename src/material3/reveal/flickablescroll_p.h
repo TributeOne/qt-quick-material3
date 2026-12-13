@@ -53,6 +53,7 @@ private slots:
 private:
     void write(qreal contentY);
     void step(qreal progress);
+    bool springsBack(qreal contentY) const;
 
     QPointer<QQuickItem> m_flickable;
     QVariantAnimation m_animation;

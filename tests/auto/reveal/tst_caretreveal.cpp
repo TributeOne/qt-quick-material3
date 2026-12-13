@@ -81,6 +81,10 @@ private slots:
     void otherWriterWins();
     void endsAFlingOfAnotherScroller_data();
     void endsAFlingOfAnotherScroller();
+    void goesOnWhileThePageSpringsBack_data();
+    void goesOnWhileThePageSpringsBack();
+    void theSpringMayGoALittleTooFar();
+    void aWriterPastTheEndWins();
     void roundedContentYIsNoOtherWriter();
 
     void nestedFlickables();
@@ -828,6 +832,106 @@ void tst_CaretReveal::endsAFlingOfAnotherScroller()
         COMPARE_NEAR(lineOf(field).top(), 20);
     else
         COMPARE_NEAR(roomBelow(field, 0), 20);
+}
+
+void tst_CaretReveal::goesOnWhileThePageSpringsBack_data()
+{
+    QTest::addColumn<bool>("pastTheEnd");
+    QTest::addColumn<bool>("springFirst");
+
+    QTest::newRow("before the begin, the spring writes first") << false << true;
+    QTest::newRow("before the begin, the spring writes last") << false << false;
+    QTest::newRow("past the end, the spring writes first") << true << true;
+    QTest::newRow("past the end, the spring writes last") << true << false;
+}
+
+// The user types while a scroller of the app's has the page past an end of its content. It
+// hears of our write and lets go, and then a page out of its bounds springs back, again after
+// every write.
+void tst_CaretReveal::goesOnWhileThePageSpringsBack()
+{
+    QFETCH(bool, pastTheEnd);
+    QFETCH(bool, springFirst);
+
+    SteppedScene scene(pageQml(fieldQml("field", pastTheEnd ? 200 : 900)));
+    QVERIFY(scene.isValid());
+    auto *flick = scene.find(QStringLiteral("flick"));
+    auto *field = scene.find(QStringLiteral("field"));
+    focusField(field);
+    frame(scene);
+    pass(scene, 100);
+
+    const qreal last = flick->property("contentHeight").toReal() - flick->height();
+    const qreal end = pastTheEnd ? last : 0;
+    flick->setProperty("contentY", end + (pastTheEnd ? 80.3 : -80.3));
+    bool writes = false;
+    qreal place = contentY(flick);
+    Listener other([&] {
+        if (!writes)
+            place = contentY(flick);
+    });
+    connect(flick, SIGNAL(contentYChanged()), &other, SLOT(heard()));
+    const auto spring = [&] {
+        if (pastTheEnd ? place <= end : place >= end)
+            return;
+        place += (end - place) * 0.1;
+        writes = true;
+        flick->setProperty("contentY", place);
+        writes = false;
+    };
+    scene.step(0);
+    QTest::keyClick(scene.root()->window(), Qt::Key_A);
+    frame(scene);
+    for (int i = 0; i < 13; ++i) {
+        if (springFirst)
+            spring();
+        scene.step(10);
+        if (!springFirst)
+            spring();
+        frame(scene);
+    }
+    if (pastTheEnd)
+        COMPARE_NEAR(lineOf(field).top(), 20);
+    else
+        COMPARE_NEAR(roomBelow(field, 0), 20);
+}
+
+void tst_CaretReveal::theSpringMayGoALittleTooFar()
+{
+    SteppedScene scene(pageQml(fieldQml("field", 900)));
+    QVERIFY(scene.isValid());
+    auto *flick = scene.find(QStringLiteral("flick"));
+    auto *field = scene.find(QStringLiteral("field"));
+    focusField(field);
+    frame(scene);
+    pass(scene, 100);
+    flick->setProperty("contentY", -2.3);
+    scene.step(0);
+    QTest::keyClick(scene.root()->window(), Qt::Key_A);
+    frame(scene);
+    flick->setProperty("contentY", 0.6);
+    pass(scene, 100);
+    COMPARE_NEAR(roomBelow(field, 0), 20);
+}
+
+// Somebody who takes the page further out, or past the content's other end, is no spring
+void tst_CaretReveal::aWriterPastTheEndWins()
+{
+    for (const qreal elsewhere : { -90.3, 40.3 }) {
+        SteppedScene scene(pageQml(fieldQml("field", 900)));
+        QVERIFY(scene.isValid());
+        auto *flick = scene.find(QStringLiteral("flick"));
+        focusField(scene.find(QStringLiteral("field")));
+        frame(scene);
+        pass(scene, 100);
+        flick->setProperty("contentY", -80.3);
+        scene.step(0);
+        QTest::keyClick(scene.root()->window(), Qt::Key_A);
+        frame(scene);
+        flick->setProperty("contentY", elsewhere);
+        pass(scene, 100);
+        QCOMPARE(contentY(flick), elsewhere);
+    }
 }
 
 // A Flickable puts contentY on a whole pixel when its height or its content's changes (Qt

@@ -34,18 +34,22 @@ QtObject {
     readonly property HoverSensor hoverSensor: HoverSensor {
         id: sensor
 
-        parent: root.target
+        // not its child, which a layout would give a cell
+        parent: null
+        target: root.target
         enabled: root.message !== ""
-        whileDisabled: root.message !== ""
     }
 
     readonly property bool mouseOver: sensor.hovered
 
-    // Where a finger is watched: in the target, or while it is disabled in its nearest
-    // ancestor that is not, which gets the touches that the target does not
+    // Where a finger is watched: in the target, or in its nearest ancestor that gets the
+    // touches when the target is disabled, and that does nothing with one more child. Nowhere
+    // while there is nothing to watch for.
     readonly property Item touchHost: {
+        if (root.message === "" || !root.touches)
+            return null;
         let item = root.target;
-        while (item && !item.enabled && root.message !== "")
+        while (item && (!item.enabled || TooltipMotion.usesChildren(item)))
             item = item.parent;
         return item;
     }
@@ -65,9 +69,9 @@ QtObject {
 
     // A finger or a stylus on the target, the source's Listener (raw_tooltip.dart:
     // 879-883), with a passive grab only, which leaves the press to the target. Its
-    // item lies over the children of the target (or of touchHost) with no area, and the handler's margin reaches from its middle to the
-    // target's edges: a child that takes the press ends its delivery, and an item with
-    // an area would be what childAt finds.
+    // item lies over the children of the target (or of touchHost) with no area, and the
+    // handler's margin reaches from its middle to the target's edges: a child that takes
+    // the press ends its delivery, and an item with an area would be what childAt finds.
     readonly property Item touchArea: Item {
         parent: root.touchHost
         z: 1

@@ -29,8 +29,9 @@ import Material3
 //         }
 //     }
 //
-// A sensor always watches the whole rectangle of its parent. It has no size and takes no
-// anchors.
+// A sensor always watches the whole rectangle of its parent, or of the item that target
+// names. It has no size and takes no anchors, and it is not visible, so that a layout that is
+// its parent gives it no cell.
 //
 // hovered is true while a mouse pointer (or a touch pad's pointer) is over the parent, on
 // every platform, and never for a finger. The source shows the hover of a mouse only
@@ -50,49 +51,51 @@ import Material3
 // is over a child, since a child is inside the parent.
 //
 // hovered is false while the sensor is disabled; a sensor inside a disabled control is
-// disabled with it, and a disabled sensor watches nothing, unless whileDisabled is true: a
-// mouse hovers then whatever is disabled (a Tooltip's does so; Qt Quick gives a disabled
-// item the hover of a mouse). A sensor without a parent is not hovered. The control's
-// hoverEnabled is not asked: its default follows the platform's hint for hover effects
-// (Application.styleHints.useHoverEffects), which is false on touch platforms, and the
-// hover of a mouse is shown there too. A component that is to show no hover sets the
-// sensor's enabled to false.
+// disabled with it, and a disabled sensor watches nothing. A sensor that is not in its
+// target is enabled by itself: it tells of a mouse over a disabled target too, as a Tooltip
+// needs it (Qt Quick gives a disabled item the hover of a mouse). A sensor without a target
+// is not hovered. The control's hoverEnabled is not asked: its default follows the
+// platform's hint for hover effects (Application.styleHints.useHoverEffects), which is false
+// on touch platforms, and the hover of a mouse is shown there too. A component that is to
+// show no hover sets the sensor's enabled to false.
 //
 // Known limit: a stylus does not hover here (the source lets it, mouse_tracker.dart:302).
 Item {
     id: root
 
-    // Whether the mouse is watched while the sensor, or what it is in, is disabled
-    property bool whileDisabled: false
+    visible: false
 
-    // Whether a mouse pointer is over the parent and the sensor is enabled (or
-    // whileDisabled). The watcher is null for a moment when a sensor outlives its parent
-    // (that of a Tooltip), whose child it became. The parent is not asked here but by the
-    // mouse's enabled: it changes while the watcher goes.
-    readonly property bool hovered: (root.enabled || root.whileDisabled) && !PointerWatch.finger && (mouse?.hovered ?? false)
+    // The item whose hover this is
+    property Item target: root.parent
 
-    // The mouse watcher became a child of the parent with its parent: a sensor that is
-    // destroyed before its parent takes it back, to be destroyed with the sensor. A sensor
+    // Whether a mouse pointer is over the target and the sensor is enabled. The watcher is
+    // null for a moment when a sensor outlives its target (that of a Tooltip), whose child
+    // it became. The target is not asked here but by the mouse's enabled: it changes while
+    // the watcher goes.
+    readonly property bool hovered: root.enabled && !PointerWatch.finger && (mouse?.hovered ?? false)
+
+    // The mouse watcher became a child of the target with its parent: a sensor that is
+    // destroyed before its target takes it back, to be destroyed with the sensor. A sensor
     // that its owner deletes directly (a Tooltip, which holds it in a property) is half gone
     // when this runs and cannot be a parent any more (Qt 6.11.3: the assignment throws);
-    // its watcher stays with the parent then.
+    // its watcher stays with the target then.
     Component.onDestruction: {
         try {
             mouse.parent = root;
         } catch (error) {}
     }
 
-    // The mouse, on the parent below its children, where it takes no hover from them;
-    // disabled with the sensor, so that a disabled sensor blocks nothing. It is the parent's
+    // The mouse, on the target below its children, where it takes no hover from them;
+    // disabled with the sensor, so that a disabled sensor blocks nothing. It is the target's
     // only while it watches: a handler, also a disabled one, makes its item accept every
     // mouse button (Qt 6.11.3, QQuickItemPrivate::addPointerHandler()).
     HoverHandler {
         id: mouse
 
-        readonly property bool watches: root.parent !== null && (root.enabled || root.whileDisabled)
+        readonly property bool watches: root.target !== null && root.enabled
 
-        // without a parent it is disabled, which ends its hover
-        parent: mouse.watches ? root.parent : root
+        // without a target it is disabled, which ends its hover
+        parent: mouse.watches ? root.target : root
         enabled: mouse.watches
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
     }

@@ -13,6 +13,7 @@
 #include "motion/easings.h"
 
 #include <QtQml/qqmlregistration.h>
+#include <QtQuick/QQuickItem>
 #include <QtCore/QObject>
 #include <QtCore/QPointF>
 #include <QtCore/QSizeF>
@@ -86,6 +87,14 @@ public:
     // window when it leaves less than the two margins.
     Q_INVOKABLE static QPointF position(QSizeF size, QSizeF childSize, QPointF target,
                                         qreal verticalOffset, bool preferBelow);
+
+    // Whether an item does something with every item that becomes its child, so that a
+    // child that is there for the tooltip only would change what is seen: a layout gives it
+    // a cell, a container with this content counts it as an entry, a pane is as large as
+    // the only child of its content. Qt has no public way to tell them that a child is none
+    // of theirs (QQuickItemPrivate::setTransparentForPositioner()). A type made of one of
+    // Qt's is known as well; a layout an app wrote itself is not.
+    Q_INVOKABLE static bool usesChildren(QQuickItem *item);
 };
 
 } // namespace Material3

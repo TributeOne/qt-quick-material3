@@ -38,4 +38,26 @@ QPointF TooltipMotion::position(QSizeF size, QSizeF childSize, QPointF target,
     return QPointF(x, y);
 }
 
+bool TooltipMotion::usesChildren(QQuickItem *item)
+{
+    if (!item)
+        return false;
+    // by the names of Qt's classes, which have no public header: the types of
+    // QtQuick.Layouts, Row, Column, Grid and Flow, PathView, and Container, which takes its
+    // own children for entries too
+    for (const char *name : { "QQuickLayout", "QQuickBasePositioner", "QQuickPathView",
+                              "QQuickContainer" }) {
+        if (item->inherits(name))
+            return true;
+    }
+    // The content of a Container, a Pane, a Popup or a view. The content of a plain
+    // Flickable is only moved, unless the Flickable is such a content itself.
+    QQuickItem *parent = item->parentItem();
+    if (!parent || parent->property("contentItem").value<QQuickItem *>() != item)
+        return false;
+    if (parent->inherits("QQuickFlickable") && !parent->inherits("QQuickItemView"))
+        return usesChildren(parent);
+    return true;
+}
+
 } // namespace Material3

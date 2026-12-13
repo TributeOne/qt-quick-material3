@@ -594,7 +594,10 @@ Each is stated where the code is, with its sources; the file is named here.
   drag is Qt's estimate; it closes where material_ui asks a `PopScope` first; no
   `DraggableScrollableSheet`, shape, elevation or animation style (`BottomSheet.qml`).
 - **Tooltip:** not moved while shown when an ancestor of the target moves; a finger on a
-  disabled target is also seen where another item covers the target; the press of a button
+  disabled target is also seen where another item covers the target, and is watched by an
+  item without an area in an ancestor: Qt's layouts, positioners and containers are passed
+  over, types made of them too, but a layout an app writes itself gets one more child while
+  a target in it is disabled (not with `triggerMode: Tooltip.Manual`); the press of a button
   below a long press is canceled when the finger is lifted, not when the long press is
   recognized; nested tooltips both show for the mouse; no rich message, decoration, text
   style, constraints, theme or haptic feedback (`src/material3/tooltip/Tooltip.qml`).

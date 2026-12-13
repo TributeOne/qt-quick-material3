@@ -150,15 +150,27 @@ TestCase {
         verify(sensor.hovered);
     }
 
-    // whileDisabled: the mouse hovers a disabled control too
-    function test_whileDisabled() {
+    // A sensor that is not in its target tells of a mouse over a disabled one too
+    function test_target() {
         const stage = createStage();
-        stage.sensor.whileDisabled = true;
-        stage.control.enabled = false;
+        const sensor = createTemporaryObject(sensorComponent, testCase) as HoverSensor;
+        verify(sensor);
+        sensor.parent = null;
+        verify(!sensor.hovered);
+        sensor.target = stage.control;
         mouseMove(stage.control, 30, 20);
-        verify(stage.sensor.hovered);
-        stage.sensor.whileDisabled = false;
+        verify(sensor.hovered);
+        stage.control.enabled = false;
+        mouseMove(stage.control, 34, 22);
         verify(!stage.sensor.hovered);
+        verify(sensor.hovered);
+        sensor.enabled = false;
+        verify(!sensor.hovered);
+        sensor.enabled = true;
+        mouseMove(stage.control, 36, 22);
+        verify(sensor.hovered);
+        sensor.target = null;
+        verify(!sensor.hovered);
     }
 
     // A sensor that is taken from its control while the mouse is on it

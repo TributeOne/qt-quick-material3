@@ -54,6 +54,9 @@ static QList<QQuickItem *> sensorsIn(const QQuickItem *item)
     for (QQuickItem *child : children) {
         if (QByteArray(child->metaObject()->className()).startsWith("HoverSensor"))
             sensors.append(child);
+        // that of a Tooltip is no child of its target
+        if (auto *sensor = child->property("sensor").value<QQuickItem *>())
+            sensors.append(sensor);
         sensors.append(sensorsIn(child));
     }
     return sensors;
@@ -178,7 +181,9 @@ void tst_FingerHover::everyControl_data()
     add("ItemDelegate", "ItemDelegate { width: 300; text: \"Row\" }");
     add("MenuItem", "MenuItem { width: 200; text: \"Entry\" }");
     add("Tooltip on a disabled button",
-        "OutlinedButton { text: \"Text\"; enabled: false; Tooltip { message: \"Why\" } }");
+        "OutlinedButton { text: \"Text\"; enabled: false\n"
+        "property Item sensor: tip.watchers.hoverSensor\n"
+        "Tooltip { id: tip; message: \"Why\" } }");
 }
 
 // Every control that shows the hover: a mouse hovers it, a finger does not, neither while it

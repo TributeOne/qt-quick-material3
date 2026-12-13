@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -475,6 +475,26 @@ Column {
   A label too long for its button wraps into lines and the button grows, as in the
   original; `elide: Text.ElideRight` on `TextButton`, `FilledButton` or `OutlinedButton`
   makes it one line ending in an ellipsis instead.
+- **FloatingActionButton:** the original's extended form, `icon.name` with `text` or a
+  `text` alone, 56 high on every platform, with a shadow that a mouse raises. Its label is
+  one line whatever the width, and a disabled one looks like an enabled one, as in the
+  original. The app places it. The original's default place is 16 from the edges, above the
+  window's lower inset and above a fixed `SnackBar`, whose height is 0 while it is closed:
+
+  ```qml
+  FloatingActionButton {
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      anchors.rightMargin: 16 + parent.SafeArea.margins.right
+      anchors.bottomMargin: 16 + Math.max(parent.SafeArea.margins.bottom, snackBar.height)
+      icon.name: "add"
+      text: qsTr("Create")
+  }
+  ```
+
+  Above a bottom bar only the part of the inset counts that the bar does not cover, above
+  the on-screen keyboard none of it. A floating `SnackBar` does not move the button in the
+  original; it is shown above it.
 - **SegmentedButton:** its segments are `ButtonSegment` declarations (`label`, `iconName`,
   `enabled`), told apart by their index. `selected` is a list of indices that the app
   owns: a tap only asks for a new one with `selectionChanged(selection)`, by the
@@ -665,7 +685,8 @@ Column {
   time. It lies 24 below the target's center, above where there is no room, 10 from the
   window's edges, takes no pointer, and fades in in 150 ms and out in 75 ms. The message
   is the target's `Accessible.description` unless `excludeFromSemantics`. Qt's attached
-  `ToolTip` is not styled and stays Qt's. `IconButton`, `PopupMenuButton` ("Show menu"
+  `ToolTip` is not styled and stays Qt's. `IconButton`, `FloatingActionButton`,
+  `PopupMenuButton` ("Show menu"
   by default), `BackButton` ("Back"), `CloseButton` ("Close") and `ButtonSegment` have a
   `tooltip` property that shows one.
 - Popups (dialogs, menus, snack bars, tooltips) take the theme of the item they are
@@ -834,6 +855,10 @@ Each is stated where the code is, with its sources; the file is named here.
   floating-button handling; its buttons are not in the window's Tab order (once focused,
   Tab and Backtab lead back out); no swipe to dismiss; the floating margin always takes
   presses.
+- **FloatingActionButton:** the extended form only; no regular, small or large button, no
+  `isExtended` false, hero, shape, or colors and elevations of the states as properties, and
+  nothing of the `Scaffold`'s places, their animation and the way the button appears
+  (`FloatingActionButton.qml`).
 - **BottomAppBar:** no notch, floating action button, elevation, shadow, tint or clip. It
   takes every press that its items do not. Behind the on-screen keyboard it keeps the
   lower inset, which the source's bar loses there (`BottomAppBar.qml`).

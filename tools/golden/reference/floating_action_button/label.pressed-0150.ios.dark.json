@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "scene": "floating_action_button/label",
+  "state": "pressed-0150",
+  "platform": "ios",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    160,
+    96
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        42.691,
+        20,
+        74.618,
+        56
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        62.691,
+        38,
+        34.618,
+        20
+      ],
+      "baseline": 52.795
+    },
+    "tap_target": {
+      "kind": "surface",
+      "rect": [
+        42.691,
+        20,
+        74.618,
+        56
+      ]
+    }
+  }
+}

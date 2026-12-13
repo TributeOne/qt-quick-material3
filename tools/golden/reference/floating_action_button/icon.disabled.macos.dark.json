@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "scene": "floating_action_button/icon",
+  "state": "disabled",
+  "platform": "macos",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    160,
+    96
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        28.691,
+        20,
+        102.618,
+        56
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        76.691,
+        38,
+        34.618,
+        20
+      ],
+      "baseline": 52.795
+    },
+    "icon": {
+      "kind": "icon",
+      "rect": [
+        44.691,
+        36,
+        24,
+        24
+      ]
+    },
+    "tap_target": {
+      "kind": "surface",
+      "rect": [
+        28.691,
+        20,
+        102.618,
+        56
+      ]
+    }
+  }
+}

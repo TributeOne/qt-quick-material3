@@ -11,6 +11,7 @@ import 'scenes/color_roles.dart';
 import 'scenes/divider.dart';
 import 'scenes/elevation.dart';
 import 'scenes/filled_button.dart';
+import 'scenes/floating_action_button.dart';
 import 'scenes/icon.dart';
 import 'scenes/icon_button.dart';
 import 'scenes/ink.dart';
@@ -42,6 +43,7 @@ final List<Scene> allScenes = <Scene>[
   ...filledButtonScenes,
   ...outlinedButtonScenes,
   ...iconButtonScenes,
+  ...floatingActionButtonScenes,
   ...segmentedButtonScenes,
   ...listTileScenes,
   ...checkboxScenes,

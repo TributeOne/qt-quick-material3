@@ -12,8 +12,8 @@ import QtQuick.Templates as T
 import Material3
 
 // The sizes of a button of the style. Not for apps: a helper of TextButton, FilledButton,
-// OutlinedButton and IconButton, which bind their implicit size, their insets and their
-// paddings to it.
+// OutlinedButton, IconButton and FloatingActionButton, which bind their implicit size, their
+// insets and their paddings to it.
 //
 // The source builds a button as tap target > constraints > container > padding > content
 // (button_style_button.dart:624-643, 563-573):

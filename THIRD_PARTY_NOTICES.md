@@ -56,6 +56,7 @@ carry a header saying so:
   `src/material3/slider/Slider.qml`, `src/material3/slider/SliderThumb.qml`,
   `src/material3/slider/SliderTrack.qml`, `src/material3/slider/SliderValueIndicator.qml`
 - `src/material3/bottomappbar/BottomAppBar.qml`
+- `src/material3/buttons/FloatingActionButton.qml`
 - `src/material3/tabs/tabmotion.h`, `src/material3/tabs/tabmotion.cpp`,
   `src/material3/tabs/tabstrip.h`, `src/material3/tabs/tabstrip.cpp`,
   `src/material3/tabs/TabBar.qml`, `src/material3/tabs/TabButton.qml`

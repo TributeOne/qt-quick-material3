@@ -253,6 +253,30 @@ void main() {
       expect(find.text('Taps: 1'), findsOneWidget);
     });
 
+    testWidgets('Floating Action Button: a fixed bar moves the button up', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Floating Action Button');
+      final Finder button = find.widgetWithText(FloatingActionButton, 'Create');
+      expect(tester.getSize(button).height, 56);
+      expect(tester.getRect(button).bottomRight, const Offset(384, 1584));
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.text('Taps: 1'), findsOneWidget);
+      final double bar = tester.getSize(find.byType(SnackBar)).height;
+      expect(tester.getRect(button).bottom, 1584 - bar);
+      await tester.tap(
+        find.widgetWithText(FloatingActionButton, 'Label').first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Taps: 2'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(button).bottom, 1584);
+    });
+
     testWidgets('Bottom Sheet: a sheet opens and a row closes it', (
       tester,
     ) async {

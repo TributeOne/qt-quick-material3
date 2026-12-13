@@ -55,6 +55,7 @@ Item {
         bottomLeftRadius: root.container.bottomLeftRadius
         bottomRightRadius: root.container.bottomRightRadius
         color: root.container.pressedOverlayColor
+        rippleColor: root.container.rippleColor
         pressedOpacity: root.container.pressedOpacity
         pressed: root.begun && root.container.control.down && root.container.pressHasOwnColor
         pressX: root.container.control.pressX - root.container.x

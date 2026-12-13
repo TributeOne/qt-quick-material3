@@ -244,7 +244,7 @@ The existing parts:
 | `icons` | `Icon`, the table of icon names and the icon fonts |
 | `ink` | `StateLayer`, with the ripple (`rippleColor` for a splash color of its own); `HoverSensor`, the hover of a mouse and never of a finger. Not for apps: `InkOnNeed`, which makes a control's `ControlInk` (or a `ListTileInk`) with the first hover, focus or press |
 | `shadow` | `ElevationShadow` |
-| `buttons` | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton` |
+| `buttons` | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton` |
 | `segmentedbutton` | The extra type `SegmentedButton` with its segments declared as `ButtonSegment`. Parts: `background` (the outline), `itemAt(i)` the button of a segment with its `background` (the fill as clipped), `labelItem`, `iconItem`; `dividerAt(i)`. Not for apps: `SegmentedButtonSegment` |
 | `listtile` | `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, with the layout of a tile as a function (`listtilelayout.h`). Not for apps: `ListTileSurface` (`listtilesurface.h`), a container that makes the feedback of the states when it is first needed, and `ListTileTexts` (`listtiletexts.h`), the colors of the title and the subtitle and their fade |
 | `switch` | The style's `Switch`: the track and the thumb with their motion, the radial reaction and the drag; icons in the thumb still open. Parts of `SwitchIndicator`: `trackItem`, `outlineItem`, `thumbItem`, `reactionItem` (null until it is first shown). Not for apps: `SwitchMotion` (what is shown at a moment, with the curves as functions), `SwitchInput` (its tap and drag on `DragFilter`, `switchinput.h`) |

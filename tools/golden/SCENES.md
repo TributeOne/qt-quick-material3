@@ -212,6 +212,23 @@ Parts `container`, `icon`, `tap_target`.
   `onSurfaceVariant` (`generated/outlined_icon_button_defaults_m3.g.dart:68-72`),
   so those two pictures have the same fill.
 
+### floating_action_button
+
+`FloatingActionButton.extended`: `label` (the label alone) and `icon` (an icon
+before it), both in the states `enabled`, `hovered`, `focused`, `pressed-0150`
+and `disabled`, light and dark, `ios` and `macos`. Parts `container`, `label`,
+`icon`, `tap_target`.
+
+- 56 high on both platforms (`generated/fab_defaults_m3.g.dart:21`): the theme's
+  density does not reach it (`floating_action_button.dart:599-620`). Padding 20,
+  16 before an icon (lines 69-70), icon 24 (line 65), 8 between icon and label
+  (line 22), corners 16 (lines 55-57). The tap target is the container's rect.
+- Elevation 6, hovered 8 (lines 13-16). `disabled` looks like `enabled`
+  (`floating_action_button.dart:48-52, 538-542`).
+- `pressed-0150` has two colors: the theme's highlight (`theme_data.dart:595`),
+  since the button names none (`ink_well.dart:1076`), and the splash in
+  `onPrimaryContainer` (line 38).
+
 ### segmented_button
 
 `SegmentedButton<int>` with three segments, single selection; `ios` and

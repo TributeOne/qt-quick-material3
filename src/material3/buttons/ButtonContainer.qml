@@ -12,13 +12,15 @@ import QtQuick.Templates as T
 import Material3
 
 // The container of a button of the style: its fill, its outline, its shadow and its state
-// layer. Not for apps: a helper of TextButton, FilledButton, OutlinedButton and
-// IconButton, which assign it as their background and give it the colors of their state.
+// layer. Not for apps: a helper of TextButton, FilledButton, OutlinedButton, IconButton and
+// FloatingActionButton, which assign it as their background and give it the colors of their
+// state.
 //
 // It is the source's Material (button_style_button.dart:628-641) with the InkWell on it
 // (:583-600):
 // - The fill is the item's color. It changes at once (material.dart:550).
-// - The shape is a stadium in all four buttons (text_button_defaults_m3.g.dart:103). The
+// - The shape is a stadium (text_button_defaults_m3.g.dart:103), but for a
+//   FloatingActionButton, whose radius is 16 (fab_defaults_m3.g.dart:55-57). The
 //   corner radii of Rectangle (topLeftRadius, ...) reach the outline, the shadow and the
 //   state layer too: a segment of a SegmentedButton is a TextButton whose fill and ink the
 //   source clips to the rounded ends of the whole button (segmented_button.dart:1085-1103).
@@ -36,7 +38,8 @@ import Material3
 //   (ink_well.dart:1379-1390). The press may have a color of its own,
 //   pressedOverlayColor, which one of the buttons needs
 //   (outlined_icon_button_defaults_m3.g.dart:65-73); it is then a second layer over the
-//   first, since a StateLayer has one color.
+//   first, since a StateLayer has one color. The ripple of such a press may have yet
+//   another one, rippleColor, as a FloatingActionButton's has.
 // - Most buttons have no outline or no shadow, and are never hovered, focused or pressed. So
 //   the outline, the shadow and the state layers (ButtonInk) are made when there is something
 //   of them to see, and stay. The elevation and the outline's color are on their way as if
@@ -61,6 +64,8 @@ Rectangle {
     // ButtonStyle.overlayColor: the color, and the opacity per state
     property color overlayColor: "#00000000"
     property color pressedOverlayColor: root.overlayColor
+    // The ripple of a press that has a color of its own; its alpha counts, as in StateLayer
+    property color rippleColor: root.pressedOverlayColor
     property real hoverOpacity: StateLayers.hoverOpacity
     property real focusOpacity: StateLayers.focusOpacity
     property real pressedOpacity: StateLayers.pressedOpacity

@@ -12,8 +12,8 @@ import QtQuick
 import Material3
 
 // The content of a button of the style: an icon, a label, or the icon before the label.
-// Not for apps: a helper of TextButton, FilledButton, OutlinedButton and IconButton,
-// which assign it as their contentItem.
+// Not for apps: a helper of TextButton, FilledButton, OutlinedButton, IconButton
+// and FloatingActionButton, which assign it as their contentItem.
 //
 // The control gives it the room inside its paddings. The content keeps its own size and
 // stands in the middle of that room, as the source's Align does
@@ -32,11 +32,15 @@ import Material3
 // fit: the source's TextOverflow.ellipsis cuts the first line that is too wide (flutter
 // 3.47.9: painting/text_painter.dart:928-943, rendering/paragraph.dart:377). The implicit
 // width is always that of the label on one line, so the room never depends on the lines.
+// With overflows there is no room to keep to: the label keeps its width and the content, still
+// in the middle, stands out of a room that is narrower, as the source's _ChildOverflowBox has it
+// (floating_action_button.dart:682-737).
 //
 // The colors of the label and of the icon follow a change over 200 ms, linearly: the
 // source's Material animates its text style (material.dart:471-473) and the button the
 // icon theme (button_style_button.dart:578-582), both over kThemeChangeDuration
-// (constants.dart:39).
+// (constants.dart:39). An icon in an IconTheme has its color at once: iconColorFades false
+// (button.dart:410-411).
 //
 // Known deviations from the source: the gap and the icon do not follow a text scale of
 // the system, which the source lets shrink the gap (text_button.dart:488-500).
@@ -64,6 +68,12 @@ Item {
     // any other value makes it one line with an ellipsis (Text.elide)
     property int elide: Text.ElideNone
 
+    // The content keeps its size in a room that is narrower (see above)
+    property bool overflows: false
+
+    // Whether the icon's color follows a change over 200 ms, as the label's does
+    property bool iconColorFades: true
+
     // The parts, for measuring and tests: the lines of the label and the square of the
     // icon; null where there is none
     readonly property Item labelItem: root.hasLabel ? label : null
@@ -75,7 +85,7 @@ Item {
     // The label on one line, and the row with it: the implicit width
     readonly property real naturalRowWidth: (root.hasIcon ? root.iconSize : 0) + root.gap + (root.hasLabel ? label.implicitWidth : 0)
     // The label as it is laid out: its own width, or the room beside the icon and the gap
-    readonly property real labelWidth: root.hasLabel ? Math.min(label.implicitWidth, Math.max(0, root.width - (root.hasIcon ? root.iconSize : 0) - root.gap)) : 0
+    readonly property real labelWidth: !root.hasLabel ? 0 : root.overflows ? label.implicitWidth : Math.min(label.implicitWidth, Math.max(0, root.width - (root.hasIcon ? root.iconSize : 0) - root.gap))
     readonly property real labelHeight: root.hasLabel ? Math.max(1, label.lineCount) * root.lineHeight : 0
     readonly property real rowWidth: (root.hasIcon ? root.iconSize : 0) + root.gap + root.labelWidth
     readonly property real rowX: (root.width - root.rowWidth) / 2
@@ -94,6 +104,8 @@ Item {
         color: root.iconColor
 
         Behavior on color {
+            enabled: root.iconColorFades
+
             ColorAnimation {
                 duration: 200 // constants.dart:39
             }

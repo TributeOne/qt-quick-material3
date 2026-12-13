@@ -101,6 +101,7 @@ void tst_Focus::controls()
     QTest::newRow("TextButton") << QByteArray("TextButton { text: \"Label\" }");
     QTest::newRow("OutlinedButton") << QByteArray("OutlinedButton { text: \"Label\" }");
     QTest::newRow("IconButton") << QByteArray("IconButton { text: \"Label\" }");
+    QTest::newRow("FloatingActionButton") << QByteArray("FloatingActionButton { text: \"Label\" }");
     QTest::newRow("BackButton") << QByteArray("BackButton {}");
     QTest::newRow("CloseButton") << QByteArray("CloseButton {}");
     QTest::newRow("CheckBox") << QByteArray("CheckBox {}");

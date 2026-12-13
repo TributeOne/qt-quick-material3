@@ -18,6 +18,7 @@ import 'pages/density_page.dart';
 import 'pages/dialog_page.dart';
 import 'pages/divider_page.dart';
 import 'pages/elevation_page.dart';
+import 'pages/floating_action_button_page.dart';
 import 'pages/icons_page.dart';
 import 'pages/list_tile_page.dart';
 import 'pages/menu_page.dart';
@@ -60,6 +61,10 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Dialog', (_) => const DialogPage()),
   GalleryPage('Divider', (_) => const DividerPage()),
   GalleryPage('Elevation', (_) => const ElevationPage()),
+  GalleryPage(
+    'Floating Action Button',
+    (_) => const FloatingActionButtonPage(),
+  ),
   GalleryPage('Icons', (_) => const IconsPage()),
   GalleryPage('List Tile', (_) => const ListTilePage()),
   GalleryPage('Menu', (_) => const MenuPage()),

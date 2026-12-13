@@ -31,7 +31,8 @@ item of a button of 64 x 48 with paddings of 12 was 40 x 24, the line of its lab
   `Checkbox`), `RadioButton` (its `Radio`), `Menu`, `MenuItem`,
   `MenuSeparator`, `Dialog`, `DialogButtonBox`.
 - Every other component is an **extra type named like the original's widget**
-  (`TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`,
+  (`TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`,
+  `FloatingActionButton`, `ListTile`,
   `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `Divider`, `VerticalDivider`,
   `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`,
   `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`,

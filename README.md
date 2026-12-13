@@ -77,6 +77,15 @@ int main(int argc, char *argv[])
 }
 ```
 
+Letters and icons have colored edges where Qt Quick smooths text by subpixels, as it does with
+Metal on iOS. The original smooths them in gray. An app gets that with a setting of Qt for the
+whole process, made before the first window (Qt 6.11.3: `qsgdefaultcontext.cpp`; it is not in
+Qt's documentation), which the style cannot make for it:
+
+```cpp
+qputenv("QSG_DISTANCEFIELD_ANTIALIASING", "gray");
+```
+
 In QML, `import QtQuick.Controls` gives the controls and `import Material3` the attached
 type `Theme`, the singletons and the extra types.
 

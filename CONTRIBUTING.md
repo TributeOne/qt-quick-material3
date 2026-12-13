@@ -237,7 +237,7 @@ The existing parts:
 | `typography` | The value types of `Theme.textTheme`, the singleton `TextLeading` |
 | `density` | The value type of `Theme.visualDensity` |
 | `motion` | The singletons `Durations` and `Easings`. Not for apps: `AnimationController`, the source's controller on the clock of a control, and `MotionClock`, the one animation that moves the toggles, the expansion tiles and the colors of the list tiles, and whether somebody sees a change that would move (`itemseen.h`) |
-| `gesture` | Not for apps: `DragFilter`, a press that may become a tap or a sideways drag as the source's recognizers see it, an event filter on a control, and `PressTimer`, its press timeout; `Switch` and `Slider` use them |
+| `gesture` | Not for apps: `DragFilter`, a press that may become a tap or a sideways drag as the source's recognizers see it, an event filter on a control, and `PressTimer`, its press timeout; `Switch` and `Slider` use them; `NoPointer`, the `containmentMask` of an item that the pointer does not find |
 | `shape` | The singleton `Shapes` |
 | `elevation` | The singleton `Elevations` |
 | `state` | The singleton `StateLayers` |

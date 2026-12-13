@@ -96,12 +96,8 @@ T.DialogButtonBox {
             control.focus = false;
     }
 
-    QtObject {
+    NoPointer {
         id: noPointer
-
-        function contains(point: point): bool {
-            return false;
-        }
     }
 
     // One mask per button while the dialog closes: a mask on the box would not keep the

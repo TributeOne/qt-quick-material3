@@ -78,11 +78,7 @@ ListView {
     // The list itself scrolls by presses and the wheel when its entries do not fit
     containmentMask: root.pointerMask
 
-    QtObject {
+    NoPointer {
         id: noPointer
-
-        function contains(point: point): bool {
-            return false;
-        }
     }
 }

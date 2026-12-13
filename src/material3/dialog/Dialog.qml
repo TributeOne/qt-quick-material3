@@ -344,12 +344,8 @@ T.Dialog {
         }
     }
 
-    QtObject {
+    NoPointer {
         id: noPointer
-
-        function contains(point: point): bool {
-            return false;
-        }
     }
 
     // The buttons of the style's footer, or of an app's DialogButtonBox, take no pointer

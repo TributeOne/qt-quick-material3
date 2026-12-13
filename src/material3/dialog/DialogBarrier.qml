@@ -62,12 +62,8 @@ Rectangle {
     // the source applies the same curve to a value that runs from 1 to 0, which for an
     // animation from 1 to 0 is the curve turned about its middle,
     // Cubic(1 - 0.25, 1 - 1.0, 1 - 0.25, 1 - 0.1).
-    QtObject {
+    NoPointer {
         id: noPointer
-
-        function contains(point: point): bool {
-            return false;
-        }
     }
 
     // A driven scrim keeps the opacity 1 until the popup is hidden: the Behavior takes Qt

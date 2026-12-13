@@ -67,11 +67,7 @@ Rectangle {
     // ListTile creates its content item first), and childAt, with which tools find what
     // lies at a point, goes by the order of the children and asks contains(): without the
     // mask it would find the container instead of an item in the tile.
-    containmentMask: QtObject {
-        function contains(point: point): bool {
-            return false;
-        }
-    }
+    containmentMask: NoPointer {}
 
     StateLayer {
         anchors.fill: parent

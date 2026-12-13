@@ -309,12 +309,8 @@ T.Popup {
         }
     }
 
-    QtObject {
+    NoPointer {
         id: noPointer
-
-        function contains(point: point): bool {
-            return false;
-        }
     }
 
     x: layout.insetLeft + (layout.roomWidth - control.width) / 2 - control.parentOrigin().x

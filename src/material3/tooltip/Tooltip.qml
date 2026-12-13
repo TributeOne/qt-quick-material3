@@ -474,12 +474,8 @@ T.Popup {
         value: noPointer
     }
 
-    QtObject {
+    NoPointer {
         id: noPointer
-
-        function contains(point: point): bool {
-            return false;
-        }
     }
 
     // The box and the line fade as one picture, as below the source's FadeTransition

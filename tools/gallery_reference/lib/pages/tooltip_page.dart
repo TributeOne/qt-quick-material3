@@ -66,7 +66,13 @@ class TooltipPage extends StatelessWidget {
                 child: const Text('Later by 0.5 s'),
               ),
             ),
-            const Tooltip(message: 'Matched', child: Icon(Icons.check_circle)),
+            Tooltip(
+              message: 'Matched',
+              child: Icon(
+                Icons.check_circle,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
           ],
         ),
         const SectionTitle('Near the edges', topMargin: 16, titleSmall: true),
@@ -106,7 +112,6 @@ class _MenuButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
-      icon: const Icon(Icons.more_vert),
       tooltip: tooltip,
       itemBuilder: (_) => const <PopupMenuEntry<String>>[
         PopupMenuItem<String>(value: 'Rename', child: Text('Rename')),

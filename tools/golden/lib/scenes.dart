@@ -26,6 +26,7 @@ import 'scenes/radio.dart';
 import 'scenes/scrollbar.dart';
 import 'scenes/segmented_button.dart';
 import 'scenes/shapes.dart';
+import 'scenes/simple_dialog.dart';
 import 'scenes/slider.dart';
 import 'scenes/snack_bar.dart';
 import 'scenes/switch.dart';
@@ -63,6 +64,7 @@ final List<Scene> allScenes = <Scene>[
   ...textFieldScenes,
   ...multilineTextFieldScenes,
   ...alertDialogScenes,
+  ...simpleDialogScenes,
   ...bottomSheetScenes,
   ...popupMenuScenes,
   ...snackBarScenes,

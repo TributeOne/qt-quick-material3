@@ -35,6 +35,8 @@ Item {
 
     // The dialog, for its title and for what it has as content
     required property T.Dialog dialog
+    // Its titleTextStyle, for the font and the height of the lines
+    required property textStyle titleStyle
 
     // The icon, by its name as Icon has it. Without a name there is no icon.
     property string icon
@@ -95,10 +97,9 @@ Item {
         Accessible.ignored: true
         text: root.dialog.title
         textFormat: Text.PlainText
-        // titleTextStyle: headlineSmall (dialog_defaults_m3.g.dart:39), in the color of
-        // the text theme, onSurface, which Label has
-        font: root.Theme.textTheme.headlineSmall.font
-        lineHeight: root.Theme.textTheme.headlineSmall.pixelLineHeight
+        // in the color of the text theme, onSurface, which Label has
+        font: root.titleStyle.font
+        lineHeight: root.titleStyle.pixelLineHeight
         // the source's Text wraps unless it is told not to (flutter: widgets/text.dart:67)
         wrapMode: Text.Wrap
         // dialog.dart:849

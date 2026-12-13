@@ -65,7 +65,7 @@ import Material3
 // takes any widget, and a text an app puts into contentContent has the color of its own
 // type, where the source's DefaultTextStyle hands on the color too (dialog.dart:879-880):
 // the style's Label has onSurface, a bare Text does not. Not ported: iconPadding,
-// titlePadding, titleTextStyle, contentPadding, contentTextStyle, semanticLabel, scrollable.
+// titlePadding, contentPadding, contentTextStyle, semanticLabel, scrollable.
 // A content that is higher than the window allows is not scrolled, as in the source without
 // scrollable, which asks for a scroll view in the content (dialog.dart:399-404, 585-587):
 // the lines of a text are cut off at the lower edge of their room, an item is as high as
@@ -93,6 +93,7 @@ Dialog {
 
     header: DialogHeader {
         dialog: control
+        titleStyle: control.titleTextStyle
         icon: control.icon
         iconColor: control.iconColor
     }

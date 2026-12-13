@@ -59,6 +59,9 @@ carry a header saying so:
 - `src/material3/bottomappbar/BottomAppBar.qml`
 - `src/material3/buttons/FloatingActionButton.qml`
 - `src/material3/card/Card.qml`
+- `src/material3/dialog/SimpleDialog.qml`, `src/material3/dialog/SimpleDialogOption.qml`
+- `src/material3/dialog/simpledialogrows.h`, `src/material3/dialog/simpledialogrows.cpp` (from
+  the framework)
 - `src/material3/wrap/Wrap.qml`, `src/material3/wrap/wraplayout.h`,
   `src/material3/wrap/wraplayout.cpp` (from the framework)
 - `src/material3/expansiontile/ExpansionTile.qml`,

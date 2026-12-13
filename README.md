@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`, `MultilineTextField`, `Wrap`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`, `MultilineTextField`, `Wrap`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -713,6 +713,23 @@ Column {
   `TextField`, say). Buttons are children of a `DialogButtonBox` in `footer`, or
   `standardButtons`. They keep their order on every platform, stand at the end edge 8
   apart, and stack when they do not fit.
+  `titleTextStyle` takes a style of `Theme.textTheme` for the title.
+- **SimpleDialog:** a `Dialog` with rows to choose from as its children: `SimpleDialogOption`
+  (`text`, `clicked()`), `ListTile`, `RadioListTile` or a `Repeater` of them. Its width goes in
+  steps of 56, and rows that do not fit scroll below the title (`flickable`, for a `ScrollBar`
+  or a scroller of the app's own). A click does not close it, the app does. The arrow keys go from
+  row to row once one has the focus; in a group of radio buttons they choose.
+
+  ```qml
+  SimpleDialog {
+      id: sorting
+
+      title: qsTr("Sort by")
+
+      SimpleDialogOption { text: qsTr("Name"); onClicked: sorting.close() }
+      SimpleDialogOption { text: qsTr("Date"); onClicked: sorting.close() }
+  }
+  ```
 - **BottomSheet:** the source's modal bottom sheet: it rises from the window's bottom edge
   over a 32 % scrim (`barrierColor`), at most 640 wide, as high as its content up to 9/16
   of the window or, with `isScrollControlled`, the whole window. `showDragHandle`,
@@ -981,6 +998,8 @@ Each is stated where the code is, with its sources; the file is named here.
   Above the keyboard and in the middle of the safe area it is drawn moved, and its `x`
   and `y` stay those of the middle of the window. An app's own footer, such as a `RowLayout`, gets no padding from
   the style.
+- **SimpleDialog:** the arrow keys do nothing until a row has the focus (Tab). No scroll bar of
+  its own on the desktop.
 - **Menu:** `popup()` with an item moves the menu so the item lies at the point (Qt);
   `PopupMenuButton` never passes one. An entry with `visible: false` can still become
   current by the arrow keys: give it `enabled: false` as well. Arrow keys do not wrap.

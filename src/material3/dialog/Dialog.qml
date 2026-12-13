@@ -174,6 +174,10 @@ T.Dialog {
     // scrim at 32 % (dialog.dart:1642-1648, dialog_defaults_m3.g.dart:36)
     property color barrierColor: Qt.rgba(control.Theme.colorScheme.scrim.r, control.Theme.colorScheme.scrim.g, control.Theme.colorScheme.scrim.b, 0.32)
 
+    // The style of the title (dialog_defaults_m3.g.dart:39): it gives the font and the height of
+    // the lines, the color stays onSurface. An app assigns another one of the text theme.
+    property textStyle titleTextStyle: control.Theme.textTheme.headlineSmall
+
     // The part, for measuring and tests
     readonly property Item titleItem: (control.header as DialogHeader)?.titleItem ?? null
 
@@ -394,6 +398,7 @@ T.Dialog {
 
     header: DialogHeader {
         dialog: control
+        titleStyle: control.titleTextStyle
     }
 
     footer: DialogButtonBox {

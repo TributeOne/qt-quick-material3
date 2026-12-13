@@ -648,6 +648,18 @@ Opened with `showDialog`, captured settled, in a scene of 360 x 320.
 - The platforms differ by the buttons only: 40 high on `ios`, 32 on `macos`,
   which makes the container 188 against 172 high in `actions`.
 
+## simple_dialog
+
+Opened with `showDialog`, captured settled, in a scene of 400 x 320. `options`
+(two `SimpleDialogOption`s; light and dark) and `radios` (two `RadioListTile`s;
+light); `ios` and `macos`. Parts `container`, `title`, `row_0` and `row_1` (the
+boxes of the rows), `text_0` and `text_1` (their lines). The barrier is in the
+picture only.
+
+- Title 24 from the left, the top and the right (`dialog.dart:1138`), the rows
+  12 below it and 16 above the lower edge (`dialog.dart:1141`).
+- Width in steps of 56 (`dialog.dart:1325`), at least 280.
+
 ## bottom_sheet
 
 Opened with `showModalBottomSheet(showDragHandle: true)` in a scene of

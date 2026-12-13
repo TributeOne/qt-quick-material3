@@ -125,6 +125,16 @@ void main() {
       expect(find.text('Last result: saved'), findsOneWidget);
     });
 
+    testWidgets('Simple Dialog: a row closes it', (tester) async {
+      await pumpPage(tester, 'Simple Dialog');
+      await tester.tap(find.text('Options'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Night Drive'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SimpleDialog), findsNothing);
+      expect(find.text('Last result: Night Drive'), findsOneWidget);
+    });
+
     testWidgets('Divider: horizontal and vertical ones', (tester) async {
       await pumpPage(tester, 'Divider');
       expect(find.text('default'), findsNWidgets(2));

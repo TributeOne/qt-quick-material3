@@ -1,16 +1,20 @@
 # SPDX-License-Identifier: BSD-3-Clause
-# The dialog: the style's Dialog and DialogButtonBox and the extra type AlertDialog. Not for
-# apps: DialogHeader (icon and title), DialogBarrier (the scrim),
+# The dialog: the style's Dialog and DialogButtonBox and the extra types AlertDialog,
+# SimpleDialog and SimpleDialogOption. Not for apps: DialogHeader (icon and title), DialogBarrier
+# (the scrim), simpledialogrows.h (SimpleDialogRows, which places the rows of a SimpleDialog),
 # dialogbuttonboxlayout.h (DialogButtonBoxLayout, which places the buttons of the box) and
 # dialogorder.h (the singleton DialogOrder, which puts the footer last).
 material3_add_part(
     SOURCES
         dialogbuttonboxlayout.h dialogbuttonboxlayout.cpp
         dialogorder.h dialogorder.cpp
+        simpledialogrows.h simpledialogrows.cpp
     QML_FILES
         Dialog.qml
         DialogButtonBox.qml
         AlertDialog.qml
+        SimpleDialog.qml
+        SimpleDialogOption.qml
         DialogHeader.qml
         DialogBarrier.qml
 )

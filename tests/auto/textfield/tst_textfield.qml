@@ -2238,6 +2238,121 @@ TestCase {
         verify(sameColor(underline(), blend(withOpacity(s.onSurface, 0.12), stage.color)));
     }
 
+    // The text before the input (input_decorator.dart:1022-1028, :1563-1567, :2468-2477): on
+    // the input's line and baseline, in its font and the hint's color; the input begins behind
+    // it, with and without it showing, and the label where it would without it
+    function test_prefixText_data(): list<var> {
+        return [
+            {
+                "tag": "underline",
+                "properties": {},
+                "start": 0,
+                "floated": 0
+            },
+            {
+                "tag": "filled",
+                "properties": {
+                    "filled": true
+                },
+                "start": 16,
+                "floated": 16
+            },
+            {
+                "tag": "outline, icon",
+                "properties": {
+                    "border": TextField.Outline,
+                    "prefixIcon": "menu"
+                },
+                "start": 52,
+                "floated": 16
+            }
+        ];
+    }
+
+    function test_prefixText(row: var) {
+        const stage = createStage(Theme.IOS, false);
+        const field = createField(stage, Object.assign({
+            "labelText": "Label",
+            "prefixText": "@ab"
+        }, row.properties));
+        metrics.font = field.font;
+        metrics.text = "@ab";
+        const prefix = field.prefixItem as Text;
+        verify(prefix);
+        fuzzyCompare(prefix.width, metrics.advanceWidth, testCase.textTolerance, "width");
+        // at rest it does not show, and nothing but the input stands elsewhere
+        compare(prefix.opacity, 0);
+        fuzzyCompare(field.labelItem.x, row.start, testCase.placeTolerance, "label at rest");
+        fuzzyCompare(field.leftPadding, row.start + prefix.width, testCase.placeTolerance, "left padding");
+        const height = field.implicitHeight;
+        field.forceActiveFocus();
+        tryCompare(prefix, "opacity", 1);
+        wait(200);
+        fuzzyCompare(prefix.x, row.start, testCase.placeTolerance, "x");
+        fuzzyCompare(field.inputItem.x, row.start + prefix.width, testCase.placeTolerance, "input x");
+        fuzzyCompare(field.labelItem.x, row.floated, testCase.placeTolerance, "floated label");
+        compare(prefix.y, field.inputItem.y);
+        compare(prefix.height, 24);
+        fuzzyCompare(prefix.y + prefix.baselineOffset, field.baselineOffset, testCase.placeTolerance, "baseline");
+        compare(prefix.font, field.font);
+        compare(prefix.color, stage.Theme.colorScheme.onSurfaceVariant);
+        compare(field.implicitHeight, height);
+        field.placeholderTextColor = "red";
+        compare(prefix.color, "#ff0000");
+        // it is no part of the text, and a text keeps it there
+        field.text = "x";
+        compare(field.length, 1);
+        stage.forceActiveFocus();
+        wait(250);
+        compare(prefix.opacity, 1);
+        field.text = "";
+        tryCompare(prefix, "opacity", 0);
+        // another text, and none
+        field.prefixText = "@";
+        metrics.text = "@";
+        fuzzyCompare(field.leftPadding, row.start + metrics.advanceWidth, testCase.textTolerance, "shorter");
+        field.prefixText = "";
+        compare(field.prefixItem, null);
+        compare(field.leftPadding, row.start);
+        field.prefixText = "@ab";
+        verify(field.prefixItem);
+        fuzzyCompare(field.leftPadding, row.start + field.prefixItem.width, testCase.placeTolerance, "there again");
+    }
+
+    // Without a label the hint stands where the input begins, and the text before the input
+    // shows with the focus only, also here (input_decorator.dart:2011, :2470, :1883)
+    function test_prefixTextAndHint() {
+        const stage = createStage(Theme.MacOS, false);
+        const field = createField(stage, {
+            "placeholderText": "x",
+            "prefixText": "@"
+        });
+        const hint = findHint(field);
+        verify(hint.visible);
+        compare(field.prefixItem.opacity, 0);
+        fuzzyCompare(hint.x, field.prefixItem.width, testCase.placeTolerance, "hint x");
+        field.forceActiveFocus();
+        tryCompare(field.prefixItem, "opacity", 1);
+        verify(hint.visible);
+    }
+
+    function test_prefixTextMirrored() {
+        const stage = createStage(Theme.IOS, false);
+        const field = createField(stage, {
+            "labelText": "Label",
+            "filled": true,
+            "prefixText": "@ab"
+        });
+        field.LayoutMirroring.enabled = true;
+        field.forceActiveFocus();
+        wait(300);
+        const prefix = field.prefixItem;
+        fuzzyCompare(prefix.x + prefix.width, 264, testCase.placeTolerance, "at the right");
+        fuzzyCompare(field.inputItem.x + field.inputItem.width, 264 - prefix.width, testCase.placeTolerance, "input's end");
+        fuzzyCompare(field.labelItem.x + field.labelItem.width, 264, testCase.placeTolerance, "label's end");
+        compare(field.leftPadding, 16);
+    }
+
     // One element for assistive technology: the label is its name, the error text, else
     // the helper text its description (the hint, tst_textfieldaccessible.cpp); an app's
     // own values win

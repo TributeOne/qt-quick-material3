@@ -549,11 +549,13 @@ Per family: the base scene (states `enabled`, `hovered`, `focused`,
 `disabled`, `error`;
 light and dark; empty with the label "Label"), `_text` (with the text "Input
 text"; `enabled`, `focused`), `_helper` (helper text), `_icons` (prefix and
-suffix icon); those three light only.
+suffix icon); those three light only. `_prefix` has the `prefixText` "$ "
+(`enabled`, where it does not show, and `focused`; light).
 
 Parts: `container` (the box the fill and the border are painted in; it ends
 above the supporting text), `label`, `input` (the editable line),
-`supporting` (helper, or the error text in `error`), `prefix_icon`,
+`supporting` (helper, or the error text in `error`), `prefix` (the text
+before the input, also while it is transparent), `prefix_icon`,
 `suffix_icon`, `indicator`, and `selection` where a selection is painted.
 
 - `indicator` is the underline as a rect at the bottom of the container, 1 px

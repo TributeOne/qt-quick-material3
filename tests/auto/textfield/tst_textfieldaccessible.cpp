@@ -28,6 +28,7 @@ private slots:
     void init();
     void roleNameAndDescription();
     void hintAsInTheSource();
+    void prefixTextAsInTheSource();
     void appValuesWin();
     void errorIsAnnounced();
 
@@ -178,6 +179,27 @@ void tst_TextFieldAccessible::hintAsInTheSource()
     QVERIFY(namedInterface);
     QCOMPARE(namedInterface->text(QAccessible::Name), QStringLiteral("Search"));
     QCOMPARE(namedInterface->text(QAccessible::Description), QString());
+}
+
+// The text before the input is an element of its own in the source, sorted before the input
+// (input_decorator.dart:1785, :2464-2477), and there only while it shows: the AnimatedOpacity
+// around it has no semantics at 0 (:1880-1890). The field is one element here, so it is the
+// first line of the name.
+void tst_TextFieldAccessible::prefixTextAsInTheSource()
+{
+    const std::unique_ptr<QQuickItem> field = create(
+            "TextField { width: 280; labelText: \"Name\"; placeholderText: \"jane\"; prefixText: \"@\" }");
+    QVERIFY(field);
+    QAccessibleInterface *interface = QAccessible::queryAccessibleInterface(field.get());
+    QVERIFY(interface);
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Name"));
+    QCOMPARE(interface->childCount(), 0);
+    field->forceActiveFocus();
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("@\nName\njane"));
+    QVERIFY(QQmlProperty::write(field.get(), QStringLiteral("text"), QStringLiteral("j")));
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("@\nName"));
+    QCOMPARE(interface->text(QAccessible::Value), QStringLiteral("j"));
+    QCOMPARE(interface->childCount(), 0);
 }
 
 void tst_TextFieldAccessible::appValuesWin()

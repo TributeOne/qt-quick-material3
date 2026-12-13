@@ -87,6 +87,7 @@ Rect? selectionRect(Rect rect, Element element, RenderBox scene) {
 
 const String _helper = 'Supporting text';
 const String _error = 'Error text';
+const String _prefix = r'$ ';
 
 Scene _textField(
   _Variant variant,
@@ -96,6 +97,7 @@ Scene _textField(
   String? text,
   bool helper = false,
   bool icons = false,
+  bool prefix = false,
 }) {
   return Scene(
     id: 'text_field/${variant.name}$suffix',
@@ -107,6 +109,7 @@ Scene _textField(
       Part.surface('container', _borderBox),
       Part.text('label', inside(_field, find.text('Label'))),
       Part.text('input', inside(_field, find.byType(EditableText))),
+      if (prefix) Part.text('prefix', inside(_field, find.text(_prefix))),
       if (helper) Part.text('supporting', inside(_field, find.text(_helper))),
       if (states.contains('error'))
         Part.text(
@@ -146,6 +149,7 @@ Scene _textField(
               ? const OutlineInputBorder()
               : null,
           helperText: helper ? _helper : null,
+          prefixText: prefix ? _prefix : null,
           errorText: context.error ? _error : null,
           prefixIcon: icons
               ? Icon(Icons.menu, key: partKey('prefix_icon'))
@@ -185,6 +189,12 @@ List<Scene> _variantScenes(_Variant variant) => <Scene>[
     helper: true,
   ),
   _textField(variant, '_icons', states: const <String>['enabled'], icons: true),
+  _textField(
+    variant,
+    '_prefix',
+    states: const <String>['enabled', 'focused'],
+    prefix: true,
+  ),
 ];
 
 final List<Scene> textFieldScenes = <Scene>[

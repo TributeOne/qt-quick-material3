@@ -2,8 +2,8 @@
 
 // The scenes text_field/*: one text field of 280 wide with the label
 // "Label", centered. A scene sets what its family and its kind add to that:
-// filled or border for the family, fieldText, helperText or the two icons
-// for the kind. What a scene does not set stays the control's default, as in
+// filled or border for the family, fieldText, helperText, prefixText or the
+// two icons for the kind. What a scene does not set stays the control's default, as in
 // the original, whose plain field is the default decoration.
 //
 // The part container is the field's background, the box the fill and the
@@ -11,7 +11,8 @@
 // line of the label, at rest or floated, input the editable line, indicator
 // the underline at the bottom of the container, or the whole outline of an
 // outlined field. supporting is the line below the container: the helper
-// text, or the error text in the state error. prefix_icon and suffix_icon
+// text, or the error text in the state error. prefix is the line of the text
+// before the input, also while it does not show. prefix_icon and suffix_icon
 // are the squares of the two icons. selection is the painted selection.
 //
 // States: hovered and focused are driven by the program on the field.
@@ -34,6 +35,7 @@ Scene {
     property alias filled: field.filled
     property alias helperText: field.helperText
     property alias prefixIcon: field.prefixIcon
+    property alias prefixText: field.prefixText
     property alias suffixIcon: field.suffixIcon
 
     parts: {
@@ -45,6 +47,8 @@ Scene {
         };
         if (scene.sceneState === "error" || field.helperText.length > 0)
             listed.supporting = text(field.supportingItem);
+        if (field.prefixText.length > 0)
+            listed.prefix = text(field.prefixItem);
         if (field.prefixIcon.length > 0)
             listed.prefix_icon = icon(field.prefixIconItem);
         if (field.suffixIcon.length > 0)

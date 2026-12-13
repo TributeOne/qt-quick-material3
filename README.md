@@ -645,7 +645,8 @@ Column {
 - **TextField:** the style's `TextField` with the source's `InputDecoration` laid flat on it:
   `labelText`, `helperText`, `errorText`, `prefixIcon`, `suffixIcon` (icon names), `filled`,
   `border` (`TextField.Underline`, the default, or `TextField.Outline`), `fillColor`,
-  `cursorWidth`, `cursorColor`, `scrollPadding` and `revealEnabled`
+  `prefixText` (a text before the input that is no part of `text`, an "@" say; it shows with
+  the focus or a text), `cursorWidth`, `cursorColor`, `scrollPadding` and `revealEnabled`
   (see [The on-screen keyboard](#the-on-screen-keyboard)). `placeholderText` is the source's hintText: a hint that does
   not float. The field takes the width it is given; its implicit width is that of the text
   or hint plus the paddings. The on-screen keyboard begins with small letters, as the
@@ -875,8 +876,10 @@ Each is stated where the code is, with its sources; the file is named here.
   a group out (read, not tried). Qt gives a tap on the chosen button a `clicked()`, where the
   original says nothing. A screen reader hears a radio button and whether it is checked, not
   its place in the group (`src/material3/radio/RadioButton.qml`, `radiochoice.h`).
-- **TextField:** the selection toolbar, handles, magnifier, the counter of `maximumLength`
-  and more than one line are not ported. A focus an app gives with `forceActiveFocus`
+- **TextField:** the selection toolbar, handles, magnifier, the counter of `maximumLength`,
+  `suffixText` and more than one line are not ported. The `prefixText` is an element of its own
+  for assistive technology in the original, read before the field; here it is the first line of
+  the field's name, while it shows as there. A focus an app gives with `forceActiveFocus`
   selects nothing; only the tab key selects all, on desktop platforms (`TextField.qml`).
 - **Switch:** an app that handles `onPressAndHold` gets no toggle from a press that was held
   that long, also when the thumb is dragged afterwards: the thumb goes back (Qt 6.11.3:

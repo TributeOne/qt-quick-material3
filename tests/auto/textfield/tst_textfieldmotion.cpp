@@ -23,6 +23,7 @@ private slots:
     void labelFloats_data();
     void labelFloats();
     void labelReturns();
+    void prefixTextFades();
     void borderWidens();
     void outlineWidensAndOpens();
     void hoverFadesIn();
@@ -165,6 +166,37 @@ void tst_TextFieldMotion::labelReturns()
     }
     QCOMPARE(sceneRect(label).height(), 16.0);
     QCOMPARE(sceneRect(label).y(), 48.0);
+}
+
+// The text before the input comes and goes in 167 ms along fastOutSlowIn, both ways forward
+// along the curve (an AnimatedOpacity, input_decorator.dart:1880-1883); the input stays where it
+// is
+void tst_TextFieldMotion::prefixTextFades()
+{
+    SteppedScene scene(fieldScene("IOS", "filled: true; prefixText: \"@\""));
+    QVERIFY(scene.isValid());
+    QQuickItem *field = scene.find(QStringLiteral("field"));
+    QQuickItem *prefix = partOf(field, "prefixItem");
+    QVERIFY(prefix);
+    QCOMPARE(prefix->opacity(), 0.0);
+    const qreal inputX = sceneRect(partOf(field, "inputItem")).x();
+    for (const bool comes : { true, false }) {
+        if (comes)
+            field->forceActiveFocus(Qt::TabFocusReason);
+        else
+            scene.find(QStringLiteral("other"))->forceActiveFocus();
+        int elapsed = 0;
+        for (const int at : { 0, 40, 84, 140 }) {
+            scene.step(at - elapsed);
+            elapsed = at;
+            const qreal progress = fastOutSlowIn(at / 167.0);
+            QVERIFY2(qAbs(prefix->opacity() - (comes ? progress : 1.0 - progress)) < 0.01,
+                     QByteArray::number(at) + " ms");
+            QCOMPARE(sceneRect(partOf(field, "inputItem")).x(), inputX);
+        }
+        scene.step(100);
+        QCOMPARE(prefix->opacity(), comes ? 1.0 : 0.0);
+    }
 }
 
 // The border goes from the old side to the new one in 167 ms along fastOutSlowIn

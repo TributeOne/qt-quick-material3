@@ -2,14 +2,14 @@
 //
 // The text field in its three decorations: the default underline, filled and outlined.
 // Each with a label and a helper text, one with the error text that the switch at the top
-// turns on, one with icons, one disabled, and a password field. The field without a label
-// shows a hint.
+// turns on, one with icons, one with a text before the input, one disabled, and a password
+// field. The field without a label shows a hint.
 //
 // The Qt side's TextField is the original's TextField with its InputDecoration laid flat
 // on it: filled is InputDecoration.filled, border Underline and Outline are an
 // UnderlineInputBorder (the default, input_decorator.dart:2299-2302) and an
-// OutlineInputBorder, labelText, helperText, errorText and the hint (placeholderText) are
-// the decoration's, prefixIcon and suffixIcon are Icons of the names the Qt page gives,
+// OutlineInputBorder, labelText, helperText, errorText, prefixText and the hint
+// (placeholderText) are the decoration's, prefixIcon and suffixIcon are Icons of the names the Qt page gives,
 // and the password echo mode is obscureText.
 
 import 'package:material_ui/material_ui.dart';
@@ -93,6 +93,7 @@ class _DecorationState extends State<_Decoration> {
     String? helperText,
     String? errorText,
     String? hintText,
+    String? prefixText,
     Widget? prefixIcon,
     Widget? suffixIcon,
   }) {
@@ -103,6 +104,7 @@ class _DecorationState extends State<_Decoration> {
       helperText: helperText,
       errorText: errorText,
       hintText: hintText,
+      prefixText: prefixText,
       prefixIcon: prefixIcon,
       suffixIcon: suffixIcon,
     );
@@ -132,6 +134,9 @@ class _DecorationState extends State<_Decoration> {
             prefixIcon: const Icon(Icons.menu),
             suffixIcon: const Icon(Icons.close),
           ),
+        ),
+        TextField(
+          decoration: _decoration(labelText: 'Label', prefixText: r'$ '),
         ),
         TextField(decoration: _decoration(hintText: 'Hint')),
         TextField(

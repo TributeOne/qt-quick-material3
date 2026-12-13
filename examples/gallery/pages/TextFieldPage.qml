@@ -6,8 +6,8 @@ import Material3
 
 // The text field in its three decorations: the default underline, filled and outlined.
 // Each with a label and a helper text, one with the error text that the switch at the top
-// turns on, one with icons, one disabled, and a password field. The field without a label
-// shows a hint.
+// turns on, one with icons, one with a text before the input, one disabled, and a password
+// field. The field without a label shows a hint.
 Item {
     id: root
 
@@ -49,6 +49,15 @@ Item {
             labelText: qsTr("Label")
             prefixIcon: "menu"
             suffixIcon: "close"
+        }
+
+        TextField {
+            objectName: decoration.objectName + "Prefix"
+            Layout.fillWidth: true
+            filled: decoration.fieldsFilled
+            border: decoration.fieldsBorder
+            labelText: qsTr("Label")
+            prefixText: "$ "
         }
 
         TextField {

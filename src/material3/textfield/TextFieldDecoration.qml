@@ -12,16 +12,16 @@ import Material3
 
 // The inside of the style's TextField, and nothing an app uses: it may change with the
 // text field at any time. It is what the source's InputDecorator puts around an input: the
-// label that floats, the hint, the helper and the error text, the two icons, and the
-// numbers the field needs to place its text and to draw its container. It fills the field
-// and is told what the field knows (focused, hovered, empty, the paddings in effect); it
-// does not know the field's type, so that a text area could use it too.
+// label that floats, the hint, the text before the input, the helper and the error text, the
+// two icons, and the numbers the field needs to place its text and to draw its container. It
+// fills the field and is told what the field knows (focused, hovered, empty, the paddings in
+// effect); it does not know the field's type, so that a text area could use it too.
 //
 // Lengths along the line are counted from the start: the left edge, or the right edge when
 // mirrored.
 //
-// Not ported, because nothing needs it yet: isDense, isCollapsed, prefixText and
-// suffixText, the counter, helperMaxLines and errorMaxLines, floatingLabelBehavior and
+// Not ported, because nothing needs it yet: isDense, isCollapsed, suffixText, the counter,
+// helperMaxLines and errorMaxLines, floatingLabelBehavior and
 // floatingLabelAlignment (the defaults are ported: the label floats by itself, at the
 // start), alignLabelWithHint, the icon outside the container, the scaling of the room for
 // the floated label with the system's text size (input_decorator.dart:2663).
@@ -39,6 +39,8 @@ Item {
     property string labelText
     // The source's hintText
     property string hintText
+    // A text before the input. Its item is made when there is one: few fields have it.
+    property string prefixText
     property string helperText
     // Not empty: the field has an error (input_decorator.dart:2111)
     property string errorText
@@ -118,7 +120,7 @@ Item {
 
     // Where the input begins and ends in a field that does not set its own paddings
     // (input_decorator.dart:1025-1037)
-    readonly property real startInset: root.hasPrefixIcon ? root.iconSlotWidth + root.iconToInputGap : root.contentPaddingStart + root.inputGap
+    readonly property real startInset: (root.hasPrefixIcon ? root.iconSlotWidth + root.iconToInputGap : root.contentPaddingStart + root.inputGap) + root.prefixWidth
     readonly property real endInset: root.hasSuffixIcon ? root.iconSlotWidth + root.iconToInputGap : root.contentPaddingEnd + root.inputGap
 
     // input_decorator.dart:860
@@ -229,8 +231,13 @@ Item {
     // field has no such part. For measurement and tests.
     readonly property Item labelItem: root.hasLabel ? labelBox : null
     readonly property Item supportingItem: root.hasError ? errorLine : root.helperText !== "" ? helperLine : null
+    readonly property Item prefixItem: root.prefixLine
     readonly property Item prefixIconItem: root.hasPrefixIcon ? prefixGlyph : null
     readonly property Item suffixIconItem: root.hasSuffixIcon ? suffixGlyph : null
+    // The line of the text before the input and its width, which the input begins behind,
+    // also while the text does not show (input_decorator.dart:1022-1028, :1567)
+    property Text prefixLine: null
+    property real prefixWidth: 0
     // The width the hint would like to have
     readonly property real hintImplicitWidth: hintMetrics.advanceWidth
 
@@ -253,6 +260,34 @@ Item {
         return Qt.rgba((foreground.r * alpha + background.r * backAlpha) / outAlpha, (foreground.g * alpha + background.g * backAlpha) / outAlpha, (foreground.b * alpha + background.b * backAlpha) / outAlpha, outAlpha);
     }
 
+    // What assistive technology is told as the field's name, the texts joined by line breaks
+    // where they are elements of their own or merged ones in the source:
+    // - the text before the input, read before the rest while it shows (the source's
+    //   AnimatedOpacity has no semantics while it is transparent; input_decorator.dart:
+    //   1785, :1880-1890, :2464-2477)
+    // - the label
+    // - the hint while the source puts it into the field's semantics: the hint's Text merges
+    //   into the field after the label (input_decorator.dart:2747-2756; flutter 3.41.7:
+    //   semantics/semantics.dart:6905)
+    function semanticName(): string {
+        let name = root.prefixText !== "" && root.labelShouldWithdraw ? root.prefixText : "";
+        if (root.hasLabel)
+            name += (name !== "" ? "\n" : "") + root.labelText;
+        if (root.hintInSemantics)
+            name += (name !== "" ? "\n" : "") + root.hintText;
+        return name;
+    }
+
+    function showPrefixText() {
+        if (root.prefixText !== "" && root.prefixLine === null) {
+            root.prefixLine = prefixComponent.createObject(root) as Text;
+        } else if (root.prefixText === "" && root.prefixLine !== null) {
+            root.prefixLine.destroy();
+            root.prefixLine = null;
+            root.prefixWidth = 0;
+        }
+    }
+
     // The label shakes once when an error text appears on a field whose label has floated
     // (input_decorator.dart:2143-2147)
     function showErrorText() {
@@ -270,6 +305,7 @@ Item {
     implicitHeight: root.implicitContainerHeight + root.supportingHeight
 
     onErrorTextChanged: root.showErrorText()
+    onPrefixTextChanged: root.showPrefixText()
     // runs when the whole field has been made, after what its user sets
     Component.onCompleted: {
         supportingBox.shownErrorText = root.errorText;
@@ -316,10 +352,10 @@ Item {
 
         // lerpDouble(1.0, _kFinalLabelScale, t) (input_decorator.dart:1664)
         readonly property real labelScale: 1 + (root.finalLabelScale - 1) * root.floatProgress
-        // The label begins where the input does (input_decorator.dart:1559-1565). Floated
-        // in an outlined field with a prefix icon it moves over the icon, to the content
-        // padding (input_decorator.dart:1679-1681).
-        readonly property real restStart: root.inputStart
+        // The label begins where the input does, or the text before it
+        // (input_decorator.dart:1559-1567). Floated in an outlined field with a prefix icon
+        // it moves over the icon, to the content padding (input_decorator.dart:1679-1681).
+        readonly property real restStart: root.inputStart - root.prefixWidth
         readonly property real floatedStart: labelBox.restStart + (root.outlined && root.hasPrefixIcon ? root.contentPaddingStart - root.iconSlotWidth : 0)
         // input_decorator.dart:1446-1449
         readonly property real restY: (root.containerHeight - labelLine.height) / 2
@@ -429,6 +465,42 @@ Item {
                 duration: 20
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: root.transitionCurve
+            }
+        }
+    }
+
+    // The text before the input: on the input's line, in the hint's style, there while the
+    // label does not lie in the place of the input, so with the focus or a text
+    // (input_decorator.dart:2468-2477, :1876-1891). It fades in 167 ms along fastOutSlowIn.
+    Component {
+        id: prefixComponent
+
+        Text {
+            id: prefix
+
+            Accessible.ignored: true
+            x: root.mirrored ? root.width - root.inputStart : root.inputStart - prefix.width
+            y: root.inputTop
+            opacity: root.labelShouldWithdraw ? 1 : 0
+            text: root.prefixText
+            textFormat: Text.PlainText
+            maximumLineCount: 1
+            font: root.inputFont
+            lineHeightMode: Text.FixedHeight
+            lineHeight: root.inputLineHeight
+            topPadding: TextLeading.topPadding(prefix.font, prefix.lineHeight, prefix.verticalAlignment)
+            bottomPadding: TextLeading.bottomPadding(prefix.font, prefix.lineHeight, prefix.verticalAlignment)
+            color: root.hintColor
+
+            onImplicitWidthChanged: root.prefixWidth = prefix.implicitWidth
+            Component.onCompleted: root.prefixWidth = prefix.implicitWidth
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: root.transitionDuration
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: root.transitionCurve
+                }
             }
         }
     }

@@ -46,9 +46,10 @@ import Material3
 // What counts as hovering is a mouse over the field, never a finger that touches it
 // (HoverSensor.qml).
 //
-// For assistive technology the field is one element: the label is its name, followed by
-// the hint while the source reads the hint (see Accessible.name below), the error text or
-// else the helper text its description, and a new error text is announced. An app's own Accessible.name or
+// For assistive technology the field is one element: the label is its name, with the
+// prefixText before it and the hint after it while the source reads them
+// (TextFieldDecoration.qml, semanticName()), the error text or else the helper text its
+// description, and a new error text is announced. An app's own Accessible.name or
 // Accessible.description replaces these.
 //
 // The line that is edited stays in view: when the field gets the focus and when the user
@@ -80,7 +81,7 @@ import Material3
 //   (engine behaviour, not read): the source's highlight, and its glyphs, stand 0.25 further
 //   right for bodyLarge, as every text of this module does against the original.
 // - Not ported: the toolbar, the handles and the magnifier of a selection, the counter of
-//   maximumLength, more than one line (maxLines).
+//   maximumLength, suffixText, more than one line (maxLines).
 T.TextField {
     id: control
 
@@ -104,6 +105,10 @@ T.TextField {
     // them
     property string prefixIcon
     property string suffixIcon
+    // A text before the input, in its font and the hint's color, that is no part of text: a
+    // currency, or an "@" before a name. It shows while the field has the focus or a text; the
+    // input begins behind it in any case.
+    property alias prefixText: decoration.prefixText
     // input_decorator.dart:3014
     property bool filled: false
     property int border: TextField.Underline
@@ -135,6 +140,8 @@ T.TextField {
     // The squares of the icons
     readonly property Item prefixIconItem: decoration.prefixIconItem
     readonly property Item suffixIconItem: decoration.suffixIconItem
+    // The line of the text before the input
+    readonly property Item prefixItem: decoration.prefixItem
     // The underline, as high as the border is drawn, or the whole outline, which is the
     // container
     readonly property Item indicatorItem: control.border === TextField.Outline ? control.background : underline
@@ -179,13 +186,7 @@ T.TextField {
     // suggests as the source's does (text_field.dart:296, :299).
     inputMethodHints: Qt.ImhNoAutoUppercase
 
-    // The label, and after it the hint while the source puts the hint into the field's
-    // semantics: the hint's Text merges into the field after the label, joined by a line
-    // break (input_decorator.dart:2747-2756; flutter 3.41.7: semantics/semantics.dart:
-    // 6905), while it is shown, in an empty field without a label inside it
-    // (input_decorator.dart:2386-2398), and with a label only while the field has the
-    // focus (input_decorator.dart:877-883)
-    Accessible.name: decoration.hintInSemantics ? (control.labelText !== "" ? control.labelText + "\n" + control.placeholderText : control.placeholderText) : control.labelText
+    Accessible.name: decoration.semanticName()
     // The source gives the error text as the field's hint (input_decorator.dart:2756-2758)
     // and the helper text as an element of its own (input_decorator.dart:394-395); here
     // the field has both, one at a time, as it shows them. The hint is no description:

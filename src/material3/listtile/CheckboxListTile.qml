@@ -138,6 +138,12 @@ T.CheckDelegate {
     // The source's tile takes the focus from the keyboard, not from a tap
     // (list_tile.dart:993); a delegate of the templates takes none by itself.
     focusPolicy: Qt.TabFocus
+    // A word still being composed is in a text field's text before toggled()
+    // (textfield/composedtext.h)
+    onPressedChanged: {
+        if (!control.pressed)
+            ComposedText.commit();
+    }
 
     Accessible.role: Accessible.ListItem
     Accessible.name: control.title

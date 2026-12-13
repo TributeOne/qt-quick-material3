@@ -219,7 +219,12 @@ T.ItemDelegate {
         if (!control.down)
             container.cancel();
     }
-    onReleased: container.confirm()
+    // A word still being composed is in a text field's text before clicked()
+    // (textfield/composedtext.h)
+    onReleased: {
+        ComposedText.commit();
+        container.confirm();
+    }
 
     // the hover of a mouse, never that of a finger
     HoverSensor {

@@ -93,6 +93,18 @@ T.CheckBox {
     onTristateChanged: control.takeSourceOrder()
     Component.onCompleted: control.takeSourceOrder()
 
+    // The keyboard gives the focus, a tap or a click does not, as in the source
+    // (flutter 3.47.9: widgets/toggleable.dart:378-389). So a text field keeps it, and the on-screen
+    // keyboard stays. The template takes it on every platform but macOS (Qt 6.11.3:
+    // qquickabstractbutton.cpp:101-105).
+    focusPolicy: Qt.TabFocus
+    // A word still being composed is in a text field's text before toggled()
+    // (textfield/composedtext.h)
+    onPressedChanged: {
+        if (!control.pressed)
+            ComposedText.commit();
+    }
+
     // Return and Enter toggle it as Space does, which comes from the template: the source's
     // ActivateIntent (flutter 3.47.9: widgets/app.dart:1265-1267)
     Keys.onReturnPressed: control.click()

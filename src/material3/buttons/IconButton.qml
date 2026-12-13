@@ -110,6 +110,19 @@ T.Button {
     // The tooltip names a button without text (see above)
     Accessible.name: control.text !== "" ? control.text : control.tooltip
 
+    // The keyboard gives the focus, a tap or a click does not, as in the source
+    // (icon_button.dart:879-883). So a text field keeps it, and the on-screen
+    // keyboard stays. The template takes it on every platform but macOS (Qt 6.11.3:
+    // qquickabstractbutton.cpp:101-105).
+    focusPolicy: Qt.TabFocus
+    // A word still being composed is in a text field's text before clicked() and toggled()
+    // (textfield/composedtext.h)
+    onReleased: ComposedText.commit()
+    onPressedChanged: {
+        if (!control.pressed && control.checkable)
+            ComposedText.commit();
+    }
+
     // Return and Enter click it as Space does, and toggle a checkable button, which comes from the template: the source's
     // ActivateIntent (flutter 3.47.9: widgets/app.dart:1265-1267, 1346-1348, chosen at
     // 1392-1403)

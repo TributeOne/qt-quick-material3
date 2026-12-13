@@ -84,6 +84,15 @@ T.Button {
     bottomPadding: geometry.bottomPadding
     // textStyle (text_button_defaults_m3.g.dart:22-23)
     font: control.Theme.textTheme.labelLarge.font
+    // The keyboard gives the focus, a tap or a click does not, as in the source
+    // (button_style_button.dart:582-590). So a text field keeps it, and the on-screen
+    // keyboard stays. The template takes it on every platform but macOS (Qt 6.11.3:
+    // qquickabstractbutton.cpp:101-105).
+    focusPolicy: Qt.TabFocus
+    // A word still being composed is in a text field's text before clicked()
+    // (textfield/composedtext.h)
+    onReleased: ComposedText.commit()
+
     // Return and Enter click it as Space does, which comes from the template: the source's
     // ActivateIntent (flutter 3.47.9: widgets/app.dart:1265-1267, 1346-1348, chosen at
     // 1392-1403)

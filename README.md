@@ -644,6 +644,19 @@ Each is stated where the code is, with its sources; the file is named here.
   that long, also when the thumb is dragged afterwards: the thumb goes back (Qt 6.11.3:
   `qquickabstractbutton.cpp:189`). A mouse's hover and the keyboard focus show the circle on
   every platform.
+- **A click outside a text field:** a tap or a click on a control of the style leaves the
+  focus where it is, so a `TextField` keeps it and the on-screen keyboard stays up, unless
+  the control opens a menu or a dialog, which takes the focus. The original does the same for
+  a finger. For a mouse or a stylus, and for every press on a desktop, its
+  text field gives up the focus when something else is pressed (flutter 3.47.9:
+  `widgets/editable_text.dart:6880-6910`); the style's field keeps it there too. An app that
+  wants a control to take the focus sets `focusPolicy: Qt.StrongFocus`.
+- **A word that is still being composed** (Japanese or Chinese, most words on Android) is in
+  the original's text already; Qt keeps it apart in `preeditText`. So that `clicked()` and
+  `toggled()` find the whole `text`, a control of the style ends the composing when it is
+  released: the word stays as it is, and its suggestions go. On the controls that toggle, a
+  scroll that begins there ends it too. A `MouseArea`, a `TapHandler` or a `Shortcut` of the
+  app that reads a field's text calls `InputMethod.commit()` first.
 - **Keeping the line in view:** moving only the cursor or the selection scrolls nothing; the
   original's field follows the user there (flutter: `widgets/editable_text.dart:5147`), and
   Qt does not tell the user's move from the program's. A read-only field scrolls nothing;

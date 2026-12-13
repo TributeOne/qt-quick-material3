@@ -135,7 +135,12 @@ T.ItemDelegate {
         if (!control.down)
             (control.background as ListTileBackground)?.cancel();
     }
-    onReleased: (control.background as ListTileBackground)?.confirm()
+    // A word still being composed is in a text field's text before clicked()
+    // (textfield/composedtext.h)
+    onReleased: {
+        ComposedText.commit();
+        (control.background as ListTileBackground)?.confirm();
+    }
 
     // the hover of a mouse, never that of a finger
     HoverSensor {

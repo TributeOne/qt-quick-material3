@@ -68,6 +68,11 @@ T.MenuItem {
     horizontalPadding: 12 // popup_menu_defaults_m3.g.dart:50
     verticalPadding: 0 // popup_menu_defaults_m3.g.dart:50
     hoverEnabled: true
+    // The keyboard gives the focus, a tap or a click does not, as in the source
+    // (popup_menu.dart:463-465). So a text field keeps it, and the on-screen
+    // keyboard stays. The template takes it on every platform but macOS (Qt 6.11.3:
+    // qquickabstractbutton.cpp:101-105).
+    focusPolicy: Qt.TabFocus
     font: control.Theme.textTheme.labelLarge.font // popup_menu_defaults_m3.g.dart:22
 
     // popup_menu.dart:763, the entry's fade while its menu opens and closes
@@ -81,7 +86,12 @@ T.MenuItem {
         if (!control.down)
             pressLayer.cancel();
     }
-    onReleased: pressLayer.confirm()
+    // A word still being composed is in a text field's text before clicked()
+    // (textfield/composedtext.h)
+    onReleased: {
+        ComposedText.commit();
+        pressLayer.confirm();
+    }
 
     contentItem: Item {
         implicitWidth: label.implicitWidth

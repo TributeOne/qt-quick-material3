@@ -4,6 +4,7 @@
 #include "bottomsheet/bottomsheetmotion.h"
 
 #include <QtGui/QAccessible>
+#include <QtTest/QSignalSpy>
 
 using Material3::BottomSheetMotion;
 
@@ -35,6 +36,7 @@ private slots:
     void backUpAfterADrag();
     void closesLinearlyAfterADrag();
     void closingAfterASplit();
+    void openedWhileClosing();
     void dragWhileOpening();
     void dismissForAssistiveTechnology();
 };
@@ -243,6 +245,48 @@ void tst_BottomSheetAnimation::closingAfterASplit()
     scene.step(80);
     QVERIFY2(qAbs(topOf(sheet) - (640.0 - 200.0 * 0.5)) < computedTolerance,
              qPrintable(QString::number(topOf(sheet))));
+}
+
+// Opened again while it closes, the sheet goes back up from where it is and stays open
+void tst_BottomSheetAnimation::openedWhileClosing()
+{
+    SteppedScene scene(::scene());
+    QVERIFY(scene.isValid());
+    QObject *sheet = sheetOf(scene);
+    openFully(scene);
+    const QSignalSpy closed(sheet, SIGNAL(closed()));
+    const QSignalSpy opened(sheet, SIGNAL(opened()));
+    const auto topAt = [](qreal progress) {
+        return 640.0 - 200.0 * BottomSheetMotion::value(progress, 0.0);
+    };
+    const auto isAt = [&](qreal top) { return qAbs(topOf(sheet) - top) < computedTolerance; };
+    call(scene, "closeSheet");
+    scene.step(0);
+    scene.step(150);
+    QVERIFY2(isAt(topAt(0.25)), qPrintable(QString::number(topOf(sheet))));
+
+    call(scene, "openSheet");
+    scene.step(0);
+    QVERIFY2(isAt(topAt(0.25)), qPrintable(QString::number(topOf(sheet))));
+    const int way = BottomSheetMotion::forwardDuration(0.25);
+    scene.step(60);
+    QVERIFY2(isAt(topAt(0.25 + 0.75 * 60 / way)), qPrintable(QString::number(topOf(sheet))));
+    scene.step(BottomSheetMotion::enterDuration - 60);
+    QCOMPARE(topOf(sheet), 440.0);
+    QCOMPARE(sheet->property("opened").toBool(), true);
+    QCOMPARE(opened.size(), 1);
+    scene.step(BottomSheetMotion::exitDuration);
+    QCOMPARE(sheet->property("opened").toBool(), true);
+    QCOMPARE(closed.size(), 0);
+
+    // and it closes as before
+    call(scene, "closeSheet");
+    scene.step(0);
+    scene.step(50);
+    QVERIFY2(isAt(topAt(0.75)), qPrintable(QString::number(topOf(sheet))));
+    scene.step(150);
+    QCOMPARE(sheet->property("visible").toBool(), false);
+    QCOMPARE(closed.size(), 1);
 }
 
 // A drag while the sheet opens stops the controller and the sheet follows the route's

@@ -125,8 +125,9 @@ import Material3
 // - The place follows the size of the window and of the sheet. A parent item that moves
 //   while the sheet is open and still carries the sheet with it until the sheet's size or
 //   motion changes: the sheet is placed as a popup of its parent.
-// - A sheet that is opened again while it closes goes on closing, as the style's Menu
-//   does; the source pushes a new route, which opens.
+// - A sheet that is opened again while it closes goes back up from where it is, along the
+//   curve it has, and opened() comes after the 250 ms of every opening; the source pushes a
+//   new route, whose sheet comes up from the bottom over the one that goes down.
 // - Assistive technology reads the drag handle after the content; the source reads it
 //   first. The route's name ("Dialog" on some platforms, bottom_sheet.dart:752-758) and the
 //   scrim's name and hint (bottom_sheet.dart:1424-1425) are not added yet
@@ -201,13 +202,12 @@ T.Popup {
 
         readonly property real value: BottomSheetMotion.value(motion.progress, motion.split)
 
-        // A new sheet (the source pushes a new route): the controller runs forward from 0
+        // A new sheet (the source pushes a new route): the controller runs forward from 0,
+        // where closed() has left it; one that was closing has not come there yet
         function begin() {
-            motion.split = 0;
-            motion.progress = 0;
-            run.from = 0;
+            run.from = motion.progress;
             run.to = 1;
-            run.duration = BottomSheetMotion.enterDuration;
+            run.duration = BottomSheetMotion.forwardDuration(motion.progress);
             run.restart();
         }
 

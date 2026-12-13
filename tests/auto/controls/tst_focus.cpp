@@ -17,7 +17,9 @@
 #include <memory>
 
 // A tap or a click on a control leaves the focus where it is, as in the source: a text field
-// keeps it, and the on-screen keyboard stays. The keyboard still reaches every control.
+// keeps it, and the on-screen keyboard stays. The keyboard still reaches every control. What a
+// text field does by itself when something else is pressed is in tst_pressoutside.cpp and is
+// turned off here.
 //
 // The default of Qt's buttons and sliders differs by platform: Qt::TabFocus on macOS,
 // Qt::StrongFocus, which a tap gives the focus, everywhere else (Qt 6.11.3:
@@ -132,7 +134,7 @@ void tst_Focus::load(const QByteArray &code)
     QQmlComponent component(m_view.engine());
     component.setData("import QtQuick\nimport Material3\n"
                       "Column { width: 320; spacing: 20\n"
-                      "TextField { width: 280; labelText: \"Name\" }\n"
+                      "TextField { width: 280; labelText: \"Name\"; releaseFocusOnPressOutside: false }\n"
                               + code + "\n}",
                       QUrl());
     m_root.reset(qobject_cast<QQuickItem *>(component.create()));

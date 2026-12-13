@@ -116,7 +116,7 @@ void tst_ComposedText::load(const QByteArray &code)
     QQmlComponent component(m_view.engine());
     component.setData("import QtQuick\nimport QtQuick.Templates as T\nimport Material3\n"
                       "Column { width: 320; spacing: 20\n"
-                      "TextField { width: 280; labelText: \"Name\"; text: \"one \" }\n"
+                      "TextField { width: 280; labelText: \"Name\"; releaseFocusOnPressOutside: false; text: \"one \" }\n"
                               + code + "\n}",
                       QUrl());
     m_root.reset(qobject_cast<QQuickItem *>(component.create()));

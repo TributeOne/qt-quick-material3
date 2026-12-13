@@ -121,6 +121,12 @@ T.TextField {
     // something else to show first. It is read in the frame that would scroll; false stops a
     // scroll that runs, at once, and true scrolls nothing by itself.
     property bool revealEnabled: true
+    // Whether the field gives up the focus when something else in the window is pressed, or
+    // nothing (editable_text.dart:6880-6910): with a mouse or a stylus, and on Linux, macOS and
+    // Windows with a finger too. The source has onTapOutside to change it. For a button that
+    // belongs to the field, one that formats its text say, an app sets this to false. The focus
+    // goes to the focus scope around the field.
+    property bool releaseFocusOnPressOutside: true
 
     // The label as it is drawn: the scaled box when it has floated
     readonly property Item labelItem: decoration.labelItem
@@ -277,6 +283,15 @@ T.TextField {
         }
     }
 
+    Component {
+        id: outsideComponent
+
+        PressOutside {
+            field: control
+            sparesFingers: control.Theme.platform === Theme.IOS || control.Theme.platform === Theme.Android || control.Theme.platform === Theme.Fuchsia
+        }
+    }
+
     FontMetrics {
         id: metrics
 
@@ -321,6 +336,21 @@ T.TextField {
         readonly property real leading: (decoration.inputLineHeight - (metrics.ascent + metrics.descent)) / 2
         // what keeps the line in view while the field has the focus, else null
         property CaretReveal caretReveal: null
+        // what watches for a press elsewhere, likewise
+        property PressOutside pressOutside: null
+
+        readonly property bool watched: control.activeFocus && control.releaseFocusOnPressOutside
+
+        onWatchedChanged: {
+            if (inputBox.watched) {
+                inputBox.pressOutside = outsideComponent.createObject(control) as PressOutside;
+            } else if (inputBox.pressOutside !== null) {
+                // at once, it goes only later
+                inputBox.pressOutside.field = null;
+                inputBox.pressOutside.destroy();
+                inputBox.pressOutside = null;
+            }
+        }
 
         x: control.leftPadding
         y: decoration.inputTop

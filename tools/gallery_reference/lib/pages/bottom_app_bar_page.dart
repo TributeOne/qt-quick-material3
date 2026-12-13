@@ -32,7 +32,12 @@ class _BottomAppBarPageState extends State<BottomAppBarPage> {
       body: PageColumn(
         sideMargin: 0,
         children: <Widget>[
-          const SectionTitle('Icon buttons', titleSmall: true, sideMargin: 16),
+          const SectionTitle(
+            'Icon buttons',
+            topMargin: 16,
+            titleSmall: true,
+            sideMargin: 16,
+          ),
           _InlineBar(
             child: Row(
               children: <Widget>[
@@ -46,6 +51,7 @@ class _BottomAppBarPageState extends State<BottomAppBarPage> {
           ),
           const SectionTitle(
             'One area to tap',
+            topMargin: 16,
             titleSmall: true,
             sideMargin: 16,
           ),
@@ -62,6 +68,7 @@ class _BottomAppBarPageState extends State<BottomAppBarPage> {
           ),
           const SectionTitle(
             "At the window's lower edge",
+            topMargin: 16,
             titleSmall: true,
             sideMargin: 16,
           ),

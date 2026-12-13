@@ -22,11 +22,14 @@ ApplicationWindow {
     // flag Qt keeps the window out of both. Not on the desktop, where the flag would put the
     // page under the title bar.
     flags: Qt.platform.os === "ios" || Qt.platform.os === "android" ? Qt.Window | Qt.ExpandedClientAreaHint : Qt.Window
-    // ApplicationWindow would keep its content out of the insets at the top and the bottom
-    // (by default its paddings are those insets); the pages go to the window's edges, as the
-    // source's Scaffold does, and what is at an edge minds the inset itself: the app bar of
-    // each page the one at the top
+    // ApplicationWindow would keep its content out of the insets (by default its paddings are
+    // those insets); the pages go to the window's edges, as the source's Scaffold does, and
+    // what is at an edge minds the inset itself: the app bar of each page those at the top and
+    // the sides, GalleryRoute those beside the page. A bar in a window that has the paddings as
+    // well would mind them twice.
     topPadding: 0
+    leftPadding: 0
+    rightPadding: 0
     bottomPadding: 0
 
     // The palette roles the Basic style reads in the controls the gallery uses (Button,

@@ -116,8 +116,10 @@ Item {
         id: lowerBar
 
         objectName: "lowerBar"
+        // from edge to edge of the window; the page lies between the insets (GalleryRoute.qml)
         anchors.bottom: parent.bottom
-        width: parent.width
+        x: root.Window.contentItem ? -root.Window.contentItem.SafeArea.margins.left : 0
+        width: parent.width + (root.Window.contentItem ? root.Window.contentItem.SafeArea.margins.left + root.Window.contentItem.SafeArea.margins.right : 0)
 
         RowLayout {
             anchors.fill: parent

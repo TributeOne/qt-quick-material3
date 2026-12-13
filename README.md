@@ -157,7 +157,10 @@ ApplicationWindow {
     // not on the desktop, where it puts the content under the title bar
     flags: Qt.platform.os === "ios" || Qt.platform.os === "android"
            ? Qt.Window | Qt.ExpandedClientAreaHint : Qt.Window
-    // the page goes to the lower edge; by default it ends above the inset
+    // the page goes to the edges; by default the window pads itself with the insets. The one at
+    // the top stays Qt's here: it is the height of the header
+    leftPadding: 0
+    rightPadding: 0
     bottomPadding: 0
 
     header: AppBar { title: qsTr("Songs") }
@@ -175,6 +178,14 @@ insets themselves, `BottomSheet` with `useSafeArea` those at the top and the sid
 content minds the one at the bottom. An `AppBar` takes the window's insets wherever it is:
 a bar that is not at the window's top has `primary: false`. A `BottomAppBar` does the same
 at the lower edge.
+
+A bar takes the insets at the sides too. One that lies in the window's content and not in its
+`header` or `footer`, in a page of a stack for example, needs a window without paddings: else
+the window moves the bar out of the inset, the bar moves its content out of it once more, and
+its color ends beside the inset. So such an app sets all four paddings to 0. With a `header`
+the `topPadding` stays as it is, with a `footer` the `bottomPadding`: Qt gives them the height
+of the bar, and with 0 the content begins behind it. What else lies at the sides, a list for
+example, minds the insets there itself, on a phone that lies on its side.
 
 The text of the status bar then lies over the app bar. Its color follows the color scheme of
 the application and not `Theme.brightness`: an app that sets a brightness of its own sets

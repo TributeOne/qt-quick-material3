@@ -59,8 +59,11 @@ Item {
     Loader {
         id: loader
 
+        // beside the camera of a phone that lies on its side; the bar minds that itself
         anchors.fill: parent
         anchors.topMargin: bar.height
+        anchors.leftMargin: root.Window.contentItem ? root.Window.contentItem.SafeArea.margins.left : 0
+        anchors.rightMargin: root.Window.contentItem ? root.Window.contentItem.SafeArea.margins.right : 0
         sourceComponent: root.content
     }
 

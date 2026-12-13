@@ -16,12 +16,12 @@ import Material3
 // ListTile.qml.
 //
 // The item is the source's _ListTile: the box inside the content padding. It takes the
-// width it is given, and its implicit height is the height of the tile.
-Item {
+// width it is given, and its implicit height is the height of the tile. The strings of the
+// texts, whether it is selected and the colors of the texts are in ListTileTexts
+// (listtiletexts.h), where these colors go over to new ones.
+ListTileTexts {
     id: root
 
-    property string title
-    property string subtitle
     property Item leading: null
     property Item trailing: null
     // Items in place of the texts; each wins over its string
@@ -29,7 +29,6 @@ Item {
     property Item subtitleContent: null
     property bool isThreeLine: false
     property bool dense: false
-    property bool selected: false
     property bool mirrored: false
     property real horizontalTitleGap: 16
     property real minVerticalPadding: 8
@@ -39,10 +38,7 @@ Item {
     property int subtitleElide: Text.ElideNone
     property int subtitleMaximumLineCount: 2147483647
 
-    // Not set (an invalid color): each text has the color of its style
-    property color textColor
     property color iconColor: root.Theme.colorScheme.onSurfaceVariant
-    property color selectedColor: root.Theme.colorScheme.primary
 
     // _RenderListTile._defaultTileHeight (list_tile.dart:1499-1507)
     readonly property real defaultTileHeight: layout.defaultTileHeight
@@ -55,20 +51,8 @@ Item {
     readonly property bool showsTitleText: root.titleContent === null && root.title !== ""
     readonly property bool showsSubtitleText: root.subtitleContent === null && root.subtitle !== ""
 
-    // ThemeData.disabledColor (theme_data.dart:594): Colors.white38 (colors.dart:465) in
-    // the dark theme, Colors.black38 (colors.dart:359) in the light one. Not a role of the
-    // color scheme.
-    readonly property color disabledColor: root.Theme.dark ? "#62ffffff" : "#61000000"
-
-    // The color of the texts (list_tile.dart:882-895, 1223-1235): the disabled color of
-    // the theme in a disabled tile, whatever textColor is; selectedColor in a selected
-    // one; otherwise textColor, and without it the color of each text's style.
-    readonly property color titleColor: root.textOverride.valid ? root.textOverride : root.Theme.colorScheme.onSurface // generated/list_tile_defaults_m3.g.dart:28
-    readonly property color subtitleColor: root.textOverride.valid ? root.textOverride : root.Theme.colorScheme.onSurfaceVariant // generated/list_tile_defaults_m3.g.dart:32
-    readonly property color textOverride: !root.enabled ? root.disabledColor : root.selected ? root.selectedColor : root.textColor
-
     // The color of icons in the tile (list_tile.dart:856-880): as that of the texts, with
-    // iconColor in place of textColor
+    // iconColor in place of textColor, and always at once
     readonly property color effectiveIconColor: !root.enabled ? root.disabledColor : root.selected ? root.selectedColor : root.iconColor
 
     // The styles of the texts, the tile's titleTextStyle and subtitleTextStyle: their font
@@ -128,6 +112,14 @@ Item {
     // _RenderListTile.computeMaxIntrinsicWidth (list_tile.dart:1487-1496)
     implicitWidth: layout.titleStart + Math.max(root.titleItem?.implicitWidth ?? 0, root.subtitleItem?.implicitWidth ?? 0) + layout.adjustedTrailingWidth
     implicitHeight: layout.tileHeight
+
+    selectedColor: root.Theme.colorScheme.primary
+    // ThemeData.disabledColor (theme_data.dart:594): Colors.white38 (colors.dart:465) in
+    // the dark theme, Colors.black38 (colors.dart:359) in the light one. Not a role of the
+    // color scheme.
+    disabledColor: root.Theme.dark ? "#62ffffff" : "#61000000"
+    titleStyleColor: root.Theme.colorScheme.onSurface // generated/list_tile_defaults_m3.g.dart:28
+    subtitleStyleColor: root.Theme.colorScheme.onSurfaceVariant // generated/list_tile_defaults_m3.g.dart:32
 
     onLeadingChanged: root.adoptItems()
     onTrailingChanged: root.adoptItems()

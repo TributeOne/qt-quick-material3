@@ -2,7 +2,8 @@
 # The list tiles: the extra types ListTile, SwitchListTile, CheckboxListTile and RadioListTile.
 # Helpers, not for apps: ListTileLayout (listtilelayout.h), the source's layout of a tile as a
 # function of numbers; ListTileContent, the texts and the items beside them, placed by that
-# layout; ListTileBackground, the fill and the feedback of the states; PressBlocker
+# layout; ListTileTexts (listtiletexts.h), what that item is: the colors of the texts and their
+# fade; ListTileBackground, the fill and the feedback of the states; PressBlocker
 # (pressblocker.h), which keeps the presses from a tile without a tap. SwitchListTile draws
 # the SwitchIndicator of the part switch, CheckboxListTile the CheckBoxIndicator of the
 # part checkbox, RadioListTile the RadioIndicator of the part radio; its container is a
@@ -13,6 +14,7 @@ material3_add_part(
     SOURCES
         listtilelayout.h listtilelayout.cpp
         listtilesurface.h listtilesurface.cpp
+        listtiletexts.h listtiletexts.cpp
         pressblocker.h pressblocker.cpp
     QML_FILES
         CheckboxListTile.qml

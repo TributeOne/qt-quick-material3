@@ -170,9 +170,10 @@ void main() {
       expect(tile('Reorder').onTap, isNull);
       expect(tile('Delete').onTap, isNotNull);
 
-      await tester.tap(find.text('Selected'));
+      expect(tile('Selectable').selected, isTrue);
+      await tester.tap(find.text('Selectable'));
       await tester.pump();
-      expect(find.text('Not selected'), findsOneWidget);
+      expect(tile('Selectable').selected, isFalse);
 
       expect(find.text('Off'), findsOneWidget);
       await tester.tap(find.text('With a switch'));

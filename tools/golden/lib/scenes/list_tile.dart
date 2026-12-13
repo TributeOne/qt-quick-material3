@@ -10,6 +10,30 @@ final Finder _tile = find.byKey(targetKey);
 
 const Widget _title = Text('Title');
 
+/// A tile that is selected right after its first frame.
+class _Selecting extends StatefulWidget {
+  const _Selecting();
+
+  @override
+  State<_Selecting> createState() => _SelectingState();
+}
+
+class _SelectingState extends State<_Selecting> {
+  bool _selected = false;
+
+  @override
+  Widget build(BuildContext context) => AtStart(
+    onStart: (BuildContext context) => setState(() => _selected = true),
+    child: ListTile(
+      key: targetKey,
+      title: _title,
+      subtitle: const Text('Supporting text'),
+      selected: _selected,
+      onTap: () {},
+    ),
+  );
+}
+
 Part _container() => Part.surface('container', _tile);
 Part _titlePart() => Part.text('title', inside(_tile, find.text('Title')));
 Part _subtitlePart() => Part.text(
@@ -49,6 +73,16 @@ final List<Scene> listTileScenes = <Scene>[
       subtitle: const Text('Supporting text'),
       onTap: () {},
     ),
+  ),
+  // The colors of the texts on their way to the selected one (list_tile.dart:
+  // 933-937, 949-953).
+  Scene(
+    id: 'list_tile/selecting',
+    size: const Size(360, 104),
+    states: const <String>['selecting-0100'],
+    themes: const <String>['light'],
+    parts: <Part>[_container(), _titlePart(), _subtitlePart()],
+    builder: (SceneContext context) => const _Selecting(),
   ),
   Scene(
     id: 'list_tile/three_line',

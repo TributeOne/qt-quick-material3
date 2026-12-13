@@ -985,6 +985,23 @@
       ]
     },
     {
+      "id": "list_tile/selecting",
+      "size": [
+        360,
+        104
+      ],
+      "states": [
+        "selecting-0100"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
       "id": "list_tile/three_line",
       "size": [
         360,

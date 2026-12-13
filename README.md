@@ -498,7 +498,10 @@ Column {
   `titleElide`, `subtitleElide` and `subtitleMaximumLineCount` cut the texts, which wrap
   by default. `interactive: false` on a `ListTile` or an `ItemDelegate` makes a row that
   only shows something: enabled colors, but no tap, focus or state. A press on such a
-  row goes to what lies behind it, in a list to the list.
+  row goes to what lies behind it, in a list to the list. The texts of a tile, and of an
+  `ItemDelegate`, go over to their new color in 200 ms when it is selected or enabled, or no
+  longer; the icons change at once, as in the source. A delegate that a view with `reuseItems`
+  gives to another row, or that gets another title, shows the new color at once.
 - `Switch` and `SwitchListTile` are the source's switch with its motion: the thumb goes to
   the other side and can be dragged there, a held press grows it, and a press, a mouse and
   the keyboard focus show the circle around it. The switch in a tile is a whole switch; a tap
@@ -757,6 +760,13 @@ Each is stated where the code is, with its sources; the file is named here.
 - **CheckBox:** a mouse's hover shows on every platform. On ios and android the source
   shows it only after a key was pressed (or with a mouse connected from the start): its
   focus highlight mode, which the style does not have (`src/material3/checkbox/CheckBox.qml`).
+- **The texts of a list tile** fade when the tile is selected or enabled, or no longer. The
+  original fades them for every change of their color; here a change of the theme, the color
+  scheme, `textColor` or `selectedColor` is shown at once and ends a fade that is on its way
+  (possible later). A tile whose `title` or `subtitle` changes in the same step does not fade,
+  because in a list that is another row; the original's fades. A row of a `ListView` with
+  `reuseItems` that comes back with the same title and becomes the current one in the same step
+  may fade once (`src/material3/listtile/listtiletexts.h`).
 - **RadioButton:** what is said of `CheckBox` about the hover. In a group whose chosen button
   is disabled the Tab key stops at the first one that is not; the original seems to leave such
   a group out (read, not tried). Qt gives a tap on the chosen button a `clicked()`, where the

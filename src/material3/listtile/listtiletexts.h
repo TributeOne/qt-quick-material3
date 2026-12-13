@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// https://github.com/flutter/packages): the colors of the texts of its ListTile and their
+// animation (list_tile.dart); and from the Flutter framework 3.47.9
+// (https://github.com/flutter/flutter): the animation of its AnimatedDefaultTextStyle
+// (widgets/implicit_animations.dart).
+// Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
+// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
+// part of this project (BSD-3-Clause, see LICENSE).
+
+#pragma once
+
+#include <QtQml/qqmlregistration.h>
+#include <QtQuick/QQuickItem>
+#include <QtGui/QColor>
+
+#include <memory>
+
+namespace Material3 {
+
+// The item that ListTileContent is, with the colors its title and its subtitle show at a
+// moment, and nothing an app uses.
+//
+// When the tile is selected or enabled, or no longer, both colors go over to the new ones in
+// kThemeChangeDuration, linearly (list_tile.dart:933-937, 949-953). A change on the way goes on
+// from the colors shown then, again in the whole time, and one back to the same colors changes
+// nothing (flutter: widgets/implicit_animations.dart:376-399).
+//
+// Whether a change is one to fade is decided when the frame after it is prepared
+// (updatePolish()), so that the changes of one step count together in whatever order they
+// come: that frame still shows the old colors, as the source's first one does. Shown at once is
+// - what is there before the tile is first drawn, as the source's first build
+// - the change of a row that gets another title or subtitle in the same step, or that a view
+//   with reuseItems gives to another index (reused()): the row shows something else then, not
+//   something that was selected. The view is looked for when a tile first asks for a fade, so a
+//   tile at rest knows nothing of it. A ListView tells isCurrentItem after reused(): a row that
+//   never faded before, takes another index and becomes the current one in one step, and has
+//   the same texts, fades all the same.
+// - the change of a tile that nobody sees
+// - any other change of the colors (theme, textColor, selectedColor), also on the way, which
+//   ends there. This is different from the source, which fades these too.
+//
+// What fades is made for the fade and goes with it, on the one clock of motion/motionclock.h.
+class ListTileTexts : public QQuickItem
+{
+    Q_OBJECT
+    Q_PROPERTY(QString title READ title WRITE setTitle NOTIFY titleChanged FINAL)
+    Q_PROPERTY(QString subtitle READ subtitle WRITE setSubtitle NOTIFY subtitleChanged FINAL)
+    Q_PROPERTY(bool selected READ isSelected WRITE setSelected NOTIFY selectedChanged FINAL)
+    // The color of both texts, and that of a selected tile; not valid, which textColor is by
+    // default, each text has the color of its style
+    Q_PROPERTY(QColor textColor READ textColor WRITE setTextColor NOTIFY colorsChanged FINAL)
+    Q_PROPERTY(QColor selectedColor READ selectedColor WRITE setSelectedColor NOTIFY colorsChanged
+               FINAL)
+    Q_PROPERTY(QColor disabledColor READ disabledColor WRITE setDisabledColor NOTIFY colorsChanged
+               FINAL)
+    // The colors of the styles
+    Q_PROPERTY(QColor titleStyleColor READ titleStyleColor WRITE setTitleStyleColor
+               NOTIFY colorsChanged FINAL)
+    Q_PROPERTY(QColor subtitleStyleColor READ subtitleStyleColor WRITE setSubtitleStyleColor
+               NOTIFY colorsChanged FINAL)
+    // What the texts show now
+    Q_PROPERTY(QColor titleColor READ titleColor NOTIFY titleColorChanged FINAL)
+    Q_PROPERTY(QColor subtitleColor READ subtitleColor NOTIFY subtitleColorChanged FINAL)
+    QML_ELEMENT
+
+public:
+    static constexpr double fadeDuration = 200.0; // kThemeChangeDuration (constants.dart:39)
+
+    explicit ListTileTexts(QQuickItem *parent = nullptr);
+    ~ListTileTexts() override;
+
+    QString title() const { return m_title; }
+    void setTitle(const QString &title);
+    QString subtitle() const { return m_subtitle; }
+    void setSubtitle(const QString &subtitle);
+    bool isSelected() const { return m_selected; }
+    void setSelected(bool selected);
+    QColor textColor() const { return m_textColor; }
+    void setTextColor(const QColor &color) { setColor(m_textColor, color); }
+    QColor selectedColor() const { return m_selectedColor; }
+    void setSelectedColor(const QColor &color) { setColor(m_selectedColor, color); }
+    QColor disabledColor() const { return m_disabledColor; }
+    void setDisabledColor(const QColor &color) { setColor(m_disabledColor, color); }
+    QColor titleStyleColor() const { return m_titleStyleColor; }
+    void setTitleStyleColor(const QColor &color) { setColor(m_titleStyleColor, color); }
+    QColor subtitleStyleColor() const { return m_subtitleStyleColor; }
+    void setSubtitleStyleColor(const QColor &color) { setColor(m_subtitleStyleColor, color); }
+
+    QColor titleColor() const { return m_shown.title; }
+    QColor subtitleColor() const { return m_shown.subtitle; }
+
+signals:
+    void titleChanged();
+    void subtitleChanged();
+    void selectedChanged();
+    void colorsChanged();
+    void titleColorChanged();
+    void subtitleColorChanged();
+
+protected:
+    void componentComplete() override;
+    void itemChange(ItemChange change, const ItemChangeData &value) override;
+    void updatePolish() override;
+
+private slots:
+    void beginAnew();
+
+private:
+    struct Colors
+    {
+        QColor title;
+        QColor subtitle;
+        bool operator==(const Colors &other) const
+        {
+            return title == other.title && subtitle == other.subtitle;
+        }
+    };
+    class Fade;
+
+    void setColor(QColor &color, const QColor &newColor);
+    Colors colors() const;
+    void show(const Colors &colors);
+    void settle();
+    void changeState();
+    bool isSeen() const;
+    void listenToViews();
+    void showFade();
+
+    QString m_title;
+    QString m_subtitle;
+    QColor m_textColor;
+    QColor m_selectedColor;
+    QColor m_disabledColor;
+    QColor m_titleStyleColor;
+    QColor m_subtitleStyleColor;
+    Colors m_shown;
+    std::unique_ptr<Fade> m_fade;
+    bool m_selected = false;
+    // Until the next frame is prepared: what is shown is there for the first time, and a
+    // change of the state waits for its decision
+    bool m_new = true;
+    bool m_stateChanged = false;
+};
+
+} // namespace Material3

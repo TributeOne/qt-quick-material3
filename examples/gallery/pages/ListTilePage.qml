@@ -72,7 +72,7 @@ Item {
                 objectName: "selectableTile"
                 Layout.fillWidth: true
                 selected: true
-                title: selectableTile.selected ? qsTr("Selected") : qsTr("Not selected")
+                title: qsTr("Selectable")
                 subtitle: qsTr("Tap to change")
                 onClicked: selectableTile.selected = !selectableTile.selected
 

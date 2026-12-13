@@ -269,7 +269,8 @@ Scenes 360 wide, the tile over the full width; `ios` and `macos`.
 as `enabled`, on as `selected`), `checkbox` and `checkbox_leading` (a
 `CheckboxListTile`, off as `enabled`, on as `selected`; the check box at the
 end, and at the start with `contentPadding: EdgeInsets.zero`); those six light
-only.
+only. `selecting` (state `selecting-0100`, light): a tile of two lines 100 ms
+after it was selected.
 
 Parts: `container` (the tile), `title`, `subtitle`, `leading`, `trailing`.
 
@@ -283,7 +284,9 @@ The heights are 56, 72 and 88 plus the density adjustment
 the end (`generated/list_tile_defaults_m3.g.dart:13`). The title's text box is
 as wide as the room between leading and trailing (320 without icons), not as
 wide as the word. A selected tile has no fill in Material 3; only the color of
-its title changes. In `switch`, `trailing` is the box of the `Switch`
+its title changes. The texts go over to it in 200 ms, linearly
+(`list_tile.dart:933-937, 949-953`, `constants.dart:39`), so `selecting` shows
+both half of the way from their own colors to `primary`. In `switch`, `trailing` is the box of the `Switch`
 including its own tap target padding (60 x 40). In `checkbox`, `trailing`
 (`leading` in `checkbox_leading`) is the box of the `Checkbox`, 40 x 40 on
 both platforms: the tile asks for the shrink-wrapped tap target size

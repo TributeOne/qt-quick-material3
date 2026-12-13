@@ -64,7 +64,7 @@ class _ListTilePageState extends State<ListTilePage> {
         ),
         ListTile(
           selected: _selected,
-          title: Text(_selected ? 'Selected' : 'Not selected'),
+          title: const Text('Selectable'),
           subtitle: const Text('Tap to change'),
           onTap: () => setState(() => _selected = !_selected),
           leading: bookmark,

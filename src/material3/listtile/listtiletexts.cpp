@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from Flutter's Material library and from the Flutter framework, see listtiletexts.h.
+// Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
+// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
+// part of this project (BSD-3-Clause, see LICENSE).
+
+#include "listtiletexts.h"
+
+#include "color/colormath.h"
+#include "motion/motionclock.h"
+
+#include <QtQml/qqml.h>
+#include <QtQuick/QQuickRenderControl>
+#include <QtQuick/QQuickWindow>
+
+namespace Material3 {
+
+class ListTileTexts::Fade : public MotionClock::Client
+{
+public:
+    Fade(ListTileTexts *texts, const Colors &from, const Colors &to)
+        : from(from), to(to), m_texts(texts)
+    {
+    }
+
+    const Colors from;
+    const Colors to;
+    double elapsed = 0.0;
+
+private:
+    void advance(double milliseconds) override
+    {
+        elapsed += milliseconds;
+        // the end of this object when it was the last step
+        m_texts->showFade();
+    }
+    bool isRunning() const override { return true; }
+
+    ListTileTexts *m_texts;
+};
+
+ListTileTexts::ListTileTexts(QQuickItem *parent) : QQuickItem(parent) { }
+
+ListTileTexts::~ListTileTexts() = default;
+
+void ListTileTexts::setTitle(const QString &title)
+{
+    if (m_title == title)
+        return;
+    m_title = title;
+    beginAnew();
+    emit titleChanged();
+}
+
+void ListTileTexts::setSubtitle(const QString &subtitle)
+{
+    if (m_subtitle == subtitle)
+        return;
+    m_subtitle = subtitle;
+    beginAnew();
+    emit subtitleChanged();
+}
+
+void ListTileTexts::setSelected(bool selected)
+{
+    if (m_selected == selected)
+        return;
+    m_selected = selected;
+    changeState();
+    emit selectedChanged();
+}
+
+void ListTileTexts::setColor(QColor &color, const QColor &newColor)
+{
+    if (color == newColor)
+        return;
+    color = newColor;
+    // together with a change of the state it is the color that one fades to
+    if (!m_stateChanged)
+        settle();
+    emit colorsChanged();
+}
+
+void ListTileTexts::componentComplete()
+{
+    QQuickItem::componentComplete();
+    beginAnew();
+}
+
+void ListTileTexts::itemChange(ItemChange change, const ItemChangeData &value)
+{
+    if (change == ItemEnabledHasChanged)
+        changeState();
+    else if (change == ItemVisibleHasChanged && !value.boolValue)
+        settle(); // also without a parent
+    QQuickItem::itemChange(change, value);
+}
+
+// The colors of the texts (list_tile.dart:882-895, 1223-1235): the disabled color of the theme
+// in a disabled tile, whatever textColor is; selectedColor in a selected one; otherwise
+// textColor, and without it the color of each text's style
+ListTileTexts::Colors ListTileTexts::colors() const
+{
+    const QColor &both = !isEnabled() ? m_disabledColor
+            : m_selected              ? m_selectedColor
+                                      : m_textColor;
+    return both.isValid() ? Colors { both, both }
+                          : Colors { m_titleStyleColor, m_subtitleStyleColor };
+}
+
+void ListTileTexts::show(const Colors &colors)
+{
+    const bool title = m_shown.title != colors.title;
+    const bool subtitle = m_shown.subtitle != colors.subtitle;
+    m_shown = colors;
+    // told when both are right: a handler may read either
+    if (title)
+        emit titleColorChanged();
+    if (subtitle)
+        emit subtitleColorChanged();
+}
+
+void ListTileTexts::settle()
+{
+    if (!isComponentComplete())
+        return;
+    m_stateChanged = false;
+    m_fade.reset();
+    show(colors());
+}
+
+// What is shown now is the content of a new row, up to the next frame: also the changes that
+// follow in this step belong to it
+void ListTileTexts::beginAnew()
+{
+    if (!isComponentComplete())
+        return;
+    m_new = true;
+    polish();
+    settle();
+}
+
+void ListTileTexts::changeState()
+{
+    if (!isComponentComplete() || m_stateChanged)
+        return;
+    if (m_new || !isSeen()) {
+        settle();
+        return;
+    }
+    m_stateChanged = true;
+    listenToViews();
+    polish();
+}
+
+// Whether the next frame shows this item. A window that is hidden or covered draws none; one
+// that is drawn by a QQuickRenderControl (QQuickWidget) is seen with the window around it.
+bool ListTileTexts::isSeen() const
+{
+    if (!isVisible() || !window())
+        return false;
+    const QWindow *shownIn = QQuickRenderControl::renderWindowFor(window());
+    return (shownIn ? shownIn : window())->isExposed();
+}
+
+// The signals pooled() and reused() of the delegates this item is in. A view has made its
+// attached object for each of its delegates, the children of its contentItem; the tile may be
+// such a delegate or deep in one. The classes of the views are private, so the attached object
+// is found by the view's meta object.
+void ListTileTexts::listenToViews()
+{
+    for (QQuickItem *item = this; item->parentItem(); item = item->parentItem()) {
+        QQuickItem *view = item->parentItem()->parentItem();
+        if (!view || !view->inherits("QQuickFlickable"))
+            continue;
+        for (const QMetaObject *type = view->metaObject(); type; type = type->superClass()) {
+            const QQmlAttachedPropertiesFunc function = qmlAttachedPropertiesFunction(view, type);
+            const QObject *attached =
+                    function ? qmlAttachedPropertiesObject(item, function, false) : nullptr;
+            if (!attached || attached->metaObject()->indexOfSignal("reused()") < 0)
+                continue;
+            connect(attached, SIGNAL(pooled()), this, SLOT(beginAnew()), Qt::UniqueConnection);
+            connect(attached, SIGNAL(reused()), this, SLOT(beginAnew()), Qt::UniqueConnection);
+            break;
+        }
+    }
+}
+
+void ListTileTexts::updatePolish()
+{
+    QQuickItem::updatePolish();
+    m_new = false;
+    if (!m_stateChanged)
+        return;
+    m_stateChanged = false;
+    const Colors to = colors();
+    if (m_fade && m_fade->to == to)
+        return;
+    m_fade.reset();
+    if (m_shown == to)
+        return;
+    m_fade = std::make_unique<Fade>(this, m_shown, to);
+    MotionClock::run(m_fade.get());
+}
+
+// TextStyle.lerp (flutter: painting/text_style.dart) with Color.lerp, in a linear time
+// (flutter: widgets/implicit_animations.dart:290)
+void ListTileTexts::showFade()
+{
+    const double share = m_fade->elapsed / fadeDuration;
+    const Colors from = m_fade->from;
+    const Colors to = m_fade->to;
+    if (share >= 1.0) {
+        m_fade.reset();
+        show(to);
+        return;
+    }
+    show({ mixColors(from.title, to.title, share), mixColors(from.subtitle, to.subtitle, share) });
+}
+
+} // namespace Material3

@@ -236,7 +236,7 @@ The existing parts:
 | `color` | The value type of `Theme.colorScheme` (baseline and seed schemes), the singleton `ElevationOverlay`. Not for apps: the source's arithmetic with colors (`colormath.h`) |
 | `typography` | The value types of `Theme.textTheme`, the singleton `TextLeading` |
 | `density` | The value type of `Theme.visualDensity` |
-| `motion` | The singletons `Durations` and `Easings`. Not for apps: `AnimationController`, the source's controller on the clock of a control, and `MotionClock`, the one animation that moves the toggles |
+| `motion` | The singletons `Durations` and `Easings`. Not for apps: `AnimationController`, the source's controller on the clock of a control, and `MotionClock`, the one animation that moves the toggles and the colors of the list tiles |
 | `gesture` | Not for apps: `DragFilter`, a press that may become a tap or a sideways drag as the source's recognizers see it, an event filter on a control, and `PressTimer`, its press timeout; `Switch` and `Slider` use them |
 | `shape` | The singleton `Shapes` |
 | `elevation` | The singleton `Elevations` |
@@ -246,7 +246,7 @@ The existing parts:
 | `shadow` | `ElevationShadow` |
 | `buttons` | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton` |
 | `segmentedbutton` | The extra type `SegmentedButton` with its segments declared as `ButtonSegment`. Parts: `background` (the outline), `itemAt(i)` the button of a segment with its `background` (the fill as clipped), `labelItem`, `iconItem`; `dividerAt(i)`. Not for apps: `SegmentedButtonSegment` |
-| `listtile` | `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, with the layout of a tile as a function (`listtilelayout.h`). Not for apps: `ListTileSurface` (`listtilesurface.h`), a container that makes the feedback of the states when it is first needed |
+| `listtile` | `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, with the layout of a tile as a function (`listtilelayout.h`). Not for apps: `ListTileSurface` (`listtilesurface.h`), a container that makes the feedback of the states when it is first needed, and `ListTileTexts` (`listtiletexts.h`), the colors of the title and the subtitle and their fade |
 | `switch` | The style's `Switch`: the track and the thumb with their motion, the radial reaction and the drag; icons in the thumb still open. Parts of `SwitchIndicator`: `trackItem`, `outlineItem`, `thumbItem`, `reactionItem` (null until it is first shown). Not for apps: `SwitchMotion` (what is shown at a moment, with the curves as functions), `SwitchInput` (its tap and drag on `DragFilter`, `switchinput.h`) |
 | `slider` | The style's `Slider`, continuous and discrete, with the secondary track and the value indicator. Parts: `trackItem` (the background, a `SliderTrack` with `activeItem`, `inactiveItem`, `secondaryItem`, `ticks`), `thumbItem` (the handle), `overlayItem` and `valueIndicatorItem` (null until they are first shown). Not for apps: `SliderTrack`, `SliderThumb`, `SliderValueIndicator`, `SliderMotion` (what is shown at a moment, with the rules as functions), `SliderInput` (its press, tap and drag on `DragFilter`, `sliderinput.h`) |
 | `toggle` | Not for apps: `ToggleMotion`, what moves in a check box and a radio button: the way between off and on and the radial reaction, on the one clock of the part `motion` |

@@ -41,6 +41,10 @@ carry a header saying so:
   is part of the Flutter repository)
 - `src/material3/viewinsets/viewinsets.h`, `src/material3/viewinsets/viewinsets.cpp` (from
   the framework and its engine)
+- `src/material3/reveal/reveal.h`, `src/material3/reveal/reveal.cpp`,
+  `src/material3/reveal/caretreveal.h`, `src/material3/reveal/caretreveal.cpp`,
+  `src/material3/reveal/flickablescroll_p.h`, `src/material3/reveal/flickablescroll.cpp`
+  (from the framework)
 
 `material_ui` is distributed under the following license. The Flutter framework is
 distributed under the same terms, with the copyright line "Copyright 2014 The Flutter

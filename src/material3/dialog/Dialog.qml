@@ -217,6 +217,10 @@ T.Dialog {
     // alignment (dialog_defaults_m3.g.dart:13, dialog.dart:298)
     anchors.centerIn: T.Overlay.overlay
 
+    // The dialog goes above the keyboard by itself, so the keyboard covers nothing of what
+    // is in it, also while it is still on the way (keyboardroom.h)
+    KeyboardRoom.made: room.centered
+
     // What the dialog's children inherit: the content's text style, bodyMedium
     // (dialog_defaults_m3.g.dart:42, dialog.dart:879-880), also in a window that is not
     // the style's ApplicationWindow

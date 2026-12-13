@@ -83,6 +83,16 @@ ApplicationWindow {
         id: pageList
     }
 
+    // What the on-screen keyboard covers of the open page, as room at its end, so that the
+    // last text fields come above it. Here once for all pages, which reach down to the
+    // window's edge. The fields go there by themselves. The original's Scaffold ends its
+    // body above the keyboard instead.
+    Binding {
+        target: window.flickableOf(stack.currentItem)
+        property: "bottomMargin"
+        value: ViewInsets.bottom
+    }
+
     StackView {
         id: stack
 

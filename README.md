@@ -34,7 +34,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Shapes`, `Elevations`, `StateLayers` |
-| Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers) |
+| Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal` |
 | Gallery | One page per subject in `examples/gallery` |
 
 Why things are the way they are is recorded in [docs/decisions](docs/decisions/README.md).
@@ -171,6 +171,62 @@ the application and not `Theme.brightness`: an app that sets a brightness of its
 `Application.styleHints.colorScheme` with it (`Qt.Light`, `Qt.Dark`, or `Qt.Unknown` for the
 system's). That holds for the whole app; a single page cannot have another one.
 
+### The on-screen keyboard
+
+A `TextField` keeps the line being edited in view by itself, as the original's does: at the
+focus and while the user types, every `Flickable` around it scrolls in 100 ms until the line
+shows with `scrollPadding` (20) above and below, above the keyboard too, and it stays there
+while the keyboard comes up. A field that shows already moves nothing, and a drag of the user
+wins. The page has one thing to do: give its `Flickable` (a `ListView`, a `GridView`) room at
+the end for what the keyboard covers of it, else its last fields cannot come up that far.
+
+```qml
+Flickable {
+    anchors.fill: parent
+    contentHeight: form.height
+    // for a page that reaches down to the window's lower edge; the larger of the two where
+    // it also leaves room for the home indicator
+    bottomMargin: ViewInsets.bottom
+
+    Column {
+        id: form
+
+        TextField { labelText: qsTr("Name") }
+        TextField { labelText: qsTr("Town") }
+    }
+}
+```
+
+A page that ends above the keyboard by itself needs no margin, and neither does a `Dialog`.
+What `bottomMargin` covers counts as not shown, so the two are never added up.
+
+Qt's own inputs, a `TextArea` say, get the same with a `CaretReveal`:
+
+```qml
+TextArea {
+    id: notes
+
+    CaretReveal {
+        input: notes
+    }
+}
+```
+
+A `TextArea` with a `Flickable` of its own (`TextArea.flickable`) takes `scrollPadding: 0`:
+Qt keeps its cursor in view while the user types, up to the edge, and `CaretReveal` adds the
+keyboard.
+
+`revealEnabled: false`, on the field or on `CaretReveal`, stops it, for an app that wants to
+show something else first, an error text say. `Reveal.offset(flickable, top, bottom)` gives
+the `contentY` at which such a part shows, above the keyboard as well.
+
+On iOS Qt also moves the whole window up so that the cursor is above the keyboard, and it
+does not notice that the page has scrolled (Qt 6.11.3: `qiosinputcontext.mm:441-501`,
+`680`). The two add up: the field ends too high, by up to the height of the keyboard, until
+the user types. Qt has no switch for it. An app either keeps Qt from moving the window with
+native code of its own, which is how it was tried, or it leaves it to Qt with
+`revealEnabled: false` on iOS, which should do but has not been tried.
+
 ### Text
 
 A `Label` has the theme's color for text and, in an `ApplicationWindow` of this style, the
@@ -215,6 +271,7 @@ Label {
 | `ElevationOverlay` | `applySurfaceTint(color, surfaceTint, elevation)`: a surface color with the tint of its elevation |
 | `TextLeading` | `pixelLineHeight(fontSize, lineHeight)`, `topPadding(...)` and `bottomPadding(...)`: what a `Text` item needs to lay out its lines as the source does (see [Text](#text)) |
 | `ViewInsets` | `bottom`: the height of the lower part of the window that the on-screen keyboard covers, 0 without one (always on the desktop); the source's `MediaQuery.viewInsetsOf(context).bottom`. Content that has to stay above the keyboard, in a `BottomSheet` say, pads itself with it, as in the source; it is not animated. By default it follows Qt's report of the keyboard; an app that knows the keyboard better assigns its own value, which holds until it assigns `undefined` |
+| `Reveal` | `offset(flickable, top, bottom)`: the `contentY` at which that part of a `Flickable`'s content shows, above the keyboard too; the nearest one, and the present one when it shows already |
 
 ```qml
 NumberAnimation {
@@ -421,7 +478,8 @@ Column {
 - **TextField:** the style's `TextField` with the source's `InputDecoration` laid flat on it:
   `labelText`, `helperText`, `errorText`, `prefixIcon`, `suffixIcon` (icon names), `filled`,
   `border` (`TextField.Underline`, the default, or `TextField.Outline`), `fillColor`,
-  `cursorWidth`, `cursorColor`. `placeholderText` is the source's hintText: a hint that does
+  `cursorWidth`, `cursorColor`, `scrollPadding` and `revealEnabled`
+  (see [The on-screen keyboard](#the-on-screen-keyboard)). `placeholderText` is the source's hintText: a hint that does
   not float. The field takes the width it is given; its implicit width is that of the text
   or hint plus the paddings.
 - **ItemDelegate:** list rows can be Qt's own `ItemDelegate`: in the style `Material3` it
@@ -569,6 +627,13 @@ Each is stated where the code is, with its sources; the file is named here.
 - **TextField:** the selection toolbar, handles, magnifier, the counter of `maximumLength`
   and more than one line are not ported. A focus an app gives with `forceActiveFocus`
   selects nothing; only the tab key selects all, on desktop platforms (`TextField.qml`).
+- **Keeping the line in view:** moving only the cursor or the selection scrolls nothing; the
+  original's field follows the user there (flutter: `widgets/editable_text.dart:5147`), and
+  Qt does not tell the user's move from the program's. A read-only field scrolls nothing;
+  the original's does while the keyboard comes up. No more room for the handle of a selection
+  on Android. A drag goes on when the user types meanwhile. In a `Flickable` that gets lower
+  while the keyboard is up the line is brought into view once more
+  (`src/material3/reveal/caretreveal.h`).
 - **Dialog:** a fade that is turned around begins anew. No text-scale paddings.
   Above the keyboard and in the middle of the safe area it is drawn moved, and its `x`
   and `y` stay those of the middle of the window. An app's own footer, such as a `RowLayout`, gets no padding from

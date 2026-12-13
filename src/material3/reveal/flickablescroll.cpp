@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from the Flutter framework 3.47.9 (https://github.com/flutter/flutter), see
+// caretreveal.h.
+// Copyright 2014 The Flutter Authors. Used under the BSD 3-Clause License, see
+// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
+
+#include "flickablescroll_p.h"
+#include "motion/easings.h"
+
+#include <QtQuick/QQuickItem>
+
+#include <cmath>
+
+namespace Material3 {
+
+// _caretAnimationDuration and _caretAnimationCurve, Curves.fastOutSlowIn (flutter:
+// widgets/editable_text.dart:4558-4559, animation/curves.dart:1867)
+static constexpr int duration = 100;
+static constexpr Cubic fastOutSlowIn { 0.4, 0.0, 0.2, 1.0 };
+
+FlickableScroll::FlickableScroll(QQuickItem *flickable) : m_flickable(flickable)
+{
+    m_animation.setDuration(duration);
+    m_animation.setStartValue(0.0);
+    m_animation.setEndValue(1.0);
+    connect(&m_animation, &QVariantAnimation::valueChanged, this, [this](const QVariant &value) {
+        // the value is also told when the animation is set up or rewound
+        if (m_animation.state() == QAbstractAnimation::Running)
+            step(value.toReal());
+    });
+    connect(&m_animation, &QVariantAnimation::finished, this, &FlickableScroll::stop);
+}
+
+bool FlickableScroll::scrolls(const QQuickItem *flickable, const QQuickItem *item)
+{
+    if (!flickable->inherits("QQuickFlickable"))
+        return false;
+    const auto *content = flickable->property("contentItem").value<QQuickItem *>();
+    return content && content->isAncestorOf(item);
+}
+
+bool FlickableScroll::scrollTo(qreal contentY, bool animated)
+{
+    // a drag goes on from where the finger is, whatever is written meanwhile
+    if (!m_flickable || m_flickable->property("dragging").toBool())
+        return false;
+    stop();
+    if (!animated) {
+        write(contentY);
+        return true;
+    }
+    m_from = m_written = m_flickable->property("contentY").toReal();
+    m_to = contentY;
+    connect(m_flickable, SIGNAL(movementStarted()), this, SLOT(stop()));
+    connect(m_flickable, SIGNAL(contentYChanged()), this, SLOT(contentYMoved()));
+    m_animation.start();
+    return true;
+}
+
+void FlickableScroll::stop()
+{
+    m_animation.stop();
+    if (m_flickable)
+        disconnect(m_flickable, nullptr, this, nullptr);
+}
+
+void FlickableScroll::step(qreal progress)
+{
+    if (!m_flickable) {
+        stop();
+        return;
+    }
+    write(m_from + (m_to - m_from) * fastOutSlowIn.transform(progress));
+}
+
+void FlickableScroll::write(qreal contentY)
+{
+    m_writing = true;
+    m_flickable->setProperty("contentY", contentY);
+    m_writing = false;
+    if (m_flickable)
+        m_written = m_flickable->property("contentY").toReal();
+}
+
+void FlickableScroll::contentYMoved()
+{
+    if (m_writing)
+        return;
+    // Somebody else moves it: the user, through a scroller of the app's. But a Flickable
+    // also puts contentY on a whole pixel when its height, its content's or a margin
+    // changes (Qt 6.11.3: QQuickFlickablePrivate::fixup() in qquickflickable.cpp).
+    const qreal contentY = m_flickable->property("contentY").toReal();
+    if (std::abs(contentY - m_written) >= 1 || contentY != std::round(contentY))
+        stop();
+}
+
+} // namespace Material3

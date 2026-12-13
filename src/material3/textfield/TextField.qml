@@ -51,6 +51,13 @@ import Material3
 // else the helper text its description, and a new error text is announced. An app's own Accessible.name or
 // Accessible.description replaces these.
 //
+// The line that is edited stays in view: when the field gets the focus and when the user
+// types, every Flickable around the field scrolls in 100 ms until the line shows with
+// scrollPadding above and below, and it does so at once while the on-screen keyboard comes
+// up (CaretReveal, caretreveal.h, with what it does differently from the source). The page
+// has one thing to do, to give its Flickable a bottomMargin of what the keyboard covers of
+// it, so that its last fields can come up that far.
+//
 // Parts, for measurement and tests: background is the container, which ends above the
 // helper or error text, and the properties that end in Item below, each an item that is
 // exactly the box of what it names, or null while the field has no such part.
@@ -107,6 +114,13 @@ T.TextField {
     // The color scheme's primary (app.dart:966-967, text_field.dart:1638). A field with an
     // error has the error color whatever is set here (text_field.dart:1235-1238, :1636).
     property color cursorColor: control.Theme.colorScheme.primary
+    // What stays free above and below the line when the field brings it into view
+    // (text_field.dart:321), see above. It counts from the next time on.
+    property real scrollPadding: 20
+    // Whether the field brings its line into view. Not in the source: for an app that wants
+    // something else to show first. It is read in the frame that would scroll; false stops a
+    // scroll that runs, at once, and true scrolls nothing by itself.
+    property bool revealEnabled: true
 
     // The label as it is drawn: the scaled box when it has floated
     readonly property Item labelItem: decoration.labelItem
@@ -175,6 +189,13 @@ T.TextField {
     // packages/flutter/lib/src/widgets/editable_text.dart:2106-2119, :4776-4794;
     // tools/golden/SCENES.md names the lines of the pinned version).
     onActiveFocusChanged: {
+        // only the field with the focus has one
+        if (control.activeFocus) {
+            inputBox.caretReveal = revealComponent.createObject(control) as CaretReveal;
+        } else if (inputBox.caretReveal !== null) {
+            inputBox.caretReveal.destroy();
+            inputBox.caretReveal = null;
+        }
         if (!control.activeFocus || (control.focusReason !== Qt.TabFocusReason && control.focusReason !== Qt.BacktabFocusReason))
             return;
         const platform = control.Theme.platform;
@@ -231,6 +252,21 @@ T.TextField {
         id: sensor
     }
 
+    Component {
+        id: revealComponent
+
+        CaretReveal {
+            // The source's caret: as high as the line, on iOS and macOS 2 higher, half of it
+            // on either side (TextFieldCursor.qml)
+            readonly property real extra: control.Theme.platform === Theme.IOS || control.Theme.platform === Theme.MacOS ? 1 : 0
+
+            input: control
+            caretRectangle: Qt.rect(control.cursorRectangle.x, inputBox.y - extra, 1, inputBox.height + 2 * extra)
+            scrollPadding: control.scrollPadding
+            revealEnabled: control.revealEnabled
+        }
+    }
+
     FontMetrics {
         id: metrics
 
@@ -273,6 +309,8 @@ T.TextField {
 
         // what the line has above the letters: half of what it is higher than the font
         readonly property real leading: (decoration.inputLineHeight - (metrics.ascent + metrics.descent)) / 2
+        // what keeps the line in view while the field has the focus, else null
+        property CaretReveal caretReveal: null
 
         x: control.leftPadding
         y: decoration.inputTop

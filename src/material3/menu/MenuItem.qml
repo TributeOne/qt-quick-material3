@@ -7,6 +7,7 @@
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
 
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Templates as T
 import Material3
@@ -55,15 +56,35 @@ import Material3
 // - Triggering: the template emits triggered() and closes the menu; the source pops the
 //   route first and calls onTap then (popup_menu.dart:409-414).
 //
+// What is seen of an entry, its text and its state layers, is made when its menu opens for the
+// first time: most menus of a page are never opened. The entry itself is there from the start,
+// with its text, its action, its name for assistive technology and its implicit size, so a menu
+// has its width before it has been open.
+//
 // For measuring and tests: labelItem is the text, exactly the box of its lines (one line
-// of labelLarge is 20 high). The entry itself is the part the reference calls item_N.
+// of labelLarge is 20 high), null until it is made. The entry itself is the part the reference calls item_N.
 T.MenuItem {
     id: control
 
-    readonly property Item labelItem: label
+    property Item labelItem: null
 
-    implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
-    implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
+    // Makes what is seen, unless the app has its own. The menu asks for it before it opens.
+    function makeLook(): void {
+        if (control.background === null)
+            control.background = backgroundComponent.createObject(control) as Item;
+        if (control.contentItem === null) {
+            control.contentItem = textComponent.createObject(control) as Item;
+            control.labelItem = control.contentItem.children[0];
+        }
+    }
+
+    function makeLookIfSeen(): void {
+        if (control.menu === null || control.menu.visible)
+            control.makeLook();
+    }
+
+    implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, (control.contentItem ? implicitContentWidth : MenuMotion.textWidth(control.text, control.font)) + leftPadding + rightPadding)
+    implicitHeight: Math.max((background ? implicitBackgroundHeight : 48) + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
 
     horizontalPadding: 12 // popup_menu_defaults_m3.g.dart:50
     verticalPadding: 0 // popup_menu_defaults_m3.g.dart:50
@@ -81,96 +102,117 @@ T.MenuItem {
     // hovered, and what the pointer does reaches what is below the menu (MenuEntries.qml)
     containmentMask: (control.ListView.view as MenuEntries)?.pointerMask ?? null
 
-    // only a release is a tap (StateLayer.confirm)
-    onDownChanged: {
-        if (!control.down)
-            pressLayer.cancel();
-    }
     // A word still being composed is in a text field's text before clicked()
     // (textfield/composedtext.h)
-    onReleased: {
-        ComposedText.commit();
-        pressLayer.confirm();
+    onReleased: ComposedText.commit()
+
+    onMenuChanged: {
+        if (control.menu !== null)
+            control.makeLookIfSeen();
     }
+    Component.onCompleted: control.makeLookIfSeen()
 
-    contentItem: Item {
-        implicitWidth: label.implicitWidth
-        implicitHeight: label.implicitHeight
+    Component {
+        id: textComponent
 
-        // The line or the lines of the text and nothing around them: not the contentItem,
-        // which the control stretches over all that is inside its paddings
-        Label {
-            id: label
+        Item {
+            implicitWidth: label.implicitWidth
+            implicitHeight: label.implicitHeight
 
-            // AlignmentDirectional.centerStart (popup_menu.dart:448)
-            x: control.mirrored ? parent.width - label.width : 0
-            y: (parent.height - label.height) / 2
-            width: Math.min(label.implicitWidth, parent.width)
-            text: control.text
-            textFormat: Text.PlainText
-            font: control.font
-            // popup_menu_defaults_m3.g.dart:23-26: onSurface, a disabled entry's at 0.38
-            color: Qt.alpha(control.Theme.colorScheme.onSurface, 1 - 0.62 * label.disabledShare)
-            // The height of the style's lines, also with a font size of the app's
-            // (Label.qml)
-            lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.labelLarge.lineHeight)
-            wrapMode: Text.Wrap
-            Accessible.ignored: true
+            // The line or the lines of the text and nothing around them: not the contentItem,
+            // which the control stretches over all that is inside its paddings
+            Label {
+                id: label
 
-            // How far the text is on its way to the disabled color. What runs is the change
-            // of enabled, AnimatedDefaultTextStyle over kThemeChangeDuration
-            // (popup_menu.dart:441-443, constants.dart:39); the theme itself is taken at
-            // once. An entry gets the theme of the window only when its menu opens, and
-            // the source's entry has its theme from its first frame: a Behavior on the
-            // color would run from the old theme to the new one while the entry fades in.
-            property real disabledShare: control.enabled ? 0 : 1
+                // AlignmentDirectional.centerStart (popup_menu.dart:448)
+                x: control.mirrored ? parent.width - label.width : 0
+                y: (parent.height - label.height) / 2
+                width: Math.min(label.implicitWidth, parent.width)
+                text: control.text
+                textFormat: Text.PlainText
+                font: control.font
+                // popup_menu_defaults_m3.g.dart:23-26: onSurface, a disabled entry's at 0.38
+                color: Qt.alpha(control.Theme.colorScheme.onSurface, 1 - 0.62 * label.disabledShare)
+                // The height of the style's lines, also with a font size of the app's
+                // (Label.qml)
+                lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.labelLarge.lineHeight)
+                wrapMode: Text.Wrap
+                Accessible.ignored: true
 
-            Behavior on disabledShare {
-                NumberAnimation {
-                    duration: 200 // constants.dart:39
+                // How far the text is on its way to the disabled color. What runs is the change
+                // of enabled, AnimatedDefaultTextStyle over kThemeChangeDuration
+                // (popup_menu.dart:441-443, constants.dart:39); the theme itself is taken at
+                // once. An entry gets the theme of the window only when its menu opens, and
+                // the source's entry has its theme from its first frame: a Behavior on the
+                // color would run from the old theme to the new one while the entry fades in.
+                property real disabledShare: control.enabled ? 0 : 1
+
+                Behavior on disabledShare {
+                    NumberAnimation {
+                        duration: 200 // constants.dart:39
+                    }
                 }
             }
         }
     }
 
-    // The hover that is shown (see HoverSensor.qml). None while the menu closes; a
-    // disabled sensor keeps no hover from what lies below it.
-    HoverSensor {
-        id: sensor
+    Component {
+        id: backgroundComponent
 
-        enabled: !((control.ListView.view as MenuEntries)?.closing ?? false)
-    }
+        Item {
+            implicitHeight: 48 // kMinInteractiveDimension, popup_menu.dart:289, constants.dart:27
 
-    background: Item {
-        implicitHeight: 48 // kMinInteractiveDimension, popup_menu.dart:289, constants.dart:27
+            // The hover that is shown (see HoverSensor.qml). None while the menu closes; a
+            // disabled sensor keeps no hover from what lies below it.
+            HoverSensor {
+                id: sensor
 
-        // Two layers, because a StateLayer has one color for its highlights, and the
-        // pressed highlight has another one than the hovered and the focused one here
-        StateLayer {
-            anchors.fill: parent
-            // theme_data.dart:561-562
-            color: control.Theme.dark ? "#ffffff" : "#000000"
-            hoverOpacity: 0.04 // theme_data.dart:562
-            focusOpacity: 0.12 // theme_data.dart:561
-            enabled: control.enabled
-            hovered: sensor.hovered
-            focused: control.visualFocus
-        }
+                target: control
+                enabled: !((control.ListView.view as MenuEntries)?.closing ?? false)
+            }
 
-        StateLayer {
-            id: pressLayer
+            // Two layers, because a StateLayer has one color for its highlights, and the
+            // pressed highlight has another one than the hovered and the focused one here
+            StateLayer {
+                anchors.fill: parent
+                // theme_data.dart:561-562
+                color: control.Theme.dark ? "#ffffff" : "#000000"
+                hoverOpacity: 0.04 // theme_data.dart:562
+                focusOpacity: 0.12 // theme_data.dart:561
+                enabled: control.enabled
+                hovered: sensor.hovered
+                focused: control.visualFocus
+            }
 
-            anchors.fill: parent
-            // highlightColor and splashColor (theme_data.dart:595-596). The opacity 1
-            // shows each at its own alpha, as the source paints them
-            // (ink_well.dart:1427-1428, 1440-1443).
-            color: control.Theme.dark ? "#40cccccc" : "#66bcbcbc"
-            rippleColor: control.Theme.dark ? "#40cccccc" : "#66c8c8c8"
-            pressedOpacity: 1
-            enabled: control.enabled
-            pressed: control.down
-            pressX: control.pressX
-            pressY: control.pressY
+            StateLayer {
+                id: pressLayer
+
+                anchors.fill: parent
+                // highlightColor and splashColor (theme_data.dart:595-596). The opacity 1
+                // shows each at its own alpha, as the source paints them
+                // (ink_well.dart:1427-1428, 1440-1443).
+                color: control.Theme.dark ? "#40cccccc" : "#66bcbcbc"
+                rippleColor: control.Theme.dark ? "#40cccccc" : "#66c8c8c8"
+                pressedOpacity: 1
+                enabled: control.enabled
+                pressed: control.down
+                pressX: control.pressX
+                pressY: control.pressY
+            }
+
+            Connections {
+                // only a release is a tap (StateLayer.confirm)
+                function onDownChanged() {
+                    if (!control.down)
+                        pressLayer.cancel();
+                }
+
+                function onReleased() {
+                    pressLayer.confirm();
+                }
+
+                target: control
+            }
         }
     }
 }

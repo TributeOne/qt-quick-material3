@@ -7,6 +7,9 @@
 
 #include "menumotion.h"
 
+#include <QtGui/QTextLayout>
+#include <QtGui/QTextOption>
+
 #include <QtCore/QtGlobal>
 
 #include <cmath>
@@ -74,6 +77,29 @@ qreal MenuMotion::width(qreal entryWidth)
     // flutter: rendering/proxy_box.dart:664-670
     const qreal stepped = std::ceil(qMax(entryWidth, 0.0) / widthStep) * widthStep;
     return qBound(minWidth, stepped, maxWidth); // popup_menu.dart:772-775
+}
+
+// As Qt's Text does it (Qt 6.11.3: qquicktext.cpp, setupTextLayout()): the widest line, each
+// laid out without a limit, by the font's own metrics
+qreal MenuMotion::textWidth(const QString &text, const QFont &font)
+{
+    if (text.isEmpty())
+        return 0.0;
+    QString lines = text;
+    lines.replace(QLatin1Char('\n'), QChar::LineSeparator);
+    QTextLayout layout(lines, font);
+    QTextOption option;
+    option.setUseDesignMetrics(true);
+    option.setWrapMode(QTextOption::ManualWrap);
+    layout.setTextOption(option);
+    qreal width = 0.0;
+    layout.beginLayout();
+    for (QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine()) {
+        line.setLineWidth(1.0e6);
+        width = qMax(width, line.naturalTextWidth());
+    }
+    layout.endLayout();
+    return width;
 }
 
 } // namespace Material3

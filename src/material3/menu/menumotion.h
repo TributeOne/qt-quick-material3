@@ -12,6 +12,7 @@
 #pragma once
 
 #include <QtQml/qqmlregistration.h>
+#include <QtGui/QFont>
 #include <QtCore/QObject>
 
 namespace Material3 {
@@ -81,6 +82,11 @@ public:
     // rendering/proxy_box.dart:664-670), and no less than the smallest and no more than
     // the largest width (popup_menu.dart:772-775).
     Q_INVOKABLE static qreal width(qreal entryWidth);
+
+    // The implicit width of a Text with this text and font, without a Text: so a menu has its
+    // width before it has ever been open, when its entries have no labels yet. An app places
+    // a menu by it: menu.popup(button, button.width - menu.width, button.height).
+    Q_INVOKABLE static qreal textWidth(const QString &text, const QFont &font);
 };
 
 } // namespace Material3

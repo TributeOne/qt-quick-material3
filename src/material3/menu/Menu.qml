@@ -235,6 +235,11 @@ T.Menu {
     }
 
     background: Item {
+        // Not before the first step of the opening: Qt gives a popup that has closed the opacity
+        // 1 (Qt 6.11.3: qquickpopup.cpp, finalizeExitTransition()), and a shadow without a size
+        // is a faint dot
+        visible: control.motionTime > 0
+
         // While the menu fades, the surface and its shadow fade as one picture, as below
         // the source's FadeTransition (popup_menu.dart:795-797): the shadow is also drawn
         // under the surface and would show through it otherwise. The picture is a layer
@@ -302,7 +307,12 @@ T.Menu {
         }
     }
 
-    onAboutToShow: control.closing = false
+    onAboutToShow: {
+        control.closing = false;
+        // before the first picture, so that the menu has its width in it
+        for (let i = 0; i < control.count; ++i)
+            (control.itemAt(i) as MenuItem)?.makeLook();
+    }
     onAboutToHide: control.closing = true
     onOpened: control.closing = false
     onClosed: control.closing = false

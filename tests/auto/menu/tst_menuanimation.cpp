@@ -266,7 +266,15 @@ void tst_MenuAnimation::labelTakesTheThemeAtOnce()
                        "MenuItem { objectName: \"item1\"; text: \"Item 2\"; enabled: false }\n"
                        "} }");
     QVERIFY(scene.isValid());
+    // the labels are made at the first opening, here in the dark theme
+    QObject *menu = scene.find<QObject>(QStringLiteral("menu"));
+    QVERIFY(menu);
+    QMetaObject::invokeMethod(menu, "open");
     scene.step(0);
+    scene.step(MenuMotion::duration);
+    QMetaObject::invokeMethod(menu, "close");
+    scene.step(0);
+    scene.step(400);
     const QQuickItem *label0 =
             scene.find(QStringLiteral("item0"))->property("labelItem").value<QQuickItem *>();
     const QQuickItem *label1 =

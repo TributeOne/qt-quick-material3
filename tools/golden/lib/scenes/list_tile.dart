@@ -115,6 +115,28 @@ final List<Scene> listTileScenes = <Scene>[
       onTap: () {},
     ),
   ),
+  // Texts at the start and the end without a style of their own.
+  Scene(
+    id: 'list_tile/labels',
+    size: const Size(360, 88),
+    states: const <String>['enabled', 'disabled', 'selected'],
+    themes: const <String>['light'],
+    parts: <Part>[
+      _container(),
+      _titlePart(),
+      Part.text('leading', inside(_tile, find.text('12'))),
+      Part.text('trailing', inside(_tile, find.text('3:20'))),
+    ],
+    builder: (SceneContext context) => ListTile(
+      key: targetKey,
+      leading: const Text('12'),
+      title: _title,
+      trailing: const Text('3:20'),
+      enabled: !context.disabled,
+      selected: context.selected,
+      onTap: () {},
+    ),
+  ),
   // A SwitchListTile, off (`enabled`) and on (`selected`). `trailing` is the
   // box of the Switch, which includes its own tap target padding.
   Scene(

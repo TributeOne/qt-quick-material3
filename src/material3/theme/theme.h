@@ -55,6 +55,7 @@ class Theme : public QQuickAttachedPropertyPropagator
     Q_PROPERTY(bool dark READ isDark NOTIFY darkChanged FINAL)
     Q_PROPERTY(Material3::ColorScheme colorScheme READ colorScheme NOTIFY colorSchemeChanged
                FINAL)
+    Q_PROPERTY(QColor disabledColor READ disabledColor NOTIFY darkChanged FINAL)
     Q_PROPERTY(Material3::TextTheme textTheme READ textTheme NOTIFY textThemeChanged FINAL)
     Q_PROPERTY(Material3::VisualDensity visualDensity READ visualDensity
                NOTIFY visualDensityChanged FINAL)
@@ -128,6 +129,13 @@ public:
     // effect (theme_data.dart:538), with one the scheme computed from it
     // (theme_data.dart:531-537).
     ColorScheme colorScheme() const { return m_colorScheme; }
+
+    // Texts and icons of what cannot be used: Colors.white38 and Colors.black38
+    // (theme_data.dart:594, colors.dart:359, 465). Not a role of the color scheme.
+    QColor disabledColor() const
+    {
+        return m_dark ? QColor(255, 255, 255, 0x62) : QColor(0, 0, 0, 0x61);
+    }
 
     // The text styles in effect: those of the platform, in the font family if one is set,
     // with the color scheme's color for text (theme_data.dart:599-606, typography.h)

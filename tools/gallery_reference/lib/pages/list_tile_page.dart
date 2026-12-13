@@ -1,7 +1,7 @@
 // The counterpart of examples/gallery/pages/ListTilePage.qml.
 //
 // ListTile and SwitchListTile: tiles of one, two and three lines, with icons before and
-// after the texts, selected and disabled, one in colors of the app, one that only shows
+// after the texts, selected, disabled and dimmed, one with texts at its sides, one in colors of the app, one that only shows
 // something, one with buttons as its subtitle, one with a drag handle, and one with a
 // switch. A tap on the selectable tile selects it; a tap on the switch tile toggles its
 // switch. A tile that does nothing on a tap is not interactive: the original gives a tile
@@ -80,6 +80,22 @@ class _ListTilePageState extends State<ListTilePage> {
           title: Text('Disabled'),
           subtitle: Text('Supporting text'),
           leading: bookmark,
+        ),
+        // looks disabled, and the button in it works
+        ListTile(
+          onTap: _ignore,
+          enabled: false,
+          title: const Text('Dimmed'),
+          subtitle: const Text('The button works'),
+          trailing: IconButton(
+            onPressed: _ignore,
+            icon: const Icon(Icons.delete, semanticLabel: 'Remove'),
+          ),
+        ),
+        const ListTile(
+          title: Text('Texts at the sides'),
+          leading: Text('12'),
+          trailing: Text('3:20'),
         ),
         ListTile(
           onTap: _ignore,

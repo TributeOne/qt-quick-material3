@@ -111,6 +111,7 @@ void tst_Theme::darkOfExplicitBrightness()
     QSignalSpy darkSpy(theme, &Theme::darkChanged);
     theme->setBrightness(Theme::Dark);
     QVERIFY(theme->isDark());
+    QCOMPARE(theme->disabledColor(), QColor(255, 255, 255, 0x62)); // colors.dart:465
     QCOMPARE(darkSpy.count(), 1);
     theme->setBrightness(Theme::Light);
     QVERIFY(!theme->isDark());

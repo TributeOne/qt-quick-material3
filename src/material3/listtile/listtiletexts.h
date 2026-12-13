@@ -10,13 +10,18 @@
 
 #pragma once
 
+#include "typography/textstyle.h"
+
 #include <QtQml/qqmlregistration.h>
 #include <QtQuick/QQuickItem>
 #include <QtGui/QColor>
 
 #include <memory>
+#include <vector>
 
 namespace Material3 {
+
+class ListTileLabel;
 
 // The item that ListTileContent is, with the colors its title and its subtitle show at a
 // moment, and nothing an app uses.
@@ -47,6 +52,8 @@ class ListTileTexts : public QQuickItem
     Q_PROPERTY(QString title READ title WRITE setTitle NOTIFY titleChanged FINAL)
     Q_PROPERTY(QString subtitle READ subtitle WRITE setSubtitle NOTIFY subtitleChanged FINAL)
     Q_PROPERTY(bool selected READ isSelected WRITE setSelected NOTIFY selectedChanged FINAL)
+    // The colors of a disabled tile, in one that is not disabled (ListTile.dimmed)
+    Q_PROPERTY(bool dimmed READ isDimmed WRITE setDimmed NOTIFY dimmedChanged FINAL)
     // The color of both texts, and that of a selected tile; not valid, which textColor is by
     // default, each text has the color of its style
     Q_PROPERTY(QColor textColor READ textColor WRITE setTextColor NOTIFY colorsChanged FINAL)
@@ -59,6 +66,9 @@ class ListTileTexts : public QQuickItem
                NOTIFY colorsChanged FINAL)
     Q_PROPERTY(QColor subtitleStyleColor READ subtitleStyleColor WRITE setSubtitleStyleColor
                NOTIFY colorsChanged FINAL)
+    // The style of a Label before or after the texts (ListTile.leadingAndTrailingTextStyle)
+    Q_PROPERTY(Material3::TextStyle leadingAndTrailingStyle READ leadingAndTrailingStyle WRITE
+               setLeadingAndTrailingStyle NOTIFY leadingAndTrailingStyleChanged FINAL)
     // What the texts show now
     Q_PROPERTY(QColor titleColor READ titleColor NOTIFY titleColorChanged FINAL)
     Q_PROPERTY(QColor subtitleColor READ subtitleColor NOTIFY subtitleColorChanged FINAL)
@@ -85,6 +95,8 @@ public:
     void setSubtitle(const QString &subtitle);
     bool isSelected() const { return m_selected; }
     void setSelected(bool selected);
+    bool isDimmed() const { return m_dimmed; }
+    void setDimmed(bool dimmed);
     QColor textColor() const { return m_textColor; }
     void setTextColor(const QColor &color) { setColor(m_textColor, color); }
     QColor selectedColor() const { return m_selectedColor; }
@@ -96,6 +108,9 @@ public:
     QColor subtitleStyleColor() const { return m_subtitleStyleColor; }
     void setSubtitleStyleColor(const QColor &color) { setColor(m_subtitleStyleColor, color); }
 
+    TextStyle leadingAndTrailingStyle() const { return m_leadingAndTrailingStyle; }
+    void setLeadingAndTrailingStyle(const TextStyle &style);
+
     QColor titleColor() const { return m_shown.title; }
     QColor subtitleColor() const { return m_shown.subtitle; }
 
@@ -104,10 +119,15 @@ public:
     bool isToldAsOnIos() const { return m_toldAsOnIos; }
     void setToldAsOnIos(bool told);
 
+    // The items before and after the texts now: each that is a Label gets a ListTileLabel
+    Q_INVOKABLE void styleLabels(QQuickItem *leading, QQuickItem *trailing);
+
 signals:
+    void leadingAndTrailingStyleChanged();
     void titleChanged();
     void subtitleChanged();
     void selectedChanged();
+    void dimmedChanged();
     void colorsChanged();
     void titleColorChanged();
     void subtitleColorChanged();
@@ -149,7 +169,11 @@ private:
     QColor m_subtitleStyleColor;
     Colors m_shown;
     std::unique_ptr<Fade> m_fade;
+    TextStyle m_leadingAndTrailingStyle;
+    // none in a tile without a Label there
+    std::vector<std::unique_ptr<ListTileLabel>> m_labels;
     bool m_selected = false;
+    bool m_dimmed = false;
 #ifdef Q_OS_IOS
     bool m_toldAsOnIos = true;
 #else

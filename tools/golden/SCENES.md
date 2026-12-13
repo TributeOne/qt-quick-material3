@@ -282,11 +282,12 @@ check) or `icon_0..2`, `tap_target` (the button's box). Disabled is
 Scenes 360 wide, the tile over the full width; `ios` and `macos`.
 `one_line` (states `enabled`, `hovered`, `focused`, `pressed-0150`,
 `disabled`, `selected`; light and dark), `two_line`, `three_line`,
-`leading_trailing` (an icon on each side), `switch` (a `SwitchListTile`, off
+`leading_trailing` (an icon on each side), `labels` (a text on each side, in
+`labelSmall`; states `enabled`, `disabled`, `selected`), `switch` (a `SwitchListTile`, off
 as `enabled`, on as `selected`), `checkbox` and `checkbox_leading` (a
 `CheckboxListTile`, off as `enabled`, on as `selected`; the check box at the
-end, and at the start with `contentPadding: EdgeInsets.zero`); those six light
-only. `selecting` (state `selecting-0100`, light): a tile of two lines 100 ms
+end, and at the start with `contentPadding: EdgeInsets.zero`); those seven
+light only. `selecting` (state `selecting-0100`, light): a tile of two lines 100 ms
 after it was selected.
 
 Parts: `container` (the tile), `title`, `subtitle`, `leading`, `trailing`.

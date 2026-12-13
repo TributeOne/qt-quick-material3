@@ -14,7 +14,7 @@
 namespace Material3 {
 
 // The order of the parts of the style's Dialog, and nothing an app uses: it may change
-// with Dialog.qml at any time.
+// with Dialog.qml at any time. ListTile reads what is in a dimmed tile after it in the same way.
 //
 // Qt Quick Controls puts a popup's header and footer in front of its other children, and
 // assistive technology and the Tab key go through the children in their order. The source

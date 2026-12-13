@@ -3,7 +3,8 @@
 # Helpers, not for apps: ListTileLayout (listtilelayout.h), the source's layout of a tile as a
 # function of numbers; ListTileContent, the texts and the items beside them, placed by that
 # layout; ListTileTexts (listtiletexts.h), what that item is: the colors of the texts and their
-# fade; ListTileBackground, the fill and the feedback of the states; PressBlocker
+# fade; ListTileLabel (listtilelabel_p.h), the style of a Label beside them;
+# ListTileBackground, the fill and the feedback of the states; PressBlocker
 # (pressblocker.h), which keeps the presses from a tile without a tap. SwitchListTile draws
 # the SwitchIndicator of the part switch, CheckboxListTile the CheckBoxIndicator of the
 # part checkbox, RadioListTile the RadioIndicator of the part radio; its container is a
@@ -12,6 +13,7 @@
 # ListTileBackground and PressBlocker as well.
 material3_add_part(
     SOURCES
+        listtilelabel_p.h listtilelabel.cpp
         listtilelayout.h listtilelayout.cpp
         listtilesurface.h listtilesurface.cpp
         listtiletexts.h listtiletexts.cpp

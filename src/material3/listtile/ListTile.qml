@@ -45,6 +45,15 @@ import Material3
 // Icon's color: the tile's binding is the stronger one. An icon that is to keep a color of
 // its own is put inside an Item, or the color is given to the tile as iconColor.
 //
+// A Label as leading or trailing has leadingAndTrailingTextStyle, labelSmall by default, in the
+// color of the subtitle: onSurfaceVariant, or textColor, selectedColor or the disabled color.
+// As in the source a look of the Label's own wins, the font and the color each by itself, also
+// one that comes later. The tile tells it by comparing (listtilelabel_p.h): what is as a Label
+// has it without more gets the tile's, everything else is the app's. The gap in it: a Label to
+// which the app gives exactly that look on purpose gets the tile's all the same. Such a Label
+// goes into an Item; only the item itself is asked, not what is in it. A plain Text keeps its
+// look in any case.
+//
 // titleContent and subtitleContent are items in place of the texts: the source's title
 // and subtitle are widgets (list_tile.dart:443, 464), a row of buttons for example. Each
 // wins over its string where it is set. The tile makes the item its child, as leading and
@@ -75,11 +84,17 @@ import Material3
 // beside them goes to what lies behind the tile, the list for example (pressblocker.h); the
 // source's tile keeps it from what lies behind and gives it to what is around it only.
 //
+// dimmed is the source's enabled: false (list_tile.dart:628): the tile looks disabled and takes
+// no tap, as with interactive false, but what is in it goes on working, the button at the end
+// of a row for example. Qt's enabled takes everything in the tile along. A button in the tile
+// keeps its own color, since the icon button theme is not ported.
+//
 // Keyboard: reached with the Tab key; Space, Return and Enter click it (the source's
 // ActivateIntent, flutter: widgets/app.dart:1346-1348). For assistive technology it is a
 // list item with the title as its name, the subtitle as its description and the selected
 // state. On iOS it is a button, or a text where it takes no tap, named by both texts (toldName in
-// listtiletexts.h).
+// listtiletexts.h). While the tile is dimmed, its container is that element in its place, told as
+// not enabled, which Accessible cannot say of a tile that is; what is in the tile stays beside it.
 //
 // For measuring and tests, read-only: background is the container, titleItem and
 // subtitleItem are what stands in the place of the two texts: the content item where there
@@ -87,8 +102,7 @@ import Material3
 // as high as its lines); null without either. leadingItem and trailingItem are the items
 // given as leading and trailing.
 //
-// Not ported: the source's style and shape, leadingAndTrailingTextStyle (so a text item
-// in leading or trailing keeps its own style), titleAlignment (it is
+// Not ported: the source's style and shape, titleAlignment (it is
 // ListTileTitleAlignment.threeLine, the default of Material 3), the icon button theme for
 // buttons in the tile, and the limit of the height of leading and trailing
 // (list_tile.dart:1533-1540): an item higher than the tile reaches out of it.
@@ -154,6 +168,8 @@ T.ItemDelegate {
     // an app assigns a style of the text theme, Theme.textTheme.titleMedium for example.
     property textStyle titleTextStyle: control.Theme.textTheme.bodyLarge
     property textStyle subtitleTextStyle: control.Theme.textTheme.bodyMedium
+    // The style of a Label as leading or trailing (generated/list_tile_defaults_m3.g.dart:35-36)
+    property textStyle leadingAndTrailingTextStyle: control.Theme.textTheme.labelSmall
     // The color of texts and icons in a selected tile
     // (generated/list_tile_defaults_m3.g.dart:39)
     property color selectedColor: control.Theme.colorScheme.primary
@@ -175,18 +191,43 @@ T.ItemDelegate {
     // something.
     property bool interactive: true
 
+    // true: the tile looks disabled and takes nothing, and the items in it work as before: the
+    // source's enabled false (list_tile.dart:628)
+    property bool dimmed: false
+
+    // Whether the tile takes a tap, a long press, the focus or a key, and shows a state
+    readonly property bool takesInput: control.interactive && !control.dimmed
+
     // Return and Enter click a tile that is interactive (the source's ActivateIntent,
     // flutter 3.47.9: widgets/app.dart:1265-1267, 1346-1348); one that is not takes them
     // and does nothing, as with the keys the template clicks with (blockActivationKey)
     function activate(): void {
-        if (control.interactive)
+        if (control.takesInput)
             control.click();
+    }
+
+    // The container as the element for assistive technology while the tile is dimmed: only a
+    // disabled item is told as one, and the tile itself would disable what is in it. Set once,
+    // at the first time, so that a tile that is never dimmed has nothing of it.
+    function tellDimmed(): void {
+        const surface = control.background;
+        if (surface === null)
+            return;
+        surface.enabled = Qt.binding(() => !control.dimmed);
+        surface.Accessible.ignored = Qt.binding(() => !control.dimmed);
+        surface.Accessible.role = Qt.binding(() => control.Accessible.role);
+        surface.Accessible.name = Qt.binding(() => control.Accessible.name);
+        surface.Accessible.description = Qt.binding(() => control.Accessible.description);
+        surface.Accessible.selectable = true;
+        surface.Accessible.selected = Qt.binding(() => control.selected);
+        // read in the order of the children: the row and then what is in it
+        DialogOrder.stackLast(control.contentItem);
     }
 
     // Takes the keys with which the template clicks (Space, and Select where the platform
     // has it) away from it while the tile is not interactive, the press and the release
     function blockActivationKey(event: KeyEvent): void {
-        event.accepted = !control.interactive && (event.key === Qt.Key_Space || event.key === Qt.Key_Select);
+        event.accepted = !control.takesInput && (event.key === Qt.Key_Space || event.key === Qt.Key_Select);
     }
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
@@ -202,12 +243,13 @@ T.ItemDelegate {
     // The source's tile takes the focus from the keyboard, not from a tap
     // (list_tile.dart:993); a delegate of the templates takes none by itself. An inactive
     // InkWell takes no focus at all (ink_well.dart:1349-1353, 1397-1398).
-    focusPolicy: control.interactive ? Qt.TabFocus : Qt.NoFocus
+    focusPolicy: control.takesInput ? Qt.TabFocus : Qt.NoFocus
 
     // on iOS a button, or a text without a tap, as the source's (list_tile.dart:1002)
     Accessible.role: !content.toldAsOnIos ? Accessible.ListItem : control.interactive ? Accessible.Button : Accessible.StaticText
     Accessible.name: content.toldName
     Accessible.description: content.toldDescription
+    Accessible.ignored: control.dimmed
     Accessible.selectable: true
     Accessible.selected: control.selected // list_tile.dart:1003
 
@@ -216,6 +258,10 @@ T.ItemDelegate {
     Keys.onEnterPressed: control.activate()
     Keys.onPressed: event => control.blockActivationKey(event)
     Keys.onReleased: event => control.blockActivationKey(event)
+    onDimmedChanged: {
+        if (control.dimmed)
+            control.tellDimmed();
+    }
     // only a release is a tap (StateLayer.confirm)
     onDownChanged: {
         if (!control.down)
@@ -232,7 +278,7 @@ T.ItemDelegate {
     HoverSensor {
         id: sensor
 
-        enabled: control.interactive
+        enabled: control.takesInput
     }
 
     // A tile that is not interactive takes no press of a mouse or a finger, nor does it look
@@ -240,7 +286,7 @@ T.ItemDelegate {
     // what lies behind it, the list for example
     PressBlocker {
         target: control
-        active: !control.interactive
+        active: !control.takesInput
     }
 
     background: ListTileBackground {
@@ -248,8 +294,8 @@ T.ItemDelegate {
 
         // list_tile.dart:836
         color: control.selected ? control.selectedTileColor : control.tileColor
-        interactive: control.interactive
-        focused: control.interactive && control.visualFocus
+        interactive: control.takesInput
+        focused: control.takesInput && control.visualFocus
         hovered: sensor.hovered
         pressed: control.down
         pressX: control.pressX
@@ -268,6 +314,7 @@ T.ItemDelegate {
         isThreeLine: control.isThreeLine
         dense: control.dense
         selected: control.selected
+        dimmed: control.dimmed
         mirrored: control.mirrored
         horizontalTitleGap: control.horizontalTitleGap
         minVerticalPadding: control.minVerticalPadding
@@ -278,6 +325,7 @@ T.ItemDelegate {
         subtitleMaximumLineCount: control.subtitleMaximumLineCount
         titleStyle: control.titleTextStyle
         subtitleStyle: control.subtitleTextStyle
+        leadingAndTrailingStyle: control.leadingAndTrailingTextStyle
         textColor: control.textColor
         iconColor: control.iconColor
         selectedColor: control.selectedColor

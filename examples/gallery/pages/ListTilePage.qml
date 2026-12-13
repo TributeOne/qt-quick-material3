@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import Material3
 
 // ListTile and SwitchListTile: tiles of one, two and three lines, with icons before and
-// after the texts, selected and disabled, one in colors of the app, one that only shows
+// after the texts, selected, disabled and dimmed, one with texts at its sides, one in colors of the app, one that only shows
 // something, one with buttons as its subtitle, one with a drag handle, and one with a
 // switch. A tap on the selectable tile selects it; a tap on the switch tile toggles its
 // switch. A tile that does nothing on a tap is not interactive: the source gives a tile
@@ -99,6 +99,34 @@ Item {
 
                 leading: Icon {
                     name: "bookmark_border"
+                }
+            }
+
+            ListTile {
+                objectName: "dimmedTile"
+                Layout.fillWidth: true
+                // looks disabled, and the button in it works
+                dimmed: true
+                title: qsTr("Dimmed")
+                subtitle: qsTr("The button works")
+
+                trailing: IconButton {
+                    text: qsTr("Remove")
+                    icon.name: "delete"
+                }
+            }
+
+            ListTile {
+                objectName: "labelsTile"
+                Layout.fillWidth: true
+                interactive: false
+                title: qsTr("Texts at the sides")
+
+                leading: Label {
+                    text: "12"
+                }
+                trailing: Label {
+                    text: "3:20"
                 }
             }
 

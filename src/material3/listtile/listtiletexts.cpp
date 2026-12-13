@@ -7,8 +7,11 @@
 #include "listtiletexts.h"
 
 #include "color/colormath.h"
+#include "listtilelabel_p.h"
 #include "motion/itemseen.h"
 #include "motion/motionclock.h"
+
+#include <algorithm>
 
 namespace Material3 {
 
@@ -86,6 +89,41 @@ void ListTileTexts::setSelected(bool selected)
     emit selectedChanged();
 }
 
+void ListTileTexts::setDimmed(bool dimmed)
+{
+    if (m_dimmed == dimmed)
+        return;
+    m_dimmed = dimmed;
+    changeState();
+    emit dimmedChanged();
+}
+
+void ListTileTexts::setLeadingAndTrailingStyle(const TextStyle &style)
+{
+    if (m_leadingAndTrailingStyle == style)
+        return;
+    m_leadingAndTrailingStyle = style;
+    emit leadingAndTrailingStyleChanged();
+}
+
+void ListTileTexts::styleLabels(QQuickItem *leading, QQuickItem *trailing)
+{
+    // not while the tile is made: the Label's own look may still come
+    if (!isComponentComplete())
+        return;
+    const auto gone = [&](const auto &label) {
+        return !label->item() || (label->item() != leading && label->item() != trailing);
+    };
+    m_labels.erase(std::remove_if(m_labels.begin(), m_labels.end(), gone), m_labels.end());
+    for (QQuickItem *item : { leading, trailing }) {
+        const bool known = std::any_of(m_labels.begin(), m_labels.end(),
+                                       [&](const auto &label) { return label->item() == item; });
+        // the class is private
+        if (item && !known && item->inherits("QQuickLabel"))
+            m_labels.push_back(std::make_unique<ListTileLabel>(item, this));
+    }
+}
+
 void ListTileTexts::setColor(QColor &color, const QColor &newColor)
 {
     if (color == newColor)
@@ -117,9 +155,9 @@ void ListTileTexts::itemChange(ItemChange change, const ItemChangeData &value)
 // textColor, and without it the color of each text's style
 ListTileTexts::Colors ListTileTexts::colors() const
 {
-    const QColor &both = !isEnabled() ? m_disabledColor
-            : m_selected              ? m_selectedColor
-                                      : m_textColor;
+    const QColor &both = !isEnabled() || m_dimmed ? m_disabledColor
+            : m_selected                          ? m_selectedColor
+                                                  : m_textColor;
     return both.isValid() ? Colors { both, both }
                           : Colors { m_titleStyleColor, m_subtitleStyleColor };
 }

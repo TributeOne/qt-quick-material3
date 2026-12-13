@@ -53,7 +53,7 @@ ListTileTexts {
 
     // The color of icons in the tile (list_tile.dart:856-880): as that of the texts, with
     // iconColor in place of textColor, and always at once
-    readonly property color effectiveIconColor: !root.enabled ? root.disabledColor : root.selected ? root.selectedColor : root.iconColor
+    readonly property color effectiveIconColor: !root.enabled || root.dimmed ? root.disabledColor : root.selected ? root.selectedColor : root.iconColor
 
     // The styles of the texts, the tile's titleTextStyle and subtitleTextStyle: their font
     // and the height of their lines; never their color (list_tile.dart:927-955). Bound to
@@ -107,6 +107,7 @@ ListTileTexts {
         root.adoptedTitleContent = root.adopt(root.titleContent, root.adoptedTitleContent);
         root.adoptedSubtitleContent = root.adopt(root.subtitleContent, root.adoptedSubtitleContent);
         layout.arrange(root, root.leading, root.titleContent, root.subtitleContent, root.trailing);
+        root.styleLabels(root.leading, root.trailing);
     }
 
     // _RenderListTile.computeMaxIntrinsicWidth (list_tile.dart:1487-1496)
@@ -114,10 +115,8 @@ ListTileTexts {
     implicitHeight: layout.tileHeight
 
     selectedColor: root.Theme.colorScheme.primary
-    // ThemeData.disabledColor (theme_data.dart:594): Colors.white38 (colors.dart:465) in
-    // the dark theme, Colors.black38 (colors.dart:359) in the light one. Not a role of the
-    // color scheme.
-    disabledColor: root.Theme.dark ? "#62ffffff" : "#61000000"
+    disabledColor: root.Theme.disabledColor
+    leadingAndTrailingStyle: root.Theme.textTheme.labelSmall // generated/list_tile_defaults_m3.g.dart:35
     titleStyleColor: root.Theme.colorScheme.onSurface // generated/list_tile_defaults_m3.g.dart:28
     subtitleStyleColor: root.Theme.colorScheme.onSurfaceVariant // generated/list_tile_defaults_m3.g.dart:32
 

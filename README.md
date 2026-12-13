@@ -126,6 +126,7 @@ What follows from that, read-only:
 |---|---|
 | `Theme.dark` | Whether the brightness in effect is dark |
 | `Theme.colorScheme` | The colors in effect, one property per role: `Theme.colorScheme.primary`, `Theme.colorScheme.onPrimary`, `Theme.colorScheme.surface`, ... and `Theme.colorScheme.brightness` (`Theme.Light` or `Theme.Dark`) |
+| `Theme.disabledColor` | Black or white at 38 %: the texts and icons of a list tile that cannot be used, for rows of an app's own |
 | `Theme.textTheme` | The text styles in effect, one property per style: `displayLarge`, `displayMedium`, `displaySmall`, `headlineLarge`, `headlineMedium`, `headlineSmall`, `titleLarge`, `titleMedium`, `titleSmall`, `bodyLarge`, `bodyMedium`, `bodySmall`, `labelLarge`, `labelMedium`, `labelSmall`. Each has `font` (family, pixel size, weight, letter spacing), `color`, `pixelLineHeight` (the height of a line in pixels), `lineHeight` (the same as a multiple of the font size) and the numbers `fontSize`, `fontWeight`, `letterSpacing` |
 | `Theme.visualDensity` | How compact the controls are on the platform, `horizontal` and `vertical` (0 on Android, Fuchsia and iOS, -2 on Linux, macOS and Windows), with `baseSizeAdjustment` and the functions `adjustedWidth(width)` and `adjustedHeight(height)` for a control's smallest size |
 | `Theme.tapTargetSize` | `Theme.Padded` (Android, Fuchsia, iOS: a small control takes taps in at least `Theme.minInteractiveDimension` in both directions) or `Theme.ShrinkWrap` (Linux, macOS, Windows) |
@@ -523,6 +524,11 @@ Column {
   `ItemDelegate`, go over to their new color in 200 ms when it is selected or enabled, or no
   longer; the icons change at once, as in the source. A delegate that a view with `reuseItems`
   gives to another row, or that gets another title, shows the new color at once.
+- `dimmed: true` on a `ListTile` is the source's `enabled: false`: the row looks disabled and
+  takes no tap, while a button in it works. Qt's `enabled: false` takes the button along.
+- A `Label` as `leading` or `trailing` of a `ListTile` has `leadingAndTrailingTextStyle`,
+  `labelSmall` by default, in the color of the subtitle, unless the app gave it a font or a color
+  of its own.
 - `Switch` and `SwitchListTile` are the source's switch with its motion: the thumb goes to
   the other side and can be dragged there, a held press grows it, and a press, a mouse and
   the keyboard focus show the circle around it. The switch in a tile is a whole switch; a tap

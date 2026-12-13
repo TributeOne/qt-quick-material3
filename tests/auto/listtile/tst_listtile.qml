@@ -1199,6 +1199,38 @@ TestCase {
         compare(clickSpy.count, 1);
     }
 
+    // dimmed is the source's enabled false: the look of a disabled tile that takes nothing,
+    // while the button in it works (list_tile.dart:628, 987-993)
+    function test_dimmed() {
+        const stage = createStage(Theme.IOS, 88);
+        const tile = stage.tile;
+        const container = tile.background as ListTileBackground;
+        tile.title = "Title";
+        const icon = createIcon(stage, "bookmark_border");
+        tile.leading = icon;
+        const button = createTemporaryObject(iconButtonComponent, stage) as IconButton;
+        tile.trailing = button;
+        tile.dimmed = true;
+        verify(tile.enabled);
+        tryCompare(tile.titleItem, "color", stage.Theme.disabledColor);
+        compare(icon.color, stage.Theme.disabledColor);
+
+        clickSpy.target = tile;
+        clickSpy.clear();
+        mouseClick(tile, 120, 20);
+        tile.forceActiveFocus(Qt.TabFocusReason);
+        verify(!container.focused);
+        keyClick(Qt.Key_Space);
+        keyClick(Qt.Key_Return);
+        compare(clickSpy.count, 0);
+        verify(!tile.activeFocusOnTab);
+
+        clickSpy.target = button;
+        clickSpy.clear();
+        mouseClick(button);
+        compare(clickSpy.count, 1);
+    }
+
     function hasDelegate(view: ListView, index: int): bool {
         return view.itemAtIndex(index) !== null;
     }

@@ -492,7 +492,12 @@ behind its end (`past_end`); `ios`, `macos` and `android`, light and dark. The p
 572-650`). `ios` is the `CupertinoScrollbar` of the package `cupertino_ui` 1.1.8
 (`scrollbar.dart:16-33`): 3 thick, 3 from the edge and the ends, shorter past an end.
 `macos` 8 thick and 2 from the edge, `android` 4 thick at the edge, without round
-corners (`scrollbar.dart:12-16, 326-385`).
+corners (`scrollbar.dart:12-16, 326-385`). `horizontal`: the same at the lower edge.
+
+`hover` (`mouse`, `macos`): a mouse on the thumb once the bar is there, in the color of a hover
+(`scrollbar.dart:288-292`). `track` (`enabled`, `mouse`; `macos`): `trackVisibility`,
+with the part `track`; under the mouse the thumb is 12 thick
+(`scrollbar.dart:296-337`).
 
 ## text_field
 

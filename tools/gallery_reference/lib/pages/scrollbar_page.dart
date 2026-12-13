@@ -1,6 +1,7 @@
 // The counterpart of examples/gallery/pages/ScrollbarPage.qml.
 //
-// Scrollbar: lists that show where they are while they move. The boxes are the
+// Scrollbar: lists that show where they are, and are moved by it: while they
+// move, always, with a track, sideways, and shown only. The boxes are the
 // QML page's Rows: 40 lines of text with a frame around them.
 //
 // The scroll behavior of the app puts a Scrollbar of its own into a vertical
@@ -22,10 +23,14 @@ class ScrollbarPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 8,
         children: <Widget>[
-          PageText('while it moves, shown only'),
+          PageText('while it moves'),
+          _Rows(),
+          PageText('always, with a track'),
+          _Rows(always: true),
+          PageText('shown only'),
           _Rows(interactive: false),
-          PageText('sideways, shown only'),
-          _Rows(interactive: false, axis: Axis.horizontal),
+          PageText('sideways'),
+          _Rows(axis: Axis.horizontal),
         ],
       ),
     );
@@ -33,9 +38,16 @@ class ScrollbarPage extends StatelessWidget {
 }
 
 class _Rows extends StatefulWidget {
-  const _Rows({this.interactive, this.axis = Axis.vertical});
+  const _Rows({
+    this.interactive,
+    this.always = false,
+    this.axis = Axis.vertical,
+  });
 
   final bool? interactive;
+
+  /// Whether the bar and its track are always there.
+  final bool always;
   final Axis axis;
 
   @override
@@ -64,6 +76,8 @@ class _RowsState extends State<_Rows> {
         child: Scrollbar(
           controller: _controller,
           interactive: widget.interactive,
+          thumbVisibility: widget.always,
+          trackVisibility: widget.always,
           child: ListView.builder(
             controller: _controller,
             scrollDirection: widget.axis,

@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "scene": "scrollbar/horizontal",
+  "state": "enabled",
+  "platform": "android",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    200,
+    100
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "thumb": {
+      "kind": "surface",
+      "rect": [
+        33.333,
+        96,
+        66.667,
+        4
+      ]
+    }
+  }
+}

@@ -73,6 +73,34 @@ struct Geometry
 Geometry geometry(const QSizeF &size, Qt::Edge edge, const QMarginsF &insets,
                   const Metrics &metrics, const Shape &shape);
 
+// Where a press of a finger takes the thumb: in 48 by 48 around its middle as well as on it
+// (SB:807-812)
+QRectF touchArea(const QRectF &thumb);
+// Where a mouse brings a bar back that is not seen: beside all of the track, as far from the
+// edge as the area of a finger goes (SB:762-774). One that is seen is hovered on its track only
+// (SB:776-785).
+QRectF hoverArea(const Geometry &geometry);
+
+// A drag of the thumb: the pointer at its start and at the last move, along the bar, and the
+// thumb's offset at the start
+struct Drag
+{
+    double start = 0.0;
+    double last = 0.0;
+    double offset = 0.0;
+};
+
+// The place of the list for a pointer that drags the thumb (_getPrimaryDelta, SB:1638-1705):
+// the way from the start of the drag; where that would go against the direction of the pointer,
+// because the content became longer or shorter meanwhile, the way from the last move, if
+// followsContent. It stays between the ends, as on the desktop.
+double draggedPlace(const Geometry &geometry, const Metrics &metrics, const Drag &drag,
+                    double pointer, bool followsContent = true);
+
+// The place of the list one page further or back: four fifths of the view (SB:1878-1884;
+// flutter: widgets/scrollable_helpers.dart:446)
+double pagedPlace(const Metrics &metrics, bool forward);
+
 // The colors. hover is how far the thumb is on its way to the color of a hover, 0 to 1;
 // trackVisible whether the bar shows its track when it stays (MS:256-294; CS:23-26)
 QColor thumbColor(Theme::Platform platform, const ColorScheme &colors, bool dark, double hover,

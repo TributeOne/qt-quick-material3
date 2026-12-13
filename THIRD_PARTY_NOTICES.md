@@ -72,7 +72,9 @@ carry a header saying so:
 
 - `src/material3/scrollbar/scrollbargeometry.h`,
   `src/material3/scrollbar/scrollbargeometry.cpp`, `src/material3/scrollbar/scrollbarlook.h`,
-  `src/material3/scrollbar/scrollbarlook.cpp`, `src/material3/scrollbar/ScrollIndicator.qml`
+  `src/material3/scrollbar/scrollbarlook.cpp`, `src/material3/scrollbar/scrollbarinput.h`,
+  `src/material3/scrollbar/scrollbarinput.cpp`, `src/material3/scrollbar/ScrollBar.qml`,
+  `src/material3/scrollbar/ScrollIndicator.qml`
   (from the framework, with numbers of `material_ui` and of `cupertino_ui`, see below)
 
 `material_ui` is distributed under the following license. The Flutter framework is

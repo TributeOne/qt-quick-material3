@@ -3,7 +3,8 @@ import QtQuick
 import QtQuick.Layouts
 import Material3
 
-// ScrollIndicator: lists that show where they are while they move.
+// ScrollBar and ScrollIndicator: lists that show where they are, and are moved by it: while they
+// move, always, with a track, sideways, and shown only.
 Item {
     id: root
 
@@ -38,7 +39,30 @@ Item {
         spacing: 8
 
         PageText {
-            text: qsTr("while it moves, shown only")
+            text: qsTr("while it moves")
+        }
+
+        Rows {
+            objectName: "scrollBarList"
+
+            ScrollBar.vertical: ScrollBar {}
+        }
+
+        PageText {
+            text: qsTr("always, with a track")
+        }
+
+        Rows {
+            objectName: "trackList"
+
+            ScrollBar.vertical: ScrollBar {
+                policy: ScrollBar.AlwaysOn
+                trackVisibility: true
+            }
+        }
+
+        PageText {
+            text: qsTr("shown only")
         }
 
         Rows {
@@ -48,11 +72,11 @@ Item {
         }
 
         PageText {
-            text: qsTr("sideways, shown only")
+            text: qsTr("sideways")
         }
 
         Rows {
-            objectName: "horizontalIndicatorList"
+            objectName: "horizontalList"
             Layout.preferredHeight: 56
             orientation: ListView.Horizontal
             delegate: PageText {
@@ -64,7 +88,7 @@ Item {
                 text: qsTr("Row %1").arg(index + 1)
             }
 
-            ScrollIndicator.horizontal: ScrollIndicator {}
+            ScrollBar.horizontal: ScrollBar {}
         }
     }
 }

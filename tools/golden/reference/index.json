@@ -1751,6 +1751,81 @@
       ]
     },
     {
+      "id": "scrollbar/list",
+      "size": [
+        100,
+        200
+      ],
+      "states": [
+        "enabled",
+        "past_start",
+        "past_end"
+      ],
+      "platforms": [
+        "ios",
+        "macos",
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "scrollbar/hover",
+      "size": [
+        100,
+        200
+      ],
+      "states": [
+        "mouse"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "scrollbar/track",
+      "size": [
+        100,
+        200
+      ],
+      "states": [
+        "enabled",
+        "mouse"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "scrollbar/horizontal",
+      "size": [
+        200,
+        100
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos",
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "text_field/plain",
       "size": [
         320,

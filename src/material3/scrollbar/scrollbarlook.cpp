@@ -9,6 +9,7 @@
 
 #include "ink/moduleitem_p.h"
 #include "motion/easings.h"
+#include "scrollbarinput.h"
 
 #include <algorithm>
 #include <cmath>
@@ -42,6 +43,10 @@ void ScrollbarLook::setBar(QQuickItem *bar)
         connect(bar, SIGNAL(sizeChanged()), this, SLOT(sizeChange()));
         connect(bar, SIGNAL(orientationChanged()), this, SLOT(sizeChange()));
         connect(bar, SIGNAL(mirroredChanged()), this, SLOT(mirroredChange()));
+        if (bar->metaObject()->indexOfProperty("policy") >= 0) {
+            connect(bar, SIGNAL(policyChanged()), this, SLOT(policyChange()));
+            connect(bar, SIGNAL(interactiveChanged()), this, SLOT(interactiveChange()));
+        }
     }
     if (m_theme) {
         connect(m_theme, &Theme::platformChanged, this, &ScrollbarLook::platformChange);
@@ -55,6 +60,8 @@ void ScrollbarLook::componentComplete()
 {
     QQuickItem::componentComplete();
     activeChange();
+    policyChange();
+    interactiveChange();
     polish();
 }
 
@@ -70,11 +77,145 @@ void ScrollbarLook::activeChange()
     const bool active = m_bar && m_bar->property("active").toBool();
     if (!isComponentComplete() || m_active == active)
         return;
+    const bool wasHeld = isHeld();
     m_active = active;
-    if (active)
+    holdChange(wasHeld);
+}
+
+// What keeps the bar has begun or is over
+void ScrollbarLook::holdChange(bool wasHeld)
+{
+    if (isHeld())
         show();
-    else if (!isHeld())
+    else if (wasHeld)
         hideLater();
+}
+
+// SB:1596-1609, 1918-1920
+void ScrollbarLook::policyChange()
+{
+    if (!m_bar || !isComponentComplete())
+        return;
+    // QQuickScrollBar::Policy has the values of this enum
+    const int policy = m_bar->property("policy").toInt();
+    const bool wasAlwaysOn = m_alwaysOn;
+    m_alwaysOn = policy == Qt::ScrollBarAlwaysOn;
+    m_alwaysOff = policy == Qt::ScrollBarAlwaysOff;
+    if (m_alwaysOff) {
+        m_fade.setValue(0.0);
+        showOpacity();
+    } else if (m_alwaysOn) {
+        show();
+    } else if (wasAlwaysOn && !isHeld()) {
+        hide(); // without the wait
+    }
+    if (isSeen())
+        polish();
+}
+
+bool ScrollbarLook::isInteractive() const
+{
+    return m_bar->property("interactive").toBool();
+}
+
+bool ScrollbarLook::hasOwnContent() const
+{
+    return m_bar->property("contentItem").value<QQuickItem *>() != nullptr;
+}
+
+// The template takes every press in its place, also while nothing is seen there, and shows the
+// arrow there; it begins both again whenever it becomes interactive
+void ScrollbarLook::interactiveChange()
+{
+    if (!m_bar || !isComponentComplete())
+        return;
+    if (isInteractive() && !hasOwnContent()) {
+        m_bar->setAcceptedMouseButtons(Qt::NoButton);
+        m_bar->setAcceptTouchEvents(false);
+#if QT_CONFIG(cursor)
+        m_bar->unsetCursor();
+#endif
+    }
+    updateHover();
+    if (isSeen())
+        polish();
+}
+
+void ScrollbarLook::setTrackVisibility(bool visible)
+{
+    if (m_trackVisibility == visible)
+        return;
+    m_trackVisibility = visible;
+    colorsChange();
+    if (isSeen())
+        polish();
+    emit trackVisibilityChanged();
+}
+
+void ScrollbarLook::setPointerHovers(bool hovers)
+{
+    if (m_pointerHovers == hovers)
+        return;
+    m_pointerHovers = hovers;
+    updateHover();
+    emit pointerChanged();
+}
+
+void ScrollbarLook::setPointerPlace(const QPointF &place)
+{
+    if (m_pointerPlace == place)
+        return;
+    m_pointerPlace = place;
+    updateHover();
+    emit pointerChanged();
+}
+
+// handleHover and handleHoverExit (SB:2126-2151; MS:407-433). A mouse brings a bar back that
+// has gone; while it has the thumb, it hovers it wherever it is.
+void ScrollbarLook::updateHover()
+{
+    if (!m_bar || !isComponentComplete() || m_dragged)
+        return;
+    bool hovered = false;
+    if (m_pointerHovers && isInteractive() && m_bar->parentItem()) {
+        const Scrollbar::Geometry geometry = barGeometry();
+        const QRectF area = m_fade.value > 0.0 ? geometry.track : Scrollbar::hoverArea(geometry);
+        hovered = geometry.shown
+                && area.contains(mapFromItem(m_bar->parentItem(), m_pointerPlace));
+    }
+    if (m_hovered == hovered)
+        return;
+    const bool wasHeld = isHeld();
+    m_hovered = hovered;
+    m_hover.run(hovered);
+    MotionClock::run(this);
+    holdChange(wasHeld);
+    if (isSeen())
+        polish();
+}
+
+void ScrollbarLook::setGrabbed(bool grabbed)
+{
+    if (m_grabbed == grabbed)
+        return;
+    const bool wasHeld = isHeld();
+    m_grabbed = grabbed;
+    if (isCupertino()) {
+        m_growth.run(grabbed);
+        MotionClock::run(this);
+    }
+    holdChange(wasHeld);
+}
+
+void ScrollbarLook::setDragged(bool dragged)
+{
+    if (m_dragged == dragged)
+        return;
+    const bool wasHeld = isHeld();
+    m_dragged = dragged;
+    colorsChange();
+    updateHover();
+    holdChange(wasHeld);
 }
 
 // A Flickable tells its new position before its new size, so whether the list moved shows
@@ -128,9 +269,35 @@ void ScrollbarLook::colorsChange()
 {
     if (!m_thumb)
         return;
-    m_thumb->setProperty("color", Scrollbar::thumbColor(m_theme->platform(),
-                                                        m_theme->colorScheme(), m_theme->isDark(),
-                                                        0.0, false, false));
+    m_thumb->setProperty("color",
+                         Scrollbar::thumbColor(m_theme->platform(), m_theme->colorScheme(),
+                                               m_theme->isDark(), m_hover.value, m_dragged,
+                                               hasTrack()));
+    if (m_track) {
+        m_track->setProperty("color",
+                             Scrollbar::trackColor(m_theme->colorScheme(), m_theme->isDark()));
+        m_track->setProperty("borderColor", Scrollbar::trackBorderColor(m_theme->colorScheme(),
+                                                                        m_theme->isDark()));
+    }
+}
+
+bool ScrollbarLook::isVertical() const
+{
+    return m_bar->property("orientation").toInt() == Qt::Vertical;
+}
+
+// _thickness and _radius (MS:326-338; CS:151-162)
+Scrollbar::Shape ScrollbarLook::currentShape() const
+{
+    Scrollbar::Shape shape = m_shape;
+    if (isCupertino()) {
+        // CS:120, 127
+        shape.thickness += m_growth.value * (8.0 - shape.thickness);
+        shape.radius += m_growth.value * (4.0 - shape.radius);
+    } else if (m_hovered && hasTrack()) {
+        shape.thickness = 12.0; // MS:13
+    }
+    return shape;
 }
 
 void ScrollbarLook::insetsChange()
@@ -142,7 +309,7 @@ void ScrollbarLook::insetsChange()
 Qt::Edge ScrollbarLook::edge() const
 {
     // SB:492-502
-    if (m_bar->property("orientation").toInt() == Qt::Horizontal)
+    if (!isVertical())
         return Qt::BottomEdge;
     return m_bar->property("mirrored").toBool() ? Qt::LeftEdge : Qt::RightEdge;
 }
@@ -154,8 +321,7 @@ Scrollbar::Metrics ScrollbarLook::metrics() const
     Scrollbar::Metrics metrics;
     if (!m_bar)
         return metrics;
-    const bool vertical = m_bar->property("orientation").toInt() == Qt::Vertical;
-    metrics.viewport = vertical ? height() : width();
+    metrics.viewport = isVertical() ? height() : width();
     const double size = m_bar->property("size").toDouble();
     if (size <= 0.0)
         return metrics;
@@ -166,7 +332,7 @@ Scrollbar::Metrics ScrollbarLook::metrics() const
 
 Scrollbar::Geometry ScrollbarLook::barGeometry() const
 {
-    return Scrollbar::geometry(size(), edge(), insets(), metrics(), m_shape);
+    return Scrollbar::geometry(size(), edge(), insets(), metrics(), currentShape());
 }
 
 // The part of the window's insets that lies over the bar. The source takes all of them
@@ -232,6 +398,8 @@ void ScrollbarLook::show()
 {
     if (m_wait)
         m_wait->stop();
+    if (m_alwaysOff)
+        return;
     if (!m_scrollable) {
         // it may be known only now
         if (metrics().isScrollable())
@@ -276,22 +444,34 @@ void ScrollbarLook::advance(double milliseconds)
         m_fade.advance(milliseconds);
         showOpacity();
     }
+    if (m_hover.running) {
+        m_hover.advance(milliseconds);
+        colorsChange();
+    }
+    if (m_growth.running) {
+        m_growth.advance(milliseconds);
+        if (isSeen())
+            polish();
+    }
 }
 
 bool ScrollbarLook::isRunning() const
 {
-    return m_fade.running;
+    return m_fade.running || m_hover.running || m_growth.running;
 }
 
 void ScrollbarLook::showOpacity()
 {
     setOpacity(fadeCurve.transform(m_fade.value));
+    // a bar that is not seen takes no press (SB:719-735)
+    if (m_input && m_fade.value == 0.0)
+        m_input->setVisible(false);
 }
 
 void ScrollbarLook::makeParts()
 {
-    if (m_thumb || m_bar->property("contentItem").value<QQuickItem *>())
-        return; // an app has its own
+    if (m_thumb || hasOwnContent())
+        return;
     m_thumb = createModuleItem("ScrollbarThumb", this,
                                { { QStringLiteral("bar"), QVariant::fromValue(m_bar.get()) } });
     if (!m_thumb)
@@ -308,11 +488,45 @@ void ScrollbarLook::layOut()
         return;
     const Scrollbar::Geometry geometry = barGeometry();
     m_thumb->setVisible(geometry.shown);
+    const bool trackShown = geometry.shown && m_alwaysOn && hasTrack(); // MS:300, 315
+    if (m_track)
+        m_track->setVisible(trackShown);
+    const bool takesPresses = geometry.shown && isInteractive();
+    if (m_input)
+        m_input->setVisible(takesPresses);
     if (!geometry.shown)
         return;
+
     m_thumb->setPosition(geometry.thumb.topLeft());
     m_thumb->setSize(geometry.thumb.size());
-    m_thumb->setProperty("radius", m_shape.radius);
+    m_thumb->setProperty("radius", currentShape().radius);
+
+    if (trackShown) {
+        if (!m_track) {
+            m_track = createModuleItem("ScrollbarTrack", this, {});
+            if (!m_track)
+                return;
+            m_track->setParentItem(this);
+            m_track->stackBefore(m_thumb);
+            colorsChange();
+            emit partsChanged();
+        }
+        m_track->setPosition(geometry.track.topLeft());
+        m_track->setSize(geometry.track.size());
+        // a stroke of 1 around the line at the inner side (SB:588-626)
+        auto *line = m_track->property("borderItem").value<QQuickItem *>();
+        line->setPosition(geometry.border.p1() - geometry.track.topLeft()
+                          - (isVertical() ? QPointF(0.5, 0.0) : QPointF(0.0, 0.5)));
+        line->setSize(isVertical() ? QSizeF(1.0, geometry.border.length())
+                                   : QSizeF(geometry.border.length(), 1.0));
+    }
+    if (takesPresses) {
+        if (!m_input) {
+            m_input = new ScrollbarInput(this, m_bar);
+            m_input->setParent(this);
+        }
+        m_input->setAreas(geometry.track, geometry.thumb);
+    }
 }
 
 } // namespace Material3

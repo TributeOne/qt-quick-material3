@@ -119,6 +119,42 @@ Geometry geometry(const QSizeF &size, Qt::Edge edge, const QMarginsF &insets,
     return result;
 }
 
+QRectF touchArea(const QRectF &thumb)
+{
+    constexpr double minInteractiveSize = 48.0; // SB:41
+    QRectF area(0.0, 0.0, minInteractiveSize, minInteractiveSize);
+    area.moveCenter(thumb.center());
+    return area.united(thumb);
+}
+
+QRectF hoverArea(const Geometry &geometry)
+{
+    return geometry.track.united(touchArea(geometry.thumb));
+}
+
+double draggedPlace(const Geometry &geometry, const Metrics &metrics, const Drag &drag,
+                    double pointer, bool followsContent)
+{
+    if (!geometry.shown || !(geometry.travel > 0.0))
+        return metrics.place;
+    // getTrackToScroll (SB:682-687)
+    const auto inContent = [&](double way) { return metrics.extent() * way / geometry.travel; };
+    const double fromStart = pointer - drag.start;
+    double place = inContent(drag.offset + fromStart);
+    if (followsContent
+        && ((fromStart > 0.0 && place < metrics.place)
+            || (fromStart < 0.0 && place > metrics.place))) {
+        place = metrics.place + inContent(pointer - drag.last);
+    }
+    return std::clamp(place, 0.0, metrics.extent());
+}
+
+double pagedPlace(const Metrics &metrics, bool forward)
+{
+    const double page = 0.8 * metrics.viewport;
+    return std::clamp(metrics.place + (forward ? page : -page), 0.0, metrics.extent());
+}
+
 QColor thumbColor(Theme::Platform platform, const ColorScheme &colors, bool dark, double hover,
                   bool dragged, bool trackVisible)
 {

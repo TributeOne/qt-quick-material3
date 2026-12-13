@@ -26,10 +26,10 @@ Scene {
         anchors.fill: parent
         contentHeight: 600
 
-        ScrollIndicator.vertical: ScrollIndicator {
+        ScrollBar.vertical: ScrollBar {
             id: bar
 
-            active: true
+            policy: ScrollBar.AlwaysOn
         }
     }
 }

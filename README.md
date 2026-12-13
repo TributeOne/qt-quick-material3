@@ -28,7 +28,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Part | State |
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
-| Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
+| Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
 | Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
@@ -558,6 +558,21 @@ Column {
   keeps out of the window's safe area. **The style shows a bar wherever an app puts one, on
   every platform.** The original puts one beside a vertical list by itself on the desktop, and
   none on iOS and Android: an app that wants to be like it leaves the bar out on a phone.
+- `ScrollBar` is the source's `Scrollbar`, seen as a `ScrollIndicator` is and taken by its
+  thumb, with a mouse or a finger. On the desktop the thumb shows the mouse and the drag by
+  its color, and a press beside it scrolls by a page; on iOS it becomes thicker while it is
+  held. On Android it is not `interactive` unless the app says so, as in the source. `policy:
+  ScrollBar.AlwaysOn` is the source's `thumbVisibility`, and `trackVisibility: true` gives
+  such a bar its track. A bar that is not seen takes no press, and a mouse near its place
+  brings it back. The drag also moves a list that is not `interactive` because the app scrolls
+  it itself: such a scroller hears of it by a `contentY` it has not written, with the press,
+  and lets go. `stepSize`, `snapMode`, `increase()` and `decrease()` are Qt's. On the desktop
+  assistive technology finds the bar also while it is not seen; it reads its value and sets
+  it, 0 at the start of the list and 100 at its end. On iOS and Android it is
+  `Accessible.ignored`, as the original tells nothing of it; an app may set that to false.
+  There is no `ScrollView` of the style yet: Qt's Basic one keeps Basic's bars unless the app
+  sets `ScrollBar.vertical` on it. Not ported: `thickness`, `radius`, `scrollbarOrientation`,
+  the theme of the bar.
 - `CheckBox` and `CheckboxListTile` are the source's check box with its animations, the
   error colors (`isError`) and `tristate`; the tile places the check box at the end
   (`controlAffinity`, `CheckboxListTile.Leading` puts it at the start), and the tile takes
@@ -833,6 +848,13 @@ Each is stated where the code is, with its sources; the file is named here.
 - **ScrollIndicator:** the original shortens its bar by all of the window's insets, also where the
   list does not reach under them; here it is by the part that lies over the bar
   (`src/material3/scrollbar/ScrollIndicator.qml`).
+- **ScrollBar:** on iOS the phone gives no tick when the thumb is taken, for which Qt has no public
+  way; a drag of the thumb stops at the ends of the list and does not fling it, where the original
+  goes past the end and on. `interactive: false` holds on iOS too. A program that writes
+  `contentY` during a drag is overruled by the next move; in the original a jump ends the drag.
+  A finger beside the bar takes the thumb only near it; the original pages after 100 ms where one
+  is held beside the track, on the desktop (`src/material3/scrollbar/ScrollBar.qml`,
+  `scrollbarinput.h`).
 - **A press outside a text field** takes the focus from it, as in the original: with a mouse or
   a stylus, and on a desktop with a finger too. The original's `TextFieldTapRegion`, for buttons
   that belong to a field, is not ported: set the field's `releaseFocusOnPressOutside` to false.

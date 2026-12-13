@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "scene": "scrollbar/track",
+  "state": "mouse",
+  "platform": "macos",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    100,
+    200
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "thumb": {
+      "kind": "surface",
+      "rect": [
+        86,
+        33.333,
+        12,
+        66.667
+      ]
+    },
+    "track": {
+      "kind": "surface",
+      "rect": [
+        84,
+        0,
+        16,
+        200
+      ]
+    }
+  }
+}

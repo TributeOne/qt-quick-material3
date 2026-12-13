@@ -26,8 +26,11 @@
 
 namespace Material3 {
 
+class ScrollbarInput;
+
 // What a scroll bar shows at a moment, and nothing an app uses: the background of
-// ScrollIndicator. It reads the control it is given.
+// ScrollIndicator and of ScrollBar. It reads the control it is given, also what only a
+// ScrollBar has (policy, interactive).
 //
 // - The control's size and position say where the list is. position is not kept between 0 and
 //   1 - size by Qt while the list is past an end, so the thumb can become shorter there.
@@ -39,11 +42,21 @@ namespace Material3 {
 // - What it shows is made when it is first seen, and is laid out once per frame and only
 //   while it is seen. The wait is a QPauseAnimation, for which Qt stops the animation driver
 //   while nothing else runs: no frame is drawn for it, and a test can step it.
+// - The presses of a ScrollBar are taken by a ScrollbarInput (scrollbarinput.h), which is there
+//   while the bar is seen. Where an app gives the bar a contentItem of its own, everything is
+//   Qt's: there is no thumb here, and the template takes the presses for that item.
 class ScrollbarLook : public QQuickItem, private MotionClock::Client
 {
     Q_OBJECT
     Q_PROPERTY(QQuickItem *bar READ bar WRITE setBar NOTIFY barChanged FINAL)
+    Q_PROPERTY(bool trackVisibility READ trackVisibility WRITE setTrackVisibility
+               NOTIFY trackVisibilityChanged FINAL)
+    Q_PROPERTY(bool pointerHovers READ pointerHovers WRITE setPointerHovers
+               NOTIFY pointerChanged FINAL)
+    Q_PROPERTY(QPointF pointerPlace READ pointerPlace WRITE setPointerPlace
+               NOTIFY pointerChanged FINAL)
     Q_PROPERTY(QQuickItem *thumbItem READ thumbItem NOTIFY partsChanged FINAL)
+    Q_PROPERTY(QQuickItem *trackItem READ trackItem NOTIFY partsChanged FINAL)
     QML_ELEMENT
 
 public:
@@ -52,19 +65,43 @@ public:
     static constexpr double cupertinoFadeDuration = 250.0;
     static constexpr int timeToFade = 600;
     static constexpr int cupertinoTimeToFade = 1200;
+    // The way to the color of a hover, and that to the thicker thumb of iOS (MS:345; CS:20)
+    static constexpr double hoverDuration = 200.0;
+    static constexpr double growDuration = 100.0;
 
     explicit ScrollbarLook(QQuickItem *parent = nullptr);
     ~ScrollbarLook() override;
 
-    // The control: a ScrollIndicator of Qt's templates
+    // The control: a ScrollIndicator or a ScrollBar of Qt's templates
     QQuickItem *bar() const { return m_bar; }
     void setBar(QQuickItem *bar);
 
-    // Null until it is first seen
+    // Whether a bar that always shows has a track (Scrollbar.trackVisibility; MS:246-249)
+    bool trackVisibility() const { return m_trackVisibility; }
+    void setTrackVisibility(bool visible);
+
+    // A mouse over the parent of the bar, and where, in the parent's coordinates
+    bool pointerHovers() const { return m_pointerHovers; }
+    void setPointerHovers(bool hovers);
+    QPointF pointerPlace() const { return m_pointerPlace; }
+    void setPointerPlace(const QPointF &place);
+
+    // Null until they are first seen
     QQuickItem *thumbItem() const { return m_thumb; }
+    QQuickItem *trackItem() const { return m_track; }
+
+    // For ScrollbarInput. A press on the thumb, which makes that of iOS thicker, and a drag
+    void setGrabbed(bool grabbed);
+    void setDragged(bool dragged);
+    bool isVertical() const;
+    bool isCupertino() const { return m_theme->platform() == Theme::IOS; }
+    Scrollbar::Metrics metrics() const;
+    Scrollbar::Geometry barGeometry() const;
 
 signals:
     void barChanged();
+    void trackVisibilityChanged();
+    void pointerChanged();
     void partsChanged();
 
 protected:
@@ -74,6 +111,8 @@ protected:
 
 private slots:
     void activeChange();
+    void policyChange();
+    void interactiveChange();
     void positionChange();
     void sizeChange();
     void mirroredChange();
@@ -86,11 +125,16 @@ private:
     bool isRunning() const override;
 
     Qt::Edge edge() const;
-    Scrollbar::Metrics metrics() const;
-    Scrollbar::Geometry barGeometry() const;
     QMarginsF insets() const;
+    Scrollbar::Shape currentShape() const;
+    // A bar that shows its track when it stays (MS:246-249); iOS knows none
+    bool hasTrack() const { return m_trackVisibility && !isCupertino(); }
+    bool isInteractive() const;
+    bool hasOwnContent() const;
 
-    bool isHeld() const { return m_active; }
+    bool isHeld() const { return m_alwaysOn || m_active || m_hovered || m_grabbed || m_dragged; }
+    void holdChange(bool wasHeld);
+    void updateHover();
     void show();
     void hideLater();
     void hide();
@@ -102,8 +146,12 @@ private:
     QPointer<QQuickItem> m_bar;
     QPointer<Theme> m_theme;
     QPointer<QQuickItem> m_thumb;
+    QPointer<QQuickItem> m_track;
+    QPointer<ScrollbarInput> m_input;
     std::unique_ptr<QPauseAnimation> m_wait;
     AnimationController m_fade { fadeDuration };
+    AnimationController m_hover { hoverDuration };
+    AnimationController m_growth { growDuration };
     Scrollbar::Shape m_shape;
     // Where the list was at the last look, and whether position changed since
     double m_place = 0.0;
@@ -111,6 +159,14 @@ private:
     bool m_moved = false;
     bool m_scrollable = false;
     bool m_active = false;
+    bool m_alwaysOn = false;
+    bool m_alwaysOff = false;
+    bool m_trackVisibility = false;
+    bool m_pointerHovers = false;
+    QPointF m_pointerPlace;
+    bool m_hovered = false;
+    bool m_grabbed = false;
+    bool m_dragged = false;
 };
 
 } // namespace Material3

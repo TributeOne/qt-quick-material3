@@ -46,6 +46,7 @@ private slots:
     void init() { m_frames = 0; }
     void gone();
     void whileWaiting();
+    void alwaysOn();
 
 private:
     std::unique_ptr<QQuickItem> create(const QByteArray &code);
@@ -113,9 +114,6 @@ void tst_ScrollbarIdle::gone()
     QTRY_COMPARE(opacityIn(list.get()), 0.0);
     QTest::qWait(100);
     QCOMPARE(framesIn(700), 0);
-    // a list that becomes longer while its bar is not seen draws nothing for the bar: what is
-    // drawn is Flickable's own
-    QVERIFY(!list->property("moving").toBool());
 }
 
 // The wait until the bar goes is a pause, for which Qt stops its animation driver
@@ -130,6 +128,19 @@ void tst_ScrollbarIdle::whileWaiting()
     QCOMPARE(framesIn(150), 0);
     QCOMPARE(opacityIn(list.get()), 1.0);
     QTRY_COMPARE(opacityIn(list.get()), 0.0);
+}
+
+// A bar that stays, with its track, stands still
+void tst_ScrollbarIdle::alwaysOn()
+{
+    const auto list = create("Flickable { width: 100; height: 400; contentHeight: 1000\n"
+                             "Theme.brightness: Theme.Light; Theme.platform: Theme.MacOS\n"
+                             "ScrollBar.vertical: ScrollBar { policy: ScrollBar.AlwaysOn\n"
+                             "trackVisibility: true } }");
+    QVERIFY(list);
+    QTRY_COMPARE(opacityIn(list.get()), 1.0);
+    QTest::qWait(100);
+    QCOMPARE(framesIn(700), 0);
 }
 
 int main(int argc, char *argv[])

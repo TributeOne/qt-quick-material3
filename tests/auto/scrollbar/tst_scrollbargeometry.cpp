@@ -20,6 +20,9 @@ private slots:
     void painted_data();
     void painted();
     void nothingToScroll();
+    void areas();
+    void dragged();
+    void paged();
     void colors();
 };
 
@@ -186,6 +189,41 @@ void tst_ScrollbarGeometry::nothingToScroll()
     QVERIFY(!shown({ 0, 1000, 0 }));
     QVERIFY(!shown({ 400, std::numeric_limits<double>::infinity(), 0 }));
     QVERIFY(!shown({ 400, 1000, std::numeric_limits<double>::quiet_NaN() }));
+}
+
+void tst_ScrollbarGeometry::areas()
+{
+    const auto geometry = Scrollbar::geometry({ 12, 400 }, Qt::RightEdge, {}, { 400, 1000, 250 },
+                                              desktop);
+    // the thumb is at 2, 100, 8 x 160
+    QCOMPARE(Scrollbar::touchArea(geometry.thumb), QRectF(-18, 100, 48, 160));
+    QCOMPARE(Scrollbar::hoverArea(geometry), QRectF(-18, 0, 48, 400));
+    QCOMPARE(Scrollbar::touchArea(QRectF(0, 0, 3, 8)), QRectF(-22.5, -20, 48, 48));
+}
+
+void tst_ScrollbarGeometry::dragged()
+{
+    const Scrollbar::Metrics metrics { 400, 1000, 250 };
+    const auto geometry = Scrollbar::geometry({ 12, 400 }, Qt::RightEdge, {}, metrics, desktop);
+    // 240 of the thumb for 600 of the list
+    const Scrollbar::Drag drag { 150, 150, geometry.offset };
+    QCOMPARE(Scrollbar::draggedPlace(geometry, metrics, drag, 150), 250.0);
+    QCOMPARE(Scrollbar::draggedPlace(geometry, metrics, drag, 190), 350.0);
+    QCOMPARE(Scrollbar::draggedPlace(geometry, metrics, drag, 110), 150.0);
+    QCOMPARE(Scrollbar::draggedPlace(geometry, metrics, drag, 1000), 600.0);
+    QCOMPARE(Scrollbar::draggedPlace(geometry, metrics, drag, -1000), 0.0);
+    // the list is further than the way down would lead: on from the last move, at 160
+    const Scrollbar::Drag behind { 150, 160, 20 };
+    QCOMPARE(Scrollbar::draggedPlace(geometry, metrics, behind, 164), 260.0);
+    QCOMPARE(Scrollbar::draggedPlace(geometry, metrics, behind, 164, false), 85.0);
+}
+
+void tst_ScrollbarGeometry::paged()
+{
+    QCOMPARE(Scrollbar::pagedPlace({ 400, 1000, 100 }, true), 420.0);
+    QCOMPARE(Scrollbar::pagedPlace({ 400, 1000, 420 }, true), 600.0);
+    QCOMPARE(Scrollbar::pagedPlace({ 400, 1000, 420 }, false), 100.0);
+    QCOMPARE(Scrollbar::pagedPlace({ 400, 1000, 100 }, false), 0.0);
 }
 
 // The colors the original's painter has (a widget test), alpha and all

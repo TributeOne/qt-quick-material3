@@ -177,7 +177,8 @@ void tst_ScrollIndicator::look()
     QCOMPARE(tst_ScrollIndicator::thumb(item)->property("radius").toDouble(), radius);
     const QColor drawn = tst_ScrollIndicator::thumb(item)->property("color").value<QColor>();
     QCOMPARE(drawn.rgb(), color.rgb());
-    QVERIFY2(std::abs(drawn.alphaF() - color.alphaF()) < 0.002, qPrintable(drawn.name(QColor::HexArgb)));
+    QVERIFY2(std::abs(drawn.alphaF() - color.alphaF()) < 0.002,
+             qPrintable(drawn.name(QColor::HexArgb)));
 }
 
 void tst_ScrollIndicator::comesAndGoes_data()
@@ -282,7 +283,8 @@ void tst_ScrollIndicator::flick()
     Scene scene(list("Theme.platform: Theme.MacOS"));
     QVERIFY(scene.isValid());
     const auto *bar = scene.find("bar");
-    QVERIFY(QMetaObject::invokeMethod(scene.root(), "flick", Q_ARG(qreal, 0.0), Q_ARG(qreal, -800.0)));
+    QVERIFY(QMetaObject::invokeMethod(scene.root(), "flick", Q_ARG(qreal, 0.0),
+                                      Q_ARG(qreal, -800.0)));
     scene.step(16);
     int steps = 0;
     while (scene.root()->property("moving").toBool() && steps < 500) {
@@ -424,7 +426,8 @@ void tst_ScrollIndicator::horizontal()
 void tst_ScrollIndicator::rightToLeft()
 {
     Scene scene(list("Theme.platform: Theme.IOS",
-                            "LayoutMirroring.enabled: true; LayoutMirroring.childrenInherit: true\n"));
+                            "LayoutMirroring.enabled: true\n"
+                     "LayoutMirroring.childrenInherit: true\n"));
     QVERIFY(scene.isValid());
     const auto *bar = scene.find("bar");
     scene.root()->setProperty("contentY", 250);
@@ -435,7 +438,8 @@ void tst_ScrollIndicator::rightToLeft()
 
 void tst_ScrollIndicator::mirroredLater()
 {
-    Scene scene("Item { id: root; width: 100; height: 400; property bool rtl: false; Theme.brightness: Theme.Light\n"
+    Scene scene("Item { id: root; width: 100; height: 400; property bool rtl: false\n"
+                "Theme.brightness: Theme.Light\n"
                        "LayoutMirroring.enabled: rtl; LayoutMirroring.childrenInherit: true\n"
                        + list("Theme.platform: Theme.IOS", "objectName: \"list\"\n") + "}");
     QVERIFY(scene.isValid());

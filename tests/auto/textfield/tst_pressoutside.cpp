@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#include "textfield/pressoutside.h"
+
 #include <QtQuickControls2/QQuickStyle>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickView>
@@ -14,6 +16,7 @@
 #include <QtCore/QScopeGuard>
 
 #include <memory>
+#include <utility>
 
 // A text field gives up the focus when something else is pressed, as the source's does
 // (flutter 3.47.9: widgets/editable_text.dart:6880-6910), and takes the press from nobody.
@@ -50,6 +53,8 @@ private slots:
     void comboBoxOfTheField();
     void mouseMadeFromATouch();
     void anotherWindow();
+    void theKeyboardGoesFirst_data();
+    void theKeyboardGoesFirst();
     void canBeTurnedOff();
     void onlyWithTheFocus();
 
@@ -512,6 +517,52 @@ void tst_PressOutside::anotherWindow()
     QCoreApplication::sendEvent(&other, &there);
     settle();
     QVERIFY(m_field->hasActiveFocus());
+}
+
+void tst_PressOutside::theKeyboardGoesFirst_data()
+{
+    QTest::addColumn<QByteArray>("field");
+    QTest::addColumn<QString>("focusAfterwards");
+    const QByteArray several = "MultilineTextField { objectName: \"field\"; x: 20; y: 20; width: 280 }";
+    QTest::newRow("in a page") << "FocusScope { objectName: \"page\"; anchors.fill: parent\n" + fieldQml + "}"
+                               << QStringLiteral("page");
+    QTest::newRow("in the window") << fieldQml << QString();
+    QTest::newRow("a focus scope itself") << several << QString();
+}
+
+// On iOS the keyboard is closed while the field has the focus still. That takes the focus from the
+// whole window, and it is afterwards where it would have been.
+void tst_PressOutside::theKeyboardGoesFirst()
+{
+    QFETCH(QByteArray, field);
+    QFETCH(QString, focusAfterwards);
+    load(field, "IOS");
+    if (QTest::currentTestFailed())
+        return;
+
+    static QQuickView *view;
+    static QQuickItem *hiddenWith;
+    view = m_view.get();
+    hiddenWith = nullptr;
+    const auto closes = std::exchange(Material3::PressOutside::keyboardClosesFirst, [] { return true; });
+    // what Qt does when the keyboard of iOS goes (qiostextresponder.mm, resignFirstResponder)
+    const auto hide = std::exchange(Material3::PressOutside::hideKeyboard, [] {
+        hiddenWith = view->activeFocusItem();
+        view->contentItem()->scopedFocusItem()->setFocus(false);
+    });
+    const auto restore = qScopeGuard([closes, hide] {
+        Material3::PressOutside::keyboardClosesFirst = closes;
+        Material3::PressOutside::hideKeyboard = hide;
+    });
+
+    const QQuickItem *input = m_view->activeFocusItem();
+    press(Mouse, { 180, 400 });
+    QVERIFY(input);
+    QCOMPARE(hiddenWith, input);
+    QVERIFY(!m_field->hasFocus());
+    QCOMPARE(m_view->activeFocusItem(),
+             focusAfterwards.isEmpty() ? m_view->contentItem() : find("page"));
+    release(Mouse, { 180, 400 });
 }
 
 void tst_PressOutside::canBeTurnedOff()

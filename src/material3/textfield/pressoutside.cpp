@@ -7,8 +7,12 @@
 
 #include "textfield/pressoutside.h"
 
+#include "textfield/composedtext.h"
+
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
+#include <QtGui/QGuiApplication>
+#include <QtGui/QInputMethod>
 #include <QtGui/QMouseEvent>
 #include <QtGui/QPointingDevice>
 #include <QtGui/QTabletEvent>
@@ -18,6 +22,15 @@
 #include <utility>
 
 namespace Material3 {
+
+bool (*PressOutside::keyboardClosesFirst)() = [] {
+#ifdef Q_OS_IOS
+    return QGuiApplication::inputMethod()->isVisible();
+#else
+    return false;
+#endif
+};
+void (*PressOutside::hideKeyboard)() = [] { QGuiApplication::inputMethod()->hide(); };
 
 PressOutside::PressOutside(QObject *parent) : QObject(parent) { }
 
@@ -108,7 +121,22 @@ void PressOutside::letGo()
     if (!std::exchange(m_letsGo, false) || !m_field || !m_field->hasActiveFocus())
         return;
     // of a combo box's input to nobody either, and not to the combo box
-    owner()->setFocus(false, Qt::MouseFocusReason);
+    const QPointer<QQuickItem> owner = this->owner();
+    QQuickItem *root = owner->window()->contentItem();
+    QPointer<QQuickItem> outermost;
+    if (keyboardClosesFirst()) {
+        // what is being composed is not in the text yet, and hiding alone would lose it
+        if (owner->window()->activeFocusItem()->property("inputMethodComposing").toBool())
+            ComposedText::commitOnPlatform();
+        outermost = root->scopedFocusItem();
+        // the field has no active focus after this, and lets go of this object
+        hideKeyboard();
+    }
+    if (!owner)
+        return;
+    owner->setFocus(false, Qt::MouseFocusReason);
+    if (outermost && outermost != owner && outermost->isFocusScope() && !root->scopedFocusItem())
+        outermost->setFocus(true, Qt::OtherFocusReason);
 }
 
 static bool isAt(const QQuickItem *item, const QPointF &position)

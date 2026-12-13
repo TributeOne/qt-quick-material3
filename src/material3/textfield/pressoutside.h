@@ -39,6 +39,13 @@ namespace Material3 {
 // The focus goes to the field's focus scope and to no other item, and the next Tab begins at the
 // first one, as in the source (widgets/focus_manager.dart:937-948).
 //
+// On iOS the keyboard is closed first and the focus taken then. Qt tells UIKit twice that the text
+// has changed when a field loses the focus (Qt 6.11.3: qquickdeliveryagent.cpp, clearFocusInScope()),
+// and with the keyboard still up nothing moves meanwhile. Closing it takes the focus from the
+// whole window (qiostextresponder.mm, resignFirstResponder), so the outermost focus scope gets it
+// back, without the field. The Done key needs nothing of this: Qt closes the keyboard first there
+// (insertText:).
+//
 // Inside are the field with its icons and its helper text, the combo box it is the input of, and
 // the popups of both, a context menu or the list of the combo box. A popup that is a window of
 // its own is never outside: its presses are not this window's.
@@ -61,6 +68,11 @@ public:
     void setSparesFingers(bool spares);
 
     bool eventFilter(QObject *watched, QEvent *event) override;
+
+    // What asks the platform: whether the on-screen keyboard is up and has to go before the focus,
+    // and QInputMethod::hide(). Tests put others here.
+    static bool (*keyboardClosesFirst)();
+    static void (*hideKeyboard)();
 
 signals:
     void fieldChanged();

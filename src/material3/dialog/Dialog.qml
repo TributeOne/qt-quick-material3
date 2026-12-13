@@ -112,6 +112,10 @@ import Material3
 // widgets/routes.dart:1136-1138), where Qt gives it to the first button with the accept
 // role (see DialogButtonBox.qml). An item of the app's in the content that has
 // focus: true has the focus when the dialog opens.
+// On iOS an app whose dialog closes with the keyboard up calls InputMethod.hide() before
+// close(): Qt takes the focus from the field first, before aboutToHide() (Qt 6.11.3:
+// qquickpopup.cpp, prepareExitTransition()), so the dialog cannot do it, and the keyboard
+// goes later then.
 //
 // For assistive technology the dialog has the role Dialog and its title as its name, as
 // Qt gives them (dialog.dart:850-856); the line of the title is no element of its own, so

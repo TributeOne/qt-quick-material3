@@ -5,4 +5,5 @@ material3_add_part(
     QML_FILES
         ApplicationWindow.qml
         Label.qml
+        Page.qml
 )

@@ -16,7 +16,7 @@ behavior are re-implemented in C++ and QML. The following files are derived from
 carry a header saying so:
 
 - `src/material3/theme/theme.h`, `src/material3/theme/theme.cpp`
-- `src/material3/controls/ApplicationWindow.qml`
+- `src/material3/controls/ApplicationWindow.qml`, `src/material3/controls/Page.qml`
 - `src/material3/motion/durations.h`, `src/material3/motion/easings.h`,
   `src/material3/motion/easings.cpp`
 - `src/material3/motion/animationcontroller.h`, `src/material3/motion/animationcontroller.cpp`,

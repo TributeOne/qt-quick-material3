@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "scene": "switch/off",
+  "state": "disabled",
+  "platform": "ios",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    96,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "track": {
+      "kind": "surface",
+      "rect": [
+        22,
+        24,
+        52,
+        32
+      ]
+    },
+    "tap_target": {
+      "kind": "surface",
+      "rect": [
+        18,
+        16,
+        60,
+        48
+      ]
+    }
+  }
+}

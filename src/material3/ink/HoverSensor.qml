@@ -74,6 +74,10 @@ Item {
     // the watcher goes.
     readonly property bool hovered: root.enabled && !PointerWatch.finger && (mouse?.hovered ?? false)
 
+    // The point of the mouse, in the target's coordinates, while it is hovered: for a target
+    // of which a part shows a hover of its own
+    readonly property alias point: mouse.point
+
     // The mouse watcher became a child of the target with its parent: a sensor that is
     // destroyed before its target takes it back, to be destroyed with the sensor. A sensor
     // that its owner deletes directly (a Tooltip, which holds it in a property) is half gone

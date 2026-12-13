@@ -230,6 +230,7 @@ class Scene {
     Finder? target,
     this.focusTarget,
     this.pressAt,
+    this.pressDelay,
     this.drive,
     this.clipboard,
     this.platformBound = false,
@@ -267,6 +268,11 @@ class Scene {
   /// logical pixels from the top left corner of the [target]; null for its
   /// center.
   final Offset? pressAt;
+
+  /// How long the touch of the `pressed-` and `released-` states is held before
+  /// the [target] takes it for a press, where another gesture competes with its
+  /// tap (a drag, say); null where it does so at once.
+  final Duration? pressDelay;
 
   /// Drives the scene into states of its own that building alone does not
   /// reach (an open menu with one item hovered). Called for every state the

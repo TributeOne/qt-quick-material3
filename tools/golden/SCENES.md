@@ -341,6 +341,43 @@ the scene takes the middle 18 x 18.
 - A press does not change the value; the tap does, at the release
   (`toggleable.dart:228-259`).
 
+## switch
+
+`off` (value false at the start) and `on` (value true): states `enabled`,
+`focused`, `disabled`, `pressed-0050`, `pressed-0150`, `pressed-0250`,
+`released-0030`, `released-0080`, `released-0150`, `toggle-0020`, `toggle-0060`
+and `toggle-0190`; `off_hovered` and `on_hovered`: the state `hovered`, `macos`
+only, for the reason given under checkbox. Light and dark, `ios` and `macos`
+unless said otherwise. Scenes 96 x 80.
+
+Parts: `tap_target` is the `Switch` itself, 60 x 48 on `ios` and 60 x 40 on
+`macos` (`switch.dart:582-591`); `track` is the painted track of 52 x 32 in its
+middle (`switch.dart:1687-1692`,
+`generated/switch_defaults_m3.g.dart:210, 213`). The painter draws both track
+and thumb without widgets of their own, so the thumb is no part: the pixels
+show it.
+
+- `pressed-<ms>`: the reaction begins with the tap's `onTapDown`, 100 ms after
+  the press, because the tap competes with the switch's drag (framework
+  `gestures/tap.dart:212, 343-354`, `gestures/constants.dart:14`).
+  `pressed-0050` is therefore `enabled`, `pressed-0150` the middle of the
+  100 ms of growth (`switch.dart:772`), `pressed-0250` the settled press: a
+  thumb of 28 and a circle of radius 20 around it, below the thumb.
+- `released-<ms>`: the pointer was held 200 ms, so the thumb is at 28 when it is
+  lifted, and the value changes. The thumb starts from that size
+  (`switch.dart:1501-1534`) and the circle shrinks within 100 ms, during which
+  the thumb keeps its pressed colors (`switch.dart:1595-1640`). No time point
+  lies at the end of these 100 ms: there the picture turns on whether the last
+  moment still counts.
+- `toggle-<ms>`: the value changes right after the first frame, as it does when
+  an app sets it. 300 ms (`generated/switch_defaults_m3.g.dart:221`): the
+  position along `Curves.easeOutBack`, flipped on the way back
+  (`switch.dart:774-784`), the colors along `easeOut`, back `easeIn`
+  (`switch.dart:1131-1135`), the size over 34 x 22 at 33 ms
+  (`switch.dart:1550-1591`). At 190 ms the thumb is at its farthest, 1.7 px
+  beyond the end.
+- Colors: `generated/switch_defaults_m3.g.dart:17-123`.
+
 ## divider
 
 `horizontal` (light and dark), `indented` (indent 16, end indent 24),

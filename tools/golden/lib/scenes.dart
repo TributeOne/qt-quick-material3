@@ -20,6 +20,7 @@ import 'scenes/progress.dart';
 import 'scenes/segmented_button.dart';
 import 'scenes/shapes.dart';
 import 'scenes/snack_bar.dart';
+import 'scenes/switch.dart';
 import 'scenes/text_button.dart';
 import 'scenes/text_field.dart';
 import 'scenes/text_selection.dart';
@@ -40,6 +41,7 @@ final List<Scene> allScenes = <Scene>[
   ...segmentedButtonScenes,
   ...listTileScenes,
   ...checkboxScenes,
+  ...switchScenes,
   ...dividerScenes,
   ...textFieldScenes,
   ...alertDialogScenes,

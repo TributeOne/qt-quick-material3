@@ -138,6 +138,11 @@ TestCase {
         compare(thumb.y + thumb.height / 2, 20);
     }
 
+    // The thumb has arrived at the side of the value
+    function settled(control: Switch): bool {
+        return !(control.indicator as SwitchIndicator).motion.animating;
+    }
+
     // What is drawn: the pixels in the middle of the thumb, of the track beside it and of
     // the outline, on the surface color
     // The pixel of the control at (x, y) in its coordinates
@@ -158,6 +163,7 @@ TestCase {
         verify(sameRgb(pixelAt(control, 30, 2), scheme.surface), "above the track");
 
         control.checked = true;
+        tryVerify(() => testCase.settled(control));
         verify(sameRgb(pixelAt(control, 40, 20), scheme.onPrimary), "thumb, on");
         verify(sameRgb(pixelAt(control, 16, 20), scheme.primary), "track, on");
         verify(sameRgb(pixelAt(control, 30, 5), scheme.primary), "no outline, on");
@@ -244,6 +250,7 @@ TestCase {
         verify(sameRgb(pixelAt(control, 30, 2), surface), "above the track");
 
         control.checked = true;
+        tryVerify(() => testCase.settled(control));
         const onTrack = over(withOpacity(scheme.onSurface, 0.12), surface);
         verify(sameRgb(pixelAt(control, 40, 20), surface), "thumb, on");
         verify(sameRgb(pixelAt(control, 16, 20), onTrack), "track, on");

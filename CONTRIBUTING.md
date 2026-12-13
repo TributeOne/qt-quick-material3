@@ -245,7 +245,7 @@ The existing parts:
 | `buttons` | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton` |
 | `segmentedbutton` | The extra type `SegmentedButton` with its segments declared as `ButtonSegment`. Parts: `background` (the outline), `itemAt(i)` the button of a segment with its `background` (the fill as clipped), `labelItem`, `iconItem`; `dividerAt(i)`. Not for apps: `SegmentedButtonSegment` |
 | `listtile` | `ListTile`, `SwitchListTile`, `CheckboxListTile`, with the layout of a tile as a function (`listtilelayout.h`) |
-| `switch` | The style's `Switch` (off and on, enabled and disabled; hovered, focused, pressed, thumb motion and icons still open). Parts of `SwitchIndicator`: `trackItem`, `outlineItem`, `thumbItem` |
+| `switch` | The style's `Switch`: the track and the thumb with their motion, the radial reaction and the drag; icons in the thumb still open. Parts of `SwitchIndicator`: `trackItem`, `outlineItem`, `thumbItem`, `reactionItem` (null until it is first shown). Not for apps: `SwitchMotion` (what is shown at a moment, with the curves as functions), `SwitchInput` (its tap and drag, `switchinput.h`) |
 | `checkbox` | The style's `CheckBox`: the box, the check mark and the dash, the error colors, the toggle animation and the radial reaction. Parts of `CheckBoxIndicator`: `boxItem`, `sideItem`, `checkItem`, `reactionItem` |
 | `itemdelegate` | The style's `ItemDelegate`: the row of a one-line `ListTile` with the template's `text` and `icon.name` (container `ListTileBackground`, content `ListTileContent` of the part `listtile`). Parts: `background`, `labelItem`, `iconItem` (both null when an app replaced `contentItem`) |
 | `divider` | `Divider` and `VerticalDivider` |

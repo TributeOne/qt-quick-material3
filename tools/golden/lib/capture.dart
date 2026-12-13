@@ -136,6 +136,20 @@ num measure(double value) {
 /// another one ends too.
 const Duration _settle = Duration(seconds: 1);
 
+/// Lets a held touch grow [held] old. One pump draws one frame, at its end, and
+/// an animation starts with the first frame it is drawn in. So where the press
+/// counts only after a while ([Scene.pressDelay]), a frame is drawn at that
+/// moment, or the animation would begin in the captured picture.
+Future<void> _pumpHeld(WidgetTester tester, Scene scene, Duration held) async {
+  final Duration? delay = scene.pressDelay;
+  if (delay == null || held <= delay) {
+    await tester.pump(held);
+    return;
+  }
+  await tester.pump(delay);
+  await tester.pump(held - delay);
+}
+
 Future<void> _pumpSettled(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(_settle);
@@ -325,13 +339,13 @@ Future<Capture> capture(
       // A touch pointer on every platform, so that no hover mixes in.
       held = await tester.startGesture(_pressPoint(tester, scene));
       await tester.pump();
-      await tester.pump(Duration(milliseconds: time!));
+      await _pumpHeld(tester, scene, Duration(milliseconds: time!));
     } else if (state.startsWith('released-')) {
       final TestGesture touch = await tester.startGesture(
         _pressPoint(tester, scene),
       );
       await tester.pump();
-      await tester.pump(releaseAfter);
+      await _pumpHeld(tester, scene, releaseAfter);
       await touch.up();
       await tester.pump();
       await tester.pump(Duration(milliseconds: time!));

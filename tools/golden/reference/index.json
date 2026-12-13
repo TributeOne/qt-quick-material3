@@ -1169,6 +1169,114 @@
       ]
     },
     {
+      "id": "switch/off",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "enabled",
+        "focused",
+        "disabled",
+        "pressed-0050",
+        "pressed-0150",
+        "pressed-0250",
+        "released-0030",
+        "released-0080",
+        "released-0150",
+        "toggle-0020",
+        "toggle-0060",
+        "toggle-0190"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "tolerance": {
+        "max_ratio": 0.01,
+        "reason": "a small picture with three round edges one in the other, which the two renderers smooth differently; measured up to 0.0091, with every different pixel at an edge"
+      }
+    },
+    {
+      "id": "switch/on",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "enabled",
+        "focused",
+        "disabled",
+        "pressed-0050",
+        "pressed-0150",
+        "pressed-0250",
+        "released-0030",
+        "released-0080",
+        "released-0150",
+        "toggle-0020",
+        "toggle-0060",
+        "toggle-0190"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "tolerance": {
+        "max_ratio": 0.01,
+        "reason": "a small picture with three round edges one in the other, which the two renderers smooth differently; measured up to 0.0091, with every different pixel at an edge"
+      }
+    },
+    {
+      "id": "switch/off_hovered",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "hovered"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "tolerance": {
+        "max_ratio": 0.01,
+        "reason": "a small picture with three round edges one in the other, which the two renderers smooth differently; measured up to 0.0091, with every different pixel at an edge"
+      }
+    },
+    {
+      "id": "switch/on_hovered",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "hovered"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "tolerance": {
+        "max_ratio": 0.01,
+        "reason": "a small picture with three round edges one in the other, which the two renderers smooth differently; measured up to 0.0091, with every different pixel at an edge"
+      }
+    },
+    {
       "id": "divider/horizontal",
       "size": [
         240,

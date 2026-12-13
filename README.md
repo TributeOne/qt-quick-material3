@@ -28,7 +28,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Part | State |
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
-| Controls of the style | `ApplicationWindow`, `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, and `Switch` in its first cut (off and on, enabled and disabled). Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
+| Controls of the style | `ApplicationWindow`, `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `Switch`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
 | Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
@@ -462,8 +462,13 @@ Column {
   by default. `interactive: false` on a `ListTile` or an `ItemDelegate` makes a row that
   only shows something: enabled colors, but no tap, focus or state. A press on such a
   row goes to what lies behind it, in a list to the list.
-- `Switch` and `SwitchListTile` show off and on of an enabled and a disabled switch so far;
-  the hovered, focused and pressed states and the motion of the thumb follow.
+- `Switch` and `SwitchListTile` are the source's switch with its motion: the thumb goes to
+  the other side and can be dragged there, a held press grows it, and a press, a mouse and
+  the keyboard focus show the circle around it. The switch in a tile is a whole switch; a tap
+  beside it toggles it too. A `Switch` inside a delegate of a `ListView` with `reuseItems`
+  shows the way to the value of its new row unless the delegate calls its `settle()` in
+  `ListView.onReused`; a `SwitchListTile` that is the delegate does that itself. Icons in the
+  thumb are not ported.
 - `CheckBox` and `CheckboxListTile` are the source's check box with its animations, the
   error colors (`isError`) and `tristate`; the tile places the check box at the end
   (`controlAffinity`, `CheckboxListTile.Leading` puts it at the start), and the tile takes
@@ -635,6 +640,10 @@ Each is stated where the code is, with its sources; the file is named here.
 - **TextField:** the selection toolbar, handles, magnifier, the counter of `maximumLength`
   and more than one line are not ported. A focus an app gives with `forceActiveFocus`
   selects nothing; only the tab key selects all, on desktop platforms (`TextField.qml`).
+- **Switch:** an app that handles `onPressAndHold` gets no toggle from a press that was held
+  that long, also when the thumb is dragged afterwards: the thumb goes back (Qt 6.11.3:
+  `qquickabstractbutton.cpp:189`). A mouse's hover and the keyboard focus show the circle on
+  every platform.
 - **Keeping the line in view:** moving only the cursor or the selection scrolls nothing; the
   original's field follows the user there (flutter: `widgets/editable_text.dart:5147`), and
   Qt does not tell the user's move from the program's. A read-only field scrolls nothing;

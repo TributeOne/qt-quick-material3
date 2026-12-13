@@ -166,9 +166,7 @@ void tst_ShortTap::scrollTakesThePress_data()
     QTest::addColumn<bool>("list");
     for (const auto &[name, qml] : controls) {
         QTest::addRow("%s, a list scrolls", name) << QByteArray(qml) << true;
-        // a switch keeps its press when the finger leaves it: it can be dragged
-        if (qstrcmp(name, "SwitchListTile") != 0)
-            QTest::addRow("%s, the finger leaves it", name) << QByteArray(qml) << false;
+        QTest::addRow("%s, the finger leaves it", name) << QByteArray(qml) << false;
     }
 }
 
@@ -176,7 +174,8 @@ void tst_ShortTap::scrollTakesThePress_data()
 // the ripple is gone after 75 ms (ink_well.dart:1285-1290, ink_ripple.dart:208-218),
 // the pressed highlight within its 200. Qt tells that the button is no longer pressed before
 // it tells that the press was canceled, and tells nothing more when the finger leaves the
-// button, which is no tap either.
+// button, which is no tap either. The tile with a switch keeps Qt's pressed until the release;
+// its ripple goes all the same.
 void tst_ShortTap::scrollTakesThePress()
 {
     QFETCH(QByteArray, control);

@@ -44,11 +44,24 @@ import Material3
 // subtitleItem as in ListTile, leadingItem is secondary, and trailingItem is the box of
 // the switch (the indicator).
 //
-// Open, as with the Switch (Switch.qml): only the settled switch is drawn as the source
-// draws it, off and on, enabled and disabled; the thumb jumps. Not
-// ported: the switch's own colors and thumb icon, controlAffinity, the adaptive variant,
-// and that the source's switch takes a tap or a drag on itself with its own feedback (here
-// the tile takes every tap).
+// The switch is a whole Switch, as in the source (switch_list_tile.dart:612-638): it can be
+// dragged, and it shows the thumb and the circle of a press and the circle of a mouse over it
+// (Switch.qml). A tap beside it changes the value, and the thumb goes its way without them
+// (switch_list_tile.dart:668-673). The focus belongs to the tile (ExcludeFocus, :613). A press
+// that is held on the switch beyond the press timeout shows on the tile too, and its ripple is
+// canceled at the release: in the source both hear of the press, and the switch, which lies
+// inside, gets the tap (flutter: gestures/tap.dart:212, 343-354, gestures/arena.dart:251-263).
+//
+// A press that goes more than 18 pixels away without a drag of the switch is no tap: the
+// ripple is canceled and the release changes nothing (flutter:
+// gestures/recognizer.dart:721-737). pressed stays true until the release, Qt's way for a
+// switch.
+//
+// A tile that is the delegate of a ListView with reuseItems shows the value of its new row
+// at once. One inside a delegate needs settle(), as a Switch does.
+//
+// Not ported: the switch's own colors and thumb icon, controlAffinity and the adaptive
+// variant.
 T.SwitchDelegate {
     id: control
 
@@ -80,6 +93,11 @@ T.SwitchDelegate {
     readonly property Item leadingItem: control.secondary
     readonly property Item trailingItem: control.indicator
 
+    // As in Switch
+    function settle() {
+        box.settle();
+    }
+
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
 
@@ -108,12 +126,30 @@ T.SwitchDelegate {
         if (!control.down)
             container.cancel();
     }
-    onReleased: container.confirm()
+    onReleased: {
+        // a tap on the switch is not the tile's
+        if (!box.motion.pressOnSwitch)
+            container.confirm();
+    }
+
+    // The tile shows another row of a ListView now
+    ListView.onReused: box.settle()
 
     // The source's Switch inside the tile, with MaterialTapTargetSize.shrinkWrap
     // (switch_list_tile.dart:621). The content places it as its trailing item.
     indicator: SwitchIndicator {
+        id: box
+
+        button: control
         checked: control.checked
+        pressed: control.pressed
+        // The mouse over the box of the switch: the tile's sensor knows where it is
+        hovered: sensor.hovered && box.contains(box.mapFromItem(control, sensor.point.position))
+        // The tap was lost, or it is the switch's
+        onPressChanged: {
+            if (box.motion.tapLost || (box.motion.pressOnSwitch && !box.motion.tapDown))
+                container.cancel();
+        }
         mirrored: control.mirrored
     }
 
@@ -128,7 +164,7 @@ T.SwitchDelegate {
         color: control.selected ? control.selectedTileColor : control.tileColor
         focused: control.visualFocus
         hovered: sensor.hovered
-        pressed: control.down
+        pressed: control.down && !box.motion.tapLost && (!box.motion.pressOnSwitch || box.motion.tapDown)
         pressX: control.pressX
         pressY: control.pressY
     }

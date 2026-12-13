@@ -312,6 +312,10 @@ package's M3 components do; see [SCENES.md](SCENES.md).)
   `Part.tapTarget()` (the outer box of the target), `part.only({...})` (a part
   of some states) and a rect adjustment for parts painted inside a larger box.
 - `targetKey` marks the widget that is hovered, focused and pressed.
+- `pressDelay` is the time after which the target takes the touch of `pressed-`
+  and `released-` for a press, where its tap competes with another gesture. The
+  harness draws a frame there; without it the animation of the press would begin
+  in the captured picture.
 - `pressAt` is the point the touch of `pressed-` and `released-` goes down
   at, measured from the target's top left corner (default: its center). A
   run fails when the point is outside the target.

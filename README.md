@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -594,6 +594,13 @@ Column {
   `ButtonGroup.group`: a button does not know of a `ButtonGroup` that has it in its list
   `buttons`, and goes by its parent then. Not ported: `toggleable`, own colors and radii,
   `radioScaleFactor`, the adaptive constructors.
+- **Card:** the original's elevated card, a surface in `surfaceContainerLow` with the radius
+  12 and the elevation 1 around what is in it (`color`, `radius`, `elevation`). `margin`, 4 on
+  every side, is the room around the surface and part of the card's size; one side is set with
+  Qt's `topInset`, `leftInset`, `rightInset` or `bottomInset`. `padding` is the room inside, 0
+  by default. The card is as high as its one child asks for, so several rows go into a
+  `Column`. It clips nothing, takes no tap, and lets a press that its rows do not take go on to
+  the list it is in. Only the elevated card is ported.
 - A file that sets a property this style adds to one of Qt's controls imports
   `Material3`; with `import QtQuick.Controls` alone it runs, but qmllint reports the
   property as missing.
@@ -818,6 +825,9 @@ Each is stated where the code is, with its sources; the file is named here.
   because in a list that is another row; the original's fades. A row of a `ListView` with
   `reuseItems` that comes back with the same title and becomes the current one in the same step
   may fade once (`src/material3/listtile/listtiletexts.h`).
+- **Card:** a press on the bare surface reaches also an item that lies behind the card without
+  being around it; the original keeps it from that one. Another elevation is shown at once
+  (`src/material3/card/Card.qml`).
 - **RadioButton:** what is said of `CheckBox` about the hover. In a group whose chosen button
   is disabled the Tab key stops at the first one that is not; the original seems to leave such
   a group out (read, not tried). Qt gives a tap on the chosen button a `clicked()`, where the

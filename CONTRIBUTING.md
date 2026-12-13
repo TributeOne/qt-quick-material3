@@ -253,6 +253,7 @@ The existing parts:
 | `checkbox` | The style's `CheckBox`: the box, the check mark and the dash, the error colors, the toggle animation and the radial reaction. Parts of `CheckBoxIndicator`: `boxItem`, `sideItem`, `checkItem`, `reactionItem` |
 | `radio` | The style's `RadioButton`: the ring, the dot and the radial reaction, and the keyboard of a group. Parts of `RadioIndicator`: `ringItem`, `dotItem`, `reactionItem` (the last two null until they are first seen). Not for apps: `RadioLook` (`radiolook.h`), what a radio button shows at a moment, and `RadioChoice` (`radiochoice.h`), the arrow keys and the one stop of the Tab key |
 | `itemdelegate` | The style's `ItemDelegate`: the row of a one-line `ListTile` with the template's `text` and `icon.name` (container `ListTileBackground`, content `ListTileContent` of the part `listtile`). Parts: `background`, `labelItem`, `iconItem` (both null when an app replaced `contentItem`) |
+| `card` | The extra type `Card` on `T.Pane`. Part: `background` (the surface, without the margin) |
 | `divider` | `Divider` and `VerticalDivider` |
 | `progress` | `LinearProgressIndicator` and `CircularProgressIndicator`, with what they paint as functions of time (`progressmotion.h`) |
 | `outline` | `Outline`, the stroke of a rounded rectangle as the original's renderer draws it, with its coverage as a function (`outlinecoverage.h`) |

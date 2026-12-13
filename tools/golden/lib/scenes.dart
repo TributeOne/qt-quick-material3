@@ -6,6 +6,7 @@ import 'scenes/alert_dialog.dart';
 import 'scenes/app_bar.dart';
 import 'scenes/bottom_app_bar.dart';
 import 'scenes/bottom_sheet.dart';
+import 'scenes/card.dart';
 import 'scenes/checkbox.dart';
 import 'scenes/color_roles.dart';
 import 'scenes/divider.dart';
@@ -52,6 +53,7 @@ final List<Scene> allScenes = <Scene>[
   ...switchScenes,
   ...sliderScenes,
   ...tabsScenes,
+  ...cardScenes,
   ...dividerScenes,
   ...scrollbarScenes,
   ...textFieldScenes,

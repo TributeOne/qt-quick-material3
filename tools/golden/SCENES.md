@@ -476,6 +476,18 @@ from the label or the tab as the painter does (`tabs.dart:609-648`).
   chosen one leaves out (`tabs.dart:1892-1908, 2235-2237`): it rests 52 beyond the
   middle.
 
+## card
+
+`Card`, the elevated one. `box` (around an empty box of 160 x 72; light and
+dark) and `rows` (360 wide with two list tiles; `enabled`, and the first one
+`hovered` and `pressed-0150`; light); `ios` and `macos`. Parts `card` (with the
+margin), `container` (the `Material` inside it), `title_0`, `title_1`.
+
+- Margin 4, elevation 1, `surfaceContainerLow`, the scheme's `shadow`, radius 12
+  (`generated/card_defaults_m3.g.dart:12-28`).
+- Nothing is clipped (line 12): the ink of the first row covers the card's
+  upper corners.
+
 ## divider
 
 `horizontal` (light and dark), `indented` (indent 16, end indent 24),

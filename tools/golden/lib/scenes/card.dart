@@ -1,0 +1,47 @@
+// Card (lib/src/card.dart:95), the elevated one. `container` is its Material,
+// which lies inside the card's margin of 4, `card` the whole box with it.
+//
+// `box` is a card around an empty box. `rows` is one over the full width with
+// two list tiles; the first is hovered or pressed, and its ink covers the
+// card's rounded corners (Clip.none).
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../scene.dart';
+
+final Finder _card = find.byType(Card);
+
+List<Part> _parts() => <Part>[
+  Part.surface('card', _card),
+  Part.surface('container', materialOf(_card)),
+];
+
+final List<Scene> cardScenes = <Scene>[
+  Scene(
+    id: 'card/box',
+    parts: _parts(),
+    builder: (SceneContext context) =>
+        const Card(child: SizedBox(width: 160, height: 72)),
+  ),
+  Scene(
+    id: 'card/rows',
+    size: const Size(360, 144),
+    states: const <String>['enabled', 'hovered', 'pressed-0150'],
+    themes: const <String>['light'],
+    parts: <Part>[
+      ..._parts(),
+      Part.text('title_0', find.text('First')),
+      Part.text('title_1', find.text('Second')),
+    ],
+    builder: (SceneContext context) => Card(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          ListTile(key: targetKey, title: const Text('First'), onTap: () {}),
+          ListTile(title: const Text('Second'), onTap: () {}),
+        ],
+      ),
+    ),
+  ),
+];

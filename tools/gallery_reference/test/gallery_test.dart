@@ -253,6 +253,20 @@ void main() {
       expect(find.text('Taps: 1'), findsOneWidget);
     });
 
+    testWidgets('Card: a tile in it takes a tap, the card none', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Card');
+      expect(find.byType(Card), findsNWidgets(3));
+      expect(tester.getSize(find.byType(Card).at(1)).width, 368);
+      await tester.tap(find.text('Artist'));
+      await tester.pumpAndSettle();
+      expect(find.text('Taps: 1'), findsOneWidget);
+      await tester.tap(find.text('Elevation 6'));
+      await tester.pumpAndSettle();
+      expect(find.text('Taps: 1'), findsOneWidget);
+    });
+
     testWidgets('Floating Action Button: a fixed bar moves the button up', (
       tester,
     ) async {

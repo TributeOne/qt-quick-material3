@@ -55,7 +55,14 @@ void EditorLines::setLineHeight(qreal height)
     if (m_lineHeight == height)
         return;
     m_lineHeight = height;
-    install();
+    if (m_layout && height > 0) {
+        m_layout->setLineHeight(height);
+        m_document->markContentsDirty(0, m_document->characterCount());
+        // the editor hears only of changes of the text
+        emit m_document->contentsChanged();
+    } else {
+        install();
+    }
     emit lineHeightChanged();
 }
 
@@ -105,6 +112,16 @@ int EditorLines::lineAt(const QRectF &rectangle) const
 qreal EditorLines::longestLine() const
 {
     return m_layout ? m_layout->longestLine() : 0;
+}
+
+qreal EditorLines::naturalWidth() const
+{
+    return m_layout ? m_layout->naturalWidth() : 0;
+}
+
+qreal EditorLines::firstBaseline() const
+{
+    return m_layout ? m_layout->baseline() : 0;
 }
 
 bool EditorLines::eventFilter(QObject *watched, QEvent *event)

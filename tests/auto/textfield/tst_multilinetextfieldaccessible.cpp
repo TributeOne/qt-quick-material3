@@ -13,7 +13,7 @@
 
 // MultilineTextField as assistive technology sees it: one element, the item that has the focus,
 // with the name, the description and the announcements of TextField (tst_textfieldaccessible.cpp)
-// and the state of several lines. A program of its own that switches accessibility on before
+// and the state of several lines; and SelectableText, a static text. A program of its own that switches accessibility on before
 // anything is loaded.
 class tst_MultilineTextFieldAccessible : public QObject
 {
@@ -27,6 +27,7 @@ private slots:
     void hint();
     void appValuesWin();
     void errorIsAnnounced();
+    void selectableText();
 
 private:
     std::unique_ptr<QQuickItem> create(const QByteArray &qml);
@@ -166,6 +167,21 @@ void tst_MultilineTextFieldAccessible::errorIsAnnounced()
     QCOMPARE(s_announcements.size(), 1);
     QCOMPARE(s_announcements.at(0).first, field->property("editor").value<QObject *>());
     QCOMPARE(s_announcements.at(0).second, QStringLiteral("Too long"));
+}
+
+// A text to read, though Qt has a TextArea for one to edit
+void tst_MultilineTextFieldAccessible::selectableText()
+{
+    const std::unique_ptr<QQuickItem> text =
+            create("SelectableText { width: 280; text: \"one\" }");
+    QVERIFY(text);
+    QAccessibleInterface *interface = QAccessible::queryAccessibleInterface(text.get());
+    QVERIFY(interface);
+    QCOMPARE(interface->role(), QAccessible::StaticText);
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("one"));
+    QVERIFY(interface->state().readOnly);
+    QVERIFY(text->setProperty("text", QStringLiteral("two")));
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("two"));
 }
 
 int main(int argc, char **argv)

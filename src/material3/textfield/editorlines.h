@@ -17,11 +17,12 @@ QT_END_NAMESPACE
 
 namespace Material3 {
 
-// What the editor of a MultilineTextField, a TextArea of plain text, has otherwise than Qt's. It
-// is the inside of the field and not an interface for apps.
+// What the editor of a MultilineTextField and a SelectableText, a TextArea of plain text, have
+// otherwise than Qt's. It is their inside and not an interface for apps.
 //
 // - Its lines have the height of the style (LineLayout). The layout goes into the document before
-//   the editor has its text, since a TextEdit does not hear of a new one.
+//   the editor has its text, since a TextEdit does not hear of a new one; another line height
+//   later is told to the one that is there.
 // - After a program has set a text the cursor is at its end, as in a TextInput. In the source it
 //   has no place until the focus comes, and is at the end then (flutter 3.47.9:
 //   widgets/editable_text.dart:4976-4979).
@@ -64,6 +65,10 @@ public:
     Q_INVOKABLE int lineAt(const QRectF &rectangle) const;
     // The width of the longest line, which the editor's contentWidth does not tell (LineLayout)
     Q_INVOKABLE qreal longestLine() const;
+    // What that would be without a wrap. The text is laid out once more for it.
+    Q_INVOKABLE qreal naturalWidth() const;
+    // The baseline of the first line, from the top of the text
+    Q_INVOKABLE qreal firstBaseline() const;
 
     bool eventFilter(QObject *watched, QEvent *event) override;
 

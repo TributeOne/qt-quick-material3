@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`, `MultilineTextField`, `Wrap`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -695,6 +695,19 @@ Column {
   The field takes the focus for its editor: `field.forceActiveFocus()`. Tab leaves it, Return
   begins a line. `Accessible.name` and `Accessible.description` on the field reach the editor,
   which is the element for assistive technology.
+- **SelectableText:** a text that can be selected and copied but not changed, in the look of a
+  `Label`. It is plain text and wraps. `lineHeight` is the multiple of the font's size, as a style
+  of the text theme has it, not the pixels a `Label` takes. It is Qt's `TextArea`, so
+  `selectedText`, `copy()` and `selectionColor` are there.
+
+  ```qml
+  SelectableText {
+      width: parent.width
+      text: page.lyrics
+      font: Theme.textTheme.bodyLarge.font
+      lineHeight: Theme.textTheme.bodyLarge.lineHeight
+  }
+  ```
 - **ItemDelegate:** list rows can be Qt's own `ItemDelegate`: in the style `Material3` it
   is the row of a one-line `ListTile`, 56 high on touch platforms and 48 on the desktop.
   `text` and `icon.name` become the title and the leading icon, and `highlighted` shows the
@@ -945,6 +958,9 @@ Each is stated where the code is, with its sources; the file is named here.
   the place of the cursor each time; the original remembers the one the first of them began at.
   `editor.contentWidth` is the width the text is wrapped at
   (`src/material3/textfield/MultilineTextField.qml`, `linelayout.h`).
+- **SelectableText:** the highlight is as high as the letters and has gaps between the lines. The
+  arrow keys with Shift select only with `selectByKeyboard: true`. A press beside it on something
+  that takes no focus leaves the selection.
 - **Switch:** an app that handles `onPressAndHold` gets no toggle from a press that was held
   that long, also when the thumb is dragged afterwards: the thumb goes back (Qt 6.11.3:
   `qquickabstractbutton.cpp:189`). A mouse's hover and the keyboard focus show the circle on

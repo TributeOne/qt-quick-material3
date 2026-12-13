@@ -41,11 +41,18 @@ class LineLayout : public QAbstractTextDocumentLayout
 public:
     LineLayout(QTextDocument *document, qreal lineHeight);
 
+    // The document is to be laid out anew afterwards (QTextDocument::markContentsDirty())
+    void setLineHeight(qreal lineHeight) { m_lineHeight = lineHeight; }
+
     // In pixels, whole ones, at the document's font
     qreal pixelLineHeight() const { return m_height; }
+    // Of the first line, from the top
+    qreal baseline() const { return m_baseline; }
     int lineCount() const { return m_lineCount; }
     // The width of the longest line, without the spaces at its end
     qreal longestLine() const;
+    // What longestLine() would be without a wrap: the text is laid out once more for it
+    qreal naturalWidth() const;
 
     void draw(QPainter *painter, const PaintContext &context) override;
     int hitTest(const QPointF &point, Qt::HitTestAccuracy accuracy) const override;

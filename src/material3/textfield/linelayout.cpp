@@ -42,6 +42,25 @@ qreal LineLayout::longestLine() const
     return width;
 }
 
+qreal LineLayout::naturalWidth() const
+{
+    qreal width = 0;
+    for (QTextBlock block = document()->begin(); block.isValid(); block = block.next()) {
+        QTextLayout layout(block.text(), document()->defaultFont());
+        QTextOption option = document()->defaultTextOption();
+        option.setWrapMode(QTextOption::NoWrap);
+        option.setTextDirection(block.textDirection());
+        layout.setTextOption(option);
+        layout.beginLayout();
+        for (QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine()) {
+            line.setLineWidth(1e6);
+            width = std::max(width, line.naturalTextWidth());
+        }
+        layout.endLayout();
+    }
+    return width;
+}
+
 void LineLayout::draw(QPainter *, const PaintContext &) { }
 
 int LineLayout::pageCount() const
@@ -149,10 +168,12 @@ void LineLayout::layOut(const QTextBlock &block) const
     QTextOption option = document()->defaultTextOption();
     const Qt::LayoutDirection direction = block.textDirection();
     option.setTextDirection(direction);
-    option.setAlignment(visualAlignment(option.alignment(), direction));
+    // no width is one without an end, where nothing can stand
+    const bool endless = document()->textWidth() <= 0;
+    const qreal width = endless ? 1e6 : document()->textWidth();
+    option.setAlignment(endless ? Qt::AlignLeft | Qt::AlignAbsolute
+                                : visualAlignment(option.alignment(), direction));
     layout->setTextOption(option);
-    // no width is one without an end
-    const qreal width = document()->textWidth() > 0 ? document()->textWidth() : 1e6;
     layout->beginLayout();
     for (int i = 0;; ++i) {
         QTextLine line = layout->createLine();

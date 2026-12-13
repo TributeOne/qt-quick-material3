@@ -631,6 +631,12 @@ first line. `hint` is the hint's text.
   longest line of the text (`BoxWidthStyle.max`, framework
   `widgets/editable_text.dart:2110`).
 
+## selectable_text
+
+`lines`: a `SelectableText` 240 wide that wraps, titleLarge in the size 24
+with the height 1.4, so that a line is 34 high (33.6 rounded); light and
+dark; `ios` and `macos`. Part `text`, the editable.
+
 ## alert_dialog
 
 Opened with `showDialog`, captured settled, in a scene of 360 x 320.

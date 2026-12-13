@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#include "radio/radiochoice.h"
+
 #include <QtCore/QScopeGuard>
 #include <QtGui/QAccessible>
 #include <QtGui/QGuiApplication>
@@ -28,6 +30,8 @@ private slots:
     void actions_data();
     void actions();
     void tile();
+    void asOnIos_data();
+    void asOnIos();
     void nameOfTheApp();
 
 private:
@@ -175,6 +179,43 @@ void tst_RadioAccessible::tile()
     tile->setProperty("selected", true);
     QVERIFY(interface->state().selected);
     QVERIFY(!interface->state().checked);
+}
+
+void tst_RadioAccessible::asOnIos_data()
+{
+    addPairs(true);
+}
+
+// What iOS is told: a button that is selected, and nothing of a check (RadioChoice)
+void tst_RadioAccessible::asOnIos()
+{
+    QFETCH(QByteArray, type);
+    QFETCH(bool, modelChooses);
+    QFETCH(bool, late);
+    const auto active = qScopeGuard([] { QAccessible::setActive(true); });
+    if (late)
+        QAccessible::setActive(false);
+    const std::unique_ptr<QQuickItem> column = create(pair(type, modelChooses));
+    QVERIFY(column);
+    for (int i = 0; i < 2; ++i) {
+        auto *choice = column->childItems().at(i)->findChild<Material3::RadioChoice *>();
+        QVERIFY(choice);
+        choice->setProperty("toldAsSelected", true);
+    }
+    if (late)
+        QAccessible::setActive(true);
+    for (const int chosen : { 1, 0, 1 }) {
+        if (modelChooses)
+            column->setProperty("model", chosen);
+        else
+            column->childItems().at(chosen)->setProperty("checked", true);
+        for (int i = 0; i < 2; ++i) {
+            const QAccessibleInterface *interface = at(column.get(), i);
+            QCOMPARE(interface->role(), QAccessible::Button);
+            QCOMPARE(bool(interface->state().selected), i == chosen);
+            QVERIFY(!interface->state().checkable);
+        }
+    }
 }
 
 void tst_RadioAccessible::nameOfTheApp()

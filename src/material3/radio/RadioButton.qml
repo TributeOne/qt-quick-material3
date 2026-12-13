@@ -64,13 +64,15 @@ T.RadioButton {
     // The template says this itself only while an assistive technology is listening, and then
     // that a button is not checkable where the app's model chooses: iOS and macOS say whether
     // one is checked only of one that is
-    Accessible.role: Accessible.RadioButton
+    // (on iOS it is told otherwise: RadioChoice.toldAsSelected)
+    Accessible.role: choice.toldAsSelected ? Accessible.Button : Accessible.RadioButton
     Accessible.name: control.text
-    Accessible.checkable: true
+    Accessible.selected: choice.toldAsSelected && control.checked
+    Accessible.checkable: !choice.toldAsSelected
     Accessible.checked: control.checked
     Accessible.onCheckableChanged: {
-        if (!control.Accessible.checkable)
-            control.Accessible.checkable = true;
+        if (control.Accessible.checkable === choice.toldAsSelected)
+            control.Accessible.checkable = !choice.toldAsSelected;
     }
 
     // The keyboard gives the focus, a tap or a click does not, as in the source (flutter
@@ -94,6 +96,7 @@ T.RadioButton {
 
         button: control
         group: control.T.ButtonGroup.group
+        onToldAsSelectedChanged: control.Accessible.checkable = !choice.toldAsSelected
     }
 
     // the hover of a mouse, never that of a finger

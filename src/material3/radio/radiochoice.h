@@ -46,6 +46,12 @@ class RadioChoice : public QObject
     Q_OBJECT
     Q_PROPERTY(QQuickItem *button READ button WRITE setButton NOTIFY buttonChanged FINAL)
     Q_PROPERTY(QObject *group READ group WRITE setGroup NOTIFY groupChanged FINAL)
+    // What assistive technology is told: a button that is selected, or a radio button that is
+    // checked. iOS has no radio button, and the source tells it the first
+    // (flutter 3.47.9: engine/src/flutter/shell/platform/darwin/ios/framework/Source/
+    // SemanticsObject.mm:826-836). Qt would make a switch with the value 1 or 0 of the second
+    // (Qt 6.11.3: quiaccessibilityelement.mm:113-117, 182-185). Set by tests only.
+    Q_PROPERTY(bool toldAsSelected MEMBER m_toldAsSelected NOTIFY toldAsSelectedChanged FINAL)
     QML_ELEMENT
 
 public:
@@ -70,6 +76,7 @@ public:
 signals:
     void buttonChanged();
     void groupChanged();
+    void toldAsSelectedChanged();
 
 private:
     friend class RadioStops;
@@ -84,6 +91,11 @@ private:
 
     QPointer<QQuickItem> m_button;
     QPointer<QObject> m_group;
+#ifdef Q_OS_IOS
+    bool m_toldAsSelected = true;
+#else
+    bool m_toldAsSelected = false;
+#endif
     QPointer<RadioStops> m_stops;
 };
 

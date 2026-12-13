@@ -55,6 +55,7 @@ Item {
             spacing: 0
 
             SectionTitle {
+                Layout.topMargin: 0
                 text: qsTr("States")
             }
 

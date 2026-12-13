@@ -40,7 +40,8 @@ import Material3
 //
 // For assistive technology it is one element, as the source's MergeSemantics makes it
 // (radio_list_tile.dart:751): a radio button with the title as its name, the subtitle as its
-// description, checked or not checked, and the selected state.
+// description, checked or not checked, and the selected state. On iOS it is a button that is
+// selected where it is checked or selected (RadioChoice.toldAsSelected).
 //
 // For measuring and tests, read-only: background is the container, titleItem and
 // subtitleItem as in ListTile, leadingItem and trailingItem the items at the start and
@@ -113,16 +114,16 @@ T.RadioDelegate {
     }
 
     // See RadioButton.qml
-    Accessible.role: Accessible.RadioButton
+    Accessible.role: choice.toldAsSelected ? Accessible.Button : Accessible.RadioButton
     Accessible.name: control.title
     Accessible.description: control.subtitle
     Accessible.selectable: true
-    Accessible.selected: control.selected
-    Accessible.checkable: true
+    Accessible.selected: control.selected || (choice.toldAsSelected && control.checked)
+    Accessible.checkable: !choice.toldAsSelected
     Accessible.checked: control.checked
     Accessible.onCheckableChanged: {
-        if (!control.Accessible.checkable)
-            control.Accessible.checkable = true;
+        if (control.Accessible.checkable === choice.toldAsSelected)
+            control.Accessible.checkable = !choice.toldAsSelected;
     }
 
     Keys.onPressed: event => {
@@ -135,6 +136,7 @@ T.RadioDelegate {
 
         button: control
         group: control.T.ButtonGroup.group
+        onToldAsSelectedChanged: control.Accessible.checkable = !choice.toldAsSelected
     }
 
     // The source's Radio inside the tile, with MaterialTapTargetSize.shrinkWrap

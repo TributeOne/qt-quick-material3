@@ -157,8 +157,12 @@ Item {
             title: qsTr("Rename")
             onAccepted: root.lastResult = qsTr("saved")
             onRejected: root.lastResult = qsTr("rejected")
+            // an empty field each time, as the original's, which makes a new dialog
+            onAboutToShow: nameField.clear()
 
             contentContent: TextField {
+                id: nameField
+
                 objectName: "nameField"
                 labelText: qsTr("Name")
                 border: TextField.Outline

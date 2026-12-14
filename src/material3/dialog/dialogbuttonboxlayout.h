@@ -28,6 +28,7 @@ namespace Material3 {
 //   top, each at the end edge, with nothing between them (flutter:
 //   widgets/overflow_bar.dart:520-539, with OverflowBarAlignment.end,
 //   VerticalDirection.down and the overflow spacing 0, dialog.dart:898-900).
+// Where each one stands is computed by OverflowRow (wrap/overflowrow.h).
 //
 // The end edge is the right one, and the left one when mirrored. Every button has its
 // implicit size, as the source's buttons size themselves (flutter:

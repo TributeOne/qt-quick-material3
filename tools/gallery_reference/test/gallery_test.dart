@@ -191,6 +191,20 @@ void main() {
       expect(find.text('On'), findsOneWidget);
     });
 
+    testWidgets('Material Banner: an answered one goes and comes back', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Material Banner');
+      expect(find.byType(MaterialBanner), findsNWidgets(3));
+      await tester.tap(find.text('Dismiss'));
+      await tester.pump();
+      expect(find.byType(MaterialBanner), findsNWidgets(2));
+      expect(find.text('Last answer: Dismiss'), findsOneWidget);
+      await tester.tap(find.text('Show the banner again'));
+      await tester.pump();
+      expect(find.byType(MaterialBanner), findsNWidgets(3));
+    });
+
     testWidgets('Menu: an entry is chosen, a menu is canceled', (tester) async {
       await pumpPage(tester, 'Menu');
       expect(find.text('chosen: nothing yet'), findsOneWidget);

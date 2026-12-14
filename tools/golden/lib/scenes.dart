@@ -18,6 +18,7 @@ import 'scenes/icon.dart';
 import 'scenes/icon_button.dart';
 import 'scenes/ink.dart';
 import 'scenes/list_tile.dart';
+import 'scenes/material_banner.dart';
 import 'scenes/multiline_text_field.dart';
 import 'scenes/outlined_button.dart';
 import 'scenes/popup_menu.dart';
@@ -70,6 +71,7 @@ final List<Scene> allScenes = <Scene>[
   ...bottomSheetScenes,
   ...popupMenuScenes,
   ...snackBarScenes,
+  ...materialBannerScenes,
   ...appBarScenes,
   ...bottomAppBarScenes,
   ...tooltipScenes,

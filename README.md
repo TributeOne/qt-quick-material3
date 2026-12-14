@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `MaterialBanner`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -789,6 +789,25 @@ Column {
   floating, with an optional action and close icon. `open()` and `close()` animate as
   Material 3 does. It stays `duration` ms after entering unless `persist`, which defaults
   to true when it has an action. It takes no focus and blocks nothing outside its box.
+- **MaterialBanner:** a message with one action or a few that stays until it is answered, at the
+  top of a page. `text` wraps, `leading` is an item before it, and the children are the actions:
+  one stands beside the text, more below it, side by side or, where they do not fit, below each
+  other. The app gives the width and shows and hides it:
+
+  ```qml
+  MaterialBanner {
+      width: parent.width
+      visible: !page.dismissed
+      text: qsTr("The server cannot be reached.")
+
+      leading: Icon { name: "cloud_off" }
+
+      TextButton { text: qsTr("Dismiss"); onClicked: page.dismissed = true }
+      TextButton { text: qsTr("Try again"); onClicked: page.connect() }
+  }
+  ```
+
+  Without an `elevation` it ends in a line (`dividerColor`), with one in a shadow and 10 of room.
 - **AppBar:** the bar at the top of a page, for `ApplicationWindow.header` or `Page.header`:
   56 high, a `title` in titleLarge (or `titleContent`), a `leading` item and `actions` as
   its children. With `canPop: true` (the app's route state) and no `leading` it shows a
@@ -1028,6 +1047,9 @@ Each is stated where the code is, with its sources; the file is named here.
   floating-button handling; its buttons are not in the window's Tab order (once focused,
   Tab and Backtab lead back out); no swipe to dismiss; the floating margin always takes
   presses.
+- **MaterialBanner:** only the form that a page has in it. The one the `ScaffoldMessenger` shows,
+  with its motion and its announcement, is not ported, nor are the paddings and
+  `forceActionsBelow` (`src/material3/materialbanner/MaterialBanner.qml`).
 - **FloatingActionButton:** the extended form only; no regular, small or large button, no
   `isExtended` false, hero, shape, or colors and elevations of the states as properties, and
   nothing of the `Scaffold`'s places, their animation and the way the button appears

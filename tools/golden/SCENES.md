@@ -831,6 +831,21 @@ than its shadow reaches.
 - The bar stays 4000 ms (line 31), counted from the end of the entrance
   (`scaffold.dart:675-677`); the settled capture is taken before that.
 
+## material_banner
+
+`MaterialBanner` at the top of a scene of 360 x 200, the form without an
+animation. `single` (one action; light and dark), `actions` (a leading icon, a
+text of two lines and two actions), `column` (two actions that do not fit side
+by side) and `raised` (elevation 1); the last three light; `ios` and `macos`.
+Parts `container`, `icon`, `label`, `action_0`, `action_1` (the buttons'
+painted boxes) and `action_label_0`, `action_label_1`, their texts.
+
+- One action stands beside the text with a padding of 16 and 2
+  (`banner.dart:310`), more below it (line 311), in a box at least 52 high.
+- The line at the lower edge is a `Divider` without a height (line 393): it is
+  drawn inside the container, in its lowest 1. An elevation has none, and keeps
+  10 below the container (line 337).
+
 ## app_bar
 
 `AppBar` over the whole scene, 360 x 56. `title` (the title "Title" alone;

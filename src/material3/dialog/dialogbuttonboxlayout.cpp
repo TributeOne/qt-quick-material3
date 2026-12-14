@@ -4,6 +4,8 @@
 
 #include "dialogbuttonboxlayout.h"
 
+#include "wrap/overflowrow.h"
+
 #include <QtCore/QMetaObject>
 #include <QtCore/QVariant>
 
@@ -124,9 +126,8 @@ void DialogButtonBoxLayout::arrange()
     const QList<QPointer<QQuickItem>> buttons = m_buttons;
     QList<QPointer<QQuickItem>> shown;
     shown.reserve(m_buttons.size());
-    qreal widths = 0.0;
-    qreal heights = 0.0;
-    qreal maxHeight = 0.0;
+    QList<QSizeF> sizes;
+    sizes.reserve(m_buttons.size());
     for (const QPointer<QQuickItem> &button : buttons) {
         if (!button || (boxShown && !button->isVisible()))
             continue;
@@ -134,15 +135,12 @@ void DialogButtonBoxLayout::arrange()
         if (m_rescanned)
             return arrangeAgain();
         shown.append(button);
-        widths += button->width();
-        heights += button->height();
-        maxHeight = qMax(maxHeight, button->height());
+        sizes.append(button->size());
     }
 
-    // flutter: widgets/overflow_bar.dart:520
-    const qreal rowWidth = widths + m_spacing * qMax(0, int(shown.size()) - 1);
-    // flutter: widgets/overflow_bar.dart:522
-    const bool overflowing = rowWidth > width();
+    // the alignment end, downwards, with nothing between the buttons of the column
+    // (dialog.dart:896-900)
+    const OverflowRow row = OverflowRow::of(sizes, width(), m_spacing, m_mirrored);
 
     // Assistive technology reads the items in the order of their stacking: the buttons
     // are stacked in the box's order, so that they are read as they stand
@@ -154,48 +152,27 @@ void DialogButtonBoxLayout::arrange()
             shown.at(i)->stackAfter(shown.at(i - 1));
     }
 
-    if (overflowing) {
-        // flutter: widgets/overflow_bar.dart:524-539, the alignment end, downwards, with
-        // nothing between the buttons (dialog.dart:898-900)
-        qreal y = 0.0;
-        for (const QPointer<QQuickItem> &button : std::as_const(shown)) {
-            if (m_rescanned || !button)
-                return arrangeAgain();
-            const qreal height = button->height();
-            button->setPosition(QPointF(m_mirrored ? 0.0 : width() - button->width(), y));
-            y += height;
-        }
-    } else {
-        // flutter: widgets/overflow_bar.dart:543-578, MainAxisAlignment.end
-        // (dialog.dart:896): the row ends at the end edge, and each button stands in the
-        // middle of the height of the highest
-        qreal x = m_mirrored ? rowWidth : width() - rowWidth;
-        for (const QPointer<QQuickItem> &button : std::as_const(shown)) {
-            if (m_rescanned || !button)
-                return arrangeAgain();
-            const qreal buttonWidth = button->width();
-            if (m_mirrored)
-                x -= buttonWidth;
-            button->setPosition(QPointF(x, (maxHeight - button->height()) / 2));
-            x += m_mirrored ? -m_spacing : buttonWidth + m_spacing;
-        }
+    for (qsizetype i = 0; i < shown.size(); ++i) {
+        if (m_rescanned || !shown.at(i))
+            return arrangeAgain();
+        shown.at(i)->setPosition(row.places.at(i));
     }
     if (m_rescanned)
         return arrangeAgain();
 
-    const bool rowWidthWas = m_rowWidth != rowWidth;
-    const bool rowHeightWas = m_rowHeight != maxHeight;
-    const bool columnHeightWas = m_columnHeight != heights;
-    const bool overflowingWas = m_overflowing != overflowing;
+    const bool rowWidthWas = m_rowWidth != row.rowWidth;
+    const bool rowHeightWas = m_rowHeight != row.rowHeight;
+    const bool columnHeightWas = m_columnHeight != row.columnHeight;
+    const bool overflowingWas = m_overflowing != row.overflowing;
     const bool buttonCountWas = m_buttonCount != shown.size();
-    m_rowWidth = rowWidth;
-    m_rowHeight = maxHeight;
-    m_columnHeight = heights;
-    m_overflowing = overflowing;
+    m_rowWidth = row.rowWidth;
+    m_rowHeight = row.rowHeight;
+    m_columnHeight = row.columnHeight;
+    m_overflowing = row.overflowing;
     m_buttonCount = int(shown.size());
     m_arranging = false;
     // the box may answer a new height with a new width, which is arranged for at once
-    setImplicitSize(rowWidth, overflowing ? heights : maxHeight);
+    setImplicitSize(row.rowWidth, row.overflowing ? row.columnHeight : row.rowHeight);
 
     if (rowWidthWas)
         emit rowWidthChanged();

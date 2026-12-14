@@ -58,6 +58,9 @@ ApplicationWindow {
     // popups open. Each page does it for its own (GalleryRoute.qml).
     Component.onCompleted: GalleryScrollers.attach(window.Overlay.overlay)
 
+    // Every way of drawing the style has, once in the first picture
+    ShaderWarmup {}
+
     PageList {
         id: pageList
     }

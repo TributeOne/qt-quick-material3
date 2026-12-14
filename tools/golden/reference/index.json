@@ -2422,6 +2422,25 @@
       ]
     },
     {
+      "id": "alert_dialog/fading",
+      "size": [
+        360,
+        320
+      ],
+      "states": [
+        "open-0030",
+        "open-0075"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "simple_dialog/options",
       "size": [
         400,
@@ -2615,6 +2634,94 @@
       ],
       "notes": [
         "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "snack_bar/second",
+      "size": [
+        360,
+        160
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "material_banner/single",
+      "size": [
+        360,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "material_banner/actions",
+      "size": [
+        360,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "material_banner/column",
+      "size": [
+        360,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "material_banner/raised",
+      "size": [
+        360,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
       ]
     },
     {

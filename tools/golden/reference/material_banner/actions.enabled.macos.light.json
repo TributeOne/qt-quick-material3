@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "scene": "material_banner/actions",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    200
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        0,
+        360,
+        120
+      ]
+    },
+    "icon": {
+      "kind": "icon",
+      "rect": [
+        16,
+        32,
+        24,
+        24
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        56,
+        24,
+        288,
+        40
+      ],
+      "baseline": 38.795
+    },
+    "action_0": {
+      "kind": "surface",
+      "rect": [
+        186.399,
+        78,
+        74.855,
+        32
+      ]
+    },
+    "action_label_0": {
+      "kind": "text",
+      "rect": [
+        198.399,
+        84,
+        50.855,
+        20
+      ],
+      "baseline": 98.795
+    },
+    "action_1": {
+      "kind": "surface",
+      "rect": [
+        269.254,
+        78,
+        82.746,
+        32
+      ]
+    },
+    "action_label_1": {
+      "kind": "text",
+      "rect": [
+        281.254,
+        84,
+        58.746,
+        20
+      ],
+      "baseline": 98.795
+    }
+  }
+}

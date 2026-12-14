@@ -1227,6 +1227,9 @@ TestCase {
         verify(tile.enabled);
         tryCompare(tile.titleItem, "color", stage.Theme.disabledColor);
         compare(icon.color, stage.Theme.disabledColor);
+        // and so has the button's, though it works (list_tile.dart:898-904)
+        compare(button.color, stage.Theme.disabledColor);
+        tryCompare(button.iconItem as Icon, "color", stage.Theme.disabledColor); // it fades
 
         clickSpy.target = tile;
         clickSpy.clear();
@@ -1242,6 +1245,18 @@ TestCase {
         clickSpy.clear();
         mouseClick(button);
         compare(clickSpy.count, 1);
+
+        // in a selected tile it has that color, an own one wins, and outside it is itself again
+        tile.dimmed = false;
+        tile.selected = true;
+        compare(button.color, stage.Theme.colorScheme.primary);
+        button.color = "#008000";
+        tryCompare(button.iconItem as Icon, "color", "#008000");
+        const other = createTemporaryObject(iconButtonComponent, stage) as IconButton;
+        tile.trailing = other;
+        compare(other.color, stage.Theme.colorScheme.primary);
+        tile.trailing = null;
+        compare(other.color, other.Theme.colorScheme.onSurfaceVariant);
     }
 
     function hasDelegate(view: ListView, index: int): bool {

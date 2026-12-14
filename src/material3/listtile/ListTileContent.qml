@@ -94,10 +94,19 @@ ListTileTexts {
     // An item that only moved to another slot (the check box of CheckboxListTile from the
     // end to the start) stays
     function adopt(item: Item, adopted: Item): Item {
-        if (adopted !== item && adopted !== null && adopted.parent === root && !root.holds(adopted))
+        if (adopted !== item && adopted !== null && adopted.parent === root && !root.holds(adopted)) {
             adopted.parent = null;
+            const button = adopted as IconButton;
+            if (button !== null)
+                button.themeColor = "transparent";
+        }
         if (item !== null)
             item.parent = root;
+        // The IconButtonTheme around the tile (list_tile.dart:898-904). Bound here and not by a
+        // Binding, which every tile would have.
+        const button = item as IconButton;
+        if (button !== null && item !== adopted)
+            button.themeColor = Qt.binding(() => root.effectiveIconColor);
         return item;
     }
 

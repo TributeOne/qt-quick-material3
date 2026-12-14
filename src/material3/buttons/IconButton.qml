@@ -85,6 +85,11 @@ T.Button {
     property color color: defaults.foregroundColor
     property color disabledColor: defaults.disabledForegroundColor
 
+    // The foregroundColor of the source's IconButtonTheme around the button: what the color is
+    // where the app gives none. Transparent: no theme. Set by the ListTile the button is in, and
+    // not for apps.
+    property color themeColor: "transparent"
+
     // The part, for measuring and tests
     readonly property Item iconItem: content.iconItem
 
@@ -144,6 +149,8 @@ T.Button {
 
         // foregroundColor of the enabled button: S 34-37, F 46-53, T 46-53, O 45-48
         readonly property color foregroundColor: {
+            if (defaults.themed)
+                return control.themeColor;
             switch (control.variant) {
             case IconButton.Filled:
                 return defaults.selected ? defaults.colors.onPrimary : defaults.toggleable ? defaults.colors.primary : defaults.colors.onPrimary;
@@ -187,7 +194,10 @@ T.Button {
         readonly property color outlineColor: control.variant !== IconButton.Outlined || defaults.selected ? "#00000000" : !control.enabled ? Qt.rgba(defaults.colors.onSurface.r, defaults.colors.onSurface.g, defaults.colors.onSurface.b, 0.12) : defaults.colors.outline
 
         // Whether the app gave the button a color of its own (see the top of the file)
-        readonly property bool ownColor: !Qt.colorEqual(control.color, defaults.foregroundColor)
+        // or the theme around it did, which is shown in the same way (list_tile.dart:898-904 with
+        // IconButton.styleFrom())
+        readonly property bool themed: control.themeColor.a > 0
+        readonly property bool ownColor: defaults.themed || !Qt.colorEqual(control.color, defaults.foregroundColor)
         readonly property color ownOverlayColor: control.color.a > 0 ? Qt.rgba(control.color.r, control.color.g, control.color.b, 1) : "#00000000"
     }
 

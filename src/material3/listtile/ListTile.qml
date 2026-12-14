@@ -44,6 +44,8 @@ import Material3
 // one), as the source's icon theme does it, and that holds also when the app sets the
 // Icon's color: the tile's binding is the stronger one. An icon that is to keep a color of
 // its own is put inside an Item, or the color is given to the tile as iconColor.
+// An IconButton has that color too, as below the source's icon button theme (list_tile.dart:
+// 898-904), whatever its variant and whether it is selected; here its own color wins, if it has one.
 //
 // A Label as leading or trailing has leadingAndTrailingTextStyle, labelSmall by default, in the
 // color of the subtitle: onSurfaceVariant, or textColor, selectedColor or the disabled color.
@@ -86,8 +88,7 @@ import Material3
 //
 // dimmed is the source's enabled: false (list_tile.dart:628): the tile looks disabled and takes
 // no tap, as with interactive false, but what is in it goes on working, the button at the end
-// of a row for example. Qt's enabled takes everything in the tile along. A button in the tile
-// keeps its own color, since the icon button theme is not ported.
+// of a row for example. Qt's enabled takes everything in the tile along.
 //
 // Keyboard: reached with the Tab key; Space, Return and Enter click it (the source's
 // ActivateIntent, flutter: widgets/app.dart:1346-1348). For assistive technology it is a
@@ -103,8 +104,7 @@ import Material3
 // given as leading and trailing.
 //
 // Not ported: the source's style and shape, titleAlignment (it is
-// ListTileTitleAlignment.threeLine, the default of Material 3), the icon button theme for
-// buttons in the tile, and the limit of the height of leading and trailing
+// ListTileTitleAlignment.threeLine, the default of Material 3), and the limit of the height of leading and trailing
 // (list_tile.dart:1533-1540): an item higher than the tile reaches out of it.
 T.ItemDelegate {
     id: control

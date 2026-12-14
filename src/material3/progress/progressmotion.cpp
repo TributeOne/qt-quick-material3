@@ -111,7 +111,7 @@ Arc circularDeterminate(double position)
     return { startAngle, value * fullSweep };
 }
 
-Arc circularIndeterminate(double milliseconds)
+CircularPhase circularPhase(double milliseconds)
 {
     const double t = repeating(milliseconds, circularCycle);
     // _pathCount and _rotationCount (progress_indicator.dart:1089-1090): how often the
@@ -121,16 +121,26 @@ Arc circularIndeterminate(double milliseconds)
     // A chained tween evaluates its parent first (flutter: animation/tween.dart:143-145, the class
     // _ChainedEvaluation): the saw tooth, then the interval.
     const double path = sawTooth(t, pathCount);
-    // progress_indicator.dart:1092-1094
-    const double head = interval(path, 0.0, 0.5, fastOutSlowIn);
-    // progress_indicator.dart:1095-1097
-    const double tail = interval(path, 0.5, 1.0, fastOutSlowIn);
-    const double offset = path; // progress_indicator.dart:1098
-    const double rotation = sawTooth(t, rotationCount); // progress_indicator.dart:1099-1101
 
+    CircularPhase phase;
+    phase.head = interval(path, 0.0, 0.5, fastOutSlowIn); // progress_indicator.dart:1092-1094
+    phase.tail = interval(path, 0.5, 1.0, fastOutSlowIn); // progress_indicator.dart:1095-1097
+    phase.offset = path; // progress_indicator.dart:1098
+    phase.rotation = sawTooth(t, rotationCount); // progress_indicator.dart:1099-1101
+    return phase;
+}
+
+Arc circularArc(const CircularPhase &phase)
+{
     // progress_indicator.dart:695-698, 701
-    return { startAngle + tail * 3 / 2 * M_PI + rotation * M_PI * 2.0 + offset * 0.5 * M_PI,
-             std::max(head * 3 / 2 * M_PI - tail * 3 / 2 * M_PI, epsilon) };
+    return { startAngle + phase.tail * 3 / 2 * M_PI + phase.rotation * M_PI * 2.0
+                     + phase.offset * 0.5 * M_PI,
+             std::max(phase.head * 3 / 2 * M_PI - phase.tail * 3 / 2 * M_PI, epsilon) };
+}
+
+Arc circularIndeterminate(double milliseconds)
+{
+    return circularArc(circularPhase(milliseconds));
 }
 
 } // namespace ProgressMotion

@@ -109,6 +109,21 @@ struct Arc
 // 693-701, 718-722)
 Arc circularDeterminate(double position);
 
+// What the source's four tweens of the circular indicator give at a moment
+// (progress_indicator.dart:1092-1101), each from 0 to 1. The time repeats every circularCycle.
+struct CircularPhase
+{
+    double head = 0.0;
+    double tail = 0.0;
+    double offset = 0.0;
+    double rotation = 0.0;
+};
+
+CircularPhase circularPhase(double milliseconds);
+
+// The arc they make (progress_indicator.dart:695-701)
+Arc circularArc(const CircularPhase &phase);
+
 // The indeterminate circular indicator at a moment (progress_indicator.dart:693-701,
 // 1089-1101). The time repeats every circularCycle.
 Arc circularIndeterminate(double milliseconds);

@@ -76,6 +76,12 @@ carry a header saying so:
 - `src/material3/tabs/tabmotion.h`, `src/material3/tabs/tabmotion.cpp`,
   `src/material3/tabs/tabstrip.h`, `src/material3/tabs/tabstrip.cpp`,
   `src/material3/tabs/TabBar.qml`, `src/material3/tabs/TabButton.qml`
+- `src/material3/refreshindicator/refreshcircle.h`,
+  `src/material3/refreshindicator/refreshcircle.cpp`,
+  `src/material3/refreshindicator/refreshpull.h`,
+  `src/material3/refreshindicator/refreshpull.cpp`,
+  `src/material3/refreshindicator/RefreshIndicator.qml`,
+  `src/material3/refreshindicator/RefreshProgressIndicator.qml`
 - `src/material3/shadow/physicalshadow.h`, `src/material3/shadow/physicalshadow.cpp`,
   `src/material3/shadow/ElevationShadow.qml` (with numbers of the framework's engine, which
   is part of the Flutter repository)

@@ -978,6 +978,24 @@ Circular:
   (lines 1099-1101). The controller as a whole runs 1333 * 2222 ms (line 28).
   States `indeterminate-0200`, `-0500`, `-0800`, `-1100`.
 
+## refresh_indicator
+
+`pulled`: a finger has pulled a list of 400 by 30, 67 and 100 % of the way, which
+is a quarter of the list's height (`refresh_indicator.dart:23`); the list has the
+clamping physics on every platform, so that the way is the finger's. `turning`:
+the circle alone, 300 and 900 ms after its value 0.5 became none, as it does
+when the refresh begins (line 637). Light and dark for `pulled`, light for
+`turning`; `ios` and `macos`. Part `circle`, the Material of 41 without its margin
+of 4; at 30 % the upper edge cuts it off, and it is no part.
+
+- The circle comes from the upper edge, clipped, to its place 40 below it
+  (`refresh_indicator.dart:207, 703-716`) at two thirds of the way, and by half
+  of 89 further at its end (line 397).
+- The arc grows with the value between 0.1 and 0.33 and has an arrow head of twice
+  the stroke's 2.5 (`progress_indicator.dart:1284-1310, 1389, 1424-1430`); its
+  opacity is whole at two thirds (`refresh_indicator.dart:450-456`). Turning, it
+  has no head and goes on from the arc it had.
+
 ## text_selection
 
 The Material text selection of the package on a text field with the text

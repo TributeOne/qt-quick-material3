@@ -533,6 +533,19 @@ void main() {
       expect(values, <double?>[0, 0.25, 0.5, 1, null, 0.6]);
     });
 
+    testWidgets('Refresh Indicator: the button loads anew', (tester) async {
+      await pumpPage(tester, 'Refresh Indicator');
+      expect(find.text('Refreshed: 0'), findsOneWidget);
+      await tester.tap(find.text('Refresh'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.text('Refreshed: 1'), findsOneWidget);
+      expect(find.byType(RefreshProgressIndicator), findsNothing);
+    });
+
     testWidgets('Shapes: one shape per value', (tester) async {
       await pumpPage(tester, 'Shapes');
       expect(find.text('none\n0'), findsOneWidget);

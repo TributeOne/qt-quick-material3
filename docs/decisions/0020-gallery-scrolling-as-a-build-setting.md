@@ -66,7 +66,9 @@ pages.
   still reads `contentY`, which the scroller sets, so its scrolled-under color follows. A
   `BottomSheet` does not ask for `interactive`: a list with more content than room keeps
   the sheet's drag from itself, whoever scrolls it, and the handle moves the sheet.
-- Not covered: a menu's list (above), `Flickable`s that a page creates after it opened (a `Loader`, the rows of a
-  list that hold a list), content added to a popup after it opened, and controls with a
+- A `RefreshIndicator` hears from the `PlatformScroller` of its list what an app binds in QML
+  (README.md).
+- Not covered: a menu's list (above), `Flickable`s that a page creates after it opened (a
+  `Loader`, the rows of a list that hold a list), content added to a popup after it opened, and controls with a
   drag of their own other than the four above (`SwitchDelegate`, a `SwipeDelegate`).
   Scrolling is still not part of the image comparison.

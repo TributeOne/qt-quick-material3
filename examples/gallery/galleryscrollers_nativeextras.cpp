@@ -5,10 +5,12 @@
 // NativeExtras.Physics), which scrolls with the original's scroll physics, so the gallery
 // scrolls as the counter gallery does (tools/gallery_reference). The pages stay as they
 // are: the scrollers are added to them from here, and nothing in the gallery's QML imports
-// the other project.
+// the other project. A RefreshIndicator hears from the scroller of its list.
 #include "galleryscrollers.h"
 
 #include "platformscroller.h"
+
+#include "refreshindicator/refreshpull.h"
 
 #include <QtCore/QByteArray>
 #include <QtCore/QDebug>
@@ -20,8 +22,11 @@ namespace Gallery {
 
 namespace {
 
+using Material3::RefreshPull;
 using NativeExtras::PlatformScroller;
 using NativeExtras::PlatformScrollerAttached;
+
+constexpr char watchedProperty[] = "_galleryScrollersWatched";
 
 // Qt Quick's classes are private headers; the meta object names them
 bool isFlickable(const QQuickItem *item)
@@ -38,15 +43,15 @@ bool hasOwnDrag(const QQuickItem *item)
             || item->inherits("QQuickSwitch") || item->inherits("QQuickDial");
 }
 
-bool hasScroller(const QQuickItem *flickable)
+PlatformScroller *scrollerOf(const QQuickItem *flickable)
 {
     const QList<QQuickItem *> children = flickable->childItems();
-    for (const QQuickItem *child : children) {
-        const auto *scroller = qobject_cast<const PlatformScroller *>(child);
+    for (QQuickItem *child : children) {
+        auto *scroller = qobject_cast<PlatformScroller *>(child);
         if (scroller && scroller->target() == flickable)
-            return true;
+            return scroller;
     }
-    return false;
+    return nullptr;
 }
 
 // The list of a Menu (the style's MenuEntries) or of a Container such as DialogButtonBox
@@ -84,6 +89,33 @@ void markPressAtOnce(QQuickItem *item)
         attached->setPressAtOnce(true);
 }
 
+// What an app binds in QML (README.md), made here for a RefreshIndicator over a list that has a
+// scroller by now
+void attachPulls(QQuickItem *item)
+{
+    const QList<QQuickItem *> children = item->childItems();
+    for (QQuickItem *child : children)
+        attachPulls(child);
+    auto *pull = qobject_cast<RefreshPull *>(item);
+    PlatformScroller *scroller = pull && pull->target() ? scrollerOf(pull->target()) : nullptr;
+    if (!scroller || pull->property(watchedProperty).toBool())
+        return;
+    pull->setProperty(watchedProperty, true);
+    QObject::connect(scroller, &PlatformScroller::dragDistanceChanged, pull, [pull, scroller] {
+        pull->setDragDistance(scroller->dragDistance());
+    });
+    QObject::connect(scroller, &PlatformScroller::draggingChanged, pull, [pull, scroller] {
+        pull->setDragging(scroller->dragging());
+    });
+    QObject::connect(scroller, &PlatformScroller::scrollingChanged, pull, [pull, scroller] {
+        pull->setScrolling(scroller->scrolling());
+    });
+    QObject::connect(pull, &RefreshPull::statusChanged, scroller, [pull, scroller] {
+        scroller->setStretchAtStart(pull->allowsStretch());
+    });
+    pull->setDragging(false);
+}
+
 // The scrollers for the Flickables under item, inner ones first: a scroller follows a
 // touch through an event filter, and the filters run in the order the scrollers were
 // made. A list inside a scrolled page is marked pressAtOnce for the page's scroller, which
@@ -101,7 +133,7 @@ int attachTree(QQuickItem *item)
         made += attachTree(child);
     if (hasOwnDrag(item))
         markPressAtOnce(item);
-    if (isFlickable(item) && !adoptsChildren(item) && !hasScroller(item)) {
+    if (isFlickable(item) && !adoptsChildren(item) && !scrollerOf(item)) {
         if (insideFlickable(item))
             markPressAtOnce(item);
         auto *scroller = new PlatformScroller;
@@ -135,8 +167,6 @@ void report(int made, const QString &where)
                       << "on" << where;
 }
 
-constexpr char watchedProperty[] = "_galleryScrollersWatched";
-
 } // namespace
 
 GalleryScrollers::GalleryScrollers(QObject *parent) : QObject(parent) { }
@@ -153,6 +183,7 @@ void GalleryScrollers::attach(QQuickItem *root)
     if (!root)
         return;
     report(attachTree(root), typeName(root));
+    attachPulls(root);
     // The window's overlay: a popup's item becomes its child when the popup opens, with
     // the popup's Flickables in it (a menu's list, a sheet's list)
     if (root->inherits("QQuickOverlay") && !root->property(watchedProperty).toBool()) {

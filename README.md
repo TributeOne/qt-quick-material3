@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -832,6 +832,62 @@ Column {
   ```
 
   Without an `elevation` it ends in a line (`dividerColor`), with one in a shadow and 10 of room.
+- **RefreshIndicator:** pull to refresh. It lies over a list, takes no press, and brings a circle
+  while the list is pulled down at its start. Let go past two thirds of the way (a sixth of the
+  list's height) it asks for the refresh, and turns until the app calls `finish()`:
+
+  ```qml
+  RefreshIndicator {
+      id: indicator
+
+      anchors.fill: list
+      target: list
+      onRefresh: library.reload()
+  }
+
+  Connections {
+      target: library
+
+      function onReloaded() {
+          indicator.finish();
+      }
+  }
+  ```
+
+  `show()` does the same without a finger, `status` tells where it is, and `displacement`,
+  `edgeOffset`, `color`, `backgroundColor`, `strokeWidth` and `elevation` are the source's. The
+  circle's name for assistive technology is `semanticsLabel`.
+- **With a scroller of the app's own:** by itself it follows Qt's `Flickable`. An app
+  that scrolls with the related project qt-native-extras ([decision
+  0020](docs/decisions/0020-gallery-scrolling-as-a-build-setting.md)) binds what its scroller
+  tells; the style does not depend on it:
+
+  ```qml
+  ListView {
+      id: list
+
+      PlatformScroller {
+          id: scroller
+
+          target: list
+          pressThrough: true
+          stretchAtStart: indicator.allowsStretch
+      }
+  }
+
+  RefreshIndicator {
+      id: indicator
+
+      anchors.fill: list
+      target: list
+      dragDistance: scroller.dragDistance
+      dragging: scroller.dragging
+      scrolling: scroller.scrolling
+  }
+  ```
+
+  Another scroller does the same: it sets the Flickable's `interactive` to false, writes its
+  `contentY`, and tells these values as `RefreshIndicator.qml` says.
 - **AppBar:** the bar at the top of a page, for `ApplicationWindow.header` or `Page.header`:
   56 high, a `title` in titleLarge (or `titleContent`), a `leading` item and `actions` as
   its children. With `canPop: true` (the app's route state) and no `leading` it shows a
@@ -1023,6 +1079,9 @@ Each is stated where the code is, with its sources; the file is named here.
   name. `position: TabBar.Footer` leaves the indicator at the bottom, and a disabled tab looks
   like the others; the original has neither. In a bar that scrolls, the chosen tab rests 52
   beyond the middle, as in the original (`src/material3/tabs/TabBar.qml`).
+- **RefreshIndicator:** over a plain `Flickable` the pull is the way of the content, half of the
+  finger's, also on Android. Without `noSpinner`, `adaptive` and `triggerMode`
+  (`src/material3/refreshindicator/RefreshIndicator.qml`).
 - **ScrollIndicator:** the original shortens its bar by all of the window's insets, also where the
   list does not reach under them; here it is by the part that lies over the bar
   (`src/material3/scrollbar/ScrollIndicator.qml`).

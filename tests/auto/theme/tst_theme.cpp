@@ -2,6 +2,8 @@
 #include "theme/theme.h"
 
 #include <QtGui/QColor>
+#include <QtGui/QGuiApplication>
+#include <QtGui/QStyleHints>
 #include <QtTest/QSignalSpy>
 #include <QtTest/QTest>
 
@@ -18,6 +20,7 @@ private slots:
     void changeSignals();
     void resetWithoutParent();
     void darkOfExplicitBrightness();
+    void systemChangesItsScheme();
 };
 
 static Theme::Platform hostPlatform()
@@ -116,6 +119,33 @@ void tst_Theme::darkOfExplicitBrightness()
     theme->setBrightness(Theme::Light);
     QVERIFY(!theme->isDark());
     QCOMPARE(darkSpy.count(), 2);
+}
+
+// Only a brightness that follows the system goes with it, also one that does so later
+void tst_Theme::systemChangesItsScheme()
+{
+    QStyleHints *hints = QGuiApplication::styleHints();
+    const auto unset = qScopeGuard([hints] { hints->unsetColorScheme(); });
+    hints->setColorScheme(Qt::ColorScheme::Light);
+    if (hints->colorScheme() != Qt::ColorScheme::Light)
+        QSKIP("The platform has no color scheme that an app can set.");
+
+    QObject followingObject;
+    const Theme *following = Theme::qmlAttachedProperties(&followingObject);
+    QObject fixedObject;
+    Theme *fixed = Theme::qmlAttachedProperties(&fixedObject);
+    fixed->setBrightness(Theme::Light);
+    QSignalSpy fixedSpy(fixed, &Theme::colorSchemeChanged);
+    QVERIFY(!following->isDark());
+
+    hints->setColorScheme(Qt::ColorScheme::Dark);
+    QTRY_VERIFY(following->isDark());
+    QVERIFY(!fixed->isDark());
+    QCOMPARE(fixedSpy.count(), 0);
+
+    // the change it did not follow is there when it begins to
+    fixed->resetBrightness();
+    QVERIFY(fixed->isDark());
 }
 
 QTEST_MAIN(tst_Theme)

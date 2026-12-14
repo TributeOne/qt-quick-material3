@@ -283,7 +283,8 @@ instructions to the start of the gallery, 1.5 % of them (Qt 6.11.3, macOS, relea
 time, the first picture takes as long as all the pipelines together. On an iPhone with none of them
 built yet it came 0.2 to 0.3 s later; the first pull at a `RefreshIndicator` then showed after
 70 to 75 ms and not after 175 to 185, the first dialog after 60 to 66 and not 112 to 115, as at
-any later start (two starts each).
+any later start (two starts each). With all of them built, the first picture came after 220 ms with
+it and 216 without (five starts each).
 
 It knows the ways of the style only: what an app draws in ways of its own (a `ShaderEffect`, a
 clip that is turned, images) is the app's to warm up. `tools/pipelines` checks that nothing of

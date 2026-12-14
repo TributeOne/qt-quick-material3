@@ -143,8 +143,11 @@ bool Theme::Inputs::operator==(const Inputs &other) const
 Theme::Theme(QObject *parent)
     : QQuickAttachedPropertyPropagator(parent)
 {
-    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this,
-            &Theme::resolve);
+    // Each control has a Theme, and in an app with a brightness of its own none of them changes
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this] {
+        if (m_inputs.brightness == System)
+            resolve();
+    });
     resolve();
     ensurePopupTheme(parent);
     if (parent && parent->inherits(popupClassName)) {
@@ -438,7 +441,8 @@ void Theme::setInputs(const Inputs &inputs)
 }
 
 // Computes what is derived from the inputs and reports what changed. Also runs when the
-// system's color scheme changes, which every Theme object hears by itself.
+// system's color scheme changes, which every Theme object hears by itself, where the
+// brightness follows the system.
 void Theme::resolve()
 {
     const bool dark = m_inputs.brightness == System ? systemIsDark()

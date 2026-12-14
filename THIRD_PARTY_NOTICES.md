@@ -75,7 +75,9 @@ carry a header saying so:
   `src/material3/textfield/TextFieldContainer.qml`
 - `src/material3/tabs/tabmotion.h`, `src/material3/tabs/tabmotion.cpp`,
   `src/material3/tabs/tabstrip.h`, `src/material3/tabs/tabstrip.cpp`,
-  `src/material3/tabs/TabBar.qml`, `src/material3/tabs/TabButton.qml`
+  `src/material3/tabs/TabBar.qml`, `src/material3/tabs/TabButton.qml`,
+  `src/material3/tabs/tabpages.h`, `src/material3/tabs/tabpages.cpp`,
+  `src/material3/tabs/TabBarView.qml`
 - `src/material3/refreshindicator/refreshcircle.h`,
   `src/material3/refreshindicator/refreshcircle.cpp`,
   `src/material3/refreshindicator/refreshpull.h`,

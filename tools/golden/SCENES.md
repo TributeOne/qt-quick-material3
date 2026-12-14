@@ -498,6 +498,10 @@ from the label or the tab as the painter does (`tabs.dart:609-648`).
   stretches on its way (`tabs.dart:702-781`), the secondary one goes over the tab
   between (`tabs.dart:681-689`), and the two labels change their colors. The
   ripple of the tap fades out meanwhile.
+- `pages` (state `halfway`, light): a `TabBarView` below the bar, dragged by half
+  of its width by a finger that stays down. The index is still the first tab's
+  (`tabs.dart:2571-2577`); indicator and colors are halfway. Parts `page_0` and
+  `page_1`, the lines of the two pages that are seen.
 - `scrollable`: the first tab begins 52 after the start, which the offset of the
   chosen one leaves out (`tabs.dart:1892-1908, 2235-2237`): it rests 52 beyond the
   middle.

@@ -546,6 +546,17 @@ void main() {
       expect(find.byType(RefreshProgressIndicator), findsNothing);
     });
 
+    testWidgets('Tab Bar View: a tab and a swipe show a page', (tester) async {
+      await pumpPage(tester, 'Tab Bar View');
+      expect(find.text('Artist 1'), findsOneWidget);
+      await tester.tap(find.text('Tracks'));
+      await tester.pumpAndSettle();
+      expect(find.text('Track 1'), findsOneWidget);
+      await tester.fling(find.text('Track 1'), const Offset(-200, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(find.text('Playlist 1'), findsOneWidget);
+    });
+
     testWidgets('Shapes: one shape per value', (tester) async {
       await pumpPage(tester, 'Shapes');
       expect(find.text('none\n0'), findsOneWidget);

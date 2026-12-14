@@ -199,6 +199,26 @@ public:
     // (flutter 3.47.9: widgets/focus_traversal.dart:205-220)
     Q_INVOKABLE void reveal(QQuickItem *tab);
 
+    // For the pages of a TabBarView (tabpages.h), which move with the bar.
+    //
+    // The bar leads while it runs to a new index: position() tells from where and to which tab,
+    // way() how much of it is done, 0 to 1 along the curve.
+    const TabPosition &position() const { return m_position; }
+    double way() const { return m_way; }
+    // The pages lead, under a finger or coming to rest: the bar shows the place they have, and
+    // ends a way of its own there. The index is another one when it is more than 1 away
+    // (_handleScrollNotification(), tabs.dart:2571-2577).
+    void follow(double value);
+    // The pages rest: the index is that of the nearest one (tabs.dart:2578-2584)
+    void rest(double value);
+    // Whether the bar knows its tabs and its index, which its first polish finds
+    bool isSettled() const { return !m_tabs.isEmpty() || m_position.index < 0; }
+    // Whether the bar has got an index whose way has not begun yet, until the next polish
+    bool hasNewIndex() const
+    {
+        return m_currentIndex != m_position.index && m_currentIndex < m_tabs.size();
+    }
+
     void addLook(TabLook *look);
     void removeLook(TabLook *look);
 
@@ -206,6 +226,10 @@ signals:
     void inputsChanged();
     void animatingChanged();
     void indicatorChanged();
+    // A new index begins its way; the bar is still where it was
+    void wayBegan();
+    // The bar has moved by itself: on its way, or to an index at once
+    void positionMoved();
 
 protected:
     void updatePolish() override;
@@ -221,6 +245,7 @@ private:
     void measure();
     void run(int index);
     void settle(int index);
+    void lead(int index, double value);
     int keepChosen(const QList<QPointer<QQuickItem>> &before, int index);
     void move(double milliseconds);
     void show();
@@ -242,6 +267,7 @@ private:
     std::unique_ptr<QVariantAnimation> m_clock;
     // The value the way began at
     double m_from = 0.0;
+    double m_way = 1.0;
     TabPosition m_position;
 
     QList<TabLook *> m_looks;

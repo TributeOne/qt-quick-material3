@@ -363,9 +363,11 @@ void TabStrip::hover()
 void TabStrip::move(double milliseconds)
 {
     m_position.value = TabMotion::valueAt(m_from, m_position.index, milliseconds);
+    m_way = TabMotion::valueAt(0.0, 1.0, milliseconds);
     const bool arrived = milliseconds >= TabMotion::duration;
     m_position.indexIsChanging = !arrived;
     show();
+    emit positionMoved();
     if (arrived)
         emit animatingChanged();
 }
@@ -494,6 +496,7 @@ void TabStrip::run(int index)
     m_position.index = index;
     m_position.indexIsChanging = true;
     m_from = m_position.value;
+    m_way = 0.0;
     if (!m_clock) {
         m_clock = std::make_unique<QVariantAnimation>();
         m_clock->setStartValue(0.0);
@@ -510,6 +513,7 @@ void TabStrip::run(int index)
     m_clock->start();
     if (!animating)
         emit animatingChanged();
+    emit wayBegan();
     // _scrollToCurrentIndex() (:1924-1928)
     if (m_scrollable && m_view && scroll()->scrollTo(place(), true))
         scroll()->takeOver();
@@ -540,6 +544,52 @@ void TabStrip::settle(int index)
     if (m_clock)
         m_clock->stop();
     m_position = { double(index), index, index, false };
+    if (animating)
+        emit animatingChanged();
+    emit positionMoved();
+}
+
+void TabStrip::follow(double value)
+{
+    if (m_tabs.isEmpty() || m_position.index < 0)
+        return;
+    int index = m_position.index;
+    if (std::abs(value - index) > 1.0)
+        index = std::clamp(qRound(value), 0, int(m_tabs.size()) - 1);
+    // what is left when there are more pages than tabs
+    lead(index, std::clamp(value, index - 1.0, index + 1.0));
+}
+
+void TabStrip::rest(double value)
+{
+    if (m_tabs.isEmpty() || m_position.index < 0)
+        return;
+    const int index = std::clamp(qRound(value), 0, int(m_tabs.size()) - 1);
+    lead(index, index);
+}
+
+// The setters index and offset of the source's controller (tab_controller.dart:208-236, 285-292)
+void TabStrip::lead(int index, double value)
+{
+    const bool animating = m_position.indexIsChanging;
+    if (m_clock)
+        m_clock->stop();
+    if (index == m_position.index && value == m_position.value && !animating)
+        return;
+    if (index != m_position.index)
+        m_position.previousIndex = m_position.index;
+    m_position.index = index;
+    m_position.value = value;
+    m_position.indexIsChanging = false;
+    if (m_currentIndex != index) {
+        // known here before the bar tells it, so that it begins no way
+        m_currentIndex = index;
+        m_bar->setProperty("currentIndex", index);
+    }
+    show();
+    // _scrollToControllerValue() (:1930-1956)
+    if (m_scrollable && m_view)
+        scroll()->scrollTo(place(), false);
     if (animating)
         emit animatingChanged();
 }

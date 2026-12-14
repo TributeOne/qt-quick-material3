@@ -1,0 +1,551 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// https://github.com/flutter/packages): see tabpages.h.
+// Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
+// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
+// part of this project (BSD-3-Clause, see LICENSE).
+
+#include "tabpages.h"
+
+#include "reveal/flickablescroll_p.h"
+
+#include <QtQuick/QQuickWindow>
+#include <QtCore/QScopedValueRollback>
+#include <QtGui/QEventPoint>
+#include <QtGui/QPointerEvent>
+#include <QtGui/QTouchEvent>
+
+#include <algorithm>
+#include <cmath>
+#include <utility>
+
+namespace Material3 {
+
+// The plain Flickable's way to a whole page. The source has a spring there, which is the app's
+// scroller's; this is Curves.easeOutCubic (flutter: animation/curves.dart) in the tabs' time.
+static constexpr Cubic restCurve { 0.215, 0.61, 0.355, 1.0 };
+// Below this a finger has stood still (Tolerance.velocity at a device pixel ratio of 1, flutter:
+// widgets/scroll_physics.dart, toleranceFor())
+static constexpr double stillVelocity = 20.0;
+// Part of a pixel, for what adds up to a whole page
+static constexpr double nothing = 0.01;
+static constexpr int firstPause = 500;
+static constexpr int laterPause = 100;
+
+void TabPage::need()
+{
+    if (m_needed)
+        return;
+    m_needed = true;
+    emit neededChanged();
+}
+
+// The attached object of a page that reads TabPage, else null
+static TabPage *attachedTo(QQuickItem *page)
+{
+    return qobject_cast<TabPage *>(qmlAttachedPropertiesObject<TabPage>(page, false));
+}
+
+TabPages::TabPages(QQuickItem *parent) : QQuickItem(parent) { }
+
+TabPages::~TabPages()
+{
+    // what is in it goes after it, and tells that
+    for (QObject *object : { static_cast<QObject *>(m_strip), static_cast<QObject *>(m_view),
+                             static_cast<QObject *>(m_row) }) {
+        if (object)
+            disconnect(object, nullptr, this, nullptr);
+    }
+    watchWindow(false);
+}
+
+void TabPages::changeInput()
+{
+    polish();
+    emit inputsChanged();
+}
+
+void TabPages::setStrip(TabStrip *strip)
+{
+    if (m_strip == strip)
+        return;
+    if (m_strip)
+        disconnect(m_strip, nullptr, this, nullptr);
+    m_strip = strip;
+    if (strip) {
+        connect(strip, &TabStrip::wayBegan, this, &TabPages::wayBegan);
+        connect(strip, &TabStrip::positionMoved, this, &TabPages::barMoved);
+    }
+    changeInput();
+}
+
+void TabPages::setView(QQuickItem *view)
+{
+    if (m_view == view)
+        return;
+    if (m_view)
+        disconnect(m_view, nullptr, this, nullptr);
+    m_scroll.reset();
+    m_view = view;
+    if (view) {
+        // by name: Flickable's class is private
+        connect(view, SIGNAL(draggingHorizontallyChanged()), this, SLOT(readMovement()));
+        connect(view, SIGNAL(movingHorizontallyChanged()), this, SLOT(readMovement()));
+        connect(view, SIGNAL(contentXChanged()), this, SLOT(viewMoved()));
+    }
+    changeInput();
+}
+
+void TabPages::setRow(QQuickItem *row)
+{
+    if (m_row == row)
+        return;
+    if (m_row)
+        disconnect(m_row, nullptr, this, nullptr);
+    m_row = row;
+    if (row)
+        connect(row, &QQuickItem::childrenChanged, this, &QQuickItem::polish);
+    changeInput();
+}
+
+void TabPages::setMirrored(bool mirrored)
+{
+    if (m_mirrored == mirrored)
+        return;
+    m_mirrored = mirrored;
+    // the pages are to lie anew
+    m_size = QSizeF();
+    changeInput();
+}
+
+// ------------------------------------------------------------------------- the places
+
+int TabPages::index() const
+{
+    const int index = m_strip ? m_strip->position().index : 0;
+    return std::clamp(index, 0, std::max(0, count() - 1));
+}
+
+// In a mirrored layout the first page is the rightmost one (Directionality of the PageView)
+double TabPages::page() const
+{
+    if (!m_view || width() <= 0.0)
+        return m_page;
+    const double page = m_view->property("contentX").toReal() / width();
+    return m_mirrored ? count() - 1 - page : page;
+}
+
+qreal TabPages::placeOf(double page) const
+{
+    return (m_mirrored ? count() - 1 - page : page) * width();
+}
+
+void TabPages::write(double page)
+{
+    if (!m_view || width() <= 0.0)
+        return;
+    const QScopedValueRollback<bool> writing(m_writing, true);
+    m_view->setProperty("contentX", placeOf(page));
+    m_page = page;
+    showSeen();
+}
+
+void TabPages::swap(int page, int other)
+{
+    if (m_swapped == page && m_swappedWith == other)
+        return;
+    m_swapped = page;
+    m_swappedWith = other;
+    placePages();
+}
+
+void TabPages::placePages()
+{
+    for (int i = 0; i < count(); ++i) {
+        if (!m_pages.at(i))
+            continue;
+        const int slot = i == m_swapped ? m_swappedWith : i == m_swappedWith ? m_swapped : i;
+        m_pages.at(i)->setPosition(QPointF(placeOf(slot), 0.0));
+    }
+}
+
+// Only what lies in the view is drawn, hears a finger, can have the focus and is told to
+// assistive technology. A page that is needed is told so before it is seen.
+void TabPages::showSeen()
+{
+    if (!m_view || width() <= 0.0)
+        return;
+    const qreal left = m_view->property("contentX").toReal();
+    QList<QPointer<QQuickItem>> hidden;
+    for (const QPointer<QQuickItem> &page : std::as_const(m_pages)) {
+        if (!page)
+            continue;
+        if (std::abs(page->x() - left) < width() - nothing) {
+            if (TabPage *attached = attachedTo(page))
+                attached->need();
+            if (page)
+                page->setVisible(true);
+        } else {
+            hidden.append(page);
+        }
+    }
+    for (const QPointer<QQuickItem> &page : std::as_const(hidden)) {
+        if (!page)
+            continue;
+        // A hidden item keeps the focus in Qt, and a text field the keyboard
+        QQuickItem *focused = window() ? window()->activeFocusItem() : nullptr;
+        if (focused && (focused == page || page->isAncestorOf(focused))) {
+            // the outermost scope in the page, which still knows its item when it is back
+            QQuickItem *holder = focused;
+            for (QQuickItem *item = focused; item && item != m_row; item = item->parentItem()) {
+                if (item->isFocusScope())
+                    holder = item;
+            }
+            holder->setFocus(false, Qt::OtherFocusReason);
+        }
+        if (page)
+            page->setVisible(false);
+    }
+}
+
+void TabPages::geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry)
+{
+    QQuickItem::geometryChange(newGeometry, oldGeometry);
+    if (newGeometry.size() != oldGeometry.size())
+        polish();
+}
+
+void TabPages::itemChange(ItemChange change, const ItemChangeData &value)
+{
+    QQuickItem::itemChange(change, value);
+    if (change == ItemVisibleHasChanged && value.boolValue)
+        polish();
+    else if (change == ItemSceneChange && m_watched != value.window)
+        watchWindow(false);
+}
+
+void TabPages::updatePolish()
+{
+    if (!m_view || !m_row)
+        return;
+    QList<QPointer<QQuickItem>> pages;
+    const QList<QQuickItem *> children = m_row->childItems();
+    for (QQuickItem *child : children) {
+        if (!child->inherits("QQuickRepeater"))
+            pages.append(child);
+    }
+    const bool others = pages != m_pages;
+    const qsizetype before = m_pages.size();
+    if (others) {
+        m_pages = pages;
+        m_swapped = m_swappedWith = -1;
+    }
+    const bool resized = m_size != size();
+    if (others || resized) {
+        m_size = size();
+        // The Flickable may move its content for its new size, and tells that
+        const QScopedValueRollback<bool> writing(m_writing, true);
+        for (const QPointer<QQuickItem> &page : std::as_const(m_pages))
+            page->setSize(size());
+        placePages();
+        m_row->setSize(QSizeF(count() * width(), height()));
+        m_view->setProperty("contentWidth", count() * width());
+        m_view->setProperty("contentHeight", height());
+    }
+    if (m_goal >= 0 && resized) {
+        // anew from where it was
+        scroll()->stop();
+        write(m_page);
+        settle();
+    } else if (m_strip && !m_strip->isSettled()) {
+        // It tells its index before the next frame. No page is needed for the one it has until
+        // then.
+    } else if (!isBusy()) {
+        write(index());
+        rested();
+    } else if (resized && !isOnItsWay()) {
+        write(std::clamp(m_page, 0.0, std::max(0.0, count() - 1.0)));
+    } else {
+        showSeen();
+    }
+    if (before != m_pages.size())
+        emit countChanged();
+}
+
+// ------------------------------------------------------------------------- who has them
+
+bool TabPages::isBusy() const
+{
+    return m_dragging || m_moving || m_held || m_goal >= 0 || isOnItsWay()
+            || (m_strip && m_strip->hasNewIndex());
+}
+
+void TabPages::readMovement()
+{
+    if (m_told || !m_view)
+        return;
+    const bool dragging = m_view->property("draggingHorizontally").toBool();
+    const bool moving = m_view->property("movingHorizontally").toBool();
+    if (m_dragging && !dragging) {
+        m_velocity = m_view->property("horizontalVelocity").toReal();
+        if (m_mirrored)
+            m_velocity = -m_velocity;
+    }
+    if (moving)
+        changeMoving(true);
+    changeDragging(dragging);
+    changeMoving(moving);
+}
+
+void TabPages::setDragging(bool dragging)
+{
+    m_told = true;
+    changeDragging(dragging);
+}
+
+void TabPages::setMoving(bool moving)
+{
+    m_told = true;
+    changeMoving(moving);
+}
+
+void TabPages::changeDragging(bool dragging)
+{
+    if (m_dragging == dragging)
+        return;
+    m_dragging = dragging;
+    if (dragging)
+        hold();
+    emit draggingChanged();
+    if (!dragging)
+        settle();
+}
+
+void TabPages::changeMoving(bool moving)
+{
+    if (m_moving == moving)
+        return;
+    m_moving = moving;
+    emit movingChanged();
+    if (!moving)
+        settle();
+}
+
+// A finger has the pages: what moved them lets go, and the bar shows the place they have
+void TabPages::hold()
+{
+    m_goal = -1;
+    if (m_scroll)
+        m_scroll->stop();
+    m_velocity = 0.0;
+    // The pages lie in their order again (:2543-2547)
+    swap(-1, -1);
+    if (m_strip)
+        m_strip->follow(page());
+    showSeen();
+}
+
+void TabPages::letGo()
+{
+    m_held = false;
+    if (!isOnItsWay())
+        watchWindow(false);
+    settle();
+}
+
+// Nobody moves the pages any more: to a whole page, and then they rest there
+void TabPages::settle()
+{
+    if (m_dragging || m_moving || m_held || isOnItsWay() || !m_strip || m_strip->hasNewIndex()
+        || count() == 0 || width() <= 0.0)
+        return;
+    const double at = page();
+    const int goal = pageToRestOn(at, std::exchange(m_velocity, 0.0), count());
+    if (std::abs(at - goal) * width() > nothing) {
+        m_goal = goal;
+        if (scroll()->scrollTo(placeOf(goal), true))
+            return;
+    }
+    m_goal = -1;
+    watchWindow(false);
+    m_strip->rest(goal);
+    if (at != goal)
+        write(goal);
+    rested();
+}
+
+int TabPages::pageToRestOn(double page, double velocity, int count)
+{
+    if (velocity < -stillVelocity)
+        page -= 0.5;
+    else if (velocity > stillVelocity)
+        page += 0.5;
+    return std::clamp(int(std::lround(page)), 0, std::max(0, count - 1));
+}
+
+FlickableScroll *TabPages::scroll()
+{
+    if (!m_scroll) {
+        m_scroll = std::make_unique<FlickableScroll>(m_view, Qt::Horizontal,
+                                                     int(TabMotion::duration), restCurve);
+    }
+    return m_scroll.get();
+}
+
+void TabPages::viewMoved()
+{
+    if (m_writing || width() <= 0.0)
+        return;
+    m_page = page();
+    showSeen();
+    if (!m_strip)
+        return;
+    if (m_dragging) {
+        m_strip->follow(m_page);
+        return;
+    }
+    // A step of a scroller that has not let go yet
+    if (isOnItsWay() || m_strip->hasNewIndex())
+        return;
+    if (m_moving || m_goal >= 0) {
+        m_strip->follow(m_page);
+        if (m_goal >= 0 && std::abs(m_page - m_goal) * width() <= nothing)
+            settle();
+        return;
+    }
+    // The first step of a Flickable's drag, which it tells after it, or somebody else, who has no
+    // say in it: the next polish knows
+    polish();
+}
+
+// The bar goes to a new index (_warpToCurrentIndex(), :2487-2549)
+void TabPages::wayBegan()
+{
+    // the finger has them: its next move takes the bar back
+    if (m_dragging)
+        return;
+    m_goal = -1;
+    if (m_scroll)
+        m_scroll->stop();
+    const double at = page();
+    m_held = false;
+    if (m_moving)
+        emit pagesTaken();
+    swap(-1, -1);
+    const TabPosition &position = m_strip->position();
+    const int goal = std::clamp(position.index, 0, std::max(0, count() - 1));
+    const int before = std::clamp(position.previousIndex, 0, std::max(0, count() - 1));
+    m_from = at;
+    // Not past all the pages between: the one that is shown changes places with the one beside the
+    // goal (_warpToNonAdjacentTab())
+    if (std::abs(goal - before) > 1 && at != goal) {
+        const int beside = goal > before ? goal - 1 : goal + 1;
+        swap(before, beside);
+        m_from = beside;
+    }
+    write(m_from);
+    // before its first step and not with it
+    if (QQuickItem *page = m_pages.value(goal)) {
+        if (TabPage *attached = attachedTo(page))
+            attached->need();
+    }
+    watchWindow(true);
+}
+
+void TabPages::barMoved()
+{
+    if (m_dragging || m_held) {
+        // tabs have joined or left meanwhile
+        if (!isOnItsWay())
+            m_strip->follow(page());
+        return;
+    }
+    if (isOnItsWay()) {
+        write(m_from + (index() - m_from) * m_strip->way());
+        return;
+    }
+    watchWindow(false);
+    swap(-1, -1);
+    // arrived, or at an index at once since the tabs are others, and the pages may be soon
+    if (!m_moving && m_goal < 0)
+        write(index());
+    polish();
+}
+
+// ------------------------------------------------------------------------- a finger on the way
+
+// While the bar moves the pages a finger that comes down on them holds them, as it holds the
+// source's PageView. No item in them can tell that before it, so the window is listened to.
+void TabPages::watchWindow(bool watch)
+{
+    QQuickWindow *window = watch ? this->window() : nullptr;
+    if (m_watched == window)
+        return;
+    if (m_watched)
+        m_watched->removeEventFilter(this);
+    m_watched = window;
+    if (window)
+        window->installEventFilter(this);
+}
+
+bool TabPages::eventFilter(QObject *watched, QEvent *event)
+{
+    switch (event->type()) {
+    case QEvent::TouchBegin: {
+        const QEventPoint &point = static_cast<QPointerEvent *>(event)->points().first();
+        // its place in the window; scenePosition() is that on the screen still, before the window
+        // has handled it (Qt 6.11.3: qguiapplication.cpp, processTouchEvent())
+        if (isOnItsWay() && contains(mapFromScene(point.position()))) {
+            m_held = true;
+            hold();
+        }
+        break;
+    }
+    case QEvent::TouchEnd:
+    case QEvent::TouchCancel:
+        // after those have heard of it who may drag the pages
+        if (m_held)
+            QMetaObject::invokeMethod(this, &TabPages::letGo, Qt::QueuedConnection);
+        break;
+    default:
+        break;
+    }
+    return QQuickItem::eventFilter(watched, event);
+}
+
+// ------------------------------------------------------------------------- ahead
+
+void TabPages::rested()
+{
+    if (!m_ahead.isActive() && isVisible())
+        m_ahead.start(m_hasRested ? laterPause : firstPause, this);
+}
+
+void TabPages::timerEvent(QTimerEvent *event)
+{
+    if (event->timerId() != m_ahead.timerId()) {
+        QQuickItem::timerEvent(event);
+        return;
+    }
+    m_ahead.stop();
+    // the next rest comes back here
+    if (isBusy() || !isVisible())
+        return;
+    m_hasRested = true;
+    prepareNext();
+}
+
+void TabPages::prepareNext()
+{
+    for (const int beside : { index() + 1, index() - 1 }) {
+        QQuickItem *page = m_pages.value(beside);
+        TabPage *attached = page ? attachedTo(page) : nullptr;
+        if (!attached || attached->isNeeded())
+            continue;
+        attached->need();
+        rested();
+        return;
+    }
+}
+
+} // namespace Material3

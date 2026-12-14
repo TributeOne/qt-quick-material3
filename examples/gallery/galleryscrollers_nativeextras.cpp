@@ -5,12 +5,16 @@
 // NativeExtras.Physics), which scrolls with the original's scroll physics, so the gallery
 // scrolls as the counter gallery does (tools/gallery_reference). The pages stay as they
 // are: the scrollers are added to them from here, and nothing in the gallery's QML imports
-// the other project. A RefreshIndicator hears from the scroller of its list.
+// the other project. The pages of a TabBarView turn with its PageScroller, and a RefreshIndicator
+// hears from the scroller of its list.
 #include "galleryscrollers.h"
 
+#include "pagescroller.h"
 #include "platformscroller.h"
 
 #include "refreshindicator/refreshpull.h"
+#include "tabs/tabpages.h"
+#include "tabs/tabstrip.h"
 
 #include <QtCore/QByteArray>
 #include <QtCore/QDebug>
@@ -23,6 +27,8 @@ namespace Gallery {
 namespace {
 
 using Material3::RefreshPull;
+using Material3::TabPages;
+using NativeExtras::PageScroller;
 using NativeExtras::PlatformScroller;
 using NativeExtras::PlatformScrollerAttached;
 
@@ -54,6 +60,17 @@ PlatformScroller *scrollerOf(const QQuickItem *flickable)
     return nullptr;
 }
 
+// The view whose pages the Flickable moves (TabBarView.qml), else null
+TabPages *pagesIn(const QQuickItem *flickable)
+{
+    for (QQuickItem *parent = flickable->parentItem(); parent; parent = parent->parentItem()) {
+        auto *pages = qobject_cast<TabPages *>(parent);
+        if (pages || !qobject_cast<PageScroller *>(parent))
+            return pages && pages->view() == flickable ? pages : nullptr;
+    }
+    return nullptr;
+}
+
 // The list of a Menu (the style's MenuEntries) or of a Container such as DialogButtonBox
 // (Qt's Basic one is a ListView). Both take every item that becomes a child of their
 // contentItem as one more entry of their own (QQuickMenuPrivate::itemChildAdded,
@@ -75,7 +92,7 @@ bool adoptsChildren(const QQuickItem *flickable)
 bool insideFlickable(const QQuickItem *item)
 {
     for (const QQuickItem *parent = item->parentItem(); parent; parent = parent->parentItem()) {
-        if (isFlickable(parent))
+        if (isFlickable(parent) && !pagesIn(parent))
             return true;
     }
     return false;
@@ -89,8 +106,42 @@ void markPressAtOnce(QQuickItem *item)
         attached->setPressAtOnce(true);
 }
 
-// What an app binds in QML (README.md), made here for a RefreshIndicator over a list that has a
-// scroller by now
+int attachTree(QQuickItem *item);
+
+// What an app writes in QML around a TabBarView (README.md), made here for one that is there
+// already: the pages turn with a PageScroller, which the view is told of. It lies between the
+// view and its Flickable, whose anchors follow the new parent.
+void attachPages(TabPages *pages)
+{
+    QQuickItem *flickable = pages->view();
+    auto *scroller = new PageScroller;
+    scroller->setParent(pages);
+    scroller->setParentItem(pages);
+    const auto resize = [pages, scroller] { scroller->setSize(pages->size()); };
+    QObject::connect(pages, &QQuickItem::widthChanged, scroller, resize);
+    QObject::connect(pages, &QQuickItem::heightChanged, scroller, resize);
+    resize();
+    flickable->setParentItem(scroller);
+    scroller->setTarget(flickable);
+    QObject::connect(scroller, &PageScroller::draggingChanged, pages, [pages, scroller] {
+        pages->setDragging(scroller->dragging());
+    });
+    QObject::connect(scroller, &PageScroller::movingChanged, pages, [pages, scroller] {
+        pages->setMoving(scroller->moving());
+    });
+    pages->setMoving(false);
+    QObject::connect(pages, &TabPages::pagesTaken, scroller, [pages, scroller] {
+        scroller->goTo(pages->strip()->position().index, 0);
+    });
+    // A page that a Loader makes late: its lists get their scrollers once it is there
+    const QList<QQuickItem *> items = pages->row()->childItems();
+    for (QQuickItem *page : items) {
+        QObject::connect(page, &QQuickItem::childrenChanged, page, [page] { attachTree(page); },
+                         Qt::QueuedConnection);
+    }
+}
+
+// The same for a RefreshIndicator over a list that has a scroller by now
 void attachPulls(QQuickItem *item)
 {
     const QList<QQuickItem *> children = item->childItems();
@@ -133,6 +184,13 @@ int attachTree(QQuickItem *item)
         made += attachTree(child);
     if (hasOwnDrag(item))
         markPressAtOnce(item);
+    if (TabPages *pages = isFlickable(item) ? pagesIn(item) : nullptr) {
+        if (item->parentItem() == pages) {
+            attachPages(pages);
+            ++made;
+        }
+        return made;
+    }
     if (isFlickable(item) && !adoptsChildren(item) && !scrollerOf(item)) {
         if (insideFlickable(item))
             markPressAtOnce(item);

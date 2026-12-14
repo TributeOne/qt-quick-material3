@@ -73,10 +73,10 @@ import Material3
 // not go beyond its ends when it is dragged on iOS. The stretched ends of the indicator are
 // those of the source also where it jumps, when the index changes on the way.
 //
-// Not ported: TabBarView (pages that are swiped, with the indicator following the finger; what
-// is drawn is a function of the place between two tabs already, TabPosition in tabmotion.h),
-// indicators of an app's own, tabAlignment other than the defaults, the padding arguments and
-// the theme (TabBarTheme).
+// Pages below the bar that are swiped, with the indicator following the finger: TabBarView.qml.
+//
+// Not ported: indicators of an app's own, tabAlignment other than the defaults, the padding
+// arguments and the theme (TabBarTheme).
 T.TabBar {
     id: control
 

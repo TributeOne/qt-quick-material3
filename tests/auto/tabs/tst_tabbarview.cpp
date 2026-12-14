@@ -1,0 +1,475 @@
+// SPDX-License-Identifier: BSD-3-Clause
+#include "../ink/steppedscene.h"
+
+#include "tabs/tabmotion.h"
+#include "tabs/tabpages.h"
+#include "tabs/tabstrip.h"
+
+#include <QtGui/QPointingDevice>
+#include <QtQuick/QQuickWindow>
+#include <QtTest/QSignalSpy>
+
+#include <cmath>
+
+using Material3::TabMotion;
+using Material3::TabPages;
+using Material3::TabStrip;
+
+// TabBarView on the test's own clock (ink/steppedscene.h): who leads, the bar or the pages, which
+// pages are seen, and when one is made. The lines named are those of tabs.dart of material_ui
+// 1.13.0. What the bar draws for a place between two tabs is in tst_tabmotion.cpp.
+class tst_TabBarView : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void pageToRestOn();
+
+    void halfway();
+    void furtherThanOne();
+    void rests();
+    void scrollableBar();
+    void swipedByAFinger();
+
+    void way();
+    void wayToATabNotBeside();
+    void fingerOnTheWay();
+    void chosenWhileTheyMove();
+    void chosenAtTheStart();
+
+    void tabLeaves();
+    void mirrored();
+    void resized();
+    void madeBeforeTheyAreSeen();
+    void focusIsLost();
+};
+
+static bool near(double a, double b, double tolerance = 0.01)
+{
+    return std::abs(a - b) <= tolerance;
+}
+
+// Four pages of 300 by 200, a TextInput in each
+static QByteArray viewQml(const QByteArray &view = {}, const QByteArray &bar = {},
+                          const QByteArray &more = {})
+{
+    return "Item { width: 300; height: 248; Theme.brightness: Theme.Light\n"
+           "function removeTab(index) { tabs.remove(index) }\n" + more
+            + "\nListModel { id: tabs; objectName: \"tabs\"\n"
+              "ListElement { name: \"Artists\" } ListElement { name: \"Albums\" }\n"
+              "ListElement { name: \"Tracks\" } ListElement { name: \"Lists\" } }\n"
+              "TabBar { id: bar; objectName: \"bar\"; width: parent.width; "
+            + bar
+            + "\nRepeater { model: tabs\n"
+              "TabButton { required property string name; text: name } } }\n"
+              "TabBarView { objectName: \"view\"; y: 48; bar: bar\n"
+              "width: parent.width; height: 200; "
+            + view
+            + "\nRepeater { model: tabs; Item { id: page; required property string name\n"
+              "property bool needed: TabPage.needed\n"
+              "objectName: name\n"
+              "TextInput { objectName: page.name + \"Input\"; width: 100; height: 20 } } } } }";
+}
+
+// Draws a frame. No animation moves on: that is SteppedScene::step().
+static void frame(const SteppedScene &scene)
+{
+    QQuickWindow *window = scene.root()->window();
+    QSignalSpy spy(window, &QQuickWindow::afterAnimating);
+    window->update();
+    QVERIFY(spy.wait(5000));
+    QCoreApplication::processEvents();
+}
+
+struct View
+{
+    explicit View(const SteppedScene &scene)
+        : scene(scene), pages(scene.find<TabPages>(QStringLiteral("view"))),
+          bar(scene.find(QStringLiteral("bar"))),
+          strip(bar->property("strip").value<TabStrip *>()),
+          flickable(pages->property("flickable").value<QQuickItem *>())
+    {
+        frame(scene);
+        frame(scene);
+    }
+
+    qreal contentX() const { return flickable->property("contentX").toReal(); }
+    void move(qreal contentX) const { flickable->setProperty("contentX", contentX); }
+    int index() const { return bar->property("currentIndex").toInt(); }
+    void choose(int index) const
+    {
+        bar->setProperty("currentIndex", index);
+        frame(scene); // the way begins with the polish
+        QCoreApplication::processEvents();
+    }
+    // The names of the pages that are seen, from the left
+    QStringList seen() const
+    {
+        QMap<qreal, QString> names;
+        const QList<QQuickItem *> items = pages->row()->childItems();
+        for (const QQuickItem *item : items) {
+            if (item->isVisible() && item->width() > 0)
+                names.insert(item->x() - contentX(), item->objectName());
+        }
+        return names.values();
+    }
+    QQuickItem *page(const char *name) const
+    {
+        const QList<QQuickItem *> items = pages->row()->childItems();
+        for (QQuickItem *item : items) {
+            if (item->objectName() == QLatin1String(name))
+                return item;
+        }
+        return nullptr;
+    }
+
+    const SteppedScene &scene;
+    TabPages *pages;
+    QQuickItem *bar;
+    TabStrip *strip;
+    QQuickItem *flickable;
+};
+
+static const QByteArray told = "dragging: false; moving: false;";
+
+// PageScrollPhysics (flutter: widgets/page_view.dart:591-622)
+void tst_TabBarView::pageToRestOn()
+{
+    QCOMPARE(TabPages::pageToRestOn(1.4, 0, 4), 1);
+    QCOMPARE(TabPages::pageToRestOn(1.6, 0, 4), 2);
+    QCOMPARE(TabPages::pageToRestOn(1.1, 200, 4), 2);
+    QCOMPARE(TabPages::pageToRestOn(1.9, -200, 4), 1);
+    QCOMPARE(TabPages::pageToRestOn(3.0, 200, 4), 3);
+    QCOMPARE(TabPages::pageToRestOn(0.0, -200, 4), 0);
+}
+
+// The bar under a finger: the place between two tabs, the index as before (:2571-2577)
+void tst_TabBarView::halfway()
+{
+    SteppedScene scene(viewQml(told));
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    QCOMPARE(view.seen(), QStringList { "Artists" });
+    view.pages->setDragging(true);
+    view.pages->setMoving(true);
+    view.move(150);
+    QCOMPARE(view.index(), 0);
+    QCOMPARE(view.strip->position().value, 0.5);
+    QVERIFY(!view.strip->position().indexIsChanging);
+    QCOMPARE(view.seen(), QStringList({ "Artists", "Albums" }));
+    // nothing draws them back
+    frame(scene);
+    scene.step(400);
+    QCOMPARE(view.contentX(), 150.0);
+}
+
+void tst_TabBarView::furtherThanOne()
+{
+    SteppedScene scene(viewQml(told));
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    view.pages->setDragging(true);
+    view.pages->setMoving(true);
+    view.move(300);
+    QCOMPARE(view.index(), 0);
+    view.move(330);
+    QCOMPARE(view.index(), 1);
+    QVERIFY(near(view.strip->position().value, 1.1));
+    frame(scene);
+    QVERIFY(!view.strip->isAnimating());
+}
+
+// The index of the page they rest on, when the scroller has brought them there (:2578-2584)
+void tst_TabBarView::rests()
+{
+    SteppedScene scene(viewQml(told));
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    view.pages->setDragging(true);
+    view.pages->setMoving(true);
+    view.move(180);
+    view.pages->setDragging(false);
+    view.move(240);
+    QCOMPARE(view.index(), 0);
+    view.move(300);
+    view.pages->setMoving(false);
+    QCOMPARE(view.index(), 1);
+    QCOMPARE(view.strip->position().value, 1.0);
+    QCOMPARE(view.seen(), QStringList { "Albums" });
+    frame(scene);
+    QVERIFY(!view.strip->isAnimating());
+    QCOMPARE(view.contentX(), 300.0);
+}
+
+// The row of a bar that scrolls goes with the finger (:1930-1956)
+void tst_TabBarView::scrollableBar()
+{
+    SteppedScene scene(viewQml(told, "scrollable: true; currentIndex: 1"));
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    auto *row = view.bar->property("contentItem").value<QQuickItem *>();
+    const auto at = [row] { return row->property("contentX").toReal(); };
+    const qreal first = at();
+    view.pages->setDragging(true);
+    view.pages->setMoving(true);
+    view.move(450);
+    const qreal half = at();
+    view.move(600);
+    const qreal whole = at();
+    QVERIFY2(whole > first + 10, qPrintable(QString::number(whole - first)));
+    QVERIFY(near(half, (first + whole) / 2, 0.6));
+}
+
+static QPointingDevice *touchDevice()
+{
+    static QPointingDevice *touch = QTest::createTouchDevice();
+    return touch;
+}
+
+// Qt's own drag, and the way on to the next page
+void tst_TabBarView::swipedByAFinger()
+{
+    SteppedScene scene(viewQml());
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    QQuickWindow *window = scene.root()->window();
+    QPoint at(280, 150);
+    QTest::touchEvent(window, touchDevice()).press(0, at, window);
+    for (int i = 0; i < 10; ++i) {
+        at.rx() -= 20;
+        QTest::touchEvent(window, touchDevice()).move(0, at, window);
+        frame(scene);
+        scene.step(16);
+    }
+    const qreal dragged = view.contentX();
+    const double value = view.strip->position().value;
+    QTest::touchEvent(window, touchDevice()).release(0, at, window);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY2(dragged > 150 && dragged < 300, qPrintable(QString::number(dragged)));
+    QVERIFY(near(value, dragged / 300));
+    for (int i = 0; i < 40 && view.contentX() != 300; ++i)
+        scene.step(16);
+    QCOMPARE(view.contentX(), 300.0);
+    QCOMPARE(view.index(), 1);
+}
+
+// Bar and pages on one clock (_warpToAdjacentTab(), :2500-2512)
+void tst_TabBarView::way()
+{
+    SteppedScene scene(viewQml());
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    view.choose(1);
+    scene.step(0);
+    scene.step(120);
+    QVERIFY(near(view.contentX(), 300 * TabMotion::valueAt(0, 1, 120)));
+    QVERIFY(near(view.strip->position().value, view.contentX() / 300));
+    QCOMPARE(view.seen(), QStringList({ "Artists", "Albums" }));
+    scene.step(180);
+    QCOMPARE(view.contentX(), 300.0);
+    QCOMPARE(view.seen(), QStringList { "Albums" });
+}
+
+// One page passes, not three (_warpToNonAdjacentTab(), :2514-2549)
+void tst_TabBarView::wayToATabNotBeside()
+{
+    SteppedScene scene(viewQml());
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    view.choose(3);
+    scene.step(0);
+    scene.step(120);
+    QVERIFY(near(view.contentX(), 300 * (2 + TabMotion::valueAt(0, 1, 120))));
+    QVERIFY(near(view.strip->position().value, TabMotion::valueAt(0, 3, 120)));
+    QCOMPARE(view.seen(), QStringList({ "Artists", "Lists" }));
+    scene.step(180);
+    QCOMPARE(view.contentX(), 900.0);
+    QCOMPARE(view.seen(), QStringList { "Lists" });
+    // in their order again
+    QCOMPARE(view.page("Artists")->x(), 0.0);
+    QCOMPARE(view.page("Tracks")->x(), 600.0);
+}
+
+void tst_TabBarView::fingerOnTheWay()
+{
+    SteppedScene scene(viewQml());
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    view.choose(1);
+    scene.step(0);
+    scene.step(100);
+    const qreal held = view.contentX();
+    QVERIFY(held > 150 && held < 300);
+    // not in the corner of the screen, where a place in the window is one on the screen
+    QQuickWindow *window = scene.root()->window();
+    window->setPosition(window->position() + QPoint(310, 260));
+    QTest::touchEvent(window, touchDevice()).press(0, QPoint(150, 150), window);
+    scene.step(100);
+    QCOMPARE(view.contentX(), held);
+    QVERIFY(!view.strip->isAnimating());
+    QVERIFY(near(view.strip->position().value, held / 300));
+    // it leaves without a drag: on to the nearest page
+    QTest::touchEvent(window, touchDevice()).release(0, QPoint(150, 150), window);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    for (int i = 0; i < 40 && view.contentX() != 300; ++i)
+        scene.step(16);
+    QCOMPARE(view.contentX(), 300.0);
+    QCOMPARE(view.index(), 1);
+}
+
+// A tab is chosen while the app's scroller still brings the pages to rest. The scroller goes on
+// writing until it is told to let go, and then puts them on a whole page at once, as it can. What
+// is drawn goes on from where they were.
+void tst_TabBarView::chosenWhileTheyMove()
+{
+    SteppedScene scene(viewQml(told));
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    QQuickWindow *window = scene.root()->window();
+    view.pages->setDragging(true);
+    view.pages->setMoving(true);
+    view.move(180);
+    view.pages->setDragging(false);
+
+    bool scrolls = true;
+    const auto scroll = [&] {
+        if (scrolls)
+            view.move(view.contentX() + 10);
+    };
+    QObject::connect(view.pages, &TabPages::pagesTaken, view.pages, [&] {
+        scrolls = false;
+        view.move(300);
+        view.pages->setMoving(false);
+    });
+    QList<qreal> drawn;
+    QObject::connect(window, &QQuickWindow::beforeSynchronizing, view.pages,
+                     [&] { drawn.append(view.contentX()); });
+    QSignalSpy taken(view.pages, &TabPages::pagesTaken);
+    scroll();
+    frame(scene);
+    QCOMPARE(view.index(), 0);
+    view.bar->setProperty("currentIndex", 1);
+    // a step of the scroller before the way begins is no other choice
+    scroll();
+    QCOMPARE(view.index(), 1);
+    for (int time = 0; time <= 320; time += 20) {
+        frame(scene);
+        scene.step(20);
+        scroll();
+    }
+    QCOMPARE(taken.count(), 1);
+    QCOMPARE(view.contentX(), 300.0);
+    QCOMPARE(view.index(), 1);
+    QCOMPARE(view.seen(), QStringList { "Albums" });
+    QCOMPARE(drawn.first(), 190.0);
+    for (qsizetype i = 1; i < drawn.size(); ++i) {
+        const qreal step = drawn.at(i) - drawn.at(i - 1);
+        // the steepest part of Curves.ease over the 100 that are left is below 20
+        QVERIFY2(step >= 0 && step < 20, qPrintable(QString::number(drawn.at(i))));
+    }
+}
+
+void tst_TabBarView::chosenAtTheStart()
+{
+    SteppedScene scene(viewQml({}, "currentIndex: 2"));
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    QCOMPARE(view.contentX(), 600.0);
+    QCOMPARE(view.seen(), QStringList { "Tracks" });
+    QVERIFY(!view.page("Artists")->property("needed").toBool());
+}
+
+void tst_TabBarView::tabLeaves()
+{
+    SteppedScene scene(viewQml({}, "currentIndex: 2"));
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    // one before the chosen one, which stays
+    QMetaObject::invokeMethod(scene.root(), "removeTab", Q_ARG(QVariant, 0));
+    frame(scene);
+    QCOMPARE(view.pages->count(), 3);
+    QCOMPARE(view.index(), 1);
+    QCOMPARE(view.contentX(), 300.0);
+    QCOMPARE(view.seen(), QStringList { "Tracks" });
+    // the chosen one
+    QMetaObject::invokeMethod(scene.root(), "removeTab", Q_ARG(QVariant, 1));
+    frame(scene);
+    QVERIFY(!view.strip->isAnimating());
+    QCOMPARE(view.contentX(), view.index() * 300.0);
+    QCOMPARE(view.seen().size(), 1);
+}
+
+void tst_TabBarView::mirrored()
+{
+    SteppedScene scene(viewQml(
+            told, "currentIndex: 1",
+            "LayoutMirroring.enabled: true; LayoutMirroring.childrenInherit: true"));
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    QCOMPARE(view.contentX(), 600.0);
+    QCOMPARE(view.seen(), QStringList { "Albums" });
+    view.pages->setDragging(true);
+    view.pages->setMoving(true);
+    view.move(450);
+    QCOMPARE(view.strip->position().value, 1.5);
+    QCOMPARE(view.seen(), QStringList({ "Tracks", "Albums" }));
+}
+
+void tst_TabBarView::resized()
+{
+    SteppedScene scene(viewQml({}, "currentIndex: 3"));
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    scene.root()->setWidth(200);
+    frame(scene);
+    QCOMPARE(view.contentX(), 600.0);
+    QCOMPARE(view.page("Lists")->size(), QSizeF(200, 200));
+    scene.root()->setWidth(500);
+    frame(scene);
+    QCOMPARE(view.contentX(), 1500.0);
+    QCOMPARE(view.index(), 3);
+}
+
+// The pages beside, at rest, and only those
+void tst_TabBarView::madeBeforeTheyAreSeen()
+{
+    SteppedScene scene(viewQml({}, "currentIndex: 1"));
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    const auto needed = [&view](const char *page) {
+        return view.page(page)->property("needed").toBool();
+    };
+    QVERIFY(needed("Albums"));
+    QVERIFY(!needed("Artists") && !needed("Tracks"));
+    QTRY_VERIFY(needed("Artists") && needed("Tracks"));
+    QVERIFY(!needed("Lists"));
+    QCOMPARE(view.seen(), QStringList { "Albums" });
+    // one that comes into view is needed at once, and stays so
+    view.choose(3);
+    QVERIFY(needed("Lists"));
+    QVERIFY(needed("Artists"));
+}
+
+void tst_TabBarView::focusIsLost()
+{
+    SteppedScene scene(viewQml());
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    auto *input = view.page("Artists")->childItems().first();
+    input->forceActiveFocus();
+    if (!input->hasActiveFocus())
+        QSKIP("The window is not active.");
+    view.choose(1);
+    scene.step(0);
+    scene.step(150);
+    QVERIFY(input->hasActiveFocus());
+    scene.step(150);
+    QVERIFY(!input->hasActiveFocus());
+}
+
+int main(int argc, char *argv[])
+{
+    return steppedSceneMain<tst_TabBarView>(argc, argv);
+}
+
+#include "tst_tabbarview.moc"

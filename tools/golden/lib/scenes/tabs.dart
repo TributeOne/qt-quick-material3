@@ -11,7 +11,7 @@
 // `primary` and `secondary` drive their states on the last tab, which is not
 // chosen, `primary_chosen` on the first one, which is. `released-<ms>` is the
 // time since the tap that chose the last tab: the indicator and the colors
-// begin their 300 ms with it.
+// begin their 300 ms with it. `pages` has a TabBarView below the bar.
 
 import 'dart:math' as math;
 
@@ -133,6 +133,52 @@ final List<Scene> tabsScenes = <Scene>[
       Tab(icon: Icon(Icons.person)),
       Tab(text: 'Tracks'),
     ]),
+  ),
+  // A finger has dragged the pages by half of their width, and stays there
+  Scene(
+    id: 'tabs/pages',
+    size: const Size(360, 120),
+    states: const <String>['halfway'],
+    themes: const <String>['light'],
+    drive: (SceneDriver driver) async {
+      final TestGesture finger = await driver.press(const Offset(300, 100));
+      await finger.moveBy(const Offset(-180, 0));
+    },
+    parts: <Part>[
+      Part.surface('container', find.byType(TabBar)),
+      Part.text('label_0', find.text('Artists')),
+      Part.text('label_1', find.text('Albums')),
+      Part.text('page_0', find.text('One')),
+      Part.text('page_1', find.text('Two')),
+    ],
+    builder: (SceneContext context) => DefaultTabController(
+      length: _labels.length,
+      child: Column(
+        children: <Widget>[
+          TabBar(tabs: _texts(_labels)),
+          Expanded(
+            child: TabBarView(
+              children: <Widget>[
+                // each in the half of its page that is seen
+                for (final (String text, double left)
+                    in const <(String, double)>[
+                      ('One', 240),
+                      ('Two', 60),
+                      ('Three', 60),
+                    ])
+                  Align(
+                    alignment: Alignment.topLeft,
+                    child: Padding(
+                      padding: EdgeInsets.only(left: left, top: 16),
+                      child: Text(text),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
   ),
   // The chosen tab lies between the ends, 52 beyond the middle of the bar
   // (tabs.dart:1892-1908, 2235-2237)

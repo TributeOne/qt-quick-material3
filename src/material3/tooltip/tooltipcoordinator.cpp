@@ -125,9 +125,12 @@ protected:
         auto *pointerEvent = static_cast<QPointerEvent *>(event);
         const bool mouse = hovers(pointerEvent);
         const QList<QPointer<TooltipCoordinator>> all = snapshot();
+        // position() is the place in the window; before the window has handled a touch, its
+        // scenePosition() is the one on the screen (Qt 6.11.3: qguiapplication.cpp,
+        // processTouchEvent())
         for (const QEventPoint &point : pointerEvent->points()) {
             if (mouse) {
-                lastMousePlace() = { window, point.scenePosition() };
+                lastMousePlace() = { window, point.position() };
                 if (lastTouchWindow() == window)
                     lastTouchWindow() = nullptr;
             } else {
@@ -145,7 +148,7 @@ protected:
             for (const QPointer<TooltipCoordinator> &coordinator : all) {
                 if (coordinator && coordinator->isActive() && coordinator->target()
                     && coordinator->target()->window() == window)
-                    emit coordinator->pressed(point.scenePosition(), mouse);
+                    emit coordinator->pressed(point.position(), mouse);
             }
         }
         return false;

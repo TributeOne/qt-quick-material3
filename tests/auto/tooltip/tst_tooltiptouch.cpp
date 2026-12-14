@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "../ink/steppedscene.h"
 
+#include <QtTest/QTest>
+
 // What a tooltip watches for a finger, in a list: no more than its target, also while the
 // target is disabled and the touch is watched in an ancestor. A scroller that lets a drag
 // begin at once where nothing else could take the press asks for the pointer handlers under
@@ -12,6 +14,7 @@ class tst_TooltipTouch : public QObject
 private slots:
     void watchesTheTargetOnly_data();
     void watchesTheTargetOnly();
+    void inAWindowThatIsNotAtTheOrigin();
 };
 
 static const QByteArray listQml =
@@ -88,6 +91,27 @@ void tst_TooltipTouch::watchesTheTargetOnly()
     QVERIFY(isWatched(scene, { 200, 100 }));
     scene.find<QObject>(QStringLiteral("tip"))->setProperty("message", QString());
     QVERIFY(!isWatched(scene, { 200, 100 }));
+}
+
+// A finger on the target leaves the tooltip open, also where the window is not in the corner of the
+// screen: before the window has handled a touch, its scenePosition() is the place on the screen
+void tst_TooltipTouch::inAWindowThatIsNotAtTheOrigin()
+{
+    SteppedScene scene(listQml);
+    QVERIFY(scene.isValid());
+    QQuickWindow *window = scene.root()->window();
+    window->setPosition(window->position() + QPoint(150, 130));
+    auto *tip = scene.find<QObject>(QStringLiteral("tip"));
+    QVERIFY(QMetaObject::invokeMethod(tip, "open"));
+    scene.step(0);
+    scene.step(300);
+    QVERIFY(tip->property("opened").toBool());
+    QPointingDevice *finger = QTest::createTouchDevice();
+    QTest::touchEvent(window, finger).press(0, QPoint(100, 100), window);
+    scene.step(0);
+    scene.step(100);
+    QVERIFY(tip->property("opened").toBool());
+    QTest::touchEvent(window, finger).release(0, QPoint(100, 100), window);
 }
 
 int main(int argc, char *argv[])

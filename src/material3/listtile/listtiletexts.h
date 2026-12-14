@@ -21,6 +21,7 @@
 
 namespace Material3 {
 
+class ListTileIcon;
 class ListTileLabel;
 
 // The item that ListTileContent is, with the colors its title and its subtitle show at a
@@ -60,6 +61,11 @@ class ListTileTexts : public QQuickItem
     Q_PROPERTY(QColor selectedColor READ selectedColor WRITE setSelectedColor NOTIFY colorsChanged
                FINAL)
     Q_PROPERTY(QColor disabledColor READ disabledColor WRITE setDisabledColor NOTIFY colorsChanged
+               FINAL)
+    // The color of the icons in the tile, and what they show (list_tile.dart:856-880): as
+    // textColor and the color of the texts, but a change is there at once
+    Q_PROPERTY(QColor iconColor READ iconColor WRITE setIconColor NOTIFY iconColorChanged FINAL)
+    Q_PROPERTY(QColor effectiveIconColor READ effectiveIconColor NOTIFY effectiveIconColorChanged
                FINAL)
     // The colors of the styles
     Q_PROPERTY(QColor titleStyleColor READ titleStyleColor WRITE setTitleStyleColor
@@ -101,6 +107,9 @@ public:
     void setTextColor(const QColor &color) { setColor(m_textColor, color); }
     QColor selectedColor() const { return m_selectedColor; }
     void setSelectedColor(const QColor &color) { setColor(m_selectedColor, color); }
+    QColor iconColor() const { return m_iconColor; }
+    void setIconColor(const QColor &color);
+    QColor effectiveIconColor() const { return m_effectiveIconColor; }
     QColor disabledColor() const { return m_disabledColor; }
     void setDisabledColor(const QColor &color) { setColor(m_disabledColor, color); }
     QColor titleStyleColor() const { return m_titleStyleColor; }
@@ -122,7 +131,14 @@ public:
     // The items before and after the texts now: each that is a Label gets a ListTileLabel
     Q_INVOKABLE void styleLabels(QQuickItem *leading, QQuickItem *trailing);
 
+    // Each Icon in the tile now, null for anything else: it has the tile's icon color
+    // (IconTheme.merge, list_tile.dart:1014-1015) until it is not given any more
+    Q_INVOKABLE void tintIcons(QQuickItem *leading, QQuickItem *trailing, QQuickItem *title,
+                               QQuickItem *subtitle);
+
 signals:
+    void iconColorChanged();
+    void effectiveIconColorChanged();
     void leadingAndTrailingStyleChanged();
     void titleChanged();
     void subtitleChanged();
@@ -158,6 +174,7 @@ private:
     void show(const Colors &colors);
     void settle();
     void changeState();
+    void updateIconColor();
     void showFade();
 
     QString m_title;
@@ -165,6 +182,8 @@ private:
     QColor m_textColor;
     QColor m_selectedColor;
     QColor m_disabledColor;
+    QColor m_iconColor;
+    QColor m_effectiveIconColor;
     QColor m_titleStyleColor;
     QColor m_subtitleStyleColor;
     Colors m_shown;
@@ -172,6 +191,8 @@ private:
     TextStyle m_leadingAndTrailingStyle;
     // none in a tile without a Label there
     std::vector<std::unique_ptr<ListTileLabel>> m_labels;
+    // none in a tile without an Icon
+    std::vector<std::unique_ptr<ListTileIcon>> m_icons;
     bool m_selected = false;
     bool m_dimmed = false;
 #ifdef Q_OS_IOS

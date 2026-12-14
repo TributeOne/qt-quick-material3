@@ -42,8 +42,9 @@ import Material3
 // them; they keep their size. An Icon among them is drawn in the tile's icon color
 // (iconColor, selectedColor in a selected tile, the theme's disabled color in a disabled
 // one), as the source's icon theme does it, and that holds also when the app sets the
-// Icon's color: the tile's binding is the stronger one. An icon that is to keep a color of
-// its own is put inside an Item, or the color is given to the tile as iconColor.
+// Icon's color, before or while it is in the tile: the tile's color is the stronger one, where
+// the source lets the Icon's own win. An icon that is to keep a color of its own is put inside
+// an Item, or the color is given to the tile as iconColor.
 // An IconButton has that color too, as below the source's icon button theme (list_tile.dart:
 // 898-904), whatever its variant and whether it is selected; here its own color wins, if it has one.
 //

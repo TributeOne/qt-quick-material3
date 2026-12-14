@@ -7,6 +7,7 @@
 #include "listtiletexts.h"
 
 #include "color/colormath.h"
+#include "listtileicon_p.h"
 #include "listtilelabel_p.h"
 #include "motion/itemseen.h"
 #include "motion/motionclock.h"
@@ -86,6 +87,7 @@ void ListTileTexts::setSelected(bool selected)
         return;
     m_selected = selected;
     changeState();
+    updateIconColor();
     emit selectedChanged();
 }
 
@@ -95,6 +97,7 @@ void ListTileTexts::setDimmed(bool dimmed)
         return;
     m_dimmed = dimmed;
     changeState();
+    updateIconColor();
     emit dimmedChanged();
 }
 
@@ -133,6 +136,47 @@ void ListTileTexts::setColor(QColor &color, const QColor &newColor)
     if (!m_stateChanged)
         settle();
     emit colorsChanged();
+    updateIconColor();
+}
+
+void ListTileTexts::setIconColor(const QColor &color)
+{
+    if (m_iconColor == color)
+        return;
+    m_iconColor = color;
+    emit iconColorChanged();
+    updateIconColor();
+}
+
+void ListTileTexts::updateIconColor()
+{
+    const QColor &color = !isEnabled() || m_dimmed ? m_disabledColor
+            : m_selected                           ? m_selectedColor
+                                                   : m_iconColor;
+    if (m_effectiveIconColor == color)
+        return;
+    m_effectiveIconColor = color;
+    for (const auto &icon : m_icons)
+        icon->setColor(color);
+    emit effectiveIconColorChanged();
+}
+
+void ListTileTexts::tintIcons(QQuickItem *leading, QQuickItem *trailing, QQuickItem *title,
+                              QQuickItem *subtitle)
+{
+    const std::initializer_list<QQuickItem *> items = { leading, trailing, title, subtitle };
+    const auto gone = std::partition(m_icons.begin(), m_icons.end(), [&](const auto &icon) {
+        return icon->item() && std::find(items.begin(), items.end(), icon->item()) != items.end();
+    });
+    for (auto icon = gone; icon != m_icons.end(); ++icon)
+        (*icon)->giveBack();
+    m_icons.erase(gone, m_icons.end());
+    for (QQuickItem *item : items) {
+        const bool known = std::any_of(m_icons.begin(), m_icons.end(),
+                                       [&](const auto &icon) { return icon->item() == item; });
+        if (item && !known)
+            m_icons.push_back(std::make_unique<ListTileIcon>(item, m_effectiveIconColor));
+    }
 }
 
 void ListTileTexts::componentComplete()
@@ -143,10 +187,12 @@ void ListTileTexts::componentComplete()
 
 void ListTileTexts::itemChange(ItemChange change, const ItemChangeData &value)
 {
-    if (change == ItemEnabledHasChanged)
+    if (change == ItemEnabledHasChanged) {
         changeState();
-    else if (change == ItemVisibleHasChanged && !value.boolValue)
+        updateIconColor();
+    } else if (change == ItemVisibleHasChanged && !value.boolValue) {
         settle(); // also without a parent
+    }
     QQuickItem::itemChange(change, value);
 }
 

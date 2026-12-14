@@ -13,6 +13,7 @@
 #include <QtQml/qqmlregistration.h>
 #include <QtQuick/QQuickItem>
 #include <QtCore/QObject>
+#include <QtCore/QPointer>
 
 namespace Material3 {
 
@@ -154,17 +155,25 @@ public:
 
     explicit ListTileLayout(QObject *parent = nullptr);
 
-    // Puts those of a tile's items that are children of content in the order of the source's
-    // slots, for the Tab key and for assistive technology, whichever came first: leading,
-    // title, subtitle, trailing (_RenderListTile.children, list_tile.dart:1346)
-    Q_INVOKABLE static void arrange(QQuickItem *content, QQuickItem *leading, QQuickItem *title,
-                                    QQuickItem *subtitle, QQuickItem *trailing);
+    // The items the tile has now, null where there is none: the ones before and after the
+    // texts, and the ones in place of a text.
+    //
+    // From now on they get their places here, now and whenever these change: the ones before
+    // and after the texts keep their size, the others get the width of the texts and keep
+    // their height. Not by a Binding for each value, which every tile would have, also the
+    // many that show nothing but a text. An item that is not given any more keeps what it has.
+    //
+    // Those that are children of content are put in the order of the source's slots, for the
+    // Tab key and for assistive technology, whichever came first: leading, title, subtitle,
+    // trailing (_RenderListTile.children, list_tile.dart:1346)
+    Q_INVOKABLE void arrange(QQuickItem *content, QQuickItem *leading, QQuickItem *title,
+                             QQuickItem *subtitle, QQuickItem *trailing);
 
     void setTileWidth(qreal value) { set(m_tileWidth, value); }
-    void setHasLeading(bool value) { set(m_hasLeading, value); }
+    void setHasLeading(bool value) { setHas(m_hasLeading, value); }
     void setLeadingWidth(qreal value) { set(m_leadingWidth, value); }
     void setLeadingHeight(qreal value) { set(m_leadingHeight, value); }
-    void setHasTrailing(bool value) { set(m_hasTrailing, value); }
+    void setHasTrailing(bool value) { setHas(m_hasTrailing, value); }
     void setTrailingWidth(qreal value) { set(m_trailingWidth, value); }
     void setTrailingHeight(qreal value) { set(m_trailingHeight, value); }
     void setTitleHeight(qreal value) { set(m_titleHeight, value); }
@@ -219,7 +228,18 @@ private:
         emit inputChanged();
         update();
     }
+    // An item that was given before it was told to be there is placed now, also where its
+    // place is the 0 that stands for none
+    void setHas(bool &member, bool value)
+    {
+        if (member == value)
+            return;
+        set(member, value);
+        place(nullptr);
+    }
     void update();
+    // Places the items where that differs from the old geometry, or all of them without one
+    void place(const Geometry *old);
 
     qreal m_tileWidth = 0.0;
     bool m_hasLeading = false;
@@ -244,6 +264,11 @@ private:
 
     qreal m_defaultTileHeight = 0.0;
     Geometry m_geometry;
+
+    QPointer<QQuickItem> m_leading;
+    QPointer<QQuickItem> m_title;
+    QPointer<QQuickItem> m_subtitle;
+    QPointer<QQuickItem> m_trailing;
 };
 
 } // namespace Material3

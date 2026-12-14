@@ -534,7 +534,112 @@ TestCase {
         compare(column.width, 320);
     }
 
-    // As wide as the room between leading and trailing, and mirrored
+    // An item that another one replaces, or that leaves the tile, keeps the place it had and gets
+    // its own color back; the tile writes to the new one only
+    function test_replacedItems_data(): var {
+        return ["leading", "trailing", "titleContent", "subtitleContent"].map(slot => ({
+                    tag: slot
+                }));
+    }
+
+    function test_replacedItems(data: var) {
+        const stage = createStage(Theme.IOS, 120);
+        const tile = stage.tile;
+        tile.title = "Title";
+        const first = createIcon(stage, "bookmark_border");
+        first.color = "#ff0000";
+        const second = createIcon(stage, "close");
+        second.size = 32;
+        tile[data.tag] = first;
+        compare(first.color, stage.Theme.colorScheme.onSurfaceVariant);
+        const place = Qt.rect(first.x, first.y, first.width, first.height);
+        verify(place.x + place.y > 0);
+
+        tile[data.tag] = second;
+        compare(first.parent, null);
+        compare(first.color, "#ff0000");
+        compare(second.color, stage.Theme.colorScheme.onSurfaceVariant);
+        compare(second.x, data.tag === "trailing" ? 320 - 32 : 0);
+        if (data.tag === "leading" || data.tag === "trailing")
+            compare(second.y, (tile.contentItem.height - 32) / 2);
+
+        tile[data.tag] = null;
+        compare(second.parent, null);
+        tile.selected = true;
+        stage.width = 300;
+        compare(Qt.rect(first.x, first.y, first.width, first.height), place);
+        compare(first.color, "#ff0000");
+        verify(second.color !== stage.Theme.colorScheme.primary);
+    }
+
+    // What an app binds the color of an Icon to does not win over the tile, whose theme is
+    // nearer, and comes back when the Icon leaves
+    function test_boundIconColor() {
+        const stage = createStage(Theme.IOS, 120);
+        const tile = stage.tile;
+        const icon = createTemporaryObject(boundIconComponent, stage) as Icon;
+        tile.leading = icon;
+        compare(icon.color, stage.Theme.colorScheme.onSurfaceVariant);
+        stage.Theme.brightness = Theme.Dark;
+        compare(icon.color, stage.Theme.colorScheme.onSurfaceVariant);
+        tile.leading = null;
+        compare(icon.color, icon.Theme.colorScheme.error);
+    }
+
+    // The items follow the width of the tile and their own sizes
+    function test_itemsFollow() {
+        const stage = createStage(Theme.IOS, 120);
+        const tile = stage.tile;
+        const leading = createTemporaryObject(boxComponent, stage) as Rectangle;
+        const trailing = createTemporaryObject(boxComponent, stage) as Rectangle;
+        const title = createTemporaryObject(boxComponent, stage) as Rectangle;
+        tile.leading = leading;
+        tile.trailing = trailing;
+        tile.titleContent = title;
+        compare(rectOf(title, stage).x, 16 + 40 + 16);
+        compare(title.width, 320 - 2 * (40 + 16));
+        stage.width = 300;
+        compare(rectOf(trailing, stage).x, 300 - 24 - 40);
+        compare(title.width, 260 - 2 * (40 + 16));
+        leading.width = 60;
+        trailing.width = 30;
+        trailing.height = 10;
+        compare(rectOf(title, stage).x, 16 + 60 + 16);
+        compare(title.width, 260 - 76 - 46);
+        compare(rectOf(trailing, stage), Qt.rect(300 - 24 - 30, 55, 30, 10));
+        title.height = 60;
+        compare(tile.height, 76);
+        compare(title.y, 8);
+    }
+
+    // A row that a view gives to another index has its items where that row has them
+    function test_reusedRows() {
+        const list = createTemporaryObject(reuseListComponent, testCase.parent) as ReuseList;
+        verify(list);
+        list.Theme.platform = Theme.IOS;
+        const check = index => {
+            let row = null;
+            tryVerify(() => (row = list.itemAtIndex(index) as ListTile) !== null);
+            const what = "row " + index;
+            const size = index % 2 ? 40 : 20;
+            compare(row.trailing.x, row.contentItem.width - size, what);
+            compare(row.trailing.y, (row.contentItem.height - size) / 2, what);
+            compare(row.titleContent.width, row.contentItem.width - size - 16 - 40, what);
+            compare(row.titleContent.x, 40, what);
+            compare((row.leading as Icon).color, index % 3 === 0 ? row.Theme.colorScheme.primary : row.Theme.colorScheme.onSurfaceVariant, what);
+            return row;
+        };
+        check(0);
+        check(1);
+        for (let at = 0; at <= 41; ++at) {
+            list.positionViewAtIndex(at, ListView.Beginning);
+            waitForRendering(list);
+        }
+        verify(list.made < 30, "rows made: " + list.made);
+        for (let index = 42; index < 45; ++index)
+            check(index);
+    }
+
     // A row of a list goes with what is in it: the tile writes nothing to its content items any
     // more, whose own bindings have lost their ids by then
     function test_rowsWithContentGo() {
@@ -548,6 +653,7 @@ TestCase {
         wait(0); // the rows are deleted later
     }
 
+    // As wide as the room between leading and trailing, and mirrored
     function test_contentWidth() {
         const stage = createStage(Theme.IOS, 120);
         const tile = stage.tile;
@@ -1525,6 +1631,22 @@ TestCase {
             model: 3
             delegate: ListTile {
                 width: 360
+                leading: Item {
+                    id: before
+
+                    implicitWidth: 20
+                    implicitHeight: 20
+
+                    Rectangle {
+                        x: before.x
+                        width: before.width
+                    }
+                }
+                trailing: Icon {
+                    id: after
+
+                    name: after.x < 0 ? "" : "close"
+                }
                 titleContent: Item {
                     id: above
 
@@ -1547,6 +1669,53 @@ TestCase {
                 }
             }
         }
+    }
+
+    Component {
+        id: boundIconComponent
+
+        Icon {
+            name: "close"
+            color: Theme.colorScheme.error
+        }
+    }
+
+    component ReuseList: ListView {
+        id: reuseList
+
+        property int made: 0
+
+        width: 360
+        height: 200
+        model: 60
+        reuseItems: true
+        cacheBuffer: 0
+        delegate: ListTile {
+            id: reused
+
+            required property int index
+
+            width: ListView.view.width
+            selected: reused.index % 3 === 0
+            leading: Icon {
+                name: "close"
+            }
+            titleContent: Item {
+                implicitHeight: 20
+            }
+            trailing: Rectangle {
+                width: reused.index % 2 ? 40 : 20
+                height: width
+            }
+
+            Component.onCompleted: ++reuseList.made
+        }
+    }
+
+    Component {
+        id: reuseListComponent
+
+        ReuseList {}
     }
 
     Component {

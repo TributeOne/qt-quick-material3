@@ -17,8 +17,8 @@ import Material3
 //
 // The item is the source's _ListTile: the box inside the content padding. It takes the
 // width it is given, and its implicit height is the height of the tile. The strings of the
-// texts, whether it is selected and the colors of the texts are in ListTileTexts
-// (listtiletexts.h), where these colors go over to new ones.
+// texts, whether it is selected, and the colors of the texts and of the icons are in
+// ListTileTexts (listtiletexts.h), where the colors of the texts go over to new ones.
 ListTileTexts {
     id: root
 
@@ -38,8 +38,6 @@ ListTileTexts {
     property int subtitleElide: Text.ElideNone
     property int subtitleMaximumLineCount: 2147483647
 
-    property color iconColor: root.Theme.colorScheme.onSurfaceVariant
-
     // _RenderListTile._defaultTileHeight (list_tile.dart:1499-1507)
     readonly property real defaultTileHeight: layout.defaultTileHeight
 
@@ -50,10 +48,6 @@ ListTileTexts {
     // The texts are drawn where no content item stands in their place
     readonly property bool showsTitleText: root.titleContent === null && root.title !== ""
     readonly property bool showsSubtitleText: root.subtitleContent === null && root.subtitle !== ""
-
-    // The color of icons in the tile (list_tile.dart:856-880): as that of the texts, with
-    // iconColor in place of textColor, and always at once
-    readonly property color effectiveIconColor: !root.enabled || root.dimmed ? root.disabledColor : root.selected ? root.selectedColor : root.iconColor
 
     // The styles of the texts, the tile's titleTextStyle and subtitleTextStyle: their font
     // and the height of their lines; never their color (list_tile.dart:927-955). Bound to
@@ -123,6 +117,7 @@ ListTileTexts {
         root.adoptedSubtitleContent = root.adopt(root.subtitleContent, root.adoptedSubtitleContent);
         layout.arrange(root, root.leading, root.titleContent, root.subtitleContent, root.trailing);
         root.styleLabels(root.leading, root.trailing);
+        root.tintIcons(root.leading as Icon, root.trailing as Icon, root.titleContent as Icon, root.subtitleContent as Icon);
     }
 
     // _RenderListTile.computeMaxIntrinsicWidth (list_tile.dart:1487-1496)
@@ -134,6 +129,7 @@ ListTileTexts {
     leadingAndTrailingStyle: root.Theme.textTheme.labelSmall // generated/list_tile_defaults_m3.g.dart:35
     titleStyleColor: root.Theme.colorScheme.onSurface // generated/list_tile_defaults_m3.g.dart:28
     subtitleStyleColor: root.Theme.colorScheme.onSurfaceVariant // generated/list_tile_defaults_m3.g.dart:32
+    iconColor: root.Theme.colorScheme.onSurfaceVariant
 
     onLeadingChanged: root.adoptItems()
     onTrailingChanged: root.adoptItems()
@@ -167,125 +163,6 @@ ListTileTexts {
         minLeadingWidth: root.minLeadingWidth
         minTileHeight: root.minTileHeight
         mirrored: root.mirrored
-    }
-
-    // The place of the leading and the trailing item. They keep their size. An item that
-    // moves from one side to the other (the check box of CheckboxListTile) keeps the place
-    // the binding of its new side gives it: the binding of its old side lets go of it
-    // without putting back the value the item had before.
-    Binding {
-        target: root.leading
-        property: "x"
-        value: layout.leadingX
-        when: root.leading !== null
-        restoreMode: Binding.RestoreNone
-    }
-
-    Binding {
-        target: root.leading
-        property: "y"
-        value: layout.leadingY
-        when: root.leading !== null
-        restoreMode: Binding.RestoreNone
-    }
-
-    Binding {
-        target: root.trailing
-        property: "x"
-        value: layout.trailingX
-        when: root.trailing !== null
-        restoreMode: Binding.RestoreNone
-    }
-
-    Binding {
-        target: root.trailing
-        property: "y"
-        value: layout.trailingY
-        when: root.trailing !== null
-        restoreMode: Binding.RestoreNone
-    }
-
-    // The place of the content items: as wide as the room of the texts, at the place of
-    // the text; they keep their height. Nothing is put back: when a row of a list goes, the
-    // content's own bindings have lost their ids already and would warn of the change.
-    Binding {
-        target: root.titleContent
-        property: "x"
-        value: layout.textX
-        when: root.titleContent !== null
-        restoreMode: Binding.RestoreNone
-    }
-
-    Binding {
-        target: root.titleContent
-        property: "y"
-        value: layout.titleY
-        when: root.titleContent !== null
-        restoreMode: Binding.RestoreNone
-    }
-
-    Binding {
-        target: root.titleContent
-        property: "width"
-        value: layout.textWidth
-        when: root.titleContent !== null
-        restoreMode: Binding.RestoreNone
-    }
-
-    Binding {
-        target: root.subtitleContent
-        property: "x"
-        value: layout.textX
-        when: root.subtitleContent !== null
-        restoreMode: Binding.RestoreNone
-    }
-
-    Binding {
-        target: root.subtitleContent
-        property: "y"
-        value: layout.subtitleY
-        when: root.subtitleContent !== null
-        restoreMode: Binding.RestoreNone
-    }
-
-    Binding {
-        target: root.subtitleContent
-        property: "width"
-        value: layout.textWidth
-        when: root.subtitleContent !== null
-        restoreMode: Binding.RestoreNone
-    }
-
-    // IconTheme.merge (list_tile.dart:1014-1015): an Icon before or after the texts has
-    // the tile's icon color
-    Binding {
-        target: root.leading as Icon
-        property: "color"
-        value: root.effectiveIconColor
-        when: (root.leading as Icon) !== null
-    }
-
-    Binding {
-        target: root.trailing as Icon
-        property: "color"
-        value: root.effectiveIconColor
-        when: (root.trailing as Icon) !== null
-    }
-
-    // The icon theme is around the whole tile, so an Icon as a content item has the color
-    // too
-    Binding {
-        target: root.titleContent as Icon
-        property: "color"
-        value: root.effectiveIconColor
-        when: (root.titleContent as Icon) !== null
-    }
-
-    Binding {
-        target: root.subtitleContent as Icon
-        property: "color"
-        value: root.effectiveIconColor
-        when: (root.subtitleContent as Icon) !== null
     }
 
     Text {

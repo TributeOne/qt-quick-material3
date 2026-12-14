@@ -111,6 +111,36 @@ void ListTileLayout::arrange(QQuickItem *content, QQuickItem *leading, QQuickIte
             item->stackAfter(last);
         last = item;
     }
+
+    m_leading = leading;
+    m_title = title;
+    m_subtitle = subtitle;
+    m_trailing = trailing;
+    place(nullptr);
+}
+
+void ListTileLayout::place(const Geometry *old)
+{
+    // Read anew for each value: an item with another width can have another height, which
+    // comes back here as an input
+    const Geometry &now = m_geometry;
+    if (m_title && (!old || old->textWidth != now.textWidth))
+        m_title->setWidth(now.textWidth);
+    if (m_subtitle && (!old || old->textWidth != now.textWidth))
+        m_subtitle->setWidth(now.textWidth);
+    const auto move = [&](const QPointer<QQuickItem> &item, qreal Geometry::*x, qreal Geometry::*y) {
+        if (item && (!old || old->*x != now.*x))
+            item->setX(now.*x);
+        if (item && (!old || old->*y != now.*y))
+            item->setY(now.*y);
+    };
+    // Not an item that is about to go: the tile has none there, and arrange() comes next
+    if (m_hasLeading)
+        move(m_leading, &Geometry::leadingX, &Geometry::leadingY);
+    if (m_hasTrailing)
+        move(m_trailing, &Geometry::trailingX, &Geometry::trailingY);
+    move(m_title, &Geometry::textX, &Geometry::titleY);
+    move(m_subtitle, &Geometry::textX, &Geometry::subtitleY);
 }
 
 ListTileLayout::ListTileLayout(QObject *parent)
@@ -172,6 +202,7 @@ void ListTileLayout::update()
         emit titleStartChanged();
     if (m_geometry.adjustedTrailingWidth != old.adjustedTrailingWidth)
         emit adjustedTrailingWidthChanged();
+    place(&old);
 }
 
 } // namespace Material3

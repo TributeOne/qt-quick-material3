@@ -127,6 +127,8 @@ TestCase {
         compare(topIn(dialog, dialog.second), 100);
         compare(dialog.first.width, 280);
         compare(topIn(dialog, dialog.first.labelItem), 72);
+        // one element for assistive technology, the option
+        verify(dialog.first.labelItem.Accessible.ignored);
         compare(dialog.first.labelItem.mapToItem(dialog.background, 0, 0).x, 24);
         compare((dialog.first.labelItem as Label).font.pixelSize, 14);
         // the theme reaches the rows too
@@ -162,7 +164,8 @@ TestCase {
         // the keyboard brings its row into view, below a title that stands
         if (Application.styleHints.tabFocusBehavior === Qt.TabFocusAllControls)
             keyClick(Qt.Key_Tab);
-        else // a Mac whose Tab key leaves out buttons
+        else
+            // a Mac whose Tab key leaves out buttons
             dialog.first.forceActiveFocus(Qt.TabFocusReason);
         compare(dialog.first.visualFocus, true);
         keyClick(Qt.Key_Up);

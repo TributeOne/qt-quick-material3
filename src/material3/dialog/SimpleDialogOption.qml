@@ -68,6 +68,8 @@ T.AbstractButton {
     }
 
     contentItem: Label {
+        // the option has the name; without this iOS is told of two elements
+        Accessible.ignored: true
         text: control.text
         textFormat: Text.PlainText
         // the source's Text wraps unless it is told not to (flutter: widgets/text.dart:67)

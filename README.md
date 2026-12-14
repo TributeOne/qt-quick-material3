@@ -1300,6 +1300,7 @@ gallery links the other project; the style and its tests never do.
 | `MATERIAL3_BUILD_TESTS` | on when built on its own | Build the tests in `tests/auto` (needs Qt Test and Qt Quick Test). Not when cross-compiling |
 | `MATERIAL3_BUILD_EXAMPLES` | on when built on its own | Build the gallery in `examples/gallery` |
 | `MATERIAL3_BUILD_COMPARE` | on when built on its own | Build the capture program of the image comparison in `tools/compare/capture`. Not when cross-compiling |
+| `MATERIAL3_BUILD_PIPELINES` | on when built on its own | Build the program that lists the ways of drawing Metal has to build pipelines for, in `tools/pipelines`. macOS only |
 | `MATERIAL3_SOURCE_DIR` | empty | An unpacked `material_ui` at the pinned version (the directory that holds its `pubspec.yaml`), for the tests that check values against the source. The build does not need it |
 | `MATERIAL3_DEVELOPMENT_TEAM` | empty | iOS: Apple Development team ID for signing the gallery |
 | `MATERIAL3_GALLERY_BUNDLE_ID` | `com.example.material3.gallery` | Bundle identifier of the gallery |

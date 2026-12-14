@@ -22,6 +22,9 @@ option(MATERIAL3_BUILD_EXAMPLES "Build the gallery app (examples/gallery)" ${mat
 # cross-compiling: it runs on the machine that builds.
 option(MATERIAL3_BUILD_COMPARE "Build the capture program of the image comparison (tools/compare/capture)"
     ${material3_default_dev})
+# The list of the pipelines that Metal builds for the style (tools/pipelines). macOS only.
+option(MATERIAL3_BUILD_PIPELINES "Build the tool that lists the style's Metal pipelines (tools/pipelines)"
+    ${material3_default_dev})
 
 # The versions of the sources this project is ported from
 include(cmake/SourcePin.cmake)
@@ -70,4 +73,7 @@ endif()
 if(MATERIAL3_BUILD_COMPARE AND NOT CMAKE_CROSSCOMPILING)
     # its self-test is switched on with -DMATERIAL3_CAPTURE_TESTS=ON
     add_subdirectory(tools/compare/capture)
+endif()
+if(MATERIAL3_BUILD_PIPELINES AND APPLE AND NOT CMAKE_CROSSCOMPILING)
+    add_subdirectory(tools/pipelines)
 endif()

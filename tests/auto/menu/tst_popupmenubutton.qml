@@ -234,6 +234,9 @@ TestCase {
         // the icon: 24 square in the middle of the container
         compare(scene.button.iconSize, 24);
         compareRect(sceneRect(scene.button.iconItem), data.button[0] + 8, data.button[1] + 8, 24, 24, "icon");
+        // nobody sees the entries yet, so nothing of their look is made
+        compare(scene.first.background, null);
+        compare(scene.first.contentItem, null);
     }
 
     function test_openMenuAgainstTheReference_data(): var {

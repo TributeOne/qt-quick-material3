@@ -69,6 +69,9 @@ T.MenuItem {
 
     property Item labelItem: null
 
+    // Whether the app's values are there. Not for apps.
+    property bool completed: false
+
     // Makes what is seen, unless the app has its own. The menu asks for it before it opens.
     function makeLook(): void {
         if (control.background === null)
@@ -79,8 +82,10 @@ T.MenuItem {
         }
     }
 
+    // Without a menu it is seen where it lies in something visible. The entries of a
+    // PopupMenuButton lie in nothing until it makes its menu, and Qt calls that visible.
     function makeLookIfSeen(): void {
-        if (control.menu === null || control.menu.visible)
+        if (control.menu === null ? control.visible && control.parent !== null : control.menu.visible)
             control.makeLook();
     }
 
@@ -111,7 +116,18 @@ T.MenuItem {
         if (control.menu !== null)
             control.makeLookIfSeen();
     }
-    Component.onCompleted: control.makeLookIfSeen()
+    onParentChanged: {
+        if (control.completed)
+            control.makeLookIfSeen();
+    }
+    onVisibleChanged: {
+        if (control.completed)
+            control.makeLookIfSeen();
+    }
+    Component.onCompleted: {
+        control.completed = true;
+        control.makeLookIfSeen();
+    }
 
     Component {
         id: textComponent

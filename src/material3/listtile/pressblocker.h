@@ -30,6 +30,12 @@ namespace Material3 {
 //
 // The press goes on to what lies behind the target then. A press that began before active
 // became true ends as it would have.
+//
+// A target that has the focus gives it up when active becomes true, as an InkWell that can have
+// none any more does (ink_well.dart:1397-1398), and the keys go to what is around it. Not a
+// focus scope, as Card is: its focus is that of what is in it. activeChanged comes after that,
+// so a focusPolicy bound to active follows: an item that has the focus cannot be taken out of
+// the tab chain (Qt 6.11.3: QQuickItem::setActiveFocusOnTab()).
 class PressBlocker : public QObject
 {
     Q_OBJECT

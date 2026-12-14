@@ -40,6 +40,8 @@ void PressBlocker::block()
 {
     if (!m_target)
         return;
+    if (!m_target->isFocusScope() && m_target->hasFocus())
+        m_target->setFocus(false);
     m_touch = m_target->acceptTouchEvents();
     m_target->setAcceptedMouseButtons(Qt::NoButton);
     m_target->setAcceptTouchEvents(false);

@@ -117,8 +117,9 @@ T.ItemDelegate {
 
     // The source's tile takes the focus from the keyboard, not from a tap
     // (list_tile.dart:993); a delegate of the templates takes none by itself. An inactive
-    // InkWell takes no focus at all (ink_well.dart:1349-1353, 1397-1398).
-    focusPolicy: control.interactive ? Qt.TabFocus : Qt.NoFocus
+    // InkWell takes no focus at all (ink_well.dart:1349-1353, 1397-1398), and one that has it
+    // gives it up first (pressblocker.h).
+    focusPolicy: blocker.active ? Qt.NoFocus : Qt.TabFocus
 
     // on iOS as in ListTile
     Accessible.role: !content.toldAsOnIos ? Accessible.ListItem : control.interactive ? Accessible.Button : Accessible.StaticText
@@ -146,6 +147,8 @@ T.ItemDelegate {
     // look as if it did (pressblocker.h): what is in it keeps its presses, and the others go
     // to what lies behind it, the list for example
     PressBlocker {
+        id: blocker
+
         target: control
         active: !control.interactive
     }

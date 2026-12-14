@@ -56,6 +56,9 @@ import Material3
 //   entrance (scaffold.dart:675-677). persist: the bar stays until it is closed. Bound to
 //   "has an action", the source's default (snack_bar.dart:323, scaffold.dart:680-682).
 //   Whether the bar persists is asked when the time is up; nothing hides it later.
+// - paused: holds the clock of duration while it is true, for a bar that stays while the pointer
+//   is over it, say; the rest of the time runs on afterwards. The clock begins at the end of the
+//   entrance, also when it is paused then. The source has nothing like it.
 // - backgroundColor, closeIconColor, elevation, margin: bound to the defaults; an app
 //   overrides by assigning. margin holds for the floating bar only.
 //
@@ -102,6 +105,8 @@ import Material3
 // the rest below it); labelItem is the lines of the message, as wide as the room it has;
 // actionItem the painted box of the action, not its tap target; closeIconItem the square
 // of the close icon. actionItem and closeIconItem are null without action or close icon.
+// actionButton is the button of the action itself, for a name or a tooltip of the app's own, and
+// null without an action.
 //
 // Known deviations from the source:
 // - One bar, no queue: the source's ScaffoldMessenger with showSnackBar(),
@@ -149,6 +154,9 @@ T.Popup {
     // persist ?? action != null (snack_bar.dart:323)
     property bool persist: control.actionLabel !== ""
 
+    // Whether the clock of duration is held
+    property bool paused: false
+
     // SnackBarAction.label; empty: no action
     property string actionLabel
 
@@ -170,6 +178,8 @@ T.Popup {
     readonly property Item labelItem: label
     readonly property Item actionItem: layout.hasAction ? action.background : null
     readonly property Item closeIconItem: control.showCloseIcon ? closeIcon.iconItem : null
+
+    readonly property TextButton actionButton: layout.hasAction ? action : null
 
     // SnackBarAction.onPressed
     signal actionPressed
@@ -572,7 +582,19 @@ T.Popup {
     }
     // The time counts from the end of the entrance (scaffold.dart:675-677) and ends with
     // any hiding (scaffold.dart:500-501)
-    onOpened: displayTime.restart()
+    onOpened: {
+        displayTime.restart();
+        if (control.paused && displayTime.running)
+            displayTime.pause();
+    }
+    onPausedChanged: {
+        if (!displayTime.running)
+            return;
+        if (control.paused)
+            displayTime.pause();
+        else
+            displayTime.resume();
+    }
     onAboutToHide: {
         displayTime.stop();
         keyboard.giveBack();

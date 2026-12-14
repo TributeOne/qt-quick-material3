@@ -223,12 +223,17 @@ TestCase {
         verify(bar.labelItem);
         compare(bar.actionItem, null);
         compare(bar.closeIconItem, null);
+        compare(bar.actionButton, null);
+        buttonSpy.target = bar;
         bar.actionLabel = "Action";
         verify(bar.actionItem);
+        compare(buttonSpy.count, 1);
+        compare(bar.actionButton.text, "Action");
         bar.showCloseIcon = true;
         verify(bar.closeIconItem);
         bar.actionLabel = "";
         compare(bar.actionItem, null);
+        compare(bar.actionButton, null);
         bar.showCloseIcon = false;
         compare(bar.closeIconItem, null);
     }
@@ -845,6 +850,12 @@ TestCase {
             height: 20
             activeFocusOnTab: true
         }
+    }
+
+    SignalSpy {
+        id: buttonSpy
+
+        signalName: "actionButtonChanged"
     }
 
     SignalSpy {

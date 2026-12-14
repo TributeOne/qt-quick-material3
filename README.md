@@ -789,6 +789,8 @@ Column {
   floating, with an optional action and close icon. `open()` and `close()` animate as
   Material 3 does. It stays `duration` ms after entering unless `persist`, which defaults
   to true when it has an action. It takes no focus and blocks nothing outside its box.
+  `paused` holds the time while it is true, and the rest runs on afterwards; `actionButton` is
+  the button of the action, for a name of the app's own.
 - **MaterialBanner:** a message with one action or a few that stays until it is answered, at the
   top of a page. `text` wraps, `leading` is an item before it, and the children are the actions:
   one stands beside the text, more below it, side by side or, where they do not fit, below each

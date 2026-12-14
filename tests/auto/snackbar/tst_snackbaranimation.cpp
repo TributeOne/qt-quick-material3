@@ -46,6 +46,8 @@ private slots:
     void floatingClosedWhileEntering();
     void displayTime();
     void displayTimeFollowsDuration();
+    void pausedHoldsTheRest();
+    void pausedFromTheStart();
     void persistsWithAction();
     void persistIsAskedWhenTheTimeIsUp();
     void closeEndsTheDisplayTime();
@@ -410,6 +412,51 @@ void tst_SnackBarAnimation::displayTimeFollowsDuration()
     scene.step(0);
     scene.step(250);
     scene.step(999);
+    QVERIFY(bar->property("opened").toBool());
+    scene.step(1);
+    scene.step(250);
+    QCOMPARE(bar->property("visible").toBool(), false);
+}
+
+// paused holds the clock of duration, and what was left of it runs on afterwards
+void tst_SnackBarAnimation::pausedHoldsTheRest()
+{
+    SteppedScene scene(::scene(false));
+    QObject *bar = barOf(scene);
+    QVERIFY(bar);
+    call(scene, "openBar");
+    scene.step(0);
+    scene.step(250);
+    scene.step(3000);
+    bar->setProperty("paused", true);
+    scene.step(0);
+    scene.step(10000);
+    QVERIFY(bar->property("opened").toBool());
+    bar->setProperty("paused", false);
+    scene.step(0);
+    scene.step(999);
+    QVERIFY(bar->property("opened").toBool());
+    scene.step(1);
+    scene.step(250);
+    QCOMPARE(bar->property("visible").toBool(), false);
+}
+
+// Paused while it enters, which it does as ever: the clock has its whole time left. persist is
+// asked at its end.
+void tst_SnackBarAnimation::pausedFromTheStart()
+{
+    SteppedScene scene(::scene(false, "paused: true; persist: true\n"));
+    QObject *bar = barOf(scene);
+    QVERIFY(bar);
+    call(scene, "openBar");
+    scene.step(0);
+    scene.step(250);
+    QVERIFY(bar->property("opened").toBool());
+    scene.step(5000);
+    bar->setProperty("paused", false);
+    scene.step(0);
+    scene.step(3999);
+    bar->setProperty("persist", false);
     QVERIFY(bar->property("opened").toBool());
     scene.step(1);
     scene.step(250);

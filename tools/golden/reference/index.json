@@ -1766,6 +1766,23 @@
       ]
     },
     {
+      "id": "tabs/pages",
+      "size": [
+        360,
+        120
+      ],
+      "states": [
+        "halfway"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
       "id": "tabs/scrollable",
       "size": [
         360,
@@ -3022,6 +3039,44 @@
       ],
       "notes": [
         "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+      ]
+    },
+    {
+      "id": "refresh_indicator/pulled",
+      "size": [
+        160,
+        400
+      ],
+      "states": [
+        "pulled_030",
+        "pulled_067",
+        "pulled_100"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "refresh_indicator/turning",
+      "size": [
+        96,
+        96
+      ],
+      "states": [
+        "turning-0300",
+        "turning-0900"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
       ]
     },
     {

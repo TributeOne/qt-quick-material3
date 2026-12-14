@@ -528,6 +528,19 @@ TestCase {
     }
 
     // As wide as the room between leading and trailing, and mirrored
+    // A row of a list goes with what is in it: the tile writes nothing to its content items any
+    // more, whose own bindings have lost their ids by then
+    function test_rowsWithContentGo() {
+        failOnWarning(/TypeError/);
+        const list = createTemporaryObject(contentListComponent, testCase.parent) as ListView;
+        verify(list);
+        tryCompare(list, "count", 3);
+        verify(list.itemAtIndex(2));
+        list.model = 0;
+        tryCompare(list, "count", 0);
+        wait(0); // the rows are deleted later
+    }
+
     function test_contentWidth() {
         const stage = createStage(Theme.IOS, 120);
         const tile = stage.tile;
@@ -1482,6 +1495,39 @@ TestCase {
         IconButton {
             text: "More"
             icon.name: "more_vert"
+        }
+    }
+
+    Component {
+        id: contentListComponent
+
+        ListView {
+            width: 360
+            height: 400
+            model: 3
+            delegate: ListTile {
+                width: 360
+                titleContent: Item {
+                    id: above
+
+                    implicitHeight: 20
+
+                    Rectangle {
+                        width: above.width
+                        height: 20
+                    }
+                }
+                subtitleContent: Item {
+                    id: below
+
+                    implicitHeight: 20
+
+                    Rectangle {
+                        width: below.width
+                        height: 20
+                    }
+                }
+            }
         }
     }
 

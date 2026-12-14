@@ -191,12 +191,14 @@ ListTileTexts {
     }
 
     // The place of the content items: as wide as the room of the texts, at the place of
-    // the text; they keep their height
+    // the text; they keep their height. Nothing is put back: when a row of a list goes, the
+    // content's own bindings have lost their ids already and would warn of the change.
     Binding {
         target: root.titleContent
         property: "x"
         value: layout.textX
         when: root.titleContent !== null
+        restoreMode: Binding.RestoreNone
     }
 
     Binding {
@@ -204,6 +206,7 @@ ListTileTexts {
         property: "y"
         value: layout.titleY
         when: root.titleContent !== null
+        restoreMode: Binding.RestoreNone
     }
 
     Binding {
@@ -211,6 +214,7 @@ ListTileTexts {
         property: "width"
         value: layout.textWidth
         when: root.titleContent !== null
+        restoreMode: Binding.RestoreNone
     }
 
     Binding {
@@ -218,6 +222,7 @@ ListTileTexts {
         property: "x"
         value: layout.textX
         when: root.subtitleContent !== null
+        restoreMode: Binding.RestoreNone
     }
 
     Binding {
@@ -225,6 +230,7 @@ ListTileTexts {
         property: "y"
         value: layout.subtitleY
         when: root.subtitleContent !== null
+        restoreMode: Binding.RestoreNone
     }
 
     Binding {
@@ -232,6 +238,7 @@ ListTileTexts {
         property: "width"
         value: layout.textWidth
         when: root.subtitleContent !== null
+        restoreMode: Binding.RestoreNone
     }
 
     // IconTheme.merge (list_tile.dart:1014-1015): an Icon before or after the texts has

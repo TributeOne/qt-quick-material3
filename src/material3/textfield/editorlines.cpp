@@ -3,6 +3,7 @@
 
 #include <QtQuick/QQuickTextDocument>
 #include <QtGui/QGuiApplication>
+#include <QtGui/QInputMethodEvent>
 #include <QtGui/QMouseEvent>
 #include <QtGui/QPointingDevice>
 #include <QtGui/QStyleHints>
@@ -64,6 +65,14 @@ void EditorLines::setLineHeight(qreal height)
         install();
     }
     emit lineHeightChanged();
+}
+
+void EditorLines::setHasElement(bool element)
+{
+    if (m_hasElement == element)
+        return;
+    m_hasElement = element;
+    emit hasElementChanged();
 }
 
 void EditorLines::install()
@@ -146,10 +155,36 @@ bool EditorLines::eventFilter(QObject *watched, QEvent *event)
         if (m_pressed)
             startDrag(static_cast<QMouseEvent *>(event));
         break;
+    case QEvent::InputMethodQuery: {
+        auto *query = static_cast<QInputMethodQueryEvent *>(event);
+        if (m_asking || !query->queries().testFlag(Qt::ImInputItemClipRectangle))
+            break;
+        answer(query);
+        return true;
+    }
     default:
         break;
     }
     return false;
+}
+
+// With what the editor says itself, and a clip rectangle that has room for the handles
+void EditorLines::answer(QInputMethodQueryEvent *query)
+{
+    QInputMethodQueryEvent own(query->queries());
+    m_asking = true;
+    QCoreApplication::sendEvent(m_editor, &own);
+    m_asking = false;
+    for (int bit = 0; bit < 32; ++bit) {
+        const auto property = Qt::InputMethodQuery(1u << bit);
+        if (query->queries().testFlag(property))
+            query->setValue(property, own.value(property));
+    }
+    // none while the editor is not seen
+    const QRectF seen = own.value(Qt::ImInputItemClipRectangle).toRectF();
+    if (!seen.isEmpty())
+        query->setValue(Qt::ImInputItemClipRectangle, seen.adjusted(-7, -15, 7, 15));
+    query->setAccepted(own.isAccepted());
 }
 
 void EditorLines::startDrag(const QMouseEvent *event)

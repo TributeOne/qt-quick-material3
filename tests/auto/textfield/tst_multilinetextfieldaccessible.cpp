@@ -24,6 +24,7 @@ private slots:
     void cleanupTestCase();
     void init();
     void element();
+    void elementOnIos();
     void hint();
     void appValuesWin();
     void errorIsAnnounced();
@@ -122,6 +123,45 @@ void tst_MultilineTextFieldAccessible::element()
     QCOMPARE(interface->text(QAccessible::Description), QStringLiteral("Too long"));
     QVERIFY(field->setProperty("readOnly", true));
     QVERIFY(interface->state().readOnly);
+}
+
+// iOS takes the item of an element for its frame, and the editor is as high as its whole text
+void tst_MultilineTextFieldAccessible::elementOnIos()
+{
+    const std::unique_ptr<QQuickItem> field = create(
+            "MultilineTextField { width: 280; maxLines: 2; labelText: \"Notes\"; helperText: \"Helper\"\n"
+            "text: \"1\\n2\\n3\\n4\\n5\\n6\\n7\\n8\\n9\" }");
+    QVERIFY(field);
+    QObject *lines = nullptr;
+    const auto children = field->findChildren<QObject *>();
+    for (QObject *child : children) {
+        if (child->inherits("Material3::EditorLines"))
+            lines = child;
+    }
+    QVERIFY(lines);
+    QVERIFY(lines->setProperty("hasElement", true));
+    field->forceActiveFocus();
+
+    QList<QAccessibleInterface *> found;
+    elements(QAccessible::queryAccessibleInterface(&m_view), found);
+    QCOMPARE(found.size(), 1);
+    QAccessibleInterface *interface = found.first();
+    QVERIFY(interface->isValid());
+    QCOMPARE(interface->rect().topLeft(), field->mapToGlobal(QPointF()).toPoint());
+    QCOMPARE(interface->rect().size(), field->size().toSize());
+    QCOMPARE(interface->role(), QAccessible::EditableText);
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Notes"));
+    QCOMPARE(interface->text(QAccessible::Description), QStringLiteral("Helper"));
+    // what iOS asks for the value (quiaccessibilityelement.mm:127), after a change too
+    QVERIFY(interface->editableTextInterface());
+    QCOMPARE(interface->textInterface()->characterCount(), 17);
+    QVERIFY(field->setProperty("text", QStringLiteral("another")));
+    QCOMPARE(interface->textInterface()->text(0, 7), QStringLiteral("another"));
+    QVERIFY(interface->state().multiLine);
+    QVERIFY(interface->state().focused);
+    QVERIFY(field->setProperty("errorText", QStringLiteral("Too long")));
+    QCOMPARE(s_announcements.size(), 1);
+    QCOMPARE(interface->text(QAccessible::Description), QStringLiteral("Too long"));
 }
 
 void tst_MultilineTextFieldAccessible::hint()

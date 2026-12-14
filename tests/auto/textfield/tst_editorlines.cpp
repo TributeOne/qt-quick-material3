@@ -53,6 +53,7 @@ private slots:
     void composingJapanese_data();
     void composingJapanese();
     void undoOverEverything();
+    void roomForTheHandles();
     void queriesOfAnInputMethod();
 
 private:
@@ -614,6 +615,24 @@ void tst_EditorLines::queriesOfAnInputMethod()
         QCOMPARE(query(Qt::ImAnchorRectangle, {}).toRectF(), rectangle(expected));
         QCOMPARE(query(Qt::ImCursorRectangle, {}).toRectF(), rectangle(expected + 3));
     }
+}
+
+// Qt cuts the handles of a selection off at this rectangle (qiostextinputoverlay.mm): it is what is
+// seen of the text, with room for the knobs, and the rest of the answer is the editor's own
+void tst_EditorLines::roomForTheHandles()
+{
+    load(QStringLiteral("1\n2\n3\n4\n5\n6\n7\n8\nlast"), "maxLines: 2");
+    const auto *flickable = m_field->property("flickable").value<QQuickItem *>();
+    QVERIFY(m_editor->height() > flickable->height());
+    QInputMethodQueryEvent query(Qt::ImInputItemClipRectangle | Qt::ImSurroundingText
+                                 | Qt::ImCursorPosition);
+    QCoreApplication::sendEvent(m_editor, &query);
+    QVERIFY(query.isAccepted());
+    QCOMPARE(query.value(Qt::ImInputItemClipRectangle).toRectF(),
+             flickable->mapRectToItem(m_editor, QRectF(QPointF(), flickable->size()))
+                     .adjusted(-7, -15, 7, 15));
+    QCOMPARE(query.value(Qt::ImSurroundingText).toString(), QStringLiteral("last"));
+    QCOMPARE(query.value(Qt::ImCursorPosition).toInt(), 4);
 }
 
 int main(int argc, char **argv)

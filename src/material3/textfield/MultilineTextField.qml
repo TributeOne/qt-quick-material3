@@ -54,7 +54,7 @@ import Material3
 // the source does that in fields of one line only (flutter: widgets/editable_text.dart:4968).
 //
 // For assistive technology the editor is the element, with what TextField has as name and
-// description. An app's own Accessible.name or Accessible.description on the field replace
+// description; on iOS an item as large as the field stands for it (EditorElement). An app's own Accessible.name or Accessible.description on the field replace
 // them there.
 //
 // The line that is edited stays in view, inside the field at its edges and in the Flickables
@@ -82,6 +82,9 @@ import Material3
 // - After a press held for longer than Application.styleHints.mousePressAndHoldInterval without
 //   moving, a drag selects nothing: Qt's TextArea and TextField drop the press then (Qt 6.11.3:
 //   qquickpresshandler.cpp:65-82, timerEvent()).
+// - A delete key that is held on iOS stops at the begin of a paragraph; another press goes on
+//   into the one above. Qt tells iOS the paragraph of the cursor and not the text (Qt 6.11.3:
+//   qquicktextcontrol.cpp:1436, qiostextresponder.mm:724), as of every TextEdit.
 // - Not ported: maxLength and its counter, textAlign, textAlignVertical, prefixText, the
 //   toolbar, the handles and the magnifier of a selection.
 FocusScope {
@@ -333,6 +336,7 @@ FocusScope {
             // text_field.dart:279, see TextField.qml
             inputMethodHints: Qt.ImhNoAutoUppercase
 
+            Accessible.ignored: lines.hasElement
             Accessible.name: root.Accessible.name
             Accessible.description: root.Accessible.description
             Accessible.multiLine: true
@@ -368,6 +372,15 @@ FocusScope {
         editor: edit
 
         onCursorMoved: watch.caretReveal?.showCaret()
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: lines.hasElement
+        sourceComponent: EditorElement {
+            Accessible.role: Accessible.EditableText
+            editor: edit
+        }
     }
 
     // What there is only while the field has the focus

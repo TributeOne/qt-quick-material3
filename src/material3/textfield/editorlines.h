@@ -11,6 +11,7 @@
 #include <QtCore/QRectF>
 
 QT_BEGIN_NAMESPACE
+class QInputMethodQueryEvent;
 class QMouseEvent;
 class QTextDocument;
 QT_END_NAMESPACE
@@ -35,6 +36,10 @@ namespace Material3 {
 //   keeps a drag for itself (Qt 6.11.3: qquickflickable.cpp:3043), and a TextEdit says so from the
 //   begin and after each press of a mouse, until it has seen one of a finger (qquicktextedit.cpp:
 //   2137, :2802). Here it says so only while a mouse is pressed.
+// - The handles of a selection on iOS are whole. Qt draws them in a layer that ends at the input's
+//   clip rectangle, and makes that larger by the knobs for an input of one line only (Qt 6.11.3:
+//   qiostextinputoverlay.mm:868-873). So the editor answers with one that is larger already, by
+//   the same numbers.
 // - lineCount counts what is composed too. A TextEdit that has no text yet reports one line for it,
 //   however long it is (Qt 6.11.3: qquicktextedit.cpp:3053).
 class EditorLines : public QObject
@@ -46,6 +51,10 @@ class EditorLines : public QObject
     Q_PROPERTY(qreal lineHeight READ lineHeight WRITE setLineHeight NOTIFY lineHeightChanged FINAL)
     // How many lines there are, one at least
     Q_PROPERTY(int lineCount READ lineCount NOTIFY lineCountChanged FINAL)
+    // Whether an EditorElement stands for the editor, as on iOS: the editor is as high as its whole
+    // text, and iOS is told that as the element's frame. Elsewhere the editor is the element, which
+    // tells of each change of the text. Written by tests only.
+    Q_PROPERTY(bool hasElement READ hasElement WRITE setHasElement NOTIFY hasElementChanged FINAL)
     QML_ELEMENT
 
 public:
@@ -58,6 +67,9 @@ public:
     void setLineHeight(qreal height);
 
     int lineCount() const { return m_lineCount; }
+
+    bool hasElement() const { return m_hasElement; }
+    void setHasElement(bool element);
 
     // The line, counted from 0, that a rectangle of the editor (cursorRectangle,
     // positionToRectangle()) is in. Its middle is asked: letters of a higher font reach out of
@@ -76,6 +88,7 @@ signals:
     void editorChanged();
     void lineHeightChanged();
     void lineCountChanged();
+    void hasElementChanged();
     // The cursor has moved, but not because a program set a text
     void cursorMoved();
 
@@ -88,6 +101,7 @@ private slots:
 private:
     void install();
     void startDrag(const QMouseEvent *event);
+    void answer(QInputMethodQueryEvent *query);
 
     QPointer<QQuickItem> m_editor;
     QPointer<QTextDocument> m_document;
@@ -99,6 +113,13 @@ private:
     // the press of a mouse that has not become a drag yet
     bool m_pressed = false;
     QPointF m_pressPosition;
+    // the editor is asked by answer()
+    bool m_asking = false;
+#ifdef Q_OS_IOS
+    bool m_hasElement = true;
+#else
+    bool m_hasElement = false;
+#endif
 };
 
 } // namespace Material3

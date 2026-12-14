@@ -141,6 +141,9 @@ T.TabButton {
             // one line: softWrap false (TB:196)
             elide: Text.ElideRight
             maximumLineCount: 1
+            // TextAlign.start, by the layout and not by the letters. Qt turns the side round
+            // itself where the text inherits the mirroring.
+            horizontalAlignment: control.mirrored && !label.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
             font: control.font
             color: look.color
             lineHeightMode: Text.FixedHeight

@@ -485,6 +485,9 @@ FocusScope {
             readonly property real lineRight: selection.atTheRight ? edit.width - edit.rightPadding : Math.max(selection.longest, selection.startPlace.x)
             readonly property real lineStart: selection.rightToLeft ? selection.lineRight : selection.lineLeft
             readonly property real lineEnd: selection.rightToLeft ? selection.lineLeft : selection.lineRight
+            // Latin lines at the right begin each at a place of its own, and the last one's
+            // highlight does so too
+            readonly property real lastStart: selection.atTheRight && !selection.rightToLeft ? selection.startOfLine(selection.endPlace, selection.lineLeft) : selection.lineStart
             readonly property bool oneLine: selection.firstLine === selection.lastLine
             readonly property real firstTop: selection.firstLine * selection.lineHeight + (selection.firstLine === 0 ? selection.leading : selection.leading / 2)
             readonly property real lastBottom: (selection.lastLine + 1) * selection.lineHeight + (selection.lastLine === lines.lineCount - 1 ? 0 : selection.leading / 2)
@@ -494,6 +497,10 @@ FocusScope {
 
             function directionOf(text: string): bool {
                 return lines.rightToLeft();
+            }
+
+            function startOfLine(place: rect, left: real): real {
+                return edit.positionToRectangle(edit.positionAt(left, place.y + place.height / 2)).x;
             }
 
             function longestLine(text: string, width: real, lineCount: int): real {
@@ -530,9 +537,9 @@ FocusScope {
 
             Rectangle {
                 visible: !selection.oneLine
-                x: Math.min(selection.lineStart, selection.endPlace.x) - selection.x
+                x: Math.min(selection.lastStart, selection.endPlace.x) - selection.x
                 y: selection.lastTop
-                width: Math.abs(selection.endPlace.x - selection.lineStart)
+                width: Math.abs(selection.endPlace.x - selection.lastStart)
                 height: selection.height - selection.lastTop
                 color: selection.highlight
             }

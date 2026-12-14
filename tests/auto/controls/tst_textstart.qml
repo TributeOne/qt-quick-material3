@@ -8,7 +8,7 @@ import Material3
 // The lines of a text begin at the start of the layout they are in, whatever they are
 // written in: the source's TextAlign.start goes by the Directionality around the text, where
 // Qt's own choice goes by the letters. Each text of the style that can be narrower than its
-// room, with Latin and with Hebrew letters, in a layout that is not mirrored, in a mirrored
+// room, also by what an ellipsis leaves of it, with Latin and with Hebrew letters, in a layout that is not mirrored, in a mirrored
 // page (childrenInherit) and in a control that is mirrored alone.
 TestCase {
     id: testCase
@@ -21,7 +21,7 @@ TestCase {
 
     function test_start_data(): var {
         const rows = [];
-        for (const part of ["tile", "button", "banner", "menuItem", "dialog", "tooltip", "snackBar", "appBar", "hint", "input", "multiline", "selectable"]) {
+        for (const part of ["tile", "button", "banner", "menuItem", "dialog", "dialogContent", "dialogOption", "tab", "fieldTexts", "fieldError", "tooltip", "snackBar", "appBar", "hint", "input", "multiline", "selectable"]) {
             for (const script of ["latin", "hebrew"]) {
                 for (const mirrored of ["no", "page", "alone"])
                     rows.push({
@@ -72,6 +72,11 @@ TestCase {
                 "banner": bannerPart,
                 "menuItem": menuItemPart,
                 "dialog": dialogPart,
+                "dialogContent": dialogContentPart,
+                "dialogOption": dialogOptionPart,
+                "tab": tabPart,
+                "fieldTexts": fieldTextsPart,
+                "fieldError": fieldErrorPart,
                 "tooltip": tooltipPart,
                 "snackBar": snackBarPart,
                 "appBar": appBarPart,
@@ -125,6 +130,36 @@ TestCase {
             id: dialog
 
             title: stage.text
+            content: stage.text
+        }
+
+        SimpleDialogOption {
+            id: dialogOption
+
+            width: 160
+            text: stage.text
+        }
+
+        TabButton {
+            id: tab
+
+            width: 100
+            text: stage.text
+        }
+
+        TextField {
+            id: labelledField
+
+            width: 160
+            labelText: stage.text
+            helperText: stage.text
+        }
+
+        TextField {
+            id: wrongField
+
+            width: 160
+            errorText: stage.text
         }
 
         Tooltip {
@@ -208,6 +243,41 @@ TestCase {
 
             control: dialog
             texts: () => stage.textsBelow(dialog.header)
+        }
+
+        Part {
+            id: dialogContentPart
+
+            control: dialog
+            texts: () => [dialog.contentItem]
+        }
+
+        Part {
+            id: dialogOptionPart
+
+            control: dialogOption
+            texts: () => [dialogOption.contentItem]
+        }
+
+        Part {
+            id: tabPart
+
+            control: tab
+            texts: () => stage.textsBelow(tab)
+        }
+
+        Part {
+            id: fieldTextsPart
+
+            control: labelledField
+            texts: () => stage.textsBelow(labelledField)
+        }
+
+        Part {
+            id: fieldErrorPart
+
+            control: wrongField
+            texts: () => stage.textsBelow(wrongField)
         }
 
         Part {

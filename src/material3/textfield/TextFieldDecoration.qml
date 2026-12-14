@@ -402,6 +402,9 @@ Item {
             textFormat: Text.PlainText
             elide: Text.ElideRight // input_decorator.dart:2449
             maximumLineCount: 1
+            // TextAlign.start, by the layout and not by the letters. Qt turns the side round
+            // itself where the text inherits the mirroring.
+            horizontalAlignment: root.mirrored && !labelLine.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
             // bodyLarge with the height 1 (generated/input_decorator_defaults_m3.g.dart:118,
             // input_decorator.dart:2232-2236): a line as high as the font size
             font: root.Theme.textTheme.bodyLarge.font
@@ -607,6 +610,7 @@ Item {
             textFormat: Text.PlainText
             elide: Text.ElideRight // input_decorator.dart:404
             maximumLineCount: 1
+            horizontalAlignment: root.mirrored && !helperLine.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
             // generated/input_decorator_defaults_m3.g.dart:165-171
             font: supportingBox.style.font
             lineHeightMode: Text.FixedHeight
@@ -630,6 +634,7 @@ Item {
             textFormat: Text.PlainText
             elide: Text.ElideRight // input_decorator.dart:436
             maximumLineCount: 1
+            horizontalAlignment: root.mirrored && !errorLine.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
             // generated/input_decorator_defaults_m3.g.dart:174-177: the error color in
             // every state
             font: supportingBox.style.font

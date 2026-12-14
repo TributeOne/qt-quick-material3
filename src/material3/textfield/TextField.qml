@@ -158,7 +158,9 @@ T.TextField {
     // The input begins after the content padding or the prefix icon and ends before the
     // suffix icon (TextFieldDecoration.qml)
     leftPadding: decoration.mirrored ? decoration.endInset : decoration.startInset
-    rightPadding: decoration.mirrored ? decoration.startInset : decoration.endInset
+    // In a mirrored layout the text ends before the room the source keeps for the cursor at the
+    // right (flutter: rendering/editable.dart:25, :1279, :2279); the hint does not
+    rightPadding: decoration.mirrored ? decoration.startInset + control.cursorWidth + 1 : decoration.endInset
     // The template has no line height: the text stands at the top padding, as high as its
     // font. The line of the style is made around it, with the letters in its middle as the
     // source's styles have them (TextLeadingDistribution.even,
@@ -304,7 +306,7 @@ T.TextField {
         // The line of bodyLarge, 24, and the same multiple for a font size of the app's
         // (generated/typography_defaults_m3.g.dart:135; textleading.h)
         inputLineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.bodyLarge.lineHeight)
-        inputStart: decoration.mirrored ? control.rightPadding : control.leftPadding
+        inputStart: decoration.mirrored ? control.rightPadding - control.cursorWidth - 1 : control.leftPadding
         inputEnd: decoration.mirrored ? control.leftPadding : control.rightPadding
 
         // The source's error text is a live region (input_decorator.dart:420-422)
@@ -337,7 +339,7 @@ T.TextField {
 
         x: control.leftPadding
         y: decoration.inputTop
-        width: Math.max(0, control.width - control.leftPadding - control.rightPadding)
+        width: Math.max(0, control.width - decoration.inputStart - decoration.inputEnd)
         height: decoration.inputLineHeight
         baselineOffset: control.baselineOffset - inputBox.y
     }

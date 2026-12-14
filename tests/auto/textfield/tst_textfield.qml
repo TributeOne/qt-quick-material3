@@ -1730,6 +1730,20 @@ TestCase {
         compare(outline.gapExtent, 0, "no label");
     }
 
+    // In a mirrored layout the text ends 3 before the hint: the width of the cursor and 1, which
+    // the source keeps free at the right (flutter: rendering/editable.dart:25, :1279, :2279)
+    function test_mirroredTextEndsBeforeTheCursorsRoom() {
+        const stage = createStage(Theme.IOS, false);
+        const field = createField(stage, {
+            "placeholderText": "x"
+        });
+        field.LayoutMirroring.enabled = true;
+        const hint = findHint(field);
+        field.text = "Text";
+        fuzzyCompare(hint.x + hint.width, field.width, testCase.placeTolerance, "hint");
+        fuzzyCompare(field.leftPadding + field.positionToRectangle(4).x, field.width - 3, 0.5, "text");
+    }
+
     // Heights by the source's layout (input_decorator.dart:1126-1149, :2661-2696): a filled
     // or plain field without a label is 48 high on both platforms, through the minimum;
     // an outlined one has no room for a floated label to give up; an icon makes the

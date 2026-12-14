@@ -1066,9 +1066,11 @@ Each is stated where the code is, with its sources; the file is named here.
 - **The place of the glyphs in a line** is computed from the line height in whole pixels,
   where the source computes it from the product before rounding: the baseline differs by
   at most 0.1 pixels in the fifteen styles (`textstyle.h`).
-- **A single line that is cut off with an ellipsis** (a tab, a text field's label, helper and
-  error text, a slider's value) goes by its letters in the room it has, not by the layout: in
-  a mirrored layout a Latin one can be a few pixels further left than in the original.
+- **The highlight of Latin lines in a mirrored `MultilineTextField`:** the lines between the first
+  and the last one are highlighted from where the longest line begins, in the original each from
+  its own begin (`src/material3/textfield/MultilineTextField.qml`).
+- **The highlight at the end of a wrapped line** of a `MultilineTextField` reaches about 5 pixels
+  further in the original, in a layout that is not mirrored; seen, and the cause not looked for.
 - **`baselineOffset`** of a text that is aligned to the center or the bottom of its own
   item is Qt Quick's and leaves out what such a text is moved by (measured for
   `bodyMedium` in the system font of macOS: 1.5 and 3 pixels too high). The text is drawn

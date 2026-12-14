@@ -581,6 +581,7 @@ TestCase {
         boxes = boxesOf(field);
         near(boxes[0].x, x(2), "first from its begin, at the right");
         near(boxes[0].x + boxes[0].width, right, "first to the right edge");
+        near(boxes[2].x, x(23), "last from its begin, at the right");
         near(boxes[2].x + boxes[2].width, x(24), "last to its end, at the right");
     }
 

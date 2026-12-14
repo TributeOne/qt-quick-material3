@@ -68,11 +68,16 @@ T.AbstractButton {
     }
 
     contentItem: Label {
+        id: label
+
         // the option has the name; without this iOS is told of two elements
         Accessible.ignored: true
         text: control.text
         textFormat: Text.PlainText
         // the source's Text wraps unless it is told not to (flutter: widgets/text.dart:67)
         wrapMode: Text.Wrap
+        // TextAlign.start, by the layout and not by the letters. Qt turns the side round
+        // itself where the text inherits the mirroring.
+        horizontalAlignment: control.mirrored && !label.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
     }
 }

@@ -124,6 +124,9 @@ Dialog {
         textFormat: Text.PlainText
         // the source's Text wraps unless it is told not to (flutter: widgets/text.dart:67)
         wrapMode: Text.Wrap
+        // TextAlign.start, by the layout and not by the letters. Qt turns the side round
+        // itself where the text inherits the mirroring.
+        horizontalAlignment: control.mirrored && !contentLabel.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
 
         Component.onCompleted: contentLabel.adopt()
 

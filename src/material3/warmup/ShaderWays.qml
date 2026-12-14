@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: BSD-3-Clause
+pragma ComponentBehavior: Bound
+import QtQuick
+import Material3
+
+// What ShaderWarmup draws, not for apps: one item for each way of drawing that the style
+// has, where possible the style's own part. A way is what makes a pipeline another one for the
+// graphics API: the shaders, the blending, the format that is drawn into. tools/pipelines tells
+// which ways are missing.
+Item {
+    id: root
+
+    component Ways: Item {
+        id: ways
+
+        width: 64
+        height: 64
+
+        // a plain rectangle, opaque: no blending
+        Rectangle {
+            width: 8
+            height: 8
+            color: ways.Theme.colorScheme.primary
+        }
+
+        // the same, translucent
+        Rectangle {
+            width: 8
+            height: 8
+            color: ways.Theme.colorScheme.primary
+            opacity: 0.5
+        }
+
+        // smooth edges, and turned: drawn by itself, not with others in one go
+        Rectangle {
+            width: 8
+            height: 8
+            rotation: 45
+            antialiasing: true
+            color: ways.Theme.colorScheme.primary
+        }
+
+        // the circle of the surface (smooth edges), its shadow, the arc (a line of Qt's
+        // renderer for curves) and its head (a filled shape of it)
+        RefreshProgressIndicator {
+            value: 0.5
+            Accessible.ignored: true
+        }
+
+        Outline {
+            width: 16
+            height: 16
+        }
+
+        // the highlights and the ripple are one way
+        StateLayer {
+            width: 16
+            height: 16
+            color: ways.Theme.colorScheme.primary
+            hovered: true
+        }
+
+        Label {
+            text: "a"
+            Accessible.ignored: true
+        }
+
+        // Another size than its font's, as the label of a text field on its way: drawn by
+        // itself. In another color, or Qt draws both texts in one go and by themselves.
+        Label {
+            text: "a"
+            scale: 0.75
+            color: ways.Theme.colorScheme.primary
+            Accessible.ignored: true
+        }
+    }
+
+    Ways {}
+
+    // Everything once more in a layer, as a popup that fades; the picture of the layer is a way
+    // too
+    Ways {
+        layer.enabled: true
+        opacity: 0.5
+    }
+
+    // and another one when nothing of it is translucent, as at the end of a fade
+    Rectangle {
+        width: 8
+        height: 8
+        color: root.Theme.colorScheme.primary
+        layer.enabled: true
+    }
+}

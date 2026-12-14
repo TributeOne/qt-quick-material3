@@ -34,7 +34,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Shapes`, `Elevations`, `StateLayers` |
-| Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal` |
+| Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
 
 Why things are the way they are is recorded in [docs/decisions](docs/decisions/README.md).
@@ -252,6 +252,42 @@ anew; in a bottom sheet it comes down with the first letter (seen in the Simulat
 out: the whole window then goes up and down again, for almost a second. An app either keeps
 Qt from moving the window with native code of its own, which is how it was tried, or it
 leaves it to Qt with `revealEnabled: false` on iOS, which should do but has not been tried.
+
+### The first picture
+
+The first time a window draws something in a new way, the graphics API builds a pipeline from
+the source of its shaders, in the middle of that picture. With Metal on a Mac that took some 20
+to 80 ms each time, at the first press, the first dialog, the first text field. The system
+keeps what it has built for later starts. One line in the window draws every way of the style
+once with the first picture, which the user waits for anyway:
+
+```qml
+ApplicationWindow {
+    ShaderWarmup { }
+    // ...
+}
+```
+
+It belongs directly into the window that the app shows first: not into a page, a `Loader` or
+anything else that is made later, whose first picture it would hold up in front of the user. What
+the window shows then does not matter. An app that begins with an empty window and fills it when
+its data is there has the line in the same place, since it goes by the window's first picture and
+not by its content. On iOS the launch screen stays until that picture is there, so the app seems to
+start later, by the time of all the pipelines together at the first start and by next to nothing
+after that; an app that shows its window late (`visible: false`) pays when it shows it.
+
+What it draws lies outside of the window and below everything; focus, pointer and
+assistive technology do not find it, and it is gone when the picture is done. On the software
+renderer it makes nothing. Where the system knows all the pipelines, it added 33 million
+instructions to the start of the gallery, 1.5 % of them (Qt 6.11.3, macOS, release); the first
+time, the first picture takes as long as all the pipelines together. On an iPhone with none of them
+built yet it came 0.2 to 0.3 s later; the first pull at a `RefreshIndicator` then showed after
+70 to 75 ms and not after 175 to 185, the first dialog after 60 to 66 and not 112 to 115, as at
+any later start (two starts each).
+
+It knows the ways of the style only: what an app draws in ways of its own (a `ShaderEffect`, a
+clip that is turned, images) is the app's to warm up. `tools/pipelines` checks that nothing of
+the style is missing ([its README](tools/pipelines/README.md)).
 
 ### Text
 

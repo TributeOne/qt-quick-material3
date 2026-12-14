@@ -272,6 +272,7 @@ The existing parts:
 | `scrollbar` | The style's `ScrollBar` and `ScrollIndicator`. Parts: `thumbItem` and the `ScrollBar`'s `trackItem` (null until they are first seen). Not for apps: `ScrollbarLook` (`scrollbarlook.h`), what a bar shows and when, `ScrollbarInput` (`scrollbarinput.h`), its presses, with `ScrollbarFinger`, the arithmetic as functions (`scrollbargeometry.h`), `ScrollbarThumb`, `ScrollbarTrack` |
 | `wrap` | The extra type `Wrap`. Not for apps: `WrapLayout`, its layout, and `ChildLayout` (`childlayout.h`), an item that places its children and watches them, and the source's `OverflowBar`: `OverflowRow` (`overflowrow.h`), the places as a function, also for the buttons of a dialog, and `OverflowBarLayout`, an item with it |
 | `tooltip` | The extra type `Tooltip` on `T.Popup`. Parts: `background` (the box), `labelItem` (the lines of the message). Not for apps: `TooltipMotion` (the times, the fade and the place as functions), `TooltipCoordinator` (what all tooltips share: one at a time, a press anywhere, Escape, the long press that takes the press) |
+| `warmup` | `ShaderWarmup`, which draws once in every way of the style with the first picture of a window. Not for apps: `ShaderWays`, one item for each way |
 | `viewinsets` | The singleton `ViewInsets`: `bottom`, the part of the window that the on-screen keyboard covers, measured from Qt's report unless an app assigns it (reset with `undefined`), with the measure as a function (`ViewInsets::keyboardInset()`). Not for apps: `KeyboardRoom`, the attached mark of a `Dialog` that moves out of the keyboard's way by itself |
 
 ## Code derived from other projects
@@ -397,6 +398,10 @@ The existing parts:
 - The gallery is plain ([decision 0007](docs/decisions/0007-plain-gallery.md)): this
   style without a fallback, neutral content, no command-line switches. What can be changed
   is a control on a page.
+- A part that draws in a new way (a shader of its own, a layer, a shape, a blending) needs
+  that way in `src/material3/warmup/ShaderWays.qml`. Run `material3_pipelines` once the part has
+  its scenes and its page: it ends with 1 and names what `ShaderWarmup` does not draw
+  ([its README](tools/pipelines/README.md)).
 - A new or changed page needs its counterpart in the counter gallery
   `tools/gallery_reference`, built from the original, in the same commit
   ([its README](tools/gallery_reference/README.md)). The CTest entry

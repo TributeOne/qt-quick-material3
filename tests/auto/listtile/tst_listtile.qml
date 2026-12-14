@@ -534,8 +534,13 @@ TestCase {
         compare(column.width, 320);
     }
 
+    // Outside of a tile; without a parent the icon has the system's theme
+    function defaultColor(icon: Icon): color {
+        return icon.Theme.dark ? "#ffffffff" : "#dd000000";
+    }
+
     // An item that another one replaces, or that leaves the tile, keeps the place it had and gets
-    // its own color back; the tile writes to the new one only
+    // the color it has outside of a tile; the tile writes to the new one only
     function test_replacedItems_data(): var {
         return ["leading", "trailing", "titleContent", "subtitleContent"].map(slot => ({
                     tag: slot
@@ -547,7 +552,6 @@ TestCase {
         const tile = stage.tile;
         tile.title = "Title";
         const first = createIcon(stage, "bookmark_border");
-        first.color = "#ff0000";
         const second = createIcon(stage, "close");
         second.size = 32;
         tile[data.tag] = first;
@@ -557,7 +561,7 @@ TestCase {
 
         tile[data.tag] = second;
         compare(first.parent, null);
-        compare(first.color, "#ff0000");
+        compare(first.color, testCase.defaultColor(first));
         compare(second.color, stage.Theme.colorScheme.onSurfaceVariant);
         compare(second.x, data.tag === "trailing" ? 320 - 32 : 0);
         if (data.tag === "leading" || data.tag === "trailing")
@@ -568,22 +572,34 @@ TestCase {
         tile.selected = true;
         stage.width = 300;
         compare(Qt.rect(first.x, first.y, first.width, first.height), place);
-        compare(first.color, "#ff0000");
-        verify(second.color !== stage.Theme.colorScheme.primary);
+        compare(first.color, testCase.defaultColor(first));
+        compare(second.color, testCase.defaultColor(second));
     }
 
-    // What an app binds the color of an Icon to does not win over the tile, whose theme is
-    // nearer, and comes back when the Icon leaves
-    function test_boundIconColor() {
+    // A color that the app sets on an Icon wins over the tile's, whatever the tile's state is
+    // (flutter: widgets/icon.dart:294), and a binding of it stays
+    function test_ownIconColor_data(): var {
+        return ["leading", "trailing", "titleContent", "subtitleContent"].map(slot => ({
+                    tag: slot
+                }));
+    }
+
+    function test_ownIconColor(data: var) {
         const stage = createStage(Theme.IOS, 120);
         const tile = stage.tile;
         const icon = createTemporaryObject(boundIconComponent, stage) as Icon;
-        tile.leading = icon;
-        compare(icon.color, stage.Theme.colorScheme.onSurfaceVariant);
+        const error = () => stage.Theme.colorScheme.error;
+        tile[data.tag] = icon;
+        compare(icon.color, error());
+        tile.selected = true;
+        compare(icon.color, error());
+        tile.enabled = false;
+        compare(icon.color, error());
         stage.Theme.brightness = Theme.Dark;
-        compare(icon.color, stage.Theme.colorScheme.onSurfaceVariant);
-        tile.leading = null;
-        compare(icon.color, icon.Theme.colorScheme.error);
+        compare(icon.color, error());
+        icon.color = "#00ff00";
+        tile.enabled = true;
+        compare(icon.color, "#00ff00");
     }
 
     // The items follow the width of the tile and their own sizes
@@ -686,7 +702,6 @@ TestCase {
         const tile = stage.tile;
         tile.title = "Title";
         const icon = createIcon(stage, "info");
-        icon.color = "#ff0000";
         tile.subtitleContent = icon;
         compare(icon.color, stage.Theme.colorScheme.onSurfaceVariant);
         tile.selected = true;
@@ -982,7 +997,6 @@ TestCase {
         const tile = stage.tile;
         tile.title = "Title";
         const icon = createIcon(stage, "bookmark_border");
-        icon.color = "#ff0000";
         tile.trailing = icon;
         compare(icon.color, stage.Theme.colorScheme.onSurfaceVariant);
         compare(icon.parent, tile.contentItem);

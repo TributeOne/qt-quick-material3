@@ -7,12 +7,12 @@
 #include "listtiletexts.h"
 
 #include "color/colormath.h"
-#include "listtileicon_p.h"
 #include "listtilelabel_p.h"
 #include "motion/itemseen.h"
 #include "motion/motionclock.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace Material3 {
 
@@ -156,26 +156,26 @@ void ListTileTexts::updateIconColor()
     if (m_effectiveIconColor == color)
         return;
     m_effectiveIconColor = color;
-    for (const auto &icon : m_icons)
-        icon->setColor(color);
+    for (const QPointer<QQuickItem> &icon : m_icons) {
+        if (icon)
+            icon->setProperty("themeColor", color);
+    }
     emit effectiveIconColorChanged();
 }
 
 void ListTileTexts::tintIcons(QQuickItem *leading, QQuickItem *trailing, QQuickItem *title,
                               QQuickItem *subtitle)
 {
-    const std::initializer_list<QQuickItem *> items = { leading, trailing, title, subtitle };
-    const auto gone = std::partition(m_icons.begin(), m_icons.end(), [&](const auto &icon) {
-        return icon->item() && std::find(items.begin(), items.end(), icon->item()) != items.end();
-    });
-    for (auto icon = gone; icon != m_icons.end(); ++icon)
-        (*icon)->giveBack();
-    m_icons.erase(gone, m_icons.end());
-    for (QQuickItem *item : items) {
-        const bool known = std::any_of(m_icons.begin(), m_icons.end(),
-                                       [&](const auto &icon) { return icon->item() == item; });
-        if (item && !known)
-            m_icons.push_back(std::make_unique<ListTileIcon>(item, m_effectiveIconColor));
+    const std::vector<QPointer<QQuickItem>> before = std::exchange(m_icons, {});
+    for (QQuickItem *icon : { leading, trailing, title, subtitle }) {
+        if (!icon)
+            continue;
+        m_icons.push_back(icon);
+        icon->setProperty("themeColor", m_effectiveIconColor);
+    }
+    for (const QPointer<QQuickItem> &icon : before) {
+        if (icon && std::find(m_icons.begin(), m_icons.end(), icon) == m_icons.end())
+            icon->setProperty("themeColor", QColor(Qt::transparent));
     }
 }
 

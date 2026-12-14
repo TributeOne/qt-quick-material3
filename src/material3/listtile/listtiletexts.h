@@ -12,6 +12,7 @@
 
 #include "typography/textstyle.h"
 
+#include <QtCore/QPointer>
 #include <QtQml/qqmlregistration.h>
 #include <QtQuick/QQuickItem>
 #include <QtGui/QColor>
@@ -21,7 +22,6 @@
 
 namespace Material3 {
 
-class ListTileIcon;
 class ListTileLabel;
 
 // The item that ListTileContent is, with the colors its title and its subtitle show at a
@@ -131,8 +131,8 @@ public:
     // The items before and after the texts now: each that is a Label gets a ListTileLabel
     Q_INVOKABLE void styleLabels(QQuickItem *leading, QQuickItem *trailing);
 
-    // Each Icon in the tile now, null for anything else: it has the tile's icon color
-    // (IconTheme.merge, list_tile.dart:1014-1015) until it is not given any more
+    // Each Icon in the tile now, null for anything else: it has the tile's icon color as its
+    // themeColor (IconTheme.merge, list_tile.dart:1014-1015) until it is not given any more
     Q_INVOKABLE void tintIcons(QQuickItem *leading, QQuickItem *trailing, QQuickItem *title,
                                QQuickItem *subtitle);
 
@@ -192,7 +192,7 @@ private:
     // none in a tile without a Label there
     std::vector<std::unique_ptr<ListTileLabel>> m_labels;
     // none in a tile without an Icon
-    std::vector<std::unique_ptr<ListTileIcon>> m_icons;
+    std::vector<QPointer<QQuickItem>> m_icons;
     bool m_selected = false;
     bool m_dimmed = false;
 #ifdef Q_OS_IOS

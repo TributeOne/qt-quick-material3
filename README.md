@@ -511,7 +511,8 @@ Column {
   them one. A divider is one logical pixel thick, a `thickness` of 0 is a hairline of one
   screen pixel ([decision 0016](docs/decisions/0016-divider-thickness.md)).
 - A progress indicator without a value is `indeterminate: true`.
-- An `Icon` in `leading` or `trailing` of a tile gets the tile's icon color.
+- An `Icon` in a tile has the tile's icon color unless it sets its own `color`, which wins
+  in every state of the tile.
 - A tile's `title` and `subtitle` are strings; `titleContent` and `subtitleContent` put
   items in their place (a row of buttons, say), as wide as the room of the texts and
   placed by their `baselineOffset`. On a `ListTile`, `titleTextStyle` and

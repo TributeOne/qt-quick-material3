@@ -41,10 +41,8 @@ import Material3
 // leading and trailing are items of any kind. The tile makes them its children and places
 // them; they keep their size. An Icon among them is drawn in the tile's icon color
 // (iconColor, selectedColor in a selected tile, the theme's disabled color in a disabled
-// one), as the source's icon theme does it, and that holds also when the app sets the
-// Icon's color, before or while it is in the tile: the tile's color is the stronger one, where
-// the source lets the Icon's own win. An icon that is to keep a color of its own is put inside
-// an Item, or the color is given to the tile as iconColor.
+// one), as the source's icon theme does it. A color that the app sets on the Icon wins over it,
+// in every state of the tile (flutter: widgets/icon.dart:294).
 // An IconButton has that color too, as below the source's icon button theme (list_tile.dart:
 // 898-904), whatever its variant and whether it is selected; here its own color wins, if it has one.
 //

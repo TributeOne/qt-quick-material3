@@ -36,8 +36,13 @@ Item {
 
     // ThemeData.iconTheme (theme_data.dart:620-622): kDefaultIconLightColor
     // (constants.dart:63) on dark, kDefaultIconDarkColor (constants.dart:69) on light.
-    // Not a role of the color scheme, in Material 3 either.
-    property color color: root.Theme.dark ? "#ffffffff" : "#dd000000"
+    // Not a role of the color scheme, in Material 3 either. An icon theme nearer to the icon
+    // comes first, and the icon's own color before both (flutter: widgets/icon.dart:294).
+    property color color: root.themeColor.a > 0 ? root.themeColor : root.Theme.dark ? "#ffffffff" : "#dd000000"
+
+    // The color of the icon theme around the icon, which a list tile sets for the icons in
+    // it; transparent: none. Not for apps, which set color.
+    property color themeColor: "transparent"
 
     // Whether name is the name of an icon
     readonly property bool valid: IconData.contains(root.name)

@@ -39,7 +39,7 @@ namespace Material3 {
 // - The handles of a selection on iOS are whole. Qt draws them in a layer that ends at the input's
 //   clip rectangle, and makes that larger by the knobs for an input of one line only (Qt 6.11.3:
 //   qiostextinputoverlay.mm:868-873). So the editor answers with one that is larger already, by
-//   the same numbers.
+//   the same numbers, at the top and the bottom where the selection ends in view.
 // - lineCount counts what is composed too. A TextEdit that has no text yet reports one line for it,
 //   however long it is (Qt 6.11.3: qquicktextedit.cpp:3053).
 class EditorLines : public QObject

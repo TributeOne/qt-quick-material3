@@ -9,6 +9,7 @@
 #include <QtGui/QStyleHints>
 #include <QtGui/QTextDocument>
 
+#include <algorithm>
 #include <cmath>
 
 namespace Material3 {
@@ -171,7 +172,7 @@ bool EditorLines::eventFilter(QObject *watched, QEvent *event)
 // With what the editor says itself, and a clip rectangle that has room for the handles
 void EditorLines::answer(QInputMethodQueryEvent *query)
 {
-    QInputMethodQueryEvent own(query->queries());
+    QInputMethodQueryEvent own(query->queries() | Qt::ImCursorRectangle | Qt::ImAnchorRectangle);
     m_asking = true;
     QCoreApplication::sendEvent(m_editor, &own);
     m_asking = false;
@@ -182,8 +183,15 @@ void EditorLines::answer(QInputMethodQueryEvent *query)
     }
     // none while the editor is not seen
     const QRectF seen = own.value(Qt::ImInputItemClipRectangle).toRectF();
-    if (!seen.isEmpty())
-        query->setValue(Qt::ImInputItemClipRectangle, seen.adjusted(-7, -15, 7, 15));
+    if (!seen.isEmpty()) {
+        // the knob of the begin is above its line and that of the end below it; one that is
+        // scrolled out of view has no room, or it would stay beside the field
+        const qreal one = own.value(Qt::ImAnchorRectangle).toRectF().center().y();
+        const qreal other = own.value(Qt::ImCursorRectangle).toRectF().center().y();
+        query->setValue(Qt::ImInputItemClipRectangle,
+                        seen.adjusted(-7, std::min(one, other) >= seen.top() ? -15 : 0, 7,
+                                      std::max(one, other) <= seen.bottom() ? 15 : 0));
+    }
     query->setAccepted(own.isAccepted());
 }
 

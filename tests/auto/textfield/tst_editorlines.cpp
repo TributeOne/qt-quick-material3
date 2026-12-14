@@ -624,15 +624,23 @@ void tst_EditorLines::roomForTheHandles()
     load(QStringLiteral("1\n2\n3\n4\n5\n6\n7\n8\nlast"), "maxLines: 2");
     const auto *flickable = m_field->property("flickable").value<QQuickItem *>();
     QVERIFY(m_editor->height() > flickable->height());
+    // the cursor at the end comes into view
+    QTRY_COMPARE(flickable->property("contentY").toReal(), m_editor->height() - flickable->height());
     QInputMethodQueryEvent query(Qt::ImInputItemClipRectangle | Qt::ImSurroundingText
                                  | Qt::ImCursorPosition);
     QCoreApplication::sendEvent(m_editor, &query);
     QVERIFY(query.isAccepted());
-    QCOMPARE(query.value(Qt::ImInputItemClipRectangle).toRectF(),
-             flickable->mapRectToItem(m_editor, QRectF(QPointF(), flickable->size()))
-                     .adjusted(-7, -15, 7, 15));
+    const QRectF seen = flickable->mapRectToItem(m_editor, QRectF(QPointF(), flickable->size()));
+    QCOMPARE(query.value(Qt::ImInputItemClipRectangle).toRectF(), seen.adjusted(-7, -15, 7, 15));
     QCOMPARE(query.value(Qt::ImSurroundingText).toString(), QStringLiteral("last"));
     QCOMPARE(query.value(Qt::ImCursorPosition).toInt(), 4);
+
+    // a selection that begins above what is seen
+    QMetaObject::invokeMethod(m_editor, "selectAll");
+    QVERIFY(seen.top() > 0);
+    QInputMethodQueryEvent all(Qt::ImInputItemClipRectangle);
+    QCoreApplication::sendEvent(m_editor, &all);
+    QCOMPARE(all.value(Qt::ImInputItemClipRectangle).toRectF(), seen.adjusted(-7, 0, 7, 15));
 }
 
 int main(int argc, char **argv)

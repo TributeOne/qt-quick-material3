@@ -89,8 +89,20 @@ void EditorElement::setEditor(QQuickItem *editor)
 {
     if (m_editor == editor)
         return;
+    if (m_editor)
+        disconnect(m_editor, nullptr, this, nullptr);
     m_editor = editor;
+    if (editor)
+        connect(editor, &QQuickItem::activeFocusChanged, this, &EditorElement::tellFocus);
     emit editorChanged();
+}
+
+void EditorElement::tellFocus(bool focused)
+{
+    if (!focused || !QAccessible::isActive())
+        return;
+    QAccessibleEvent event(this, QAccessible::Focus);
+    QAccessible::updateAccessibility(&event);
 }
 
 } // namespace Material3

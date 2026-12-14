@@ -21,6 +21,8 @@ namespace Material3 {
 // Qt takes the whole item for the frame of an element (Qt 6.11.3: qaccessiblequickitem.cpp, rect()),
 // and only the element of a TextEdit tells iOS the text as its value (quiaccessibilityelement.mm:127,
 // qaccessiblequicktextedit.cpp, interface_cast()): the field in the editor's place would have none.
+// Qt tells of the focus only for an item that is not ignored (qquickitem.cpp:4224), so this one does
+// it when the editor gets it: VoiceOver then goes to the field.
 // A double tap of VoiceOver is a tap in the middle of the frame, which goes through this item into
 // the field.
 class EditorElement : public QQuickItem
@@ -39,6 +41,8 @@ signals:
     void editorChanged();
 
 private:
+    void tellFocus(bool focused);
+
     QPointer<QQuickItem> m_editor;
 };
 

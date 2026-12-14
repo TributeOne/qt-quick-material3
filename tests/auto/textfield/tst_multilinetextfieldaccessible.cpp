@@ -37,6 +37,7 @@ private:
 };
 
 static QList<std::pair<QObject *, QString>> s_announcements;
+static QList<QObject *> s_focused;
 static QAccessible::UpdateHandler s_previousHandler = nullptr;
 
 static void recordUpdate(QAccessibleEvent *event)
@@ -45,6 +46,8 @@ static void recordUpdate(QAccessibleEvent *event)
         const auto *announcement = static_cast<QAccessibleAnnouncementEvent *>(event);
         s_announcements.append({ event->object(), announcement->message() });
     }
+    if (event->type() == QAccessible::Focus)
+        s_focused.append(event->object());
     if (s_previousHandler)
         s_previousHandler(event);
 }
@@ -67,6 +70,7 @@ void tst_MultilineTextFieldAccessible::cleanupTestCase()
 void tst_MultilineTextFieldAccessible::init()
 {
     s_announcements.clear();
+    s_focused.clear();
 }
 
 std::unique_ptr<QQuickItem> tst_MultilineTextFieldAccessible::create(const QByteArray &qml)
@@ -140,6 +144,7 @@ void tst_MultilineTextFieldAccessible::elementOnIos()
     }
     QVERIFY(lines);
     QVERIFY(lines->setProperty("hasElement", true));
+    s_focused.clear();
     field->forceActiveFocus();
 
     QList<QAccessibleInterface *> found;
@@ -147,6 +152,8 @@ void tst_MultilineTextFieldAccessible::elementOnIos()
     QCOMPARE(found.size(), 1);
     QAccessibleInterface *interface = found.first();
     QVERIFY(interface->isValid());
+    // told once, of this element: Qt is silent about an editor that is ignored
+    QCOMPARE(s_focused, QList<QObject *> { interface->object() });
     QCOMPARE(interface->rect().topLeft(), field->mapToGlobal(QPointF()).toPoint());
     QCOMPARE(interface->rect().size(), field->size().toSize());
     QCOMPARE(interface->role(), QAccessible::EditableText);

@@ -448,6 +448,9 @@ T.Popup {
                 text: control.content
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                // TextAlign.start, by the layout and not by the letters. Qt turns the side round
+                // itself where the text inherits the mirroring.
+                horizontalAlignment: control.mirrored && !label.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
                 font: control.Theme.textTheme.bodyMedium.font
                 lineHeight: control.Theme.textTheme.bodyMedium.pixelLineHeight
                 color: control.Theme.colorScheme.onInverseSurface

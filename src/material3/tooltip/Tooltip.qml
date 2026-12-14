@@ -501,6 +501,9 @@ T.Popup {
             text: control.message
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            // TextAlign.start, by the layout and not by the letters. Qt turns the side round
+            // itself where the text inherits the mirroring.
+            horizontalAlignment: control.mirrored && !label.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
             // Colors.white in a light theme and Colors.black in a dark one
             // (tooltip.dart:557-558, 572-573; colors.dart:405, 304)
             color: control.Theme.dark ? "#ff000000" : "#ffffffff"

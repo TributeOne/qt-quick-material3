@@ -451,6 +451,9 @@ T.ToolBar {
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
             maximumLineCount: 1
+            // TextAlign.start, by the layout and not by the letters: Qt turns the side round in a
+            // mirrored layout
+            horizontalAlignment: Text.AlignLeft
             // titleLarge in the foreground color (ABD:46, AB:1006-1009)
             color: control.foregroundColor
             font: control.Theme.textTheme.titleLarge.font

@@ -453,6 +453,9 @@ Item {
         y: root.inputTop
         width: Math.max(0, root.width - root.inputStart - root.inputEnd)
         visible: root.hintText !== "" && root.empty && hintLine.opacity > 0
+        // TextAlign.start, by the layout and not by the letters. Qt turns the side round
+        // itself where the text inherits the mirroring.
+        horizontalAlignment: root.mirrored && !hintLine.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
         opacity: root.empty && !root.hasInlineLabel ? 1 : 0
         text: root.hintText
         textFormat: Text.PlainText

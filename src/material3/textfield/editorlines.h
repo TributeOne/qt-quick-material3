@@ -79,6 +79,9 @@ public:
     Q_INVOKABLE qreal longestLine() const;
     // What that would be without a wrap. The text is laid out once more for it.
     Q_INVOKABLE qreal naturalWidth() const;
+    // Whether the text is written from right to left, as its first paragraph is. The side its lines
+    // are at does not tell: that is the layout's
+    Q_INVOKABLE bool rightToLeft() const;
     // The baseline of the first line, from the top of the text
     Q_INVOKABLE qreal firstBaseline() const;
 

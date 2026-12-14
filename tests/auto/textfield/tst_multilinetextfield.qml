@@ -551,18 +551,37 @@ TestCase {
             "filled": true,
             "text": "שלום עולם\nשלום\nעולם"
         });
+        field.LayoutMirroring.enabled = true;
         field.forceActiveFocus();
         compare(field.editor.effectiveHorizontalAlignment, TextEdit.AlignRight);
         const right = field.editor.width - 3;
         const x = position => field.editor.positionToRectangle(position).x;
         field.editor.select(2, 17);
-        const boxes = boxesOf(field);
+        let boxes = boxesOf(field);
         compare(boxes.length, 3);
         near(boxes[0].x, 0, "first to the left edge");
         near(boxes[0].x + boxes[0].width, x(2), "first from its begin");
         compareRect(boxes[1], Qt.rect(0, 24 + testCase.leading / 2, right, 24), "between");
         near(boxes[2].x, x(17), "last to its end");
         near(boxes[2].x + boxes[2].width, right, "last from the right edge");
+
+        // the same letters at the left of a layout that is not mirrored
+        field.LayoutMirroring.enabled = false;
+        compare(field.editor.effectiveHorizontalAlignment, TextEdit.AlignLeft);
+        verify(x(0) < right - 10);
+        boxes = boxesOf(field);
+        near(boxes[0].x, 0, "first to the left edge, at the left");
+        near(boxes[0].x + boxes[0].width, x(2), "first from its begin, at the left");
+        near(boxes[2].x, x(17), "last to its end, at the left");
+
+        // and Latin ones at the right
+        field.LayoutMirroring.enabled = true;
+        field.text = "first\nthe longest line\nlast";
+        field.editor.select(2, 24);
+        boxes = boxesOf(field);
+        near(boxes[0].x, x(2), "first from its begin, at the right");
+        near(boxes[0].x + boxes[0].width, right, "first to the right edge");
+        near(boxes[2].x + boxes[2].width, x(24), "last to its end, at the right");
     }
 
     // The source keeps room for the cursor at the end of a line (flutter: rendering/

@@ -7,6 +7,7 @@
 #include <QtGui/QMouseEvent>
 #include <QtGui/QPointingDevice>
 #include <QtGui/QStyleHints>
+#include <QtGui/QTextBlock>
 #include <QtGui/QTextDocument>
 
 #include <algorithm>
@@ -127,6 +128,11 @@ qreal EditorLines::longestLine() const
 qreal EditorLines::naturalWidth() const
 {
     return m_layout ? m_layout->naturalWidth() : 0;
+}
+
+bool EditorLines::rightToLeft() const
+{
+    return m_document && m_document->firstBlock().textDirection() == Qt::RightToLeft;
 }
 
 qreal EditorLines::firstBaseline() const

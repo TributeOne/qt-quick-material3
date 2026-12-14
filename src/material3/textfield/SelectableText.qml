@@ -62,6 +62,9 @@ T.TextArea {
     readOnly: true
     textFormat: TextEdit.PlainText
     wrapMode: TextEdit.Wrap
+    // TextAlign.start, by the layout and not by the letters: Qt turns the side round in a
+    // mirrored layout
+    horizontalAlignment: TextEdit.AlignLeft
 
     Accessible.role: Accessible.StaticText
     Accessible.name: control.text

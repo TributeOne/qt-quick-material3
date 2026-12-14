@@ -161,6 +161,9 @@ T.MenuItem {
                 // (Label.qml)
                 lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.labelLarge.lineHeight)
                 wrapMode: Text.Wrap
+                // TextAlign.start, by the layout and not by the letters. Qt turns the side round
+                // itself where the text inherits the mirroring.
+                horizontalAlignment: control.mirrored && !label.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
                 Accessible.ignored: true
 
                 // How far the text is on its way to the disabled color. What runs is the change

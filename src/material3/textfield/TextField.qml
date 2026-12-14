@@ -182,6 +182,9 @@ T.TextField {
     selectionColor: "transparent"
     selectedTextColor: control.color
     verticalAlignment: TextInput.AlignTop
+    // TextAlign.start, by the layout and not by the letters: Qt turns the side round in a
+    // mirrored layout
+    horizontalAlignment: TextInput.AlignLeft
     // textCapitalization is none by default (text_field.dart:279): the keyboard begins with
     // small letters, where Qt's would begin a sentence with a capital. It corrects and
     // suggests as the source's does (text_field.dart:296, :299).

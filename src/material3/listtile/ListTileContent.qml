@@ -182,7 +182,9 @@ ListTileTexts {
         wrapMode: root.titleElide === Text.ElideNone ? Text.Wrap : Text.NoWrap
         elide: root.titleElide
         maximumLineCount: root.titleElide === Text.ElideNone ? 2147483647 : 1
-        horizontalAlignment: root.mirrored ? Text.AlignRight : Text.AlignLeft
+        // TextAlign.start, by the layout and not by the letters. Qt turns the side round
+        // itself where the text inherits the mirroring.
+        horizontalAlignment: root.mirrored && !titleText.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
         color: root.titleColor
         font: root.dense ? root.sized(root.titleStyle.font, 13) : root.titleStyle.font
         lineHeightMode: Text.FixedHeight
@@ -207,7 +209,8 @@ ListTileTexts {
         wrapMode: root.subtitleOneLine ? Text.NoWrap : Text.Wrap
         elide: root.subtitleElide
         maximumLineCount: root.subtitleOneLine ? 1 : root.subtitleMaximumLineCount
-        horizontalAlignment: root.mirrored ? Text.AlignRight : Text.AlignLeft
+        // as the title
+        horizontalAlignment: root.mirrored && !subtitleText.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
         color: root.subtitleColor
         font: root.dense ? root.sized(root.subtitleStyle.font, 12) : root.subtitleStyle.font
         lineHeightMode: Text.FixedHeight

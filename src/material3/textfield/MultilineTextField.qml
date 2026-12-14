@@ -330,6 +330,9 @@ FocusScope {
             selectedTextColor: root.color
             textFormat: TextEdit.PlainText
             wrapMode: TextEdit.Wrap
+            // TextAlign.start, by the layout and not by the letters. Qt turns the side round
+            // itself where the text inherits the mirroring.
+            horizontalAlignment: decoration.mirrored && !edit.LayoutMirroring.enabled ? TextEdit.AlignRight : TextEdit.AlignLeft
             // the room the source keeps for the cursor at the end of a line (flutter:
             // rendering/editable.dart:25, :1279, :2279)
             rightPadding: root.cursorWidth + 1
@@ -469,15 +472,19 @@ FocusScope {
             readonly property real lineHeight: decoration.inputLineHeight
             readonly property real leading: (decoration.inputLineHeight - (metrics.ascent + metrics.descent)) / 2
             // What the places depend on beyond the two positions is named: they follow the text
-            // silently
-            readonly property rect startPlace: selection.placeOf(edit.selectionStart, edit.text, edit.width, lines.lineCount)
-            readonly property rect endPlace: selection.placeOf(edit.selectionEnd, edit.text, edit.width, lines.lineCount)
+            // silently, and the side the lines are at only the cursor tells once they are there
+            readonly property rect startPlace: selection.placeOf(edit.selectionStart, edit.text, edit.width, lines.lineCount, edit.cursorRectangle)
+            readonly property rect endPlace: selection.placeOf(edit.selectionEnd, edit.text, edit.width, lines.lineCount, edit.cursorRectangle)
             readonly property int firstLine: lines.lineAt(selection.startPlace)
             readonly property int lastLine: lines.lineAt(selection.endPlace)
-            // from the right edge for a text that is written from there
-            readonly property bool rightToLeft: edit.effectiveHorizontalAlignment === TextEdit.AlignRight
-            readonly property real lineStart: selection.rightToLeft ? edit.width - edit.rightPadding : 0
-            readonly property real lineEnd: selection.rightToLeft ? 0 : Math.max(selection.longestLine(edit.text, edit.width, lines.lineCount), selection.startPlace.x)
+            // The lines are at the start of the layout, and are read from where their letters begin
+            readonly property bool atTheRight: edit.effectiveHorizontalAlignment === TextEdit.AlignRight
+            readonly property bool rightToLeft: selection.directionOf(edit.text)
+            readonly property real longest: selection.longestLine(edit.text, edit.width, lines.lineCount)
+            readonly property real lineLeft: selection.atTheRight && !selection.rightToLeft ? edit.width - edit.rightPadding - selection.longest : 0
+            readonly property real lineRight: selection.atTheRight ? edit.width - edit.rightPadding : Math.max(selection.longest, selection.startPlace.x)
+            readonly property real lineStart: selection.rightToLeft ? selection.lineRight : selection.lineLeft
+            readonly property real lineEnd: selection.rightToLeft ? selection.lineLeft : selection.lineRight
             readonly property bool oneLine: selection.firstLine === selection.lastLine
             readonly property real firstTop: selection.firstLine * selection.lineHeight + (selection.firstLine === 0 ? selection.leading : selection.leading / 2)
             readonly property real lastBottom: (selection.lastLine + 1) * selection.lineHeight + (selection.lastLine === lines.lineCount - 1 ? 0 : selection.leading / 2)
@@ -485,11 +492,15 @@ FocusScope {
             readonly property real firstBottom: (selection.firstLine + 1) * selection.lineHeight + selection.leading / 2 - selection.firstTop
             readonly property real lastTop: selection.lastLine * selection.lineHeight + selection.leading / 2 - selection.firstTop
 
+            function directionOf(text: string): bool {
+                return lines.rightToLeft();
+            }
+
             function longestLine(text: string, width: real, lineCount: int): real {
                 return lines.longestLine();
             }
 
-            function placeOf(position: int, text: string, width: real, lineCount: int): rect {
+            function placeOf(position: int, text: string, width: real, lineCount: int, cursor: rect): rect {
                 return edit.positionToRectangle(position);
             }
 

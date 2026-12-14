@@ -102,7 +102,8 @@ Item {
         lineHeight: root.titleStyle.pixelLineHeight
         // the source's Text wraps unless it is told not to (flutter: widgets/text.dart:67)
         wrapMode: Text.Wrap
-        // dialog.dart:849
-        horizontalAlignment: root.hasIcon ? Text.AlignHCenter : undefined
+        // dialog.dart:849. TextAlign.start, by the layout and not by the letters. Qt turns
+        // the side round itself where the text inherits the mirroring.
+        horizontalAlignment: root.hasIcon ? Text.AlignHCenter : root.dialog.mirrored && !titleLabel.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
     }
 }

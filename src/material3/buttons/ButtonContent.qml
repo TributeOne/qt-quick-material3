@@ -132,7 +132,9 @@ Item {
         wrapMode: root.elide === Text.ElideNone ? Text.Wrap : Text.NoWrap
         elide: root.elide
         maximumLineCount: root.elide === Text.ElideNone ? 2147483647 : 1
-        horizontalAlignment: root.mirrored ? Text.AlignRight : Text.AlignLeft
+        // TextAlign.start, by the layout and not by the letters. Qt turns the side round
+        // itself where the text inherits the mirroring.
+        horizontalAlignment: root.mirrored && !label.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
         font: root.font
         color: root.color
         lineHeightMode: Text.FixedHeight

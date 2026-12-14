@@ -318,6 +318,9 @@ Label {
 - A line is a whole number of pixels high, as in the source: 20 for `bodyMedium`. A
   `Label` that only sets its own `font.pixelSize` keeps the multiple of `bodyMedium`, 1.43,
   rounded: 29 pixels at the size 20.
+- The texts inside the controls begin at the start of the layout, as the source's do: at the
+  left, or at the right with `LayoutMirroring`. A `Label` of your own goes by its letters, as
+  every text in Qt Quick; `horizontalAlignment: Text.AlignLeft` makes it go by the layout.
 - `Theme.fontFamily` reaches inherited fonts when it is set on the window. Set further
   down it changes `Theme.textTheme` there, and with it everything that reads a style from
   the text theme, but not the font a control inherits from the window.
@@ -1063,6 +1066,9 @@ Each is stated where the code is, with its sources; the file is named here.
 - **The place of the glyphs in a line** is computed from the line height in whole pixels,
   where the source computes it from the product before rounding: the baseline differs by
   at most 0.1 pixels in the fifteen styles (`textstyle.h`).
+- **A single line that is cut off with an ellipsis** (a tab, a text field's label, helper and
+  error text, a slider's value) goes by its letters in the room it has, not by the layout: in
+  a mirrored layout a Latin one can be a few pixels further left than in the original.
 - **`baselineOffset`** of a text that is aligned to the center or the bottom of its own
   item is Qt Quick's and leaves out what such a text is moved by (measured for
   `bodyMedium` in the system font of macOS: 1.5 and 3 pixels too high). The text is drawn

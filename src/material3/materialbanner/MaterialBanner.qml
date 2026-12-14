@@ -193,6 +193,9 @@ Item {
         text: root.text
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
+        // TextAlign.start, by the layout and not by the letters. Qt turns the side round
+        // itself where the text inherits the mirroring.
+        horizontalAlignment: inner.mirrored && !label.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
         // generated/banner_defaults_m3.g.dart:28
         font: root.Theme.textTheme.bodyMedium.font
         lineHeight: root.Theme.textTheme.bodyMedium.pixelLineHeight

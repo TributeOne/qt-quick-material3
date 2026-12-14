@@ -188,7 +188,7 @@ TestCase {
         control.icon.name = "bookmark_border";
         compareRect(rectOf(control.iconItem, control), [360 - 16 - 24, 16, 24, 24], "icon");
         compareRect(rectOf(control.labelItem, control), [24, 16, 360 - 24 - 56, 24], "label");
-        compare((control.labelItem as Text).horizontalAlignment, Text.AlignRight);
+        compare((control.labelItem as Text).effectiveHorizontalAlignment, Text.AlignRight);
     }
 
     function test_colors_data(): var {

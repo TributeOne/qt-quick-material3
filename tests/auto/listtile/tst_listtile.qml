@@ -790,7 +790,7 @@ TestCase {
         const titleText = tile.titleItem as Text;
         const subtitleText = tile.subtitleItem as Text;
         verify(tile.mirrored);
-        compare(titleText.horizontalAlignment, Text.AlignRight);
+        compare(titleText.effectiveHorizontalAlignment, Text.AlignRight);
         compare(titleText.lineCount, 1);
         verify(titleText.truncated);
         compare(subtitleText.lineCount, 2);
@@ -901,7 +901,7 @@ TestCase {
         compare(rectOf(tile.leadingItem, stage).x, 360 - 16 - 24);
         compare(rectOf(tile.titleItem, stage).x, 24);
         compare(tile.titleItem.width, 360 - 24 - 16 - 40);
-        compare((tile.titleItem as Text).horizontalAlignment, Text.AlignRight);
+        compare((tile.titleItem as Text).effectiveHorizontalAlignment, Text.AlignRight);
         tile.trailing = createIcon(stage, "more_vert");
         compare(rectOf(tile.trailingItem, stage).x, 24);
         compare(rectOf(tile.titleItem, stage).x, 24 + 40);

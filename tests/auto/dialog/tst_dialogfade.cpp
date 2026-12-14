@@ -2,9 +2,12 @@
 #include "../ink/steppedscene.h"
 
 #include "motion/easings.h"
+#include "viewinsets/viewinsets.h"
 
+#include <QtQml/QQmlEngine>
 #include <QtQml/QQmlProperty>
 #include <QtQuick/QQuickWindow>
+#include <QtCore/QLineF>
 
 using Material3::Cubic;
 
@@ -38,6 +41,7 @@ private slots:
     void scaleStaysOne();
     void fadesAsOnePicture();
     void nothingJumpsAtTheEnd();
+    void fadesWhileTheKeyboardComes();
 };
 
 static QByteArray dialogScene(bool dark)
@@ -316,6 +320,65 @@ void tst_DialogFade::nothingJumpsAtTheEnd()
             apart = qMax(apart, qAbs(qGreen(last.pixel(x, y)) - qGreen(settled.pixel(x, y))));
     }
     QVERIFY2(apart <= 8, qPrintable(QString::number(apart)));
+}
+
+struct Picture
+{
+    QPointF place; // where the upper left corner of the dialog is seen
+    QSizeF size; // of the layer, empty without one
+};
+
+// The keyboard comes up by 10 in each of ten frames, over an open dialog or over one that fades in
+static QList<Picture> overTheKeyboard(bool fading)
+{
+    SteppedScene scene("import QtQuick.Controls\n"
+                       "Item { id: root; width: 360; height: 480\n"
+                       "Theme.brightness: Theme.Light\n"
+                       "function openDialog() { dialog.open() }\n"
+                       "AlertDialog { id: dialog; objectName: \"dialog\"; width: 301; height: 151\n"
+                       "title: \"Title\"; content: \"Supporting text of the dialog\"\n"
+                       "} }");
+    QObject *dialog = scene.isValid() ? dialogOf(scene) : nullptr;
+    if (!dialog)
+        return {};
+    call(scene, "openDialog");
+    scene.step(0);
+    if (!fading)
+        scene.step(150);
+    auto *insets = qmlEngine(scene.root())
+                           ->singletonInstance<Material3::ViewInsets *>("Material3", "ViewInsets");
+    const QQuickItem *item = dialog->property("background").value<QQuickItem *>()->parentItem();
+    QList<Picture> pictures;
+    for (int i = 1; i <= 10; ++i) {
+        insets->setProperty("bottom", 10.0 * i);
+        scene.step(10);
+        const bool layered = QQmlProperty(const_cast<QQuickItem *>(item), QStringLiteral("layer.enabled"))
+                                     .read().toBool();
+        if (layered != fading)
+            return {};
+        const QRectF source = QQmlProperty(const_cast<QQuickItem *>(item), QStringLiteral("layer.sourceRect"))
+                                      .read().toRectF();
+        pictures.append({ item->mapToScene(QPointF(0, 0)) - (layered ? source.topLeft() : QPointF()),
+                          layered ? source.size() : QSizeF() });
+    }
+    return pictures;
+}
+
+// The dialog goes up while it fades: in every frame it is where it would be without the layer, and
+// the layer keeps its size, for which Qt would make a new texture
+void tst_DialogFade::fadesWhileTheKeyboardComes()
+{
+    const QList<Picture> open = overTheKeyboard(false);
+    const QList<Picture> fading = overTheKeyboard(true);
+    QCOMPARE(open.size(), 10);
+    QCOMPARE(fading.size(), 10);
+    QVERIFY(open.last().place.y() < open.first().place.y() - 20);
+    for (int i = 0; i < 10; ++i) {
+        QVERIFY2(QLineF(fading.at(i).place, open.at(i).place).length() < 0.01,
+                 qPrintable(QStringLiteral("frame %1: y %2, expected %3")
+                                    .arg(i).arg(fading.at(i).place.y()).arg(open.at(i).place.y())));
+        QCOMPARE(fading.at(i).size, fading.first().size);
+    }
 }
 
 int main(int argc, char *argv[])

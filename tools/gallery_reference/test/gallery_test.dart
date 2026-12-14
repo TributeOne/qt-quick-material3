@@ -570,6 +570,23 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
 
+    testWidgets('Snack Bar Messenger: a message waits, and is told', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Snack Bar Messenger');
+      await tester.tap(find.text('Message'));
+      await tester.tap(find.text('Message'));
+      await tester.pumpAndSettle();
+      expect(find.text('Message 1'), findsOneWidget);
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      expect(find.text('Message 2'), findsOneWidget);
+      expect(find.text('Last closed: 1, remove'), findsOneWidget);
+      await tester.tap(find.text('Clear'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
     testWidgets('State Layer: surfaces of the original\'s ink', (tester) async {
       await pumpPage(tester, 'State Layer');
       expect(find.text('small radius'), findsOneWidget);

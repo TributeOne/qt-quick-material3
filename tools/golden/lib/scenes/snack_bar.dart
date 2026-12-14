@@ -33,6 +33,7 @@ Scene _snackBar(
   bool action = false,
   bool closeIcon = false,
   SnackBarBehavior? behavior,
+  bool after = false,
 }) {
   return Scene(
     id: 'snack_bar/$name',
@@ -64,7 +65,20 @@ Scene _snackBar(
       child: Scaffold(
         body: AtStart(
           onStart: (BuildContext context) {
-            ScaffoldMessenger.of(context).showSnackBar(
+            final ScaffoldMessengerState messenger = ScaffoldMessenger.of(
+              context,
+            );
+            if (after) {
+              messenger.showSnackBar(
+                SnackBar(
+                  content: const Text('First'),
+                  action: SnackBarAction(label: 'Action', onPressed: () {}),
+                  behavior: SnackBarBehavior.floating,
+                  showCloseIcon: true,
+                ),
+              );
+            }
+            messenger.showSnackBar(
               SnackBar(
                 content: const Text('Supporting text'),
                 action: action
@@ -74,6 +88,9 @@ Scene _snackBar(
                 behavior: behavior,
               ),
             );
+            if (after) {
+              messenger.removeCurrentSnackBar();
+            }
           },
         ),
       ),
@@ -90,4 +107,5 @@ final List<Scene> snackBarScenes = <Scene>[
   _snackBar('action', action: true),
   _snackBar('close_icon', closeIcon: true),
   _snackBar('floating', behavior: SnackBarBehavior.floating),
+  _snackBar('second', after: true),
 ];

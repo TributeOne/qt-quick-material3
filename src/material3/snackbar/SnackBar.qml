@@ -109,9 +109,8 @@ import Material3
 // null without an action.
 //
 // Known deviations from the source:
-// - One bar, no queue: the source's ScaffoldMessenger with showSnackBar(),
-//   hideCurrentSnackBar(), removeCurrentSnackBar(), clearSnackBars() and the reasons of
-//   closing is not ported. Two bars of one parent that are open lie over each other.
+// - Two bars of one parent that are open lie over each other: a page that shows messages one
+//   after the other, as the source's ScaffoldMessenger does, has a SnackBarMessenger.
 // - The bar is in the overlay of its window, above the window's content and its other
 //   popups in the order of opening; the source's is a part of the Scaffold, below dialogs
 //   and menus.
@@ -137,6 +136,13 @@ T.Popup {
     enum Behavior {
         Fixed,
         Floating
+    }
+
+    // What hid the bar by itself (hiddenBy)
+    enum HiddenBy {
+        Nothing,
+        CloseIcon,
+        Time
     }
 
     // The message
@@ -181,6 +187,10 @@ T.Popup {
 
     readonly property TextButton actionButton: layout.hasAction ? action : null
 
+    // For SnackBarMessenger and not for apps: whether the close icon or the end of its time began
+    // the last exit
+    readonly property int hiddenBy: motion.hiddenBy
+
     // SnackBarAction.onPressed
     signal actionPressed
 
@@ -221,6 +231,9 @@ T.Popup {
         property bool reverseCurve: false
         // _haveTriggeredAction (snack_bar.dart:146)
         property bool actionTriggered: false
+        // counts how often the bar was shown
+        property int showings: 0
+        property int hiddenBy: SnackBar.Nothing
 
         readonly property real heightFactor: SnackBarMotion.heightFactor(motion.progress, layout.floating, motion.reverseCurve)
     }
@@ -407,8 +420,10 @@ T.Popup {
         ScriptAction {
             script: {
                 // scaffold.dart:680-683
-                if (!control.persist)
+                if (!control.persist) {
+                    motion.hiddenBy = SnackBar.Time;
                     control.close();
+                }
             }
         }
     }
@@ -468,8 +483,11 @@ T.Popup {
                     // leave it nowhere
                     keyboard.giveBack();
                     motion.actionTriggered = true;
+                    const showing = motion.showings;
                     control.actionPressed();
-                    control.close();
+                    // not a bar that the app has shown anew meanwhile
+                    if (motion.showings === showing)
+                        control.close();
                 }
                 Keys.onTabPressed: event => {
                     if (layout.hasCloseIcon)
@@ -494,7 +512,11 @@ T.Popup {
                 icon.name: "close" // snack_bar.dart:723
                 iconSize: 24 // snack_bar.dart:724
                 color: control.closeIconColor // snack_bar.dart:725
-                onClicked: control.close() // snack_bar.dart:726-728
+                // snack_bar.dart:726-728
+                onClicked: {
+                    motion.hiddenBy = SnackBar.CloseIcon;
+                    control.close();
+                }
                 Keys.onTabPressed: event => {
                     keyboard.leave(true);
                     event.accepted = true;
@@ -574,6 +596,8 @@ T.Popup {
     }
 
     onAboutToShow: {
+        ++motion.showings;
+        motion.hiddenBy = SnackBar.Nothing;
         keyboard.contentFocus = null;
         keyboard.remember();
         // liveRegion (snack_bar.dart:851)

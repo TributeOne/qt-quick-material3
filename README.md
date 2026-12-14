@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `MaterialBanner`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -791,6 +791,28 @@ Column {
   to true when it has an action. It takes no focus and blocks nothing outside its box.
   `paused` holds the time while it is true, and the rest runs on afterwards; `actionButton` is
   the button of the action, for a name of the app's own.
+- **SnackBarMessenger:** shows messages one after the other, as the original's
+  `ScaffoldMessenger` does. It is declared at the root of a page or a window and takes no place
+  there. `showSnackBar()` takes the properties of a `SnackBar` and returns a handle, a number;
+  `closed(handle, reason)` tells when that message has gone and why
+  (`SnackBarMessenger.Action`, `.Close`, `.Hide`, `.Remove`, `.Timeout`):
+
+  ```qml
+  SnackBarMessenger {
+      id: messenger
+
+      onActionPressed: handle => page.undo(handle)
+  }
+
+  // in a handler of the page
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar({ content: qsTr("Track removed"), actionLabel: qsTr("Undo") });
+  ```
+
+  `hideCurrentSnackBar()` lets the one that is shown leave, `removeCurrentSnackBar()` takes it
+  away at once, `clearSnackBars()` also drops the ones that wait, and `closeSnackBar(handle)`
+  ends one message, shown or waiting. Every message begins with the defaults of `SnackBar`.
+  `snackBar` is the bar itself, null before the first message.
 - **MaterialBanner:** a message with one action or a few that stays until it is answered, at the
   top of a page. `text` wraps, `leading` is an item before it, and the children are the actions:
   one stands beside the text, more below it, side by side or, where they do not fit, below each
@@ -1044,11 +1066,16 @@ Each is stated where the code is, with its sources; the file is named here.
   one. No expanded state for the button. An entry's `background` and `contentItem` are null
   until its menu opens for the first time, as a tab's `background` is until its first hover,
   focus or press: to have none, assign an empty `Item`, not null.
-- **SnackBar:** no queue or messenger; it sits in the window's overlay, above other
+- **SnackBar:** it sits in the window's overlay, above other
   popups; the overflow rule uses the parent's width; no navigation bar or
   floating-button handling; its buttons are not in the window's Tab order (once focused,
   Tab and Backtab lead back out); no swipe to dismiss; the floating margin always takes
   presses.
+- **SnackBarMessenger:** it shows its bar in one item, where the original shows one in every
+  `Scaffold` below it, and its time runs on while another page or a dialog covers it.
+  `clearSnackBars()` tells of the messages it drops, with the reason `Remove`; the original never
+  does. No `snackBarAnimationStyle` and no material banners
+  (`src/material3/snackbar/SnackBarMessenger.qml`).
 - **MaterialBanner:** only the form that a page has in it. The one the `ScaffoldMessenger` shows,
   with its motion and its announcement, is not ported, nor are the paddings and
   `forceActionsBelow` (`src/material3/materialbanner/MaterialBanner.qml`).

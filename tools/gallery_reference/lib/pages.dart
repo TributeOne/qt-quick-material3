@@ -35,6 +35,7 @@ import 'pages/selectable_text_page.dart';
 import 'pages/shapes_page.dart';
 import 'pages/simple_dialog_page.dart';
 import 'pages/slider_page.dart';
+import 'pages/snack_bar_messenger_page.dart';
 import 'pages/snack_bar_page.dart';
 import 'pages/state_layer_page.dart';
 import 'pages/tabs_page.dart';
@@ -89,6 +90,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Shapes', (_) => const ShapesPage()),
   GalleryPage('Simple Dialog', (_) => const SimpleDialogPage()),
   GalleryPage('Slider', (_) => const SliderPage()),
+  GalleryPage('Snack Bar Messenger', (_) => const SnackBarMessengerPage()),
   GalleryPage('Snack Bar', (_) => const SnackBarPage()),
   GalleryPage('State Layer', (_) => const StateLayerPage()),
   GalleryPage('Tabs', (_) => const TabsPage()),

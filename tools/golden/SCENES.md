@@ -791,7 +791,9 @@ scene is the Scaffold, except `floating`, which has 16 px of air below it
 (360 x 176): the floating bar keeps 10 px to the Scaffold's bottom edge, less
 than its shadow reaches.
 `text` (light and dark; `macos`; states `enabled`, `open-0100`, `open-0175`),
-`action` and `close_icon` (`ios`, `macos`), `floating` (`macos`). Parts
+`action` and `close_icon` (`ios`, `macos`), `floating` (`macos`), and `second`
+(`macos`), the bar of `text` as the second message, after one with an action, a
+close icon and the other behavior was removed at once. Parts
 `container`, `label`, `action` (the painted box of the action's button),
 `close_icon` (the glyph).
 

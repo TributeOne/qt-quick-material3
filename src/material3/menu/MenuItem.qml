@@ -103,10 +103,17 @@ T.MenuItem {
     font: control.Theme.textTheme.labelLarge.font // popup_menu_defaults_m3.g.dart:22
 
     // popup_menu.dart:763, the entry's fade while its menu opens and closes
-    opacity: (control.ListView.view as MenuEntries)?.entryOpacity(control.ObjectModel.index) ?? 1
+    // (in this form Qt compiles it, see defaults in IconButton.qml; the mask below as well)
+    opacity: {
+        const list = control.ListView.view as MenuEntries;
+        return list === null ? 1 : list.entryOpacity(control.ObjectModel.index);
+    }
     // While its menu closes the entry is not found under the pointer: neither pressed nor
     // hovered, and what the pointer does reaches what is below the menu (MenuEntries.qml)
-    containmentMask: (control.ListView.view as MenuEntries)?.pointerMask ?? null
+    containmentMask: {
+        const list = control.ListView.view as MenuEntries;
+        return list === null ? null : list.pointerMask;
+    }
 
     // A word still being composed is in a text field's text before clicked()
     // (textfield/composedtext.h)

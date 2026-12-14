@@ -118,7 +118,11 @@ T.TabButton {
 
         objectName: "look"
         tab: control
-        strip: (control.TabBar.tabBar as TabBar)?.strip ?? null
+        // in this form Qt compiles it (see defaults in IconButton.qml)
+        strip: {
+            const bar = control.TabBar.tabBar as TabBar;
+            return bar === null ? null : bar.strip;
+        }
         text: label
         iconName: control.icon.name
         checked: control.checked

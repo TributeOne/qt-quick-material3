@@ -232,7 +232,9 @@ T.ToolBar {
 
     background: Rectangle {
         // AB:954-970, 1258-1269; material.dart:506-513
-        color: ElevationOverlay.applySurfaceTint(content.baseColor, control.Theme.colorScheme.surfaceTint, control.scrolledUnder ? Elevations.level2 : 0)
+        // Nothing is laid over it at the elevation 0 (elevation_overlay.dart:164). The types are
+        // named for a bar that is scrolled under only: see defaults in IconButton.qml.
+        color: control.scrolledUnder ? ElevationOverlay.applySurfaceTint(content.baseColor, control.Theme.colorScheme.surfaceTint, Elevations.level2) : content.baseColor
     }
 
     // The toolbar: NavigationToolbar's box (NT:100-159), in a mirrored layout with every

@@ -96,9 +96,9 @@ ListTileTexts {
     function adopt(item: Item, adopted: Item): Item {
         if (adopted !== item && adopted !== null && adopted.parent === root && !root.holds(adopted)) {
             adopted.parent = null;
-            const button = adopted as IconButton;
-            if (button !== null)
-                button.themeColor = "transparent";
+            const gone = adopted as IconButton;
+            if (gone !== null)
+                gone.themeColor = "transparent";
         }
         if (item !== null)
             item.parent = root;
@@ -106,8 +106,14 @@ ListTileTexts {
         // Binding, which every tile would have.
         const button = item as IconButton;
         if (button !== null && item !== adopted)
-            button.themeColor = Qt.binding(() => root.effectiveIconColor);
+            root.colorButton(button);
         return item;
+    }
+
+    // By itself, since Qt compiles no function with another one in it, and adopt() names a type
+    // (see defaults in IconButton.qml)
+    function colorButton(button: IconButton): void {
+        button.themeColor = Qt.binding(() => root.effectiveIconColor);
     }
 
     function adoptItems(): void {

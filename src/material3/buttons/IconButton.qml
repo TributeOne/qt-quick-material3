@@ -162,22 +162,29 @@ T.Button {
                 return defaults.selected ? defaults.colors.primary : defaults.colors.onSurfaceVariant;
             }
         }
+        // The variants by these and not by IconButton.Filled in the four colors below that call
+        // Qt.rgba(): Qt does not compile a binding that calls a function for a color (6.11.3,
+        // `ninja all_aotstats` lists them), and in one that it interprets the name of a type is
+        // looked up anew for every button, down to the module's files. That was a tenth of what
+        // a button costs.
+        readonly property bool filled: control.variant === IconButton.Filled
+        readonly property bool tonal: control.variant === IconButton.FilledTonal
+        readonly property bool outlined: control.variant === IconButton.Outlined
+
         // S 32, F 44, T 44, O 43
         readonly property color disabledForegroundColor: Qt.rgba(defaults.colors.onSurface.r, defaults.colors.onSurface.g, defaults.colors.onSurface.b, 0.38)
 
         // backgroundColor: S 26, F 27-37, T 27-37, O 27-36
         readonly property color backgroundColor: {
-            const disabled = Qt.rgba(defaults.colors.onSurface.r, defaults.colors.onSurface.g, defaults.colors.onSurface.b, 0.12);
-            switch (control.variant) {
-            case IconButton.Filled:
-                return !control.enabled ? disabled : defaults.selected ? defaults.colors.primary : defaults.toggleable ? defaults.colors.surfaceContainerHighest : defaults.colors.primary;
-            case IconButton.FilledTonal:
-                return !control.enabled ? disabled : defaults.selected ? defaults.colors.secondaryContainer : defaults.toggleable ? defaults.colors.surfaceContainerHighest : defaults.colors.secondaryContainer;
-            case IconButton.Outlined:
-                return !defaults.selected ? "#00000000" : !control.enabled ? disabled : defaults.colors.inverseSurface;
-            default:
+            if (!defaults.filled && !defaults.tonal && !(defaults.outlined && defaults.selected))
                 return "#00000000";
-            }
+            if (!control.enabled)
+                return Qt.rgba(defaults.colors.onSurface.r, defaults.colors.onSurface.g, defaults.colors.onSurface.b, 0.12);
+            if (defaults.outlined)
+                return defaults.colors.inverseSurface;
+            if (defaults.toggleable && !defaults.selected)
+                return defaults.colors.surfaceContainerHighest;
+            return defaults.filled ? defaults.colors.primary : defaults.colors.secondaryContainer;
         }
 
         // overlayColor while hovered and focused: S 43-63, F 59-91, T 59-91, O 54-74. It
@@ -191,7 +198,7 @@ T.Button {
         readonly property real focusOpacity: control.variant === IconButton.Outlined ? 0.08 : 0.1
 
         // side: the outlined button that is not selected (O 105-115), no other (S 94)
-        readonly property color outlineColor: control.variant !== IconButton.Outlined || defaults.selected ? "#00000000" : !control.enabled ? Qt.rgba(defaults.colors.onSurface.r, defaults.colors.onSurface.g, defaults.colors.onSurface.b, 0.12) : defaults.colors.outline
+        readonly property color outlineColor: !defaults.outlined || defaults.selected ? "#00000000" : !control.enabled ? Qt.rgba(defaults.colors.onSurface.r, defaults.colors.onSurface.g, defaults.colors.onSurface.b, 0.12) : defaults.colors.outline
 
         // Whether the app gave the button a color of its own (see the top of the file)
         // or the theme around it did, which is shown in the same way (list_tile.dart:898-904 with

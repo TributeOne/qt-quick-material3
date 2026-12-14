@@ -728,7 +728,8 @@ TestCase {
             wait(20);
             touch.move(0, list, 100, y).commit();
         }
-        verify(list.contentY > 20, "contentY " + list.contentY);
+        // the list may follow a picture later; the finger is still down, so it goes on by no flick
+        tryVerify(() => list.contentY > 20, 1000, "contentY " + list.contentY);
         wait(600);
         verify(!target.tooltip.visible);
         touch.release(0, list, 100, 30).commit();

@@ -3,6 +3,7 @@
 
 #include "motion/easings.h"
 
+#include <QtQml/QQmlProperty>
 #include <QtQuick/QQuickWindow>
 
 using Material3::Cubic;
@@ -35,6 +36,8 @@ private slots:
     void colors_data();
     void colors();
     void scaleStaysOne();
+    void fadesAsOnePicture();
+    void nothingJumpsAtTheEnd();
 };
 
 static QByteArray dialogScene(bool dark)
@@ -219,6 +222,100 @@ void tst_DialogFade::scaleStaysOne()
     scene.step(0);
     scene.step(75);
     QCOMPARE(dialog->property("scale").toDouble(), 1.0);
+}
+
+// The page does not show through the parts: a black box in the dialog's content is black, less the
+// opacity of the whole, over what is beside the dialog (dialog.dart:1869-1872). There is a layer
+// only while the dialog fades.
+void tst_DialogFade::fadesAsOnePicture()
+{
+    SteppedScene scene("import QtQuick.Controls\n"
+                       "Item { id: root; width: 360; height: 320\n"
+                       "Theme.brightness: Theme.Light\n"
+                       "function openDialog() { dialog.open() }\n"
+                       "function closeDialog() { dialog.close() }\n"
+                       "Dialog { id: dialog; objectName: \"dialog\"\n"
+                       "Rectangle { implicitWidth: 100; implicitHeight: 100; color: \"black\" }\n"
+                       "} }");
+    QVERIFY(scene.isValid());
+    QObject *dialog = dialogOf(scene);
+    QVERIFY(dialog);
+    const auto layered = [dialog] {
+        const auto *background = dialog->property("background").value<QQuickItem *>();
+        return QQmlProperty(background->parentItem(), QStringLiteral("layer.enabled"))
+                .read()
+                .toBool();
+    };
+    const auto verifyPicture = [&scene, dialog] {
+        const qreal opacity = dialog->property("opacity").toDouble();
+        QVERIFY(opacity > 0.1 && opacity < 0.9);
+        const QImage image = scene.grab();
+        const qreal expected = SteppedScene::colorAt(image, 10, 10).red() * (1.0 - opacity);
+        const int box = SteppedScene::colorAt(image, 100, 160).red();
+        QVERIFY2(qAbs(box - expected) <= 1.5,
+                 qPrintable(QStringLiteral("%1, expected %2").arg(box).arg(expected)));
+    };
+    call(scene, "openDialog");
+    scene.step(0);
+    scene.step(50);
+    QVERIFY(layered());
+    verifyPicture();
+    scene.step(100);
+    QVERIFY(dialog->property("opened").toBool());
+    QVERIFY(!layered());
+    call(scene, "closeDialog");
+    scene.step(0);
+    scene.step(50);
+    QVERIFY(layered());
+    verifyPicture();
+    scene.step(100);
+    QCOMPARE(dialog->property("visible").toBool(), false);
+    QVERIFY(!layered());
+}
+
+// A dialog that begins between two pixels, at 29.5, 84.5 with 301 x 151: its picture has the pixels
+// of the screen, in the size Qt draws it (Qt 6.11.3: qquickshadereffectsource.cpp:741-746), and
+// nothing in it has another place than without the layer. Seen are the pixels with a graphics card
+// only: the software renderer puts every item on a whole pixel.
+void tst_DialogFade::nothingJumpsAtTheEnd()
+{
+    SteppedScene scene("import QtQuick.Controls\n"
+                       "Item { id: root; width: 360; height: 320\n"
+                       "Theme.brightness: Theme.Light\n"
+                       "function openDialog() { dialog.open() }\n"
+                       "AlertDialog { id: dialog; objectName: \"dialog\"; width: 301; height: 151\n"
+                       "title: \"Title\"; content: \"Supporting text of the dialog\"\n"
+                       "} }");
+    QVERIFY(scene.isValid());
+    QObject *dialog = dialogOf(scene);
+    QVERIFY(dialog);
+    call(scene, "openDialog");
+    scene.step(0);
+    scene.step(149);
+    const qreal opacity = dialog->property("opacity").toDouble();
+    QVERIFY(opacity < 1.0 && opacity > 0.99);
+
+    QQuickItem *item = dialog->property("background").value<QQuickItem *>()->parentItem();
+    const qreal ratio = item->window()->effectiveDevicePixelRatio();
+    const QRectF source = QQmlProperty(item, QStringLiteral("layer.sourceRect")).read().toRectF();
+    const QPointF pixel = item->mapToScene(QPointF(0, 0)) * ratio;
+    QCOMPARE(pixel, QPointF(pixel.toPoint()));
+    QCOMPARE(item->mapToScene(-source.topLeft()), QPointF(29.5, 84.5));
+    QCOMPARE(source.size(), QSizeF(302, 152));
+    const QImage last = scene.grab();
+
+    scene.step(1);
+    QVERIFY(dialog->property("opened").toBool());
+    QCOMPARE(item->mapToScene(QPointF(0, 0)), QPointF(29.5, 84.5));
+    if (!scene.drawsShaders())
+        return;
+    const QImage settled = scene.grab();
+    int apart = 0;
+    for (int y = 0; y < settled.height(); ++y) {
+        for (int x = 0; x < settled.width(); ++x)
+            apart = qMax(apart, qAbs(qGreen(last.pixel(x, y)) - qGreen(settled.pixel(x, y))));
+    }
+    QVERIFY2(apart <= 8, qPrintable(QString::number(apart)));
 }
 
 int main(int argc, char *argv[])

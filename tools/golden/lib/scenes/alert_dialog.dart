@@ -6,7 +6,11 @@
 // (dialog.dart:278), so it is exactly 280 here.
 //
 // `container` is the dialog's Material, `action_0` and `action_1` are the
-// painted boxes of the two TextButtons. The barrier is in the picture only.
+// painted boxes of the two buttons. The barrier is in the picture only.
+//
+// `fading` is captured on its way in, with a filled button as the second: the
+// route's FadeTransition fades the dialog as one picture (dialog.dart:1869), so
+// the page shows through the button as much as through the surface.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,12 +22,15 @@ final Finder _dialog = find.byType(AlertDialog);
 Scene _alertDialog(
   String name, {
   List<String> themes = const <String>['light'],
+  List<String> states = const <String>['enabled'],
   bool icon = false,
   bool actions = true,
+  bool filled = false,
 }) {
   return Scene(
     id: 'alert_dialog/$name',
     size: const Size(360, 320),
+    states: states,
     themes: themes,
     // Without buttons nothing in the dialog depends on the platform.
     platforms: actions
@@ -45,7 +52,11 @@ Scene _alertDialog(
         ),
         Part.surface(
           'action_1',
-          materialOf(find.widgetWithText(TextButton, 'OK')),
+          materialOf(
+            filled
+                ? find.widgetWithText(FilledButton, 'OK')
+                : find.widgetWithText(TextButton, 'OK'),
+          ),
         ),
       ],
     ],
@@ -60,7 +71,10 @@ Scene _alertDialog(
             actions: actions
                 ? <Widget>[
                     TextButton(onPressed: () {}, child: const Text('Cancel')),
-                    TextButton(onPressed: () {}, child: const Text('OK')),
+                    if (filled)
+                      FilledButton(onPressed: () {}, child: const Text('OK'))
+                    else
+                      TextButton(onPressed: () {}, child: const Text('OK')),
                   ]
                 : null,
           ),
@@ -74,4 +88,10 @@ final List<Scene> alertDialogScenes = <Scene>[
   _alertDialog('actions', themes: const <String>['light', 'dark']),
   _alertDialog('plain', actions: false),
   _alertDialog('icon', icon: true),
+  _alertDialog(
+    'fading',
+    states: const <String>['open-0030', 'open-0075'],
+    themes: const <String>['light', 'dark'],
+    filled: true,
+  ),
 ];

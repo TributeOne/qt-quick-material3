@@ -1053,7 +1053,8 @@ Each is stated where the code is, with its sources; the file is named here.
   on Android. A drag goes on when the user types meanwhile. In a `Flickable` that gets lower
   while the keyboard is up the line is brought into view once more
   (`src/material3/reveal/caretreveal.h`).
-- **Dialog:** a fade that is turned around begins anew. No text-scale paddings.
+- **Dialog:** a fade that is turned around begins anew. No text-scale paddings. While it fades,
+  what its content draws outside of the surface is not seen.
   Above the keyboard and in the middle of the safe area it is drawn moved, and its `x`
   and `y` stay those of the middle of the window. An app's own footer, such as a `RowLayout`, gets no padding from
   the style.

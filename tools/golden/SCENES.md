@@ -642,14 +642,18 @@ dark; `ios` and `macos`. Part `text`, the editable.
 Opened with `showDialog`, captured settled, in a scene of 360 x 320.
 `actions` (title, content, two text buttons; light and dark; `ios`, `macos`),
 `plain` (title and content; `macos`), `icon` (with an icon above the title;
-`ios`, `macos`). Parts `container`, `icon`, `title`, `content`, `action_0`,
-`action_1` (the buttons' painted boxes). The barrier is in the picture only.
+`ios`, `macos`), `fading` (as `actions` with a filled second button, on its way
+in: `open-0030`, `open-0075`; light and dark). Parts `container`, `icon`,
+`title`, `content`, `action_0`, `action_1` (the buttons' painted boxes). The
+barrier is in the picture only.
 
 - Width: the dialog keeps 40 px to each side (`dialog.dart:35`) and is at
   least 280 wide (`dialog.dart:278`), so in a 360 wide scene it is exactly
   280.
 - It fades in over 150 ms with `Curves.easeOut` (`dialog.dart:1843, 1855`);
-  there is no scaling (`dialog.dart:1357-1364`).
+  there is no scaling (`dialog.dart:1357-1364`). The whole dialog fades as one
+  picture (`dialog.dart:1869-1872`): in `fading` the page shows through the
+  filled button as much as through the surface.
 - Corner 28 and elevation 6 (`generated/dialog_defaults_m3.g.dart:14-15`).
 - The platforms differ by the buttons only: 40 high on `ios`, 32 on `macos`,
   which makes the container 188 against 172 high in `actions`.

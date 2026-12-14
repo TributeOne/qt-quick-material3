@@ -101,7 +101,11 @@ import Material3
 // Opening and closing: the dialog fades within 150 ms, with the curve easeOut on the way
 // in and on the way out (dialog.dart:1843, 1855-1856, 1869-1872); nothing is scaled
 // (dialog.dart:1357-1364). The scrim fades for itself, in the same time, with the curve
-// ease (flutter: widgets/routes.dart:1872, 2303-2313).
+// ease (flutter: widgets/routes.dart:1872, 2303-2313). The dialog fades as one picture, the
+// surface with all that is on it, as below the source's FadeTransition: while it is translucent
+// it is drawn into a layer, and at no other time. What an app's content or background draws
+// outside of the dialog, a shadow for example, is not in that picture and appears at its end;
+// the style's surface has none.
 //
 // Keys and focus are the template's: the open dialog has the focus (the source's route
 // takes it, flutter: widgets/routes.dart:1140), Tab and Shift+Tab move through what is in
@@ -347,9 +351,49 @@ T.Dialog {
         readonly property real bottom: Math.max(room.overlay ? room.overlay.SafeArea.margins.bottom : 0, keyboard.inset)
         readonly property bool centered: control.anchors.centerIn === room.overlay
         readonly property Translate shift: Translate {
-            x: room.centered ? (room.left - room.right) / 2 : 0
-            y: room.centered ? (room.top - room.bottom) / 2 : 0
+            x: room.x - picture.offset.x
+            y: room.y - picture.offset.y
         }
+        readonly property real x: room.centered ? (room.left - room.right) / 2 : 0
+        readonly property real y: room.centered ? (room.top - room.bottom) / 2 : 0
+    }
+
+    // The layer of the fade. A dialog of an odd width in the middle of the window begins between
+    // two pixels, and Qt draws a layer there over one pixel more than it has (Qt 6.11.3:
+    // qquickshadereffectsource.cpp:741-746): the letters would be blurred, and jump when the fade
+    // ends. So while there is a layer the item is moved back to a whole pixel of the screen, and
+    // the picture is taken from as much further out (layer.sourceRect), in the size Qt draws it:
+    // its pixels are those of the screen, and everything in it stays where it is.
+    QtObject {
+        id: picture
+
+        readonly property Item item: control.background?.parent ?? null
+        readonly property bool active: control.opacity < 1 && picture.item !== null
+        // what the place of the item is beyond a whole pixel
+        readonly property point offset: picture.active ? Qt.point(picture.beyond(picture.item.x + room.x), picture.beyond(picture.item.y + room.y)) : Qt.point(0, 0)
+        readonly property rect source: picture.active ? Qt.rect(-picture.offset.x, -picture.offset.y, picture.drawn(picture.item.x, picture.item.width), picture.drawn(picture.item.y, picture.item.height)) : Qt.rect(0, 0, 0, 0)
+
+        function beyond(place: real): real {
+            const ratio = picture.item.Screen.devicePixelRatio;
+            // a place that is a whole pixel but for the arithmetic is one
+            return Math.max(0, place - Math.floor(place * ratio + 0.001) / ratio);
+        }
+
+        function drawn(place: real, length: real): real {
+            return Math.ceil(place - Math.trunc(place)) + Math.ceil(length);
+        }
+    }
+
+    Binding {
+        target: picture.item
+        property: "layer.sourceRect"
+        value: picture.source
+    }
+
+    Binding {
+        target: picture.item
+        property: "layer.enabled"
+        value: picture.active
     }
 
     NoPointer {

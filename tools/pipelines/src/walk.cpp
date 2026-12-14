@@ -175,6 +175,32 @@ bool Walk::basics()
     return true;
 }
 
+bool Walk::warmup()
+{
+    for (const QColor &color : { QColor(Qt::white), QColor(Qt::black) }) {
+        const std::unique_ptr<Stage> stage = this->stage(QSize(200, 200), u"macos"_s, u"light"_s);
+        if (!stage)
+            return false;
+        stage->window()->setColor(color);
+        QQmlComponent component(&m_engine);
+        component.setData("import QtQuick\nimport Material3\nItem { ShaderWarmup { } }", QUrl());
+        const std::unique_ptr<QObject> object(component.create());
+        auto *item = qobject_cast<QQuickItem *>(object.get());
+        if (!item)
+            return failed(component.errorString());
+        item->setParentItem(stage->window()->contentItem());
+        record(stage.get(), u"ShaderWarmup"_s, u"ShaderWarmup on "_s + color.name(), [] { });
+        const QImage picture = stage->picture();
+        for (int y = 0; y < picture.height(); ++y) {
+            for (int x = 0; x < picture.width(); ++x) {
+                if (picture.pixelColor(x, y) != color)
+                    return failed(u"ShaderWarmup is to be seen at %1, %2"_s.arg(x).arg(y));
+            }
+        }
+    }
+    return true;
+}
+
 bool Walk::scene(const SceneEntry &entry, const QString &file, const QString &state,
                  const QString &platform, const QString &theme)
 {

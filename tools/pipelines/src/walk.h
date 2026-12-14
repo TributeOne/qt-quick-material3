@@ -33,6 +33,9 @@ public:
 
     // Text, icons and plain and rounded rectangles: what every app draws from its start
     bool basics();
+    // The style's ShaderWarmup alone in a window, whose kinds are those that no part may go
+    // beyond. Fails as well when anything of it is to be seen on a white or a black window.
+    bool warmup();
     // One scene in one state, and the end of what the state has begun
     bool scene(const SceneEntry &entry, const QString &file, const QString &state,
                const QString &platform, const QString &theme);

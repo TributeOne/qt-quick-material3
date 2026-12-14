@@ -6,6 +6,12 @@ shaders and in the middle of that picture. The system keeps what it has built, s
 once on a device: at the first press, the first dialog, the first menu. This tool finds every
 such kind, so that none of them stays unknown.
 
+The style's `ShaderWarmup` draws every kind once with the first picture of a window. The tool
+draws it first, alone in a window, and takes its kinds away from what the scenes and the pages
+draw: whatever is left is missing in `src/material3/warmup/ShaderWays.qml` and is reported with
+the first scene that draws it. What is left out there on purpose stands in `exceptions.txt`, with
+the reason. The tool also fails when `ShaderWarmup` changes a pixel of a white or a black window.
+
 For the Mac that builds. The program draws with Metal and shows no window; a run takes about a
 minute.
 
@@ -29,8 +35,8 @@ build/tools/pipelines/material3_pipelines --only 'gallery: Menu'
 | `--out <file>` | where the list goes; on the terminal otherwise |
 | `--pictures <dir>` | a small picture of each state and of each control of a page, to see that the tool draws what it should |
 
-It ends with 0 when everything was drawn, with 1 when a scene or a page failed or anything
-printed a warning, and with 2 when it could not start. Text has gray edges on iOS when an app
+It ends with 0 when everything was drawn, with 1 when a scene or a page failed, anything printed
+a warning or `ShaderWarmup` misses a kind, and with 2 when it could not start. Text has gray edges on iOS when an app
 asks for them (`examples/gallery/main.cpp`) and edges in the stripes of a pixel otherwise, and
 each is a kind of its own: run it a second time with `QSG_DISTANCEFIELD_ANTIALIASING=gray`.
 

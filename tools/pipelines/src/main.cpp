@@ -7,9 +7,10 @@
 //
 // Draws every scene of tools/compare in each of its states and walks through the pages of the
 // gallery, without showing a window, and writes a list of the kinds in Markdown (README.md).
+// Each kind has to be one that the style's ShaderWarmup draws, or one of exceptions.txt.
 //
-// Exit codes: 0 done, 1 a scene or a page failed or printed a warning, 2 the run could not
-// start.
+// Exit codes: 0 done, 1 a scene or a page failed or printed a warning or draws something that
+// ShaderWarmup does not, 2 the run could not start.
 
 #include "walk.h"
 
@@ -25,6 +26,8 @@
 #include <QtGui/QStyleHints>
 #include <QtQuickControls2/QQuickStyle>
 #include <QtTest/QTest>
+
+#include <optional>
 
 using namespace Qt::StringLiterals;
 
@@ -67,8 +70,57 @@ void writeCosts(QTextStream &out, const QString &name, const QList<Costs> &all)
         << million(least.instructions) << " |\n";
 }
 
-void writeReport(QTextStream &out, const QList<Drawing> &drawings)
+QString described(const PipelineKind &kind)
 {
+    return u"%1 + %2, %3, %4"_s.arg(kind.vertex, kind.fragment, kind.blending, kind.format);
+}
+
+// The kinds that ShaderWarmup need not draw: a line each, "<kind>: <reason>", the kind as the
+// list names it. Empty with a message when the file cannot be read or a line has no reason.
+std::optional<QStringList> readExceptions(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    QStringList kinds;
+    const QStringList lines = QString::fromUtf8(file.readAll()).split(u'\n', Qt::SkipEmptyParts);
+    for (const QString &line : lines) {
+        if (line.startsWith(u'#'))
+            continue;
+        const qsizetype colon = line.indexOf(": "_L1);
+        if (colon < 0 || line.mid(colon + 2).trimmed().isEmpty())
+            return {};
+        kinds.append(line.left(colon));
+    }
+    return kinds;
+}
+
+// What the scenes and the pages draw and neither ShaderWarmup nor an exception has, each with
+// the first that draws it
+QStringList missingKinds(const QList<Drawing> &drawings, const QStringList &exceptions)
+{
+    const QSet<PipelineLog::Id> warm = drawings.at(1).atOnce;
+    QSet<PipelineLog::Id> seen;
+    QStringList missing;
+    for (const Drawing &drawing : drawings) {
+        const QSet<PipelineLog::Id> drawn = drawing.atOnce + drawing.later;
+        for (const PipelineLog::Id &id : drawn) {
+            if (warm.contains(id) || seen.contains(id))
+                continue;
+            seen.insert(id);
+            const QString kind = described(PipelineLog::kinds()[id]);
+            if (!exceptions.contains(kind))
+                missing.append(u"%1: %2"_s.arg(kind, drawing.where));
+        }
+    }
+    return missing;
+}
+
+void writeReport(QTextStream &out, const QList<Drawing> &all)
+{
+    // the second and the third are ShaderWarmup
+    const QSet<PipelineLog::Id> warm = all.at(1).atOnce;
+    const QList<Drawing> drawings = all.first(1) + all.sliced(3);
     const QMap<PipelineLog::Id, PipelineKind> &kinds = PipelineLog::kinds();
     const QSet<PipelineLog::Id> basics = drawings.constFirst().atOnce;
 
@@ -89,8 +141,8 @@ void writeReport(QTextStream &out, const QList<Drawing> &drawings)
         out << (basic ? "\n## What every app draws from its start\n\n"
                       : "\n## What the style's parts add\n\n")
             << "| kind | vertex shader | fragment shader | blending | format | samples | vertex "
-               "data | drawn by | in the first picture of | least ms |\n"
-            << "|---|---|---|---|---|---|---|---|---|---|\n";
+               "data | drawn by | in the first picture of | in ShaderWarmup | least ms |\n"
+            << "|---|---|---|---|---|---|---|---|---|---|---|\n";
         for (const PipelineLog::Id &id : std::as_const(order)) {
             if (basics.contains(id) != basic)
                 continue;
@@ -104,6 +156,7 @@ void writeReport(QTextStream &out, const QList<Drawing> &drawings)
             out << "| " << id << " | " << kind.vertex << " | " << kind.fragment << " | "
                 << kind.blending << " | " << kind.format << " | " << kind.samples << " | "
                 << kind.vertexData << " | " << all << " | " << atOnce << " | "
+                << (warm.contains(id) ? "yes" : "no") << " | "
                 << QString::number(PipelineLog::pipelineCosts()[id].least.milliseconds, 'f', 2)
                 << " |\n";
         }
@@ -130,11 +183,12 @@ void writeReport(QTextStream &out, const QList<Drawing> &drawings)
         }
         if (parts.isEmpty())
             parts = pages;
+        if (parts.isEmpty()) // of ShaderWarmup alone: an app's own may need it
+            continue;
         QStringList names;
         for (auto part = parts.cbegin(); part != parts.cend(); ++part)
             names.append(*part ? part.key() : part.key() + " (later)"_L1);
-        out << "- `" << id << "` " << kinds[id].vertex << " + " << kinds[id].fragment << ", "
-            << kinds[id].blending << ", " << kinds[id].format << ": " << names.join(u", "_s)
+        out << "- `" << id << "` " << described(kinds[id]) << ": " << names.join(u", "_s)
             << ". See " << example << ".\n";
     }
 
@@ -203,6 +257,10 @@ int main(int argc, char *argv[])
     QString error;
     if (!readIndex(root + "/tools/golden/reference/index.json"_L1, &index, &error))
         return cannotStart(error);
+    const std::optional<QStringList> exceptions =
+            readExceptions(root + "/tools/pipelines/exceptions.txt"_L1);
+    if (!exceptions)
+        return cannotStart(u"exceptions.txt cannot be read, or a line of it has no reason"_s);
     void *device = Stage::device();
     if (!device || !PipelineLog::install(device))
         return cannotStart(u"no Metal device, or its methods have other names"_s);
@@ -232,6 +290,8 @@ int main(int argc, char *argv[])
     Walk walk(qMax(1, parser.value(samplesOption).toInt()), pictures, &driver);
     if (!walk.basics())
         return cannotStart(u"nothing can be drawn"_s);
+    if (!walk.warmup())
+        return 1;
     for (const SceneEntry &scene : std::as_const(index.scenes)) {
         const QString file = root + "/tools/compare/scenes/"_L1 + scene.id + ".qml"_L1;
         if (!wanted(scene.id) || !QFileInfo::exists(file))
@@ -254,6 +314,10 @@ int main(int argc, char *argv[])
     }
 #endif
 
+    const QStringList missing = missingKinds(walk.drawings(), *exceptions);
+    for (const QString &kind : missing)
+        QTextStream(stderr) << "ShaderWarmup does not draw " << kind << Qt::endl;
+
     QString report;
     QTextStream text(&report);
     writeReport(text, walk.drawings());
@@ -267,5 +331,5 @@ int main(int argc, char *argv[])
     QTextStream(stderr) << walk.drawings().size() << " scenes and pages, "
                         << PipelineLog::kinds().size() << " kinds, " << warningCount
                         << " warnings, " << clock.elapsed() / 1000 << " s" << Qt::endl;
-    return complete && warningCount == 0 ? 0 : 1;
+    return complete && warningCount == 0 && missing.isEmpty() ? 0 : 1;
 }

@@ -1,0 +1,3 @@
+# What the style's scenes or the gallery draw and ShaderWarmup leaves out on purpose, one kind in
+# a line, named as the tool prints it, with the reason behind a colon:
+#   <vertex shader> + <fragment shader>, <blending>, <format>: <reason>

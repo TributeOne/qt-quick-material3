@@ -55,6 +55,8 @@ public:
 
     // Whether the ink is in its place and shows the states
     bool isBegun() const { return m_begun; }
+    // Null until it was needed
+    QQuickItem *ink() const { return m_ink; }
 
 signals:
     void controlChanged();

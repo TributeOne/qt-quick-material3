@@ -2,6 +2,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Templates as T
 import QtTest
 import Material3
 import "../pixels.js" as Pixels
@@ -19,6 +20,13 @@ TestCase {
     // meanwhile; a test that presses calls skipIfActivationLost() after the press.
     // Offscreen the application stays active.
     property bool activationLost: false
+
+    // What the tile's ink shows of a state (hovered, focused, pressed, pressX, pressY); false while
+    // there is no ink, which comes with the first state
+    function shown(tile: T.AbstractButton, state: string): var {
+        const ink = (tile.background as ListTileSurface).ink as ListTileBackground;
+        return ink === null ? false : ink[state];
+    }
 
     function init() {
         testCase.activationLost = Application.state !== Qt.ApplicationActive;
@@ -207,7 +215,7 @@ TestCase {
         control.icon.name = "bookmark_border";
         const label = control.labelItem as Text;
         const icon = control.iconItem as Icon;
-        const container = control.background as ListTileBackground;
+        const container = control.background as ListTileSurface;
         verify(container);
 
         // enabled: generated/list_tile_defaults_m3.g.dart:28, 42, 25
@@ -246,36 +254,34 @@ TestCase {
         const stage = createStage(Theme.IOS);
         const control = stage.control;
         control.text = "Item";
-        const container = control.background as ListTileBackground;
-        verify(container);
         parkPointer(stage);
-        verify(!container.hovered);
-        verify(!container.focused);
-        verify(!container.pressed);
+        verify(!testCase.shown(control, "hovered"));
+        verify(!testCase.shown(control, "focused"));
+        verify(!testCase.shown(control, "pressed"));
 
         stage.before.forceActiveFocus();
         testCase.tabTo(control);
         verify(control.visualFocus);
-        verify(container.focused);
+        verify(testCase.shown(control, "focused"));
         // a focus that is not from the keyboard is not shown
         stage.before.forceActiveFocus();
         control.forceActiveFocus(Qt.MouseFocusReason);
-        verify(!container.focused);
+        verify(!testCase.shown(control, "focused"));
         stage.before.forceActiveFocus();
 
         mouseMove(control, 300, 28);
-        verify(container.hovered);
+        verify(testCase.shown(control, "hovered"));
         mousePress(control, 120, 20);
         testCase.skipIfActivationLost();
         verify(control.down);
-        verify(container.pressed);
-        compare(container.pressX, 120);
-        compare(container.pressY, 20);
+        verify(testCase.shown(control, "pressed"));
+        compare(testCase.shown(control, "pressX"), 120);
+        compare(testCase.shown(control, "pressY"), 20);
         mouseRelease(control, 120, 20);
         testCase.skipIfActivationLost();
-        verify(!container.pressed);
+        verify(!testCase.shown(control, "pressed"));
         parkPointer(stage);
-        verify(!container.hovered);
+        verify(!testCase.shown(control, "hovered"));
     }
 
     // The focused container in the light theme: the surface (254, 247, 255) under black at
@@ -290,7 +296,7 @@ TestCase {
             skip("The pixels of the state layer need a window that draws shaders.");
         // the pointer of an earlier test may still rest on the row and hover it
         testCase.parkPointer(stage);
-        tryVerify(() => !(control.background as ListTileBackground).hovered);
+        tryVerify(() => !testCase.shown(control, "hovered"));
         stage.before.forceActiveFocus();
         testCase.tabTo(control);
         verify(control.visualFocus);
@@ -302,18 +308,17 @@ TestCase {
         const stage = createStage(Theme.IOS);
         const control = stage.control;
         control.text = "Item";
-        const container = control.background as ListTileBackground;
         parkPointer(stage);
         clickSpy.target = control;
         clickSpy.clear();
         const touch = touchEvent(control);
         touch.press(0, control, 100, 28).commit();
         testCase.skipIfActivationLost();
-        verify(container.pressed);
-        verify(!container.hovered);
+        verify(testCase.shown(control, "pressed"));
+        verify(!testCase.shown(control, "hovered"));
         touch.release(0, control, 100, 28).commit();
         testCase.skipIfActivationLost();
-        verify(!container.hovered);
+        verify(!testCase.shown(control, "hovered"));
         compare(clickSpy.count, 1);
     }
 
@@ -338,7 +343,7 @@ TestCase {
         // a disabled delegate takes no click and shows no hover
         control.enabled = false;
         mouseMove(control, 300, 28);
-        verify(!(control.background as ListTileBackground).hovered);
+        verify(!testCase.shown(control, "hovered"));
         mouseClick(control);
         compare(clickSpy.count, 2);
     }
@@ -373,14 +378,13 @@ TestCase {
         const stage = createStage(Theme.IOS);
         const scheme = stage.Theme.colorScheme;
         const control = stage.control;
-        const container = control.background as ListTileBackground;
         control.text = "Item";
         control.icon.name = "inbox";
         control.checkable = true;
         verify(control.interactive);
         control.interactive = false;
         verify(control.enabled);
-        verify(!container.interactive);
+        verify(!(control.background as ListTileSurface).interactive);
         clickSpy.target = control;
         clickSpy.clear();
         parkPointer(stage);
@@ -391,14 +395,14 @@ TestCase {
 
         // no hover, no press, no click and no toggle by the mouse or a touch
         mouseMove(control, 300, 28);
-        verify(!container.hovered);
+        verify(!testCase.shown(control, "hovered"));
         mousePress(control, 120, 20);
         verify(!control.down);
-        verify(!container.pressed);
+        verify(!testCase.shown(control, "pressed"));
         mouseRelease(control, 120, 20);
         const touch = touchEvent(control);
         touch.press(0, control, 100, 28).commit();
-        verify(!container.pressed);
+        verify(!testCase.shown(control, "pressed"));
         touch.release(0, control, 100, 28).commit();
         compare(clickSpy.count, 0);
         verify(!control.checked);
@@ -409,7 +413,7 @@ TestCase {
         verify(!control.activeFocusOnTab);
         verify(stage.before.nextItemInFocusChain(true) !== control);
         control.forceActiveFocus(Qt.TabFocusReason);
-        verify(!container.focused);
+        verify(!testCase.shown(control, "focused"));
         keyClick(Qt.Key_Space);
         keyClick(Qt.Key_Return);
         keyClick(Qt.Key_Enter);
@@ -420,19 +424,19 @@ TestCase {
         // back
         stage.before.forceActiveFocus();
         control.interactive = true;
-        verify(container.interactive);
+        verify((control.background as ListTileSurface).interactive);
         verify(control.activeFocusOnTab);
         // the chain follows the system's setting too: where Tab reaches only text fields
         // and lists (macOS without full keyboard access) it skips every tile
         if (Application.styleHints.tabFocusBehavior === Qt.TabFocusAllControls)
             compare(stage.before.nextItemInFocusChain(true), control);
         testCase.tabTo(control);
-        verify(container.focused);
+        verify(testCase.shown(control, "focused"));
         keyClick(Qt.Key_Return);
         compare(clickSpy.count, 1);
         verify(control.checked);
         mouseMove(control, 300, 28);
-        verify(container.hovered);
+        verify(testCase.shown(control, "hovered"));
         mouseClick(control, 120, 20);
         testCase.skipIfActivationLost();
         compare(clickSpy.count, 2);
@@ -450,7 +454,7 @@ TestCase {
         clickSpy.clear();
         mouseClick(control, 40, 20);
         compare(clickSpy.count, 0);
-        verify(!(control.background as ListTileBackground).pressed);
+        verify(!testCase.shown(control, "pressed"));
         const buttonSpy = createTemporaryObject(spyComponent, testCase, {
             target: stage.button
         }) as SignalSpy;
@@ -475,7 +479,7 @@ TestCase {
         compare(control.iconItem, null);
         compare(control.height, 56);
         compareRect(rectOf(stage.row, control), [16, 0, 360 - 16 - 24, 56], "content");
-        verify(control.background as ListTileBackground);
+        verify(control.background as ListTileSurface);
         // a higher content makes a higher delegate
         stage.row.implicitHeight = 72;
         compare(control.height, 72);

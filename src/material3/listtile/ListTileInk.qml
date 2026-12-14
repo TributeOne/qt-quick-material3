@@ -13,8 +13,9 @@ ListTileBackground {
     readonly property T.AbstractButton control: root.ink.control as T.AbstractButton
 
     anchors.fill: parent
+    interactive: (root.parent as ListTileSurface)?.interactive ?? true
     hovered: root.ink.begun && root.ink.hovered
-    focused: root.ink.begun && root.control.visualFocus
+    focused: root.ink.begun && root.interactive && root.control.visualFocus
     pressed: root.ink.begun && root.control.down
     pressX: root.control.pressX
     pressY: root.control.pressY

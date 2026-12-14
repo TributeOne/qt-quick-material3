@@ -9,6 +9,7 @@ namespace Material3 {
 ListTileSurface::ListTileSurface(QQuickItem *parent) : QQuickItem(parent)
 {
     m_ink.setPlace("ListTileInk", this);
+    connect(&m_ink, &InkOnNeed::begunChanged, this, &ListTileSurface::inkChanged);
 }
 
 void ListTileSurface::setControl(QQuickItem *control)
@@ -25,6 +26,14 @@ void ListTileSurface::setHovered(bool hovered)
         return;
     m_ink.setHovered(hovered);
     emit hoveredChanged();
+}
+
+void ListTileSurface::setInteractive(bool interactive)
+{
+    if (m_interactive == interactive)
+        return;
+    m_interactive = interactive;
+    emit interactiveChanged();
 }
 
 void ListTileSurface::setColor(const QColor &color)

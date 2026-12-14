@@ -262,17 +262,9 @@ T.ItemDelegate {
         if (control.dimmed)
             control.tellDimmed();
     }
-    // only a release is a tap (StateLayer.confirm)
-    onDownChanged: {
-        if (!control.down)
-            container.cancel();
-    }
     // A word still being composed is in a text field's text before clicked()
     // (textfield/composedtext.h)
-    onReleased: {
-        ComposedText.commit();
-        container.confirm();
-    }
+    onReleased: ComposedText.commit()
 
     // the hover of a mouse, never that of a finger
     HoverSensor {
@@ -289,17 +281,13 @@ T.ItemDelegate {
         active: !control.takesInput
     }
 
-    background: ListTileBackground {
-        id: container
-
+    // The ink comes with the first hover, focus or press: most rows of a list have none
+    background: ListTileSurface {
         // list_tile.dart:836
         color: control.selected ? control.selectedTileColor : control.tileColor
-        interactive: control.takesInput
-        focused: control.takesInput && control.visualFocus
+        control: control
         hovered: sensor.hovered
-        pressed: control.down
-        pressX: control.pressX
-        pressY: control.pressY
+        interactive: control.takesInput
     }
 
     contentItem: ListTileContent {

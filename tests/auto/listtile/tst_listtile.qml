@@ -20,6 +20,13 @@ TestCase {
     // asserts about it. Offscreen the application stays active.
     property bool activationLost: false
 
+    // What the tile's ink shows of a state (hovered, focused, pressed, pressX, pressY); false while
+    // there is no ink, which comes with the first state
+    function shown(tile: T.AbstractButton, state: string): var {
+        const ink = (tile.background as ListTileSurface).ink as ListTileBackground;
+        return ink === null ? false : ink[state];
+    }
+
     function init() {
         testCase.activationLost = Application.state !== Qt.ApplicationActive;
     }
@@ -821,7 +828,7 @@ TestCase {
         compare((tile.titleItem as Text).color, scheme.onSurface);
         compare((tile.subtitleItem as Text).color, scheme.onSurfaceVariant);
         compare(icon.color, scheme.onSurfaceVariant);
-        compare((tile.background as ListTileBackground).color.a, 0);
+        compare((tile.background as ListTileSurface).color.a, 0);
 
         // selected: generated/list_tile_defaults_m3.g.dart:39 for the texts and the
         // icon, and no fill
@@ -829,14 +836,14 @@ TestCase {
         compare((tile.titleItem as Text).color, scheme.primary);
         compare((tile.subtitleItem as Text).color, scheme.primary);
         compare(icon.color, scheme.primary);
-        compare((tile.background as ListTileBackground).color.a, 0);
+        compare((tile.background as ListTileSurface).color.a, 0);
         tile.selectedColor = "#ff0000";
         compare((tile.titleItem as Text).color, "#ff0000");
         compare(icon.color, "#ff0000");
         tile.selectedTileColor = "#00ff00";
-        compare((tile.background as ListTileBackground).color, "#00ff00");
+        compare((tile.background as ListTileSurface).color, "#00ff00");
         tile.selected = false;
-        compare((tile.background as ListTileBackground).color.a, 0);
+        compare((tile.background as ListTileSurface).color.a, 0);
 
         // the colors of the app
         tile.textColor = "#0000ff";
@@ -845,10 +852,10 @@ TestCase {
         compare((tile.titleItem as Text).color, "#0000ff");
         compare((tile.subtitleItem as Text).color, "#0000ff");
         compare(icon.color, "#00ffff");
-        compare((tile.background as ListTileBackground).color, "#ffff00");
+        compare((tile.background as ListTileSurface).color, "#ffff00");
         // the fill of a selected tile is not tileColor (list_tile.dart:831-835)
         tile.selected = true;
-        compare((tile.background as ListTileBackground).color, "#00ff00");
+        compare((tile.background as ListTileSurface).color, "#00ff00");
         tile.selected = false;
 
         // disabled: the theme's disabled color, whatever the app's colors are
@@ -979,45 +986,43 @@ TestCase {
     function test_stateFeedback() {
         const stage = createStage(Theme.IOS, 88);
         const tile = stage.tile;
-        const container = tile.background as ListTileBackground;
         tile.title = "Title";
         parkPointer(stage);
-        verify(!container.hovered);
-        verify(!container.focused);
-        verify(!container.pressed);
+        verify(!testCase.shown(tile, "hovered"));
+        verify(!testCase.shown(tile, "focused"));
+        verify(!testCase.shown(tile, "pressed"));
 
         tile.forceActiveFocus(Qt.TabFocusReason);
         verify(tile.visualFocus);
-        verify(container.focused);
+        verify(testCase.shown(tile, "focused"));
         // a focus that is not from the keyboard is not shown
         stage.before.forceActiveFocus();
         tile.forceActiveFocus(Qt.MouseFocusReason);
         verify(tile.activeFocus);
-        verify(!container.focused);
+        verify(!testCase.shown(tile, "focused"));
         stage.before.forceActiveFocus();
 
         mouseMove(tile, 300, 28);
-        verify(container.hovered);
+        verify(testCase.shown(tile, "hovered"));
         mousePress(tile, 120, 20);
         testCase.skipIfActivationLost();
         verify(tile.down);
-        verify(container.pressed);
-        compare(container.pressX, 120);
-        compare(container.pressY, 20);
+        verify(testCase.shown(tile, "pressed"));
+        compare(testCase.shown(tile, "pressX"), 120);
+        compare(testCase.shown(tile, "pressY"), 20);
         // a mouse hovers while it presses
-        verify(container.hovered);
+        verify(testCase.shown(tile, "hovered"));
         mouseRelease(tile, 120, 20);
         testCase.skipIfActivationLost();
-        verify(!container.pressed);
+        verify(!testCase.shown(tile, "pressed"));
         parkPointer(stage);
-        verify(!container.hovered);
+        verify(!testCase.shown(tile, "hovered"));
     }
 
     // A touch is no hover
     function test_touchDoesNotHover() {
         const stage = createStage(Theme.IOS, 88);
         const tile = stage.tile;
-        const container = tile.background as ListTileBackground;
         tile.title = "Title";
         parkPointer(stage);
         clickSpy.target = tile;
@@ -1025,19 +1030,19 @@ TestCase {
         const touch = touchEvent(tile);
         touch.press(0, tile, 100, 28).commit();
         testCase.skipIfActivationLost();
-        verify(container.pressed);
-        verify(!container.hovered);
+        verify(testCase.shown(tile, "pressed"));
+        verify(!testCase.shown(tile, "hovered"));
         touch.release(0, tile, 100, 28).commit();
         testCase.skipIfActivationLost();
-        verify(!container.hovered);
+        verify(!testCase.shown(tile, "hovered"));
         compare(clickSpy.count, 1);
         // and none while a mouse rests over the tile
         mouseMove(tile, 300, 28);
-        verify(container.hovered);
+        verify(testCase.shown(tile, "hovered"));
         touch.press(0, tile, 100, 28).commit();
         testCase.skipIfActivationLost();
-        verify(container.pressed);
-        verify(!container.hovered);
+        verify(testCase.shown(tile, "pressed"));
+        verify(!testCase.shown(tile, "hovered"));
         touch.release(0, tile, 100, 28).commit();
         testCase.skipIfActivationLost();
         compare(clickSpy.count, 2);
@@ -1051,7 +1056,7 @@ TestCase {
         clickSpy.target = tile;
         clickSpy.clear();
         mouseMove(tile, 300, 28);
-        verify(!(tile.background as ListTileBackground).hovered);
+        verify(!testCase.shown(tile, "hovered"));
         mouseClick(tile, 180, 28);
         compare(clickSpy.count, 0);
         wait(100);
@@ -1109,7 +1114,6 @@ TestCase {
         const stage = createStage(Theme.IOS, 104);
         const scheme = stage.Theme.colorScheme;
         const tile = stage.tile;
-        const container = tile.background as ListTileBackground;
         tile.title = "Title";
         tile.subtitle = "Supporting text";
         const icon = createIcon(stage, "bookmark_border");
@@ -1117,7 +1121,7 @@ TestCase {
         verify(tile.interactive);
         tile.interactive = false;
         verify(tile.enabled);
-        verify(!container.interactive);
+        verify(!(tile.background as ListTileSurface).interactive);
         clickSpy.target = tile;
         clickSpy.clear();
         holdSpy.target = tile;
@@ -1131,10 +1135,10 @@ TestCase {
 
         // the mouse: no hover, no press, no click, no long press
         mouseMove(tile, 300, 36);
-        verify(!container.hovered);
+        verify(!testCase.shown(tile, "hovered"));
         mousePress(tile, 120, 20);
         verify(!tile.down);
-        verify(!container.pressed);
+        verify(!testCase.shown(tile, "pressed"));
         wait(Application.styleHints.mousePressAndHoldInterval + 100);
         mouseRelease(tile, 120, 20);
         compare(holdSpy.count, 0);
@@ -1145,7 +1149,7 @@ TestCase {
         const touch = touchEvent(tile);
         touch.press(0, tile, 100, 36).commit();
         verify(!tile.down);
-        verify(!container.pressed);
+        verify(!testCase.shown(tile, "pressed"));
         touch.release(0, tile, 100, 36).commit();
         compare(clickSpy.count, 0);
 
@@ -1157,7 +1161,7 @@ TestCase {
         verify(stage.before.nextItemInFocusChain(true) !== tile);
         tile.forceActiveFocus(Qt.TabFocusReason);
         verify(tile.activeFocus);
-        verify(!container.focused);
+        verify(!testCase.shown(tile, "focused"));
         keyClick(Qt.Key_Space);
         keyClick(Qt.Key_Return);
         keyClick(Qt.Key_Enter);
@@ -1169,7 +1173,7 @@ TestCase {
         // back: everything as before
         stage.before.forceActiveFocus();
         tile.interactive = true;
-        verify(container.interactive);
+        verify((tile.background as ListTileSurface).interactive);
         compare(tile.focusPolicy, Qt.TabFocus);
         verify(tile.activeFocusOnTab);
         // the chain follows the system's setting too: where Tab reaches only text fields
@@ -1177,21 +1181,21 @@ TestCase {
         if (Application.styleHints.tabFocusBehavior === Qt.TabFocusAllControls)
             compare(stage.before.nextItemInFocusChain(true), tile);
         testCase.tabTo(tile);
-        verify(container.focused);
+        verify(testCase.shown(tile, "focused"));
         keyClick(Qt.Key_Space);
         keyClick(Qt.Key_Return);
         compare(clickSpy.count, 2);
         stage.before.forceActiveFocus();
         mouseMove(tile, 300, 36);
-        verify(container.hovered);
+        verify(testCase.shown(tile, "hovered"));
         mousePress(tile, 120, 20);
         testCase.skipIfActivationLost();
-        verify(container.pressed);
+        verify(testCase.shown(tile, "pressed"));
         mouseRelease(tile, 120, 20);
         testCase.skipIfActivationLost();
         compare(clickSpy.count, 3);
         touch.press(0, tile, 100, 36).commit();
-        verify(container.pressed);
+        verify(testCase.shown(tile, "pressed"));
         touch.release(0, tile, 100, 36).commit();
         compare(clickSpy.count, 4);
     }
@@ -1217,7 +1221,6 @@ TestCase {
     function test_dimmed() {
         const stage = createStage(Theme.IOS, 88);
         const tile = stage.tile;
-        const container = tile.background as ListTileBackground;
         tile.title = "Title";
         const icon = createIcon(stage, "bookmark_border");
         tile.leading = icon;
@@ -1235,7 +1238,7 @@ TestCase {
         clickSpy.clear();
         mouseClick(tile, 120, 20);
         tile.forceActiveFocus(Qt.TabFocusReason);
-        verify(!container.focused);
+        verify(!testCase.shown(tile, "focused"));
         keyClick(Qt.Key_Space);
         keyClick(Qt.Key_Return);
         compare(clickSpy.count, 0);
@@ -1293,7 +1296,7 @@ TestCase {
         mouseMove(tile, 100, tile.height / 2);
         verify(list.hover.hovered);
         verify(list.area.containsMouse);
-        verify(!(tile.background as ListTileBackground).hovered);
+        verify(!testCase.shown(tile, "hovered"));
         const onBox = box.mapToItem(tile, box.width / 2, box.height / 2);
         mouseMove(tile, onBox.x, onBox.y);
         verify((box as HoverBox).hover.hovered);

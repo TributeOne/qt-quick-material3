@@ -7,10 +7,10 @@
 # ListTileBackground, the fill and the feedback of the states; PressBlocker
 # (pressblocker.h), which keeps the presses from a tile without a tap. SwitchListTile draws
 # the SwitchIndicator of the part switch, CheckboxListTile the CheckBoxIndicator of the
-# part checkbox, RadioListTile the RadioIndicator of the part radio; its container is a
-# ListTileSurface (listtilesurface.h), which makes the feedback, a ListTileInk, with the first
-# hover, focus or press. The style's ItemDelegate (part itemdelegate) uses ListTileContent,
-# ListTileBackground and PressBlocker as well.
+# part checkbox, RadioListTile the RadioIndicator of the part radio. The container of all
+# but SwitchListTile is a ListTileSurface (listtilesurface.h), which makes the feedback, a
+# ListTileInk, with the first hover, focus or press. The style's ItemDelegate (part itemdelegate)
+# uses ListTileContent, ListTileSurface and PressBlocker as well.
 material3_add_part(
     SOURCES
         listtilelabel_p.h listtilelabel.cpp

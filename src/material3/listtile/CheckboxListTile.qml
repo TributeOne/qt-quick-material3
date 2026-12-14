@@ -161,12 +161,6 @@ T.CheckDelegate {
 
     Keys.onReturnPressed: control.click()
     Keys.onEnterPressed: control.click()
-    // only a release is a tap (StateLayer.confirm)
-    onDownChanged: {
-        if (!control.down)
-            container.cancel();
-    }
-    onReleased: container.confirm()
 
     // The source's Checkbox inside the tile, with MaterialTapTargetSize.shrinkWrap
     // (checkbox_list_tile.dart:561). The content places it as its leading or trailing
@@ -181,15 +175,10 @@ T.CheckDelegate {
         id: sensor
     }
 
-    background: ListTileBackground {
-        id: container
-
+    background: ListTileSurface {
         color: control.selected ? control.selectedTileColor : control.tileColor
-        focused: control.visualFocus
+        control: control
         hovered: sensor.hovered
-        pressed: control.down
-        pressX: control.pressX
-        pressY: control.pressY
     }
 
     contentItem: ListTileContent {

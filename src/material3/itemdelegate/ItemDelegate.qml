@@ -46,7 +46,7 @@ import Material3
 // - An app's own contentItem replaces the default one and fills the room inside the
 //   paddings. The style cannot color an app's items: an app reads highlighted and enabled
 //   itself there (Theme.colorScheme.primary for highlighted).
-// - The container is ListTile's (ListTileBackground): transparent, with the theme's ink
+// - The container is ListTile's (ListTileSurface): transparent, with the theme's ink
 //   colors of the source's ListTile for hovered (by a mouse, never a finger, HoverSensor),
 //   focused (from the keyboard, visualFocus) and pressed, with the splash in its own color.
 // - Sizes as a ListTile of one line: at least 56 high, four pixels less per step of the
@@ -131,17 +131,9 @@ T.ItemDelegate {
     Keys.onEnterPressed: control.activate()
     Keys.onPressed: event => control.blockActivationKey(event)
     Keys.onReleased: event => control.blockActivationKey(event)
-    // only a release is a tap (StateLayer.confirm)
-    onDownChanged: {
-        if (!control.down)
-            (control.background as ListTileBackground)?.cancel();
-    }
     // A word still being composed is in a text field's text before clicked()
     // (textfield/composedtext.h)
-    onReleased: {
-        ComposedText.commit();
-        (control.background as ListTileBackground)?.confirm();
-    }
+    onReleased: ComposedText.commit()
 
     // the hover of a mouse, never that of a finger
     HoverSensor {
@@ -174,13 +166,10 @@ T.ItemDelegate {
 
     // No ids on the background and the content item: an app that replaces one of them
     // then keeps Qt Quick Controls from creating the style's (deferred execution)
-    background: ListTileBackground {
-        interactive: control.interactive
-        focused: control.interactive && control.visualFocus
+    background: ListTileSurface {
+        control: control
         hovered: sensor.hovered
-        pressed: control.down
-        pressX: control.pressX
-        pressY: control.pressY
+        interactive: control.interactive
     }
 
     contentItem: ListTileContent {

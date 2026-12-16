@@ -1066,6 +1066,14 @@ Each is stated where the code is, with its sources; the file is named here.
 - **The place of the glyphs in a line** is computed from the line height in whole pixels,
   where the source computes it from the product before rounding: the baseline differs by
   at most 0.1 pixels in the fifteen styles (`textstyle.h`).
+- **The ellipsis of a single line that is cut off** stands at the end of its letters, where the
+  original puts it at the end of the layout: in a mirrored layout a Latin label or helper text of
+  a text field ends in "..." at the right, the original's at the left, and a Hebrew one that is not
+  mirrored the other way round. The original lays out the whole paragraph in the direction around
+  it; Qt takes the paragraph's direction from its first letter, and a `Text` has no property for
+  it (`src/material3/textfield/TextFieldDecoration.qml`).
+- **A tab's text that does not fit** ends in an ellipsis; the original fades it out
+  (`src/material3/tabs/TabButton.qml`).
 - **The highlight of Latin lines in a mirrored `MultilineTextField`:** the lines between the first
   and the last one are highlighted from where the longest line begins, in the original each from
   its own begin (`src/material3/textfield/MultilineTextField.qml`).

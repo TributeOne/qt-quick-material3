@@ -36,6 +36,9 @@ public:
     Q_INVOKABLE void watch(QObject *input);
 
     bool eventFilter(QObject *watched, QEvent *event) override;
+
+private:
+    QObject *m_answering = nullptr;
 };
 
 } // namespace Material3

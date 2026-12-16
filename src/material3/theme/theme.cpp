@@ -136,6 +136,11 @@ Theme::Inputs::Inputs()
 
 bool Theme::Inputs::operator==(const Inputs &other) const
 {
+    return resolvesAs(other) && selectionControls == other.selectionControls;
+}
+
+bool Theme::Inputs::resolvesAs(const Inputs &other) const
+{
     return brightness == other.brightness && platform == other.platform
             && fontFamily == other.fontFamily && colorSchemeSeed == other.colorSchemeSeed;
 }
@@ -244,6 +249,18 @@ void Theme::setColorSchemeSeed(const QColor &colorSchemeSeed)
 void Theme::resetColorSchemeSeed()
 {
     resetInput(ColorSchemeSeedInput);
+}
+
+void Theme::setSelectionControls(SelectionControls selectionControls)
+{
+    Inputs inputs = m_inputs;
+    inputs.selectionControls = selectionControls;
+    setExplicit(SelectionControlsInput, inputs);
+}
+
+void Theme::resetSelectionControls()
+{
+    resetInput(SelectionControlsInput);
 }
 
 VisualDensity Theme::defaultDensityForPlatform(Platform platform)
@@ -363,7 +380,8 @@ void Theme::setSource(Theme *source)
         return;
     using Signal = void (Theme::*)();
     for (const Signal signal : { &Theme::brightnessChanged, &Theme::platformChanged,
-                                 &Theme::fontFamilyChanged, &Theme::colorSchemeSeedChanged })
+                                 &Theme::fontFamilyChanged, &Theme::colorSchemeSeedChanged,
+                                 &Theme::selectionControlsChanged })
         m_sourceConnections.append(connect(source, signal, this, &Theme::inheritFromSource));
     // The item or window the source is attached to goes before the source; the popup's
     // parent property is not read again while it goes.
@@ -392,6 +410,8 @@ Theme::Inputs Theme::inheritedInputs(const Theme *parent) const
         inputs.fontFamily = m_inputs.fontFamily;
     if (m_explicit & ColorSchemeSeedInput)
         inputs.colorSchemeSeed = m_inputs.colorSchemeSeed;
+    if (m_explicit & SelectionControlsInput)
+        inputs.selectionControls = m_inputs.selectionControls;
     return inputs;
 }
 
@@ -420,8 +440,9 @@ void Theme::setInputs(const Inputs &inputs)
     const Inputs old = std::exchange(m_inputs, inputs);
 
     // first everything derived, so that a binding that runs on any of the signals below
-    // reads values that fit together
-    resolve();
+    // reads values that fit together; the selection controls alone derive nothing
+    if (!old.resolvesAs(m_inputs))
+        resolve();
 
     if (old.brightness != m_inputs.brightness)
         emit brightnessChanged();
@@ -431,6 +452,8 @@ void Theme::setInputs(const Inputs &inputs)
         emit fontFamilyChanged();
     if (old.colorSchemeSeed != m_inputs.colorSchemeSeed)
         emit colorSchemeSeedChanged();
+    if (old.selectionControls != m_inputs.selectionControls)
+        emit selectionControlsChanged();
 
     const auto children = attachedChildren();
     for (QQuickAttachedPropertyPropagator *child : children) {

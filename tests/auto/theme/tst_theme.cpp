@@ -21,6 +21,7 @@ private slots:
     void resetWithoutParent();
     void darkOfExplicitBrightness();
     void systemChangesItsScheme();
+    void selectionControlsChangeNothingElse();
 };
 
 static Theme::Platform hostPlatform()
@@ -146,6 +147,29 @@ void tst_Theme::systemChangesItsScheme()
     // the change it did not follow is there when it begins to
     fixed->resetBrightness();
     QVERIFY(fixed->isDark());
+}
+
+// The selection controls are no input of the colors or the text styles
+void tst_Theme::selectionControlsChangeNothingElse()
+{
+    QObject object;
+    Theme *theme = Theme::qmlAttachedProperties(&object);
+    QSignalSpy selectionSpy(theme, &Theme::selectionControlsChanged);
+    QSignalSpy colorSchemeSpy(theme, &Theme::colorSchemeChanged);
+    QSignalSpy textThemeSpy(theme, &Theme::textThemeChanged);
+    QSignalSpy platformSpy(theme, &Theme::platformChanged);
+
+    theme->setSelectionControls(Theme::StyleControls);
+    theme->setSelectionControls(Theme::StyleControls);
+    QCOMPARE(theme->selectionControls(), Theme::StyleControls);
+    QCOMPARE(selectionSpy.count(), 1);
+    theme->resetSelectionControls();
+    QCOMPARE(theme->selectionControls(), Theme::PlatformControls);
+    QCOMPARE(selectionSpy.count(), 2);
+
+    QCOMPARE(colorSchemeSpy.count(), 0);
+    QCOMPARE(textThemeSpy.count(), 0);
+    QCOMPARE(platformSpy.count(), 0);
 }
 
 QTEST_MAIN(tst_Theme)

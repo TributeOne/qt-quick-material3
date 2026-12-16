@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "passwordentry.h"
 
+#include "textfield/editorhints.h"
+
 #include <QtGui/QInputMethodEvent>
 
 namespace Material3 {
@@ -23,10 +25,8 @@ bool PasswordEntry::eventFilter(QObject *watched, QEvent *event)
     auto *query = static_cast<QInputMethodQueryEvent *>(event);
     if (!(query->queries() & Qt::ImHints) || watched->property("echoMode").toInt() != password)
         return false;
-    // the input answers first
-    watched->event(event);
-    query->setValue(Qt::ImHints, query->value(Qt::ImHints).toInt() | int(Qt::ImhHiddenText));
-    return true;
+    // the input answers first, and the other filters on it (addInputMethodHints())
+    return addInputMethodHints(watched, event, int(Qt::ImhHiddenText), m_answering);
 }
 
 } // namespace Material3

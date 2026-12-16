@@ -26,7 +26,8 @@ import Material3
 // It is Qt's TextArea, read-only: a mouse selects by a drag, a double click a word, and the
 // platform's keys select all and copy; selectedText, select(), copy() and deselect() are there
 // for the app. A drag of a finger scrolls the page around it. Where the platform offers handles
-// and a menu for a text that can only be read, as Qt's plugin for iOS does, it has them.
+// and a menu for a text that can only be read, as Qt's plugin for iOS does, it has them, unless
+// Theme.selectionControls is Theme.StyleControls (the style's are not ported yet).
 //
 // selectionColor is the primary color at 40 % (selectable_text.dart:739-750), and the letters
 // keep their color. Another press or focus elsewhere that takes the focus ends the selection.
@@ -83,5 +84,11 @@ T.TextArea {
 
         lineHeight: control.lineHeight
         editor: control
+    }
+
+    // No selection UI of the platform with the style's controls (editorhints.h)
+    EditorHints {
+        target: control
+        hints: control.Theme.selectionControls === Theme.StyleControls ? Qt.ImhNoEditMenu | Qt.ImhNoTextHandles : 0
     }
 }

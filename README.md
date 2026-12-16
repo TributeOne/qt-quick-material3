@@ -119,6 +119,7 @@ What an app sets:
 | `Theme.platform` | Whose conventions the controls follow: `Theme.Android`, `Theme.Fuchsia`, `Theme.IOS`, `Theme.Linux`, `Theme.MacOS`, `Theme.Windows`. Default: the platform the app runs on |
 | `Theme.fontFamily` | The font family. Default empty: the platform's own |
 | `Theme.colorSchemeSeed` | A color to compute the color scheme from. Default unset: the fixed baseline scheme |
+| `Theme.selectionControls` | Whose handles, menu and magnifier a selection in `TextField`, `MultilineTextField` and `SelectableText` has: `Theme.PlatformControls` (the default: the platform's own, as Qt's plugin for iOS shows them) or `Theme.StyleControls` (the style's). A field takes a change with its next focus. The style's controls are not ported yet, so with `Theme.StyleControls` a selection on iOS has none. Not from the original's `ThemeData`, which chooses them per field |
 
 What follows from that, read-only:
 

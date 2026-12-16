@@ -86,7 +86,8 @@ import Material3
 //   into the one above. Qt tells iOS the paragraph of the cursor and not the text (Qt 6.11.3:
 //   qquicktextcontrol.cpp:1436, qiostextresponder.mm:724), as of every TextEdit.
 // - Not ported: maxLength and its counter, textAlign, textAlignVertical, prefixText, the
-//   toolbar, the handles and the magnifier of a selection.
+//   toolbar, the handles and the magnifier of a selection; Theme.StyleControls only takes the
+//   platform's away.
 FocusScope {
     id: root
 
@@ -375,6 +376,12 @@ FocusScope {
         editor: edit
 
         onCursorMoved: watch.caretReveal?.showCaret()
+    }
+
+    // No selection UI of the platform with the style's controls (editorhints.h)
+    EditorHints {
+        target: edit
+        hints: root.Theme.selectionControls === Theme.StyleControls ? Qt.ImhNoEditMenu | Qt.ImhNoTextHandles : 0
     }
 
     Loader {

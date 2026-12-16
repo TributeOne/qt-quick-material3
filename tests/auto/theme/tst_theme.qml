@@ -90,6 +90,8 @@ TestCase {
         compare(Theme.System, 0);
         compare(Theme.Light, 1);
         compare(Theme.Dark, 2);
+        compare(Theme.PlatformControls, 0);
+        compare(Theme.StyleControls, 1);
     }
 
     function test_childInheritsFromParent() {
@@ -235,6 +237,39 @@ TestCase {
         window.popup.Theme.brightness = Theme.Dark;
         compare(window.popupContent.Theme.dark, true);
         window.popup.close();
+    }
+
+    function test_selectionControlsDefaultToThePlatforms() {
+        const tree = createTree();
+        compare(tree.grandchild.Theme.selectionControls, Theme.PlatformControls);
+    }
+
+    function test_selectionControlsInherited() {
+        const tree = createTree();
+        // attach the grandchild's object before the parent's value changes
+        compare(tree.grandchild.Theme.selectionControls, Theme.PlatformControls);
+        tree.Theme.selectionControls = Theme.StyleControls;
+        compare(tree.grandchild.Theme.selectionControls, Theme.StyleControls);
+
+        // and by a popup from its parent item
+        const window = createTemporaryObject(windowComponent, testCase) as PopupWindow;
+        verify(window);
+        window.Theme.selectionControls = Theme.StyleControls;
+        compare(window.popupContent.Theme.selectionControls, Theme.StyleControls);
+        window.pane.Theme.selectionControls = Theme.PlatformControls;
+        compare(window.popupContent.Theme.selectionControls, Theme.PlatformControls);
+    }
+
+    function test_selectionControlsResetFollowsTheParent() {
+        const tree = createTree();
+        tree.Theme.selectionControls = Theme.StyleControls;
+        tree.child.Theme.selectionControls = Theme.PlatformControls;
+        compare(tree.grandchild.Theme.selectionControls, Theme.PlatformControls);
+
+        tree.child.Theme.selectionControls = undefined;
+        compare(tree.grandchild.Theme.selectionControls, Theme.StyleControls);
+        tree.Theme.selectionControls = Theme.PlatformControls;
+        compare(tree.grandchild.Theme.selectionControls, Theme.PlatformControls);
     }
 
     function test_darkFollowsBrightness() {

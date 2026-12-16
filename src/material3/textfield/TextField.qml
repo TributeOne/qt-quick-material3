@@ -81,8 +81,8 @@ import Material3
 //   (engine behaviour, not read): the source's highlight, and its glyphs, stand 0.25 further
 //   right for bodyLarge, as every text of this module does against the original.
 // - Not ported: the toolbar, the handles and the magnifier of a selection, the counter of
-//   maximumLength, suffixText. A field of more than one line (maxLines) is
-//   MultilineTextField.
+//   maximumLength, suffixText; Theme.StyleControls only takes the platform's away. A field of
+//   more than one line (maxLines) is MultilineTextField.
 T.TextField {
     id: control
 
@@ -251,6 +251,12 @@ T.TextField {
     // The hover that is shown is a mouse's, never a finger's (HoverSensor.qml)
     HoverSensor {
         id: sensor
+    }
+
+    // No selection UI of the platform with the style's controls (editorhints.h)
+    EditorHints {
+        target: control
+        hints: control.Theme.selectionControls === Theme.StyleControls ? Qt.ImhNoEditMenu | Qt.ImhNoTextHandles : 0
     }
 
     Component {

@@ -39,8 +39,9 @@ namespace Material3 {
 //
 // To add a resolved value (the color scheme, the text theme, ...): a read-only property
 // with its own change signal, computed in resolve() from m_inputs. resolve() runs whenever
-// an input of this object changed, by a setter, a reset or inheritance, and when the
-// system's color scheme changed; nothing else has to be connected.
+// an input of this object that it reads changed (Inputs::resolvesAs()), by a setter, a reset
+// or inheritance, and when the system's color scheme changed; nothing else has to be
+// connected.
 class Theme : public QQuickAttachedPropertyPropagator
 {
     Q_OBJECT
@@ -52,6 +53,9 @@ class Theme : public QQuickAttachedPropertyPropagator
                NOTIFY fontFamilyChanged FINAL)
     Q_PROPERTY(QColor colorSchemeSeed READ colorSchemeSeed WRITE setColorSchemeSeed
                RESET resetColorSchemeSeed NOTIFY colorSchemeSeedChanged FINAL)
+    Q_PROPERTY(SelectionControls selectionControls READ selectionControls
+               WRITE setSelectionControls RESET resetSelectionControls
+               NOTIFY selectionControlsChanged FINAL)
     Q_PROPERTY(bool dark READ isDark NOTIFY darkChanged FINAL)
     Q_PROPERTY(Material3::ColorScheme colorScheme READ colorScheme NOTIFY colorSchemeChanged
                FINAL)
@@ -94,6 +98,15 @@ public:
     };
     Q_ENUM(TapTargetSize)
 
+    // Whose handles, menu and magnifier a selection in the style's text controls has. Not from
+    // the source's ThemeData: the source chooses them per text field (selectionControls of
+    // TextField and SelectableText).
+    enum SelectionControls {
+        PlatformControls, // the platform's own, where it has them (Qt's plugin for iOS)
+        StyleControls, // the style's, which are not ported yet: none
+    };
+    Q_ENUM(SelectionControls)
+
     // The smallest width and height of what takes taps when tapTargetSize is Padded:
     // kMinInteractiveDimension (constants.dart:27)
     static constexpr qreal minInteractiveDimension = 48.0;
@@ -121,6 +134,12 @@ public:
     QColor colorSchemeSeed() const { return m_inputs.colorSchemeSeed; }
     void setColorSchemeSeed(const QColor &colorSchemeSeed);
     void resetColorSchemeSeed();
+
+    // Default: PlatformControls. The text controls tell the platform when they get the focus
+    // (EditorHints).
+    SelectionControls selectionControls() const { return m_inputs.selectionControls; }
+    void setSelectionControls(SelectionControls selectionControls);
+    void resetSelectionControls();
 
     // The brightness in effect: System resolved against the system's color scheme
     bool isDark() const { return m_dark; }
@@ -160,6 +179,7 @@ signals:
     void platformChanged();
     void fontFamilyChanged();
     void colorSchemeSeedChanged();
+    void selectionControlsChanged();
     void darkChanged();
     void colorSchemeChanged();
     void textThemeChanged();
@@ -182,15 +202,20 @@ private:
         Platform platform;
         QString fontFamily;
         QColor colorSchemeSeed;
+        // no input of resolve()
+        SelectionControls selectionControls = PlatformControls;
 
         Inputs();
         bool operator==(const Inputs &other) const;
+        // whether resolve() computes the same from both
+        bool resolvesAs(const Inputs &other) const;
     };
     enum Input {
         BrightnessInput = 0x1,
         PlatformInput = 0x2,
         FontFamilyInput = 0x4,
         ColorSchemeSeedInput = 0x8,
+        SelectionControlsInput = 0x10,
     };
 
     // the property is named like the constant, which a member function cannot be

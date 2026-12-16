@@ -187,7 +187,7 @@ T.Menu {
     // The surface of the moment (popup_menu.dart:770, 812), placed by Qt in every frame
     height: control.fullHeight * control.heightFactor
 
-    popupType: T.Popup.Item // docs/decisions/0010
+    popupType: T.Popup.Item // docs/decisions/0010; a tool may set another type, 0022
     // The barrier takes no pointer while the menu closes (see above)
     modal: !control.closing
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnReleaseOutside

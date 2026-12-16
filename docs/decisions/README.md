@@ -28,6 +28,7 @@ before changing it.
 | [0020](0020-gallery-scrolling-as-a-build-setting.md) | The gallery can scroll with the original's physics, as a build setting of its own |
 | [0021](0021-each-page-has-its-app-bar-and-the-page-stack-is-a-build-setting.md) | Each gallery page has its own app bar, and the page stack follows the build setting of 0020 |
 | [0022](0022-a-tool-may-make-a-menu-native.md) | A tool from outside may show a menu of this style as a native menu |
+| [0023](0023-material-selection-parts-on-every-platform.md) | The selection parts of text are the Material ones on every platform |
 
 ## Adding a record
 

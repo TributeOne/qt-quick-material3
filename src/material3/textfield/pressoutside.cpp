@@ -162,6 +162,22 @@ static const QQuickItem *pressedItem(const QQuickItem *item, const QPointF &posi
     return contains && item->acceptedMouseButtons() != Qt::NoButton ? item : nullptr;
 }
 
+// A handle of the field's selection (TextSelectionHandle.qml), which lies in the overlay or in the
+// item of a popup there, and names the editor it belongs to
+static bool isHandleAt(const QQuickItem *item, const QQuickItem *owner, const QPointF &position)
+{
+    if (!item->isVisible())
+        return false;
+    const auto *editor = item->property("selectionOf").value<QQuickItem *>();
+    if (editor && (editor == owner || owner->isAncestorOf(editor)) && isAt(item, position))
+        return true;
+    const auto children = item->childItems();
+    return std::any_of(children.cbegin(), children.cend(),
+                       [owner, &position](const QQuickItem *child) {
+                           return isHandleAt(child, owner, position);
+                       });
+}
+
 QQuickItem *PressOutside::owner() const
 {
     for (QQuickItem *item = m_field->parentItem(); item; item = item->parentItem()) {
@@ -187,6 +203,8 @@ bool PressOutside::isInside(const QPointF &position) const
     for (const QQuickItem *layer : layers) {
         if (!layer->inherits("QQuickOverlay"))
             continue;
+        if (isHandleAt(layer, owner, position))
+            return true;
         const auto items = layer->childItems();
         for (const QQuickItem *item : items) {
             const QObject *popup = item->parent();

@@ -103,7 +103,7 @@ public:
     // TextField and SelectableText).
     enum SelectionControls {
         PlatformControls, // the platform's own, where it has them (Qt's plugin for iOS)
-        StyleControls, // the style's, which are not ported yet: none
+        StyleControls, // the style's: the handles; the toolbar and the magnifier not yet
     };
     Q_ENUM(SelectionControls)
 

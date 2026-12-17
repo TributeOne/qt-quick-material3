@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+// The scenes text_selection/handles_*: a text field of 280 with the text
+// "Lorem ipsum dolor", centered, with the style's selection controls. The
+// original reaches the state with a touch: a tap at the end of "ipsum" for
+// handles_collapsed, a long press on "ipsum" for handles_selection. The scene
+// hands the same gesture to the field's handles when it completes, after the
+// focus and, for the tap, the cursor that Qt's own release would give
+// (TextSelectionHandles.qml): no touch and no wall clock.
+//
+// The parts handle, handle_start and handle_end are the bounds of the painted
+// drop (DropBounds.qml), selection the painted highlight. input is the field's
+// line of text, a text part as in text_field/*, so that its letters are
+// checked by coverage and not pixel by pixel: Qt draws them with its subpixel
+// edges and puts the letter spacing after each glyph (TextField.qml). The
+// original's scenes have no such part; a part of Qt's alone passes.
+
+import QtQuick
+import Material3
+import Material3Compare
+
+Scene {
+    id: scene
+
+    // Whether the word is selected; else the cursor is at its end
+    property bool selects: false
+    readonly property alias field: field
+
+    // "ipsum"
+    readonly property int wordStart: 6
+    readonly property int wordEnd: 11
+
+    target: field
+
+    Component.onCompleted: {
+        field.forceActiveFocus();
+        const input = field.inputItem;
+        if (scene.selects) {
+            const start = field.positionToRectangle(scene.wordStart).x;
+            const end = field.positionToRectangle(scene.wordEnd).x;
+            field.selectionHandles.longPressed(Qt.point(input.x + (start + end) / 2, input.y + input.height / 2));
+        } else {
+            field.cursorPosition = scene.wordEnd;
+            const place = field.positionToRectangle(scene.wordEnd).x;
+            field.selectionHandles.tapped(Qt.point(input.x + place, input.y + input.height / 2), 1);
+        }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        color: scene.Theme.colorScheme.surface
+    }
+
+    TextField {
+        id: field
+
+        anchors.alignWhenCentered: false
+        anchors.centerIn: parent
+        width: 280
+        text: "Lorem ipsum dolor"
+        Theme.selectionControls: Theme.StyleControls
+    }
+}

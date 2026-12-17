@@ -57,6 +57,7 @@ private slots:
     void theKeyboardGoesFirst();
     void canBeTurnedOff();
     void onlyWithTheFocus();
+    void handlesOfTheField();
 
 private:
     void load(const QByteArray &body, const QByteArray &platform = "MacOS");
@@ -598,6 +599,28 @@ void tst_PressOutside::onlyWithTheFocus()
     m_field->setFocus(false);
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QCOMPARE(watchers(), 0);
+}
+
+// A stylus on a handle of the field's selection, which lies in the window's overlay, keeps the
+// focus: the source's handles are in the field's TextFieldTapRegion
+// (flutter 3.47.9: widgets/text_selection.dart:1803-1806)
+void tst_PressOutside::handlesOfTheField()
+{
+    load("TextField { objectName: \"field\"; x: 20; y: 20; width: 280\n"
+         "text: \"alpha beta gamma\"; Theme.selectionControls: Theme.StyleControls }",
+         "Android");
+    if (QTest::currentTestFailed())
+        return;
+    // a finger's tap shows the collapsed handle
+    const QPoint inside = middleOf(m_field);
+    press(Finger, inside);
+    release(Finger, inside);
+    QTRY_VERIFY(m_field->property("startHandleItem").value<QQuickItem *>());
+    auto *handle = m_field->property("startHandleItem").value<QQuickItem *>();
+    QVERIFY(m_field->hasActiveFocus());
+    press(Stylus, middleOf(handle));
+    release(Stylus, middleOf(handle));
+    QVERIFY(m_field->hasActiveFocus());
 }
 
 int main(int argc, char **argv)

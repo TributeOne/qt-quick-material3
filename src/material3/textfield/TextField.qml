@@ -80,9 +80,13 @@ import Material3
 //   engine puts half of the letter spacing before each glyph, Qt all of it after the glyph
 //   (engine behaviour, not read): the source's highlight, and its glyphs, stand 0.25 further
 //   right for bodyLarge, as every text of this module does against the original.
-// - Not ported: the toolbar, the handles and the magnifier of a selection, the counter of
-//   maximumLength, suffixText; Theme.StyleControls only takes the platform's away. A field of
-//   more than one line (maxLines) is MultilineTextField.
+// - With Theme.StyleControls the field draws the source's handles of a selection
+//   (TextSelectionHandles.qml); the gestures that show them stay the platform's, as in the source.
+//   Switching selectionControls takes the style's away at once; the platform's follow from the
+//   next focus (editorhints.h).
+// - Not ported: the toolbar and the magnifier of a selection, a long press that goes on into a
+//   drag, a triple tap, the counter of maximumLength, suffixText. A field of more than one line
+//   (maxLines) is MultilineTextField.
 T.TextField {
     id: control
 
@@ -150,6 +154,14 @@ T.TextField {
     readonly property Item inputItem: inputBox
     // The highlight of the selection, as far as it lies in the input
     readonly property Item selectionItem: selectionBox.visible ? selectionBox : null
+    // The drawn handles of a selection with Theme.StyleControls, not turned, while they are
+    // there: the collapsed one under the cursor is the start (TextSelectionHandles.qml)
+    readonly property Item startHandleItem: handles.startHandleItem
+    readonly property Item endHandleItem: handles.endHandleItem
+    // The handles of a selection and what the taps and long presses do for them
+    // (TextSelectionHandles.qml). Not for apps: the comparison's scenes reach their states through
+    // it.
+    readonly property alias selectionHandles: handles
 
     // No width of its own, see above
     implicitWidth: Math.max(control.contentWidth, decoration.hintImplicitWidth) + control.leftPadding + control.rightPadding
@@ -257,6 +269,32 @@ T.TextField {
     EditorHints {
         target: control
         hints: control.Theme.selectionControls === Theme.StyleControls ? Qt.ImhNoEditMenu | Qt.ImhNoTextHandles : 0
+    }
+
+    // The taps and long presses of a finger or a stylus, for the style's handles
+    TapHandler {
+        id: tap
+
+        enabled: handles.gestures
+        acceptedDevices: PointerDevice.TouchScreen | PointerDevice.Stylus
+        // kLongPressTimeout (flutter: gestures/constants.dart:29)
+        longPressThreshold: 0.5
+
+        onTapped: handles.tapped(tap.point.position, tap.tapCount)
+        onLongPressed: handles.longPressed(tap.point.position)
+        onPressedChanged: {
+            if (!tap.pressed)
+                handles.released();
+        }
+    }
+
+    TextSelectionHandles {
+        id: handles
+
+        input: control
+        viewport: inputBox
+        lineHeight: inputBox.height
+        leading: inputBox.leading
     }
 
     Component {

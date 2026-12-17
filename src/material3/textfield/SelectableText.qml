@@ -27,7 +27,10 @@ import Material3
 // platform's keys select all and copy; selectedText, select(), copy() and deselect() are there
 // for the app. A drag of a finger scrolls the page around it. Where the platform offers handles
 // and a menu for a text that can only be read, as Qt's plugin for iOS does, it has them, unless
-// Theme.selectionControls is Theme.StyleControls (the style's are not ported yet).
+// Theme.selectionControls is Theme.StyleControls: then a double tap and a long press of a finger
+// select a word and show the source's two handles, and a tap ends the selection; there is no
+// handle for a cursor (TextSelectionHandles.qml). Switching takes the style's away at once; the
+// platform's follow from the next focus.
 //
 // selectionColor is the primary color at 40 % (selectable_text.dart:739-750), and the letters
 // keep their color. Another press or focus elsewhere that takes the focus ends the selection.
@@ -40,12 +43,21 @@ import Material3
 // Known deviations from the source: the highlight is Qt's, as high as the letters, so that there
 // is a gap between two lines. The arrow keys with Shift change no selection unless the app sets
 // selectByKeyboard. A press beside it on something that takes no focus leaves the selection.
-// Not ported: rich text, maxLines, textAlign (Qt's horizontalAlignment is there), showCursor.
+// Not ported: rich text, maxLines, textAlign (Qt's horizontalAlignment is there), showCursor, the
+// toolbar and the magnifier of a selection.
 T.TextArea {
     id: control
 
     // The height of a line as a multiple of the font's size
     property real lineHeight: control.Theme.textTheme.bodyMedium.lineHeight
+
+    // The drawn handles of a selection, as TextField has them; there is no collapsed one
+    readonly property Item startHandleItem: handles.startHandleItem
+    readonly property Item endHandleItem: handles.endHandleItem
+    // The handles of a selection and what the taps and long presses do for them
+    // (TextSelectionHandles.qml). Not for apps: the comparison's scenes reach their states through
+    // it.
+    readonly property alias selectionHandles: handles
 
     // The width of the text in one line; the text and the font are named for the binding
     function widthOf(text: string, font: font): real {
@@ -84,6 +96,40 @@ T.TextArea {
 
         lineHeight: control.lineHeight
         editor: control
+    }
+
+    // The taps and long presses of a finger or a stylus, for the style's handles
+    TapHandler {
+        id: tap
+
+        enabled: handles.gestures
+        acceptedDevices: PointerDevice.TouchScreen | PointerDevice.Stylus
+        // kLongPressTimeout (flutter: gestures/constants.dart:29)
+        longPressThreshold: 0.5
+
+        onTapped: handles.tapped(tap.point.position, tap.tapCount)
+        onLongPressed: handles.longPressed(tap.point.position)
+        onPressedChanged: {
+            if (!tap.pressed)
+                handles.released();
+        }
+    }
+
+    TextSelectionHandles {
+        id: handles
+
+        area: control
+        lines: lines
+        viewport: control
+        lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.lineHeight)
+        leading: (handles.lineHeight - (metrics.ascent + metrics.descent)) / 2
+        collapsedHandle: false
+    }
+
+    FontMetrics {
+        id: metrics
+
+        font: control.font
     }
 
     // No selection UI of the platform with the style's controls (editorhints.h)

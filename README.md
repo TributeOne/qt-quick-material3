@@ -119,7 +119,7 @@ What an app sets:
 | `Theme.platform` | Whose conventions the controls follow: `Theme.Android`, `Theme.Fuchsia`, `Theme.IOS`, `Theme.Linux`, `Theme.MacOS`, `Theme.Windows`. Default: the platform the app runs on |
 | `Theme.fontFamily` | The font family. Default empty: the platform's own |
 | `Theme.colorSchemeSeed` | A color to compute the color scheme from. Default unset: the fixed baseline scheme |
-| `Theme.selectionControls` | Whose handles, menu and magnifier a selection in `TextField`, `MultilineTextField` and `SelectableText` has: `Theme.PlatformControls` (the default: the platform's own, as Qt's plugin for iOS shows them) or `Theme.StyleControls` (the style's). A field takes a change with its next focus. The style's controls are not ported yet, so with `Theme.StyleControls` a selection on iOS has none. Not from the original's `ThemeData`, which chooses them per field |
+| `Theme.selectionControls` | Whose handles, menu and magnifier a selection in `TextField`, `MultilineTextField` and `SelectableText` has: `Theme.PlatformControls` (the default: the platform's own, as Qt's plugin for iOS shows them) or `Theme.StyleControls` (the style's). With `Theme.StyleControls` a finger or a stylus on Android, Fuchsia and iOS shows the original's Material handles (a tap, a double tap, a long press, with the gestures of the platform as in the original); the toolbar and the magnifier are not ported yet. A change takes the style's handles away at once; the platform's own follow from the next focus. Not from the original's `ThemeData`, which chooses them per field |
 
 What follows from that, read-only:
 
@@ -1140,8 +1140,13 @@ Each is stated where the code is, with its sources; the file is named here.
   a group out (read, not tried). Qt gives a tap on the chosen button a `clicked()`, where the
   original says nothing. A screen reader hears a radio button and whether it is checked, not
   its place in the group (`src/material3/radio/RadioButton.qml`, `radiochoice.h`).
-- **TextField:** the selection toolbar, handles, magnifier, the counter of `maximumLength`
-  and `suffixText` are not ported. The `prefixText` is an element of its own
+- **TextField:** the selection toolbar and magnifier, the counter of `maximumLength`
+  and `suffixText` are not ported. The handles of `Theme.StyleControls` (also in
+  `MultilineTextField` and `SelectableText`): words end where Qt's do, at punctuation too, where
+  the original keeps "don't" one word; a change of the text or the selection that an app makes
+  takes them away, the original keeps them; a long press does not go on into a drag; a drag of a
+  handle begins after 36 pixels along one axis, the original's after 36 in any direction
+  (`src/material3/textfield/TextSelectionHandles.qml`). The `prefixText` is an element of its own
   for assistive technology in the original, read before the field; here it is the first line of
   the field's name, while it shows as there. A focus an app gives with `forceActiveFocus`
   selects nothing; only the tab key selects all, on desktop platforms (`TextField.qml`).

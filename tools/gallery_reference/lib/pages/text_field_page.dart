@@ -3,7 +3,10 @@
 // The text field in its three decorations: the default underline, filled and outlined.
 // Each with a label and a helper text, one with the error text that the switch at the top
 // turns on, one with icons, one with a text before the input, one disabled, and a password
-// field. The field without a label shows a hint.
+// field. The field without a label shows a hint. The second switch gives the fields the
+// Material handles of a selection on every platform (materialTextSelectionHandleControls,
+// text_selection.dart:317-318), which the Qt page's Theme.StyleControls stands for (decision
+// 0023); off, a field has its platform's (text_field.dart:1618-1702).
 //
 // The Qt side's TextField is the original's TextField with its InputDecoration laid flat
 // on it: filled is InputDecoration.filled, border Underline and Outline are an
@@ -26,8 +29,10 @@ class TextFieldPage extends StatefulWidget {
 class _TextFieldPageState extends State<TextFieldPage> {
   // The text beside the switch, which is also the switch's name
   static const String _errorSwitchText = 'Show the error';
+  static const String _controlsSwitchText = "The style's selection handles";
 
   bool _showError = false;
+  bool _styleControls = false;
 
   @override
   Widget build(BuildContext context) {
@@ -49,12 +54,36 @@ class _TextFieldPageState extends State<TextFieldPage> {
             ),
           ],
         ),
+        Row(
+          spacing: 16,
+          children: <Widget>[
+            Semantics(
+              label: _controlsSwitchText,
+              child: Switch(
+                value: _styleControls,
+                onChanged: (bool value) =>
+                    setState(() => _styleControls = value),
+              ),
+            ),
+            const Expanded(
+              child: ExcludeSemantics(child: PageText(_controlsSwitchText)),
+            ),
+          ],
+        ),
         const SectionTitle('Underline (the default)'),
-        _Decoration(showError: _showError),
+        _Decoration(showError: _showError, styleControls: _styleControls),
         const SectionTitle('Filled', topMargin: 16),
-        _Decoration(showError: _showError, filled: true),
+        _Decoration(
+          showError: _showError,
+          styleControls: _styleControls,
+          filled: true,
+        ),
         const SectionTitle('Outlined', topMargin: 16),
-        _Decoration(showError: _showError, outlined: true),
+        _Decoration(
+          showError: _showError,
+          styleControls: _styleControls,
+          outlined: true,
+        ),
       ],
     );
   }
@@ -64,11 +93,13 @@ class _TextFieldPageState extends State<TextFieldPage> {
 class _Decoration extends StatefulWidget {
   const _Decoration({
     required this.showError,
+    required this.styleControls,
     this.filled = false,
     this.outlined = false,
   });
 
   final bool showError;
+  final bool styleControls;
   final bool filled;
   final bool outlined;
 
@@ -110,18 +141,24 @@ class _DecorationState extends State<_Decoration> {
     );
   }
 
+  // the Material handles, or the platform's
+  TextSelectionControls? get _controls =>
+      widget.styleControls ? materialTextSelectionHandleControls : null;
+
   @override
   Widget build(BuildContext context) {
     return Column(
       spacing: 16,
       children: <Widget>[
         TextField(
+          selectionControls: _controls,
           decoration: _decoration(
             labelText: 'Label',
             helperText: 'Supporting text',
           ),
         ),
         TextField(
+          selectionControls: _controls,
           decoration: _decoration(
             labelText: 'Label',
             helperText: 'Supporting text',
@@ -129,6 +166,7 @@ class _DecorationState extends State<_Decoration> {
           ),
         ),
         TextField(
+          selectionControls: _controls,
           decoration: _decoration(
             labelText: 'Label',
             prefixIcon: const Icon(Icons.menu),
@@ -136,14 +174,20 @@ class _DecorationState extends State<_Decoration> {
           ),
         ),
         TextField(
+          selectionControls: _controls,
           decoration: _decoration(labelText: 'Label', prefixText: r'$ '),
         ),
-        TextField(decoration: _decoration(hintText: 'Hint')),
         TextField(
+          selectionControls: _controls,
+          decoration: _decoration(hintText: 'Hint'),
+        ),
+        TextField(
+          selectionControls: _controls,
           obscureText: true,
           decoration: _decoration(labelText: 'Password'),
         ),
         TextField(
+          selectionControls: _controls,
           enabled: false,
           controller: _disabledText,
           decoration: _decoration(labelText: 'Label'),

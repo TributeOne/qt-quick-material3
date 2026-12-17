@@ -85,9 +85,10 @@ import Material3
 // - A delete key that is held on iOS stops at the begin of a paragraph; another press goes on
 //   into the one above. Qt tells iOS the paragraph of the cursor and not the text (Qt 6.11.3:
 //   qquicktextcontrol.cpp:1436, qiostextresponder.mm:724), as of every TextEdit.
+// - With Theme.StyleControls the handles of a selection are the source's, as in TextField; an end
+//   that is scrolled out of the field has its handle faded out.
 // - Not ported: maxLength and its counter, textAlign, textAlignVertical, prefixText, the
-//   toolbar, the handles and the magnifier of a selection; Theme.StyleControls only takes the
-//   platform's away.
+//   toolbar and the magnifier of a selection, a long press that goes on into a drag.
 FocusScope {
     id: root
 
@@ -139,6 +140,13 @@ FocusScope {
     readonly property Item hintItem: decoration.hintItem
     // All of the highlight, also what is scrolled out of view
     readonly property Item selectionItem: watch.selection
+    // The drawn handles of a selection, as TextField has them
+    readonly property Item startHandleItem: handles.startHandleItem
+    readonly property Item endHandleItem: handles.endHandleItem
+    // The handles of a selection and what the taps and long presses do for them
+    // (TextSelectionHandles.qml). Not for apps: the comparison's scenes reach their states through
+    // it.
+    readonly property alias selectionHandles: handles
 
     // No width of its own, as TextField: the hint's
     implicitWidth: decoration.hintImplicitWidth + decoration.startInset + decoration.endInset
@@ -366,6 +374,23 @@ FocusScope {
                 lineHeight: decoration.inputLineHeight
                 leading: edit.cursorRectangle.y - edit.cursorLineTop
             }
+
+            // The taps and long presses of a finger or a stylus, for the style's handles
+            TapHandler {
+                id: tap
+
+                enabled: handles.gestures
+                acceptedDevices: PointerDevice.TouchScreen | PointerDevice.Stylus
+                // kLongPressTimeout (flutter: gestures/constants.dart:29)
+                longPressThreshold: 0.5
+
+                onTapped: handles.tapped(tap.point.position, tap.tapCount)
+                onLongPressed: handles.longPressed(tap.point.position)
+                onPressedChanged: {
+                    if (!tap.pressed)
+                        handles.released();
+                }
+            }
         }
     }
 
@@ -382,6 +407,16 @@ FocusScope {
     EditorHints {
         target: edit
         hints: root.Theme.selectionControls === Theme.StyleControls ? Qt.ImhNoEditMenu | Qt.ImhNoTextHandles : 0
+    }
+
+    TextSelectionHandles {
+        id: handles
+
+        area: edit
+        lines: lines
+        viewport: flick
+        lineHeight: decoration.inputLineHeight
+        leading: (decoration.inputLineHeight - (metrics.ascent + metrics.descent)) / 2
     }
 
     Loader {

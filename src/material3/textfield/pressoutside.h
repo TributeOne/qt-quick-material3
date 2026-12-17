@@ -46,8 +46,10 @@ namespace Material3 {
 // back, without the field. The Done key needs nothing of this: Qt closes the keyboard first there
 // (insertText:).
 //
-// Inside are the field with its icons and its helper text, the combo box it is the input of, and
-// the popups of both, a context menu or the list of the combo box. A popup that is a window of
+// Inside are the field with its icons and its helper text, the combo box it is the input of, the
+// handles of its selection (TextSelectionHandle.qml, in the overlay as the source's are in its
+// TextFieldTapRegion, widgets/text_selection.dart:1803-1806), and the popups of both, a context
+// menu or the list of the combo box. A popup that is a window of
 // its own is never outside: its presses are not this window's.
 class PressOutside : public QObject
 {

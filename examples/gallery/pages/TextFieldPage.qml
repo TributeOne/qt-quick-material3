@@ -7,11 +7,15 @@ import Material3
 // The text field in its three decorations: the default underline, filled and outlined.
 // Each with a label and a helper text, one with the error text that the switch at the top
 // turns on, one with icons, one with a text before the input, one disabled, and a password
-// field. The field without a label shows a hint.
+// field. The field without a label shows a hint. The second switch gives the fields the style's
+// handles of a selection (Theme.StyleControls), which a finger shows on Android, Fuchsia and iOS.
 Item {
     id: root
 
     property bool showError: false
+    property bool styleControls: false
+
+    Theme.selectionControls: root.styleControls ? Theme.StyleControls : Theme.PlatformControls
 
     // One decoration: a column of fields that differ in what they show
     component Decoration: ColumnLayout {
@@ -119,6 +123,28 @@ Item {
                 PageText {
                     Layout.fillWidth: true
                     text: errorSwitch.text
+                    wrapMode: Text.Wrap
+                    // the switch has the text as its name
+                    Accessible.ignored: true
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 16
+
+                Switch {
+                    id: controlsSwitch
+
+                    objectName: "controlsSwitch"
+                    text: qsTr("The style's selection handles")
+                    checked: root.styleControls
+                    onToggled: root.styleControls = checked
+                }
+
+                PageText {
+                    Layout.fillWidth: true
+                    text: controlsSwitch.text
                     wrapMode: Text.Wrap
                     // the switch has the text as its name
                     Accessible.ignored: true

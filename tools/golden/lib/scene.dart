@@ -49,6 +49,15 @@ typedef RectAdjust = Rect? Function(
   RenderBox scene,
 );
 
+/// Computes a part that no single box gives (the magnified line in the lens
+/// of a magnifier): its rect and, for a line of text, its baseline, both in
+/// the coordinates of [scene]. [element] is what the part's finder found.
+/// Returning null leaves the part out of this capture.
+typedef PartCompute = (Rect, double?)? Function(
+  Element element,
+  RenderBox scene,
+);
+
 /// The first render object of type [T] at or below [root].
 T? renderBelow<T extends RenderObject>(Element root) {
   T? found;
@@ -80,6 +89,7 @@ class Part {
     this.adjust,
     this.states,
     this.optional = false,
+    this.compute,
   ]) : finder = finder ?? find.byKey(partKey(name));
 
   /// A painted box: the Material, ink or decoration itself, never a larger
@@ -100,13 +110,18 @@ class Part {
   Part.tapTarget([Finder? of])
     : this('tap_target', PartKind.surface, of ?? find.byKey(targetKey));
 
+  /// A part measured by [compute] instead of the box of the widget [finder]
+  /// finds; the finder still has to find exactly one widget.
+  Part.computed(String name, PartKind kind, Finder finder, PartCompute compute)
+    : this(name, kind, finder, null, null, false, compute);
+
   /// The same part, present only in [states] (an error text, for example).
   Part only(Set<String> states) =>
-      Part(name, kind, finder, adjust, states, optional);
+      Part(name, kind, finder, adjust, states, optional, compute);
 
   /// The same part, left out of a capture in which its finder finds nothing
   /// (the fifth button of a toolbar that has four).
-  Part orAbsent() => Part(name, kind, finder, adjust, states, true);
+  Part orAbsent() => Part(name, kind, finder, adjust, states, true, compute);
 
   final String name;
   final PartKind kind;
@@ -118,6 +133,9 @@ class Part {
 
   /// Whether the part may be missing from the widget tree.
   final bool optional;
+
+  /// Measures the part in place of the found widget's box; null for that box.
+  final PartCompute? compute;
 }
 
 /// What a scene builder gets to know about the capture it builds for.

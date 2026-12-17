@@ -25,6 +25,16 @@
         37.9
       ]
     },
+    "lens_text": {
+      "kind": "text",
+      "rect": [
+        32.479,
+        44.05,
+        77.37,
+        30
+      ],
+      "baseline": 65.886
+    },
     "handle": {
       "kind": "surface",
       "rect": [

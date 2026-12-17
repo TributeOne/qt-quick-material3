@@ -389,6 +389,32 @@ Future<Capture> capture(
           '${scene.id}: part ${part.name} matches ${elements.length} widgets',
         );
       }
+      if (part.compute != null) {
+        final (Rect, double?)? computed = part.compute!(
+          elements.single,
+          boundary,
+        );
+        if (computed == null) {
+          continue;
+        }
+        final (Rect rect, double? baseline) = computed;
+        if (rect.isEmpty || rect.intersect(sceneRect) != rect) {
+          fail(
+            '${scene.id}: part ${part.name} at $rect is empty or leaves the scene $sceneRect',
+          );
+        }
+        parts[part.name] = <String, Object>{
+          'kind': part.kind.name,
+          'rect': <num>[
+            measure(rect.left),
+            measure(rect.top),
+            measure(rect.width),
+            measure(rect.height),
+          ],
+          if (baseline != null) 'baseline': measure(baseline),
+        };
+        continue;
+      }
       final RenderBox? box = switch (part.kind) {
         PartKind.text => _textBox(elements.single),
         // The glyph of an Icon is one line of the icon font, as wide and as

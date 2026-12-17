@@ -1021,9 +1021,9 @@ because the package gives `macos` only its Cupertino toolbar
 | `toolbar_collapsed_empty_clipboard` | the same with an empty clipboard | `container`, `button_0`, `label_0` |
 | `toolbar_selection` (light, dark) | a long press on "ipsum" | `container`, `button_0..4`, `label_0..4`, `selection` |
 | `toolbar_overflow` | the same in a scene of 280 | `container`, `button_0..3`, `label_0..3`, `overflow`, `selection` |
-| `handles_collapsed` (light, dark) | a tap at the end of "ipsum" | `handle` |
-| `handles_selection` (light, dark) | a long press on "ipsum"; the toolbar it shows is put away | `handle_start`, `handle_end`, `selection` |
-| `magnifier` | the cursor's handle dragged 48 px to the left, pointer down | `container`, `handle` |
+| `handles_collapsed` (light, dark) | a tap at the end of "ipsum" | `handle`, `input` |
+| `handles_selection` (light, dark) | a long press on "ipsum"; the toolbar it shows is put away | `handle_start`, `handle_end`, `selection`, `input` |
+| `magnifier` | the cursor's handle dragged 48 px to the left, pointer down | `container`, `lens_text`, `handle` |
 | `desktop_toolbar` (light, dark) | a double click on "ipsum", then a secondary click | `container`, `button_0..3`, `label_0..3`, `selection` |
 
 Which buttons appear is decided by the framework
@@ -1066,6 +1066,7 @@ Handles (`text_selection.dart`):
 - The parts are the bounds of the painted drop: 22 x 26.556 collapsed,
   22 x 22 at the start and the end of a selection. The box that takes the
   pointer is at least 48 (framework `widgets/text_selection.dart:2084-2087`).
+  `input` is the editable line, as in `text_field`.
 
 Magnifier (`magnifier.dart`): a lens of 77.37 x 37.9 (line 277) with a corner
 radius of 40 (line 286), magnifying 1.25 times (line 287) the point 22 px
@@ -1078,7 +1079,16 @@ drop, as in this scene, begins after kTouchSlop, 18 px (framework
 `gestures/constants.dart:65`): the handle's tap gives up there and its pan
 wins as the last one in the arena (`gestures/recognizer.dart:651-652,
 726-727`, `gestures/arena.dart:251-255`, `gestures/monodrag.dart:738-745`). The part `container` is the lens without the
-shadow.
+shadow. `lens_text` is the magnified line in it, so that the comparison checks
+the glyph edges by their cover instead of pixel by pixel: as wide as the lens,
+1.25 times the line height high and centred in the lens, its baseline the
+line's baseline magnified 1.25 times about the lens centre. The handles stay
+outside the lens on `android`: the magnifier lies under them
+(`magnifier.dart:39-40`; framework `widgets/text_selection.dart:1199-1203`).
+`TextMagnifier.adaptiveMagnifierConfiguration` is a static field whose
+`shouldDisplayHandlesInMagnifier` the first capture that reads it fixes to its
+platform; the scenes make it again for theirs, so an earlier `ios` scene does
+not put the handles into this lens.
 
 Toolbar and handles fade in and out over 150 ms (framework
 `widgets/text_selection.dart:1588`).

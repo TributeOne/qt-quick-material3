@@ -23,6 +23,7 @@
 // square corner, rotated to point at the text). `selection` is the painted
 // highlight. The magnifier's `container` is its lens, without the shadow.
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -230,7 +231,61 @@ Scene _scene(
     clipboard: clipboard,
     parts: parts,
     drive: drive,
-    builder: (SceneContext context) => _field(context, width: size.width - 40),
+    builder: (SceneContext context) {
+      _platformMagnifierConfiguration();
+      return _field(context, width: size.width - 40);
+    },
+  );
+}
+
+/// TextMagnifier.adaptiveMagnifierConfiguration is a static field, so the
+/// platform of the first capture that reads it fixes its
+/// shouldDisplayHandlesInMagnifier (material_ui magnifier.dart:39-40). After an
+/// ios scene the handles would then lie inside the lens on android as well,
+/// which an android app never shows (widgets/text_selection.dart:1199-1203).
+/// It is made again here for the platform of the capture, as the field's
+/// initializer makes it; the builder stays the package's.
+void _platformMagnifierConfiguration() {
+  TextMagnifier.adaptiveMagnifierConfiguration = TextMagnifierConfiguration(
+    shouldDisplayHandlesInMagnifier:
+        defaultTargetPlatform == TargetPlatform.iOS,
+    magnifierBuilder:
+        TextMagnifier.adaptiveMagnifierConfiguration.magnifierBuilder,
+  );
+}
+
+/// The magnified line in the lens of the Material magnifier: as wide as the
+/// lens, 1.25 lines high, centred in it, its baseline the line's baseline
+/// magnified 1.25 times about the lens centre. The lens magnifies the point
+/// below its centre at which the line's middle lies by Magnifier._magnification
+/// (material_ui magnifier.dart:287, 350-353), so the line's glyphs are drawn
+/// there; the Qt side declares the same box.
+(Rect, double?)? _lensText(Element magnifier, RenderBox scene) {
+  const double scale = 1.25;
+  final RenderBox lens = magnifier.renderObject! as RenderBox;
+  final Rect rect = MatrixUtils.transformRect(
+    lens.getTransformTo(scene),
+    Offset.zero & lens.size,
+  );
+  final RenderEditable editable = renderBelow<RenderEditable>(
+    _editable.evaluate().single,
+  )!;
+  final double line = editable.preferredLineHeight;
+  // The render object's own answer; it may only be asked for through this
+  // method outside of layout.
+  // ignore: invalid_use_of_protected_member
+  final double baseline = editable.computeDistanceToActualBaseline(
+    TextBaseline.alphabetic,
+  );
+  final double middle = rect.center.dy;
+  return (
+    Rect.fromLTWH(
+      rect.left,
+      middle - line * scale / 2,
+      rect.width,
+      line * scale,
+    ),
+    middle + (baseline - line / 2) * scale,
   );
 }
 
@@ -275,7 +330,10 @@ final List<Scene> textSelectionScenes = <Scene>[
   _scene(
     'handles_collapsed',
     themes: const <String>['light', 'dark'],
-    parts: <Part>[Part.surface('handle', _handles, _drop)],
+    parts: <Part>[
+      Part.surface('handle', _handles, _drop),
+      Part.text('input', _editable),
+    ],
     drive: _tapCollapsed,
   ),
   _scene(
@@ -285,6 +343,7 @@ final List<Scene> textSelectionScenes = <Scene>[
       Part.surface('handle_start', _handle(0), _drop),
       Part.surface('handle_end', _handle(1), _drop),
       Part.surface('selection', _editable, selectionRect),
+      Part.text('input', _editable),
     ],
     drive: (SceneDriver driver) async {
       await _selectWord(driver);
@@ -297,6 +356,12 @@ final List<Scene> textSelectionScenes = <Scene>[
     'magnifier',
     parts: <Part>[
       Part.surface('container', find.byType(Magnifier)).orAbsent(),
+      Part.computed(
+        'lens_text',
+        PartKind.text,
+        find.byType(Magnifier),
+        _lensText,
+      ).orAbsent(),
       Part.surface('handle', _handles, _drop),
     ],
     drive: (SceneDriver driver) async {

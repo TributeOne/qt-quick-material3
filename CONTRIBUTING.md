@@ -366,6 +366,17 @@ The existing parts:
   the same text. Every other test also passes with `QT_QPA_PLATFORM=offscreen`. Tests
   with windows disturb each other when several run at once on one desktop (focus, the
   pointer): run one `ctest` at a time.
+- Tests write the clipboard only offscreen. There the clipboard is the process's own (Qt's
+  offscreen platform keeps the default clipboard in the process); in a window it is the
+  system's, the user's. A test that writes it (a copy, a cut, `QClipboard::setText()`,
+  `clear()`) first skips unless the platform is `offscreen`, with the reason in the message:
+  `skipUnlessOwnClipboard()` (`Qt.platform.pluginName`) in the Qt Quick tests,
+  `QGuiApplication::platformName()` and `QSKIP` in C++. A test that does other things first
+  may skip only before its part that writes. As a safety net the runner `Material3QuickTests`
+  and every C++ test program that writes the clipboard hold a `ClipboardKeeper`
+  (`tests/shared/clipboardkeeper.h`), which saves every format of the clipboard when the
+  program starts and puts it back at its end, after failed tests too; a clipboard it could
+  not save faithfully it never writes. A crash leaves what the test wrote.
 - A pixel test with a window does not depend on the screen its window lands on: the
   device pixel ratio changes what is drawn. It either runs every ratio it claims itself
   (`tests/auto/outline/tst_outline.cpp` starts itself once per ratio 1, 2 and 3 with

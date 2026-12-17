@@ -34,7 +34,7 @@ ClipboardKeeper::ClipboardKeeper()
 
 ClipboardKeeper::~ClipboardKeeper()
 {
-    restore();
+    restoreIfChanged();
 }
 
 bool ClipboardKeeper::apply(const QString &text)
@@ -53,6 +53,24 @@ bool ClipboardKeeper::apply(const QString &text)
     if (!taken)
         restore();
     return taken;
+}
+
+void ClipboardKeeper::restoreIfChanged()
+{
+    if (!m_usable || !qGuiApp)
+        return;
+    if (!m_changed) {
+        QList<QPair<QString, QByteArray>> now;
+        if (const QMimeData *data = QGuiApplication::clipboard()->mimeData()) {
+            const QStringList formats = data->formats();
+            for (const QString &format : formats)
+                now.append({ format, data->data(format) });
+        }
+        if (now == m_saved)
+            return;
+        m_changed = true;
+    }
+    restore();
 }
 
 void ClipboardKeeper::restore()

@@ -36,6 +36,14 @@ TestCase {
     // What a place may differ by: the reference writes three decimals
     readonly property real placeTolerance: 0.001
 
+    // A test that writes the clipboard runs only offscreen, where the clipboard is the process's
+    // own (Qt 6.11.3: the offscreen platform keeps the default QPlatformClipboard). In a window
+    // it is the system's, the user's.
+    function skipUnlessOwnClipboard() {
+        if (Qt.platform.pluginName !== "offscreen")
+            skip("Writes the clipboard, which is the user's in a window; runs only offscreen.");
+    }
+
     function createStage(platform: int, dark: bool): Stage {
         const stage = createTemporaryObject(stageComponent, testCase.parent) as Stage;
         verify(stage);
@@ -2205,7 +2213,9 @@ TestCase {
         field.insert(0, "node_ABCDEFGHJK12");
         compareLine(field, "typed");
         compareCaret(field, stage, "typed");
-        // pasted with the focus: a long text, then one in a script Roboto has no glyphs for
+        // pasted with the focus: a long text, then one in a script Roboto has no glyphs for; in
+        // a window the test ends here
+        testCase.skipUnlessOwnClipboard();
         const source = createField(stage, {
             "text": longText
         });

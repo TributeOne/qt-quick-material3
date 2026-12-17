@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "theme/theme.h"
 
+#include "clipboardkeeper.h"
+
 #include <QtQuickControls2/QQuickStyle>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
@@ -23,7 +25,8 @@
 //
 // A test that writes the clipboard runs only offscreen, where the clipboard is the process's own
 // (Qt 6.11.3: the offscreen platform keeps the default QPlatformClipboard). In a window it is the
-// system's, the user's.
+// system's, the user's. Should one write it there all the same, the keeper puts back the
+// clipboard of the program's start when the test object goes (clipboardkeeper.h).
 static bool ownClipboard()
 {
     return QGuiApplication::platformName() == QLatin1String("offscreen");
@@ -45,6 +48,9 @@ private slots:
     void passwordField();
     void toolbarFollowsTheClipboard();
     void pasteWithTheClipboardSignalsBlocked();
+
+private:
+    ClipboardKeeper m_clipboard;
 };
 
 void tst_TextSelectionControls::hints_data()

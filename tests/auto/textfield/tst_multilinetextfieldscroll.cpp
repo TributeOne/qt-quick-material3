@@ -3,6 +3,8 @@
 
 #include "viewinsets/viewinsets.h"
 
+#include "clipboardkeeper.h"
+
 #include <QtGui/QClipboard>
 #include <QtGui/QFontDatabase>
 #include <QtGui/QInputMethodEvent>
@@ -19,6 +21,19 @@ using Material3::ViewInsets;
 // (ink/steppedscene.h): to the line that is edited in 100 ms along fastOutSlowIn (flutter:
 // widgets/editable_text.dart:4558-4559, :4624-4628), at once to where the user moves the cursor
 // (:2776, :5171-5177), with a wheel and a finger, and what of it the page around sees.
+//
+// A test that writes the clipboard runs only offscreen, where the clipboard is the process's own
+// (Qt 6.11.3: the offscreen platform keeps the default QPlatformClipboard). In a window it is the
+// system's, the user's. Should one write it there all the same, the keeper puts back the
+// clipboard of the program's start when the test object goes (clipboardkeeper.h).
+static bool ownClipboard()
+{
+    return QGuiApplication::platformName() == QLatin1String("offscreen");
+}
+
+static const char notOwnClipboard[] =
+        "Writes the clipboard, which is the user's in a window; runs only offscreen.";
+
 class tst_MultilineTextFieldScroll : public QObject
 {
     Q_OBJECT
@@ -46,6 +61,7 @@ private slots:
     void shorterText();
 
 private:
+    ClipboardKeeper m_clipboard;
     QPointingDevice *m_touch = nullptr;
 };
 
@@ -269,6 +285,8 @@ void tst_MultilineTextFieldScroll::returnOnTheLastVisibleLine()
 // Many lines in the middle: the last of them shows, at the lower edge
 void tst_MultilineTextFieldScroll::paste()
 {
+    if (!ownClipboard())
+        QSKIP(notOwnClipboard);
     Page p(pageQml());
     QVERIFY(p.scene.isValid());
     p.setCursor(27);

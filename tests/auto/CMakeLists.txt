@@ -9,6 +9,11 @@
 #                    style: the CTest entry <part>/<name>.qml
 find_package(Qt6 6.9 REQUIRED COMPONENTS Test QuickTest)
 
+# The guard of the clipboard (tests/shared/clipboardkeeper.h): the tests that write the
+# clipboard run only offscreen, and the programs that write it put back the clipboard of their
+# start
+include("${PROJECT_SOURCE_DIR}/tests/shared/clipboardkeeper.cmake")
+
 # A test program that skips as a whole because it needs a window that draws with the
 # graphics card (with the platform plugin offscreen it has none) says so in its
 # initTestCase with this text, verbatim: QSKIP(...) in C++, skip(...) in QML. CTest then
@@ -36,7 +41,7 @@ foreach(file IN LISTS cpp_tests)
     string(REGEX REPLACE "^tst_" "" name "${name}")
     set(target tst_${part}_${name})
     qt_add_executable(${target} "${file}")
-    target_link_libraries(${target} PRIVATE Qt6::Test Material3::Material3)
+    target_link_libraries(${target} PRIVATE Qt6::Test Material3::Material3 material3_clipboardkeeper)
     add_test(NAME ${part}/${name} COMMAND ${target})
     set_tests_properties(${part}/${name} PROPERTIES
         FAIL_REGULAR_EXPRESSION "${qml_error_expression}"
@@ -45,7 +50,7 @@ endforeach()
 
 qt_add_executable(Material3QuickTests quicktestmain.cpp)
 target_link_libraries(Material3QuickTests PRIVATE
-    Qt6::QuickTest Qt6::QuickControls2 Material3::Material3)
+    Qt6::QuickTest Qt6::QuickControls2 Material3::Material3 material3_clipboardkeeper)
 # where the runner looks when it is started without -input
 target_compile_definitions(Material3QuickTests PRIVATE
     QUICK_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

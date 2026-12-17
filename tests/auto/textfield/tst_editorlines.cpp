@@ -19,6 +19,8 @@
 
 #include "textfield/editorlines.h"
 
+#include "clipboardkeeper.h"
+
 #include <cmath>
 #include <memory>
 
@@ -26,6 +28,19 @@
 // middle, however it got there, undo and redo know nothing of it, and a press, a drag and the
 // queries of an input method find their place also between the letters of two lines. The layout
 // alone is tested in tst_linelayout.cpp.
+//
+// A test that writes the clipboard runs only offscreen, where the clipboard is the process's own
+// (Qt 6.11.3: the offscreen platform keeps the default QPlatformClipboard). In a window it is the
+// system's, the user's. Should one write it there all the same, the keeper puts back the
+// clipboard of the program's start when the test object goes (clipboardkeeper.h).
+static bool ownClipboard()
+{
+    return QGuiApplication::platformName() == QLatin1String("offscreen");
+}
+
+static const char notOwnClipboard[] =
+        "Writes the clipboard, which is the user's in a window; runs only offscreen.";
+
 class tst_EditorLines : public QObject
 {
     Q_OBJECT
@@ -67,6 +82,7 @@ private:
     QPoint at(qreal x, qreal y) const { return m_editor->mapToScene(QPointF(x, y)).toPoint(); }
     void compareLines();
 
+    ClipboardKeeper m_clipboard;
     QQuickView m_view;
     QPointingDevice *m_touch = nullptr;
     std::unique_ptr<QQuickItem> m_field;
@@ -89,7 +105,8 @@ void tst_EditorLines::initTestCase()
 
 void tst_EditorLines::init()
 {
-    QGuiApplication::clipboard()->clear();
+    if (ownClipboard())
+        QGuiApplication::clipboard()->clear();
 }
 
 void tst_EditorLines::cleanup()
@@ -245,6 +262,8 @@ void tst_EditorLines::pasteIsOneStep_data()
 
 void tst_EditorLines::pasteIsOneStep()
 {
+    if (!ownClipboard())
+        QSKIP(notOwnClipboard);
     QFETCH(QString, before);
     QFETCH(int, from);
     QFETCH(int, to);
@@ -535,6 +554,8 @@ void tst_EditorLines::composingJapanese()
 // Back to the begin and forth again over what was typed, composed and pasted
 void tst_EditorLines::undoOverEverything()
 {
+    if (!ownClipboard())
+        QSKIP(notOwnClipboard);
     load(QStringLiteral("one\ntwo"));
     auto *flickable = m_field->property("flickable").value<QQuickItem *>();
     QList<std::pair<QString, qreal>> states;

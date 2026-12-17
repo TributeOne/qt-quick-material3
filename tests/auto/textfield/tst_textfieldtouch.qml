@@ -21,6 +21,14 @@ TestCase {
         testCase.activationLost = Application.state !== Qt.ApplicationActive;
     }
 
+    // A test that writes the clipboard runs only offscreen, where the clipboard is the process's
+    // own (Qt 6.11.3: the offscreen platform keeps the default QPlatformClipboard). In a window
+    // it is the system's, the user's.
+    function skipUnlessOwnClipboard() {
+        if (Qt.platform.pluginName !== "offscreen")
+            skip("Writes the clipboard, which is the user's in a window; runs only offscreen.");
+    }
+
     function skipIfActivationLost() {
         if (testCase.activationLost)
             skip("The application lost the activation during the press; rerun.");
@@ -132,6 +140,7 @@ TestCase {
     }
 
     function test_pasteAfterATouch(row: var) {
+        testCase.skipUnlessOwnClipboard();
         const field = createField();
         field.border = row.border;
         const touch = touchEvent(field);

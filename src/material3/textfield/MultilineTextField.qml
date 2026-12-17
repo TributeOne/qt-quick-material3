@@ -90,7 +90,7 @@ import Material3
 //   as in TextField; an end that is scrolled out of the field has its handle faded out, and a
 //   scroll puts the toolbar away until it ends.
 // - Not ported: maxLength and its counter, textAlign, textAlignVertical, prefixText, the
-//   floating cursor of iOS (TextField.qml).
+//   floating cursor of the keyboard of iOS (TextField.qml).
 FocusScope {
     id: root
 
@@ -379,6 +379,8 @@ FocusScope {
                 color: decoration.hasError ? root.Theme.colorScheme.error : root.cursorColor
                 lineHeight: decoration.inputLineHeight
                 leading: edit.cursorRectangle.y - edit.cursorLineTop
+                floating: handles.floatingState
+                nearFloating: handles.floatingNearCaret
             }
 
             // The taps and long presses of a finger or a stylus, for the style's handles
@@ -449,6 +451,8 @@ FocusScope {
         viewport: flick
         lineHeight: decoration.inputLineHeight
         leading: (decoration.inputLineHeight - (metrics.ascent + metrics.descent)) / 2
+        cursorColor: decoration.hasError ? root.Theme.colorScheme.error : root.cursorColor
+        cursorWidth: root.cursorWidth
 
         onShareRequested: text => root.shareRequested(text)
     }

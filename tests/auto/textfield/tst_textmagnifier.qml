@@ -328,6 +328,86 @@ TestCase {
         testCase.lift(gamma.x + 1, at.y);
     }
 
+    // What the cursor delegate of a field draws
+    function caretOf(field: TextField): Rectangle {
+        for (let i = 0; i < field.children.length; ++i) {
+            const child = field.children[i];
+            if (child instanceof TextFieldCursor)
+                return (child as TextFieldCursor).caretItem as Rectangle;
+        }
+        return null;
+    }
+
+    // The floating cursor in the field's line (inputItem), or a null rect
+    function floatingOf(field: TextField): rect {
+        const item = field.selectionHandles.floatingCursorItem;
+        if (!item)
+            return Qt.rect(0, 0, 0, 0);
+        const corner = item.mapToItem(field.inputItem, 0, 0);
+        return Qt.rect(corner.x, corner.y, item.width, item.height);
+    }
+
+    // On iOS a long press in a field with the focus floats a cursor with the finger, the line's
+    // height and 2 more, the caret's width, grown by 0.5 to the sides and 1 above and below,
+    // half of a line above the finger and kept within the text by 4 and 5, in the cursor's color
+    // at 0.75 with round corners of 1; the cursor itself is not drawn where it is less than 15
+    // away. At the release it goes to the cursor's place in 125 ms, shrinking, and the cursor
+    // shows again (flutter: widgets/editable_text.dart:2619, :3795-3908;
+    // rendering/editable.dart:28-43, :2321-2325, :2463-2564, :3027-3088)
+    function test_floatingCursor() {
+        const stage = createStage(Theme.IOS, Theme.StyleControls);
+        const field = stage.field;
+        field.forceActiveFocus();
+        const input = field.inputItem;
+        const lineHeight = input.height;
+        const at = testCase.holdAt(field, 8);
+        const item = field.selectionHandles.floatingCursorItem as Rectangle;
+        verify(item);
+        compare(item.radius, 1);
+        const color = field.cursorColor;
+        verify(Qt.colorEqual(item.color, Qt.rgba(color.r, color.g, color.b, color.a * 0.75)), item.color);
+        let finger = input.mapFromItem(null, at.x, at.y);
+        let floating = testCase.floatingOf(field);
+        fuzzyCompare(floating.width, 2 + 1, 0.001);
+        fuzzyCompare(floating.height, lineHeight + 2 + 2, 0.001);
+        // the touch of a test lands on a whole pixel
+        fuzzyCompare(floating.x, finger.x - 0.5, 0.5);
+        fuzzyCompare(floating.y, Math.max(-4, Math.min(finger.y - lineHeight / 2, 5)) - 1, 0.01);
+        verify(!testCase.caretOf(field).visible, "the cursor under it is not drawn");
+        // it follows the finger, also below the line as far as 5
+        const gamma = testCase.sceneOf(field, 13);
+        testCase.moveAlong(at, Qt.point(gamma.x + 1, at.y + 20));
+        finger = input.mapFromItem(null, gamma.x + 1, at.y + 20);
+        floating = testCase.floatingOf(field);
+        // the touch of a test lands on a whole pixel
+        fuzzyCompare(floating.x, finger.x - 0.5, 0.5);
+        fuzzyCompare(floating.y, 5 - 1, 0.01);
+        compare(field.cursorPosition, 13);
+        testCase.lift(gamma.x + 1, at.y + 20);
+        // on its way to the cursor, and gone after it
+        verify(field.selectionHandles.floatingCursorItem);
+        tryCompare(field.selectionHandles, "floatingCursorItem", null, 1000);
+        compare(field.cursorPosition, 13);
+        const caret = testCase.caretOf(field);
+        verify(caret.visible);
+        verify(Qt.colorEqual(caret.color, color), caret.color);
+    }
+
+    // Only there: not on Android, not without the focus
+    function test_noFloatingCursor() {
+        let stage = createStage(Theme.Android, Theme.StyleControls);
+        stage.field.forceActiveFocus();
+        let at = testCase.holdAt(stage.field, 8);
+        compare(stage.field.selectionHandles.floatingCursorItem, null);
+        testCase.lift(at.x, at.y);
+        stage = createStage(Theme.IOS, Theme.StyleControls);
+        wait(Application.styleHints.mouseDoubleClickInterval + 50);
+        at = testCase.holdAt(stage.field, 8);
+        compare(stage.field.selectedText, "beta");
+        compare(stage.field.selectionHandles.floatingCursorItem, null);
+        testCase.lift(at.x, at.y);
+    }
+
     // It stays in the window: at its top and left edges the lens is pushed in, and the point it
     // magnifies stays at the line's middle and at least half of what it shows inside the field
     // (magnifier.dart:149-196)

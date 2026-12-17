@@ -36,6 +36,13 @@ import Material3
 // packages/flutter/lib/src/widgets/editable_text.dart:514-526). With a flash time of 0 the
 // cursor does not blink and is fully opaque.
 //
+// While a long press on iOS floats a cursor (TextSelectionHandles.qml, floatingState), this one
+// does not blink and is drawn in CupertinoColors.inactiveGray, the backgroundCursorColor of
+// material_ui's fields (text_field.dart:1774, selectable_text.dart:800; cupertino_ui:
+// colors.dart:114-118, passed on unresolved, so its light color; flutter:
+// rendering/editable.dart:3063-3076), and not at all where it is near the floating one or while
+// that goes back (:3027-3041, :2563).
+//
 // Differences from the source: there the cursor is painted below the text on the
 // platforms other than iOS and macOS (text_field.dart:1672, :1683, :1703); here it is
 // always above.
@@ -65,10 +72,14 @@ Item {
     // The height of the input's line, and what it has above the letters
     property real lineHeight
     property real leading
+    // The floating cursor of a long press: 0 none, 1 floating, 2 going back; and whether it is
+    // near this one
+    property int floating: 0
+    property bool nearFloating: false
 
     readonly property bool cupertino: root.Theme.platform === Theme.IOS || root.Theme.platform === Theme.MacOS
     readonly property int flashTime: Application.styleHints.cursorFlashTime
-    readonly property bool blinking: root.shown && root.flashTime > 0
+    readonly property bool blinking: root.shown && root.flashTime > 0 && root.floating !== 1
     // iOSHorizontalOffset (selectable_text.dart:35), in pixels of the screen
     readonly property real offset: root.cupertino ? Math.max(-2 / Screen.devicePixelRatio, root.start - root.x) : 0
 
@@ -101,14 +112,14 @@ Item {
 
         // not the delegate itself, whose visible Qt's TextEdit writes when its text is long
         // and scrolled (qquicktextedit.cpp, transformChanged())
-        visible: root.shown
+        visible: root.shown && root.floating !== 2 && !(root.floating === 1 && root.nearFloating)
         x: root.offset
         // in the middle of the line, whose top is the leading above this item
         y: -root.leading + (root.lineHeight - caret.height) / 2
         width: root.cursorWidth
         height: root.cupertino ? root.lineHeight + 2 : root.lineHeight
         radius: root.cupertino ? 2 : 0
-        color: root.color
+        color: root.floating === 1 ? "#999999" : root.color
     }
 
     SequentialAnimation {

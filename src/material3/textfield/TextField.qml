@@ -85,8 +85,8 @@ import Material3
 //   show them stay the platform's, as in the source. Switching selectionControls takes the style's away at once; the
 //   platform's follow from the next focus (editorhints.h). Share is there only with
 //   Theme.selectionShare, and is the app's: shareRequested().
-// - Not ported: the floating cursor of iOS (the source's during a long press in a field with the
-//   focus, and the keyboard's, which Qt does not report, qiostextresponder.mm), a triple tap,
+// - Not ported: the floating cursor of the keyboard of iOS (a long press on its space bar), which
+//   Qt does not report (qiostextresponder.mm); that of a long press is. A triple tap,
 //   the toolbar's Look Up, Search Web and Live Text of iOS, the counter of maximumLength,
 //   suffixText. A field of more than one line (maxLines) is MultilineTextField.
 T.TextField {
@@ -258,6 +258,8 @@ T.TextField {
         color: decoration.hasError ? control.Theme.colorScheme.error : control.cursorColor
         lineHeight: inputBox.height
         leading: inputBox.leading
+        floating: handles.floatingState
+        nearFloating: handles.floatingNearCaret
     }
 
     background: TextFieldContainer {
@@ -327,6 +329,8 @@ T.TextField {
         viewport: inputBox
         lineHeight: inputBox.height
         leading: inputBox.leading
+        cursorColor: decoration.hasError ? control.Theme.colorScheme.error : control.cursorColor
+        cursorWidth: control.cursorWidth
 
         onShareRequested: text => control.shareRequested(text)
     }

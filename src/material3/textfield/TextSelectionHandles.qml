@@ -65,9 +65,8 @@ import Material3
 // every move of its finger, however far, selects the words from the one pressed first to the one
 // under the finger (editable.dart:2158-2184), and on iOS and macOS in a field with the focus that
 // can be edited moves the cursor instead. The finger is the long press's then: no Flickable around
-// takes it (LongPressDrag, longpressdrag.h). The source shows a floating cursor there on iOS
-// (:2768-2780, :2840-2845, :2967-2974; flutter: widgets/editable_text.dart:3798-3861), which is
-// not ported: the cursor itself moves.
+// takes it (LongPressDrag, longpressdrag.h). On iOS the cursor that moves floats with the finger
+// (floatingCursorItem, below).
 //
 // The magnifier (TextMagnifier.qml) shows while a handle is dragged (text_selection.dart:747-753,
 // :917-923, :1019-1041) and while a long press is held (:2792, :2859, :2962-2966), on Android and
@@ -150,6 +149,34 @@ QtObject {
     // Where the long press was, and whether its moves select words, else they move the cursor
     property int heldOrigin: 0
     property bool heldWords: true
+
+    // The floating cursor of a long press on iOS in a field with the focus that can be edited
+    // (text_selection.dart:2763-2780, :2835-2845, :2967-2974; flutter: widgets/editable_text.dart:
+    // 3795-3908; rendering/editable.dart:2463-2564, :3027-3088). It stands half of a line above
+    // the finger and goes with it, kept within the text and 4 around it, 5 below
+    // (floatingCursorAddedMargin, editable.dart:326, :2463-2525); the cursor goes to the position
+    // there. It is the caret of iOS (the field's width, the line and 2 more, editable.dart:2325),
+    // grown by 0.5 to the sides and 1 above and below (:28-33), with corners of 1 (:36), in the
+    // cursor's color at 0.75 (:3078), above the text. Meanwhile the cursor itself stops
+    // blinking and is drawn in CupertinoColors.inactiveGray, and not at all where its middle is
+    // less than 15 from the floating one's (:38-43, :3027-3051); the cursor of a TextField is
+    // the field's cursorDelegate (TextFieldCursor.qml). At the release it goes to the cursor's
+    // place in 125 ms, decelerating (editable_text.dart:2619, :3846-3908), shrinking to the
+    // caret, with the cursor not drawn; then it is gone. The source starts it on macOS too and
+    // ends it on iOS only (:2967-2974); here macOS has none.
+    // 0: none, 1: it floats with the finger, 2: it goes back to the cursor
+    property int floatingState: 0
+    // The corner of its caret before it grows, in the viewport; and its way back
+    property point floatingOffset
+    property point floatingFrom
+    property point floatingTo
+    property real floatingBack: 0
+    // The color and the width of the field's cursor
+    property color cursorColor: "transparent"
+    property real cursorWidth: 2
+    property Item floatingCursorItem: null
+    // Whether the cursor is drawn: not while the floating one is near or on its way back
+    readonly property bool floatingNearCaret: root.floatingState === 1 && root.floatingDistance(root.floatingOffset, root.input?.cursorPosition ?? root.area?.cursorPosition ?? 0, root.moved) < 15
 
     // The finger of the long press, while it holds it
     readonly property LongPressDrag longPressDrag: LongPressDrag {
@@ -435,6 +462,8 @@ QtObject {
         root.holding = true;
         root.showing = root.shouldShow(true);
         root.steering = false;
+        if (!root.heldWords && root.platform() === Theme.IOS)
+            root.startFloating(root.editor.mapToItem(root.viewport, position.x, position.y));
         root.longPressDrag.hold();
         root.showMagnifier(root.editor.mapToItem(null, position.x, position.y), at);
     }
@@ -446,10 +475,16 @@ QtObject {
             return;
         root.steering = true;
         const at = root.positionAt(position.x, position.y);
-        if (root.heldWords)
+        if (root.heldWords) {
             root.selectWordsBetween(root.heldOrigin, at);
-        else
+        } else if (root.floatingState === 1) {
+            // the position under the floating cursor (editable_text.dart:3837-3845)
+            root.floatingOffset = root.floatingBounded(root.editor.mapToItem(root.viewport, position.x, position.y));
+            const under = root.viewport.mapToItem(root.editor, root.floatingOffset.x, root.floatingOffset.y + root.lineHeight / 2);
+            root.cursorTo(root.positionAt(under.x, under.y));
+        } else {
             root.cursorTo(at);
+        }
         root.heldStart = root.selectionStart();
         root.heldEnd = root.selectionEnd();
         root.showing = root.shouldShow(true);
@@ -484,8 +519,106 @@ QtObject {
         root.holding = false;
         root.longPressDrag.stop();
         root.hideMagnifier();
+        root.endFloating();
         root.steering = true;
         Qt.callLater(root.afterRelease);
+    }
+
+    function startFloating(finger: point) {
+        root.floatingBack = 0;
+        root.floatingOffset = root.floatingBounded(finger);
+        root.floatingState = 1;
+        if (root.floatingCursorItem === null)
+            root.floatingCursorItem = floatingComponent.createObject(root.editor) as Item;
+    }
+
+    // At the release, back to the cursor's place: the corner of its caret, with the caret's
+    // middle half of a line below (editable_text.dart:3863-3866)
+    function endFloating() {
+        if (root.floatingState !== 1)
+            return;
+        const position = root.selectionEnd();
+        const corner = root.lineCorner(position);
+        root.floatingFrom = root.floatingOffset;
+        root.floatingTo = Qt.point(corner.x + root.caretShift(corner.x), corner.y);
+        root.floatingState = 2;
+        floatingMotion.restart();
+    }
+
+    function floatingDone() {
+        root.floatingState = 0;
+        root.floatingCursorItem?.destroy();
+        root.floatingCursorItem = null;
+    }
+
+    // What the caret of iOS stands before its place: 2 pixels of the screen, not before the
+    // start of the text (TextFieldCursor.qml)
+    function caretShift(x: real): real {
+        return Math.max(-2 / root.editor.Screen.devicePixelRatio, -x);
+    }
+
+    // The finger's place less half of a line, kept within the text and the margins
+    // (editable.dart:2463-2481; the origin is not reset for a long press, :3818-3820)
+    function floatingBounded(finger: point): point {
+        const textWidth = root.input ? root.input.contentWidth : root.area.contentWidth;
+        const textHeight = root.input ? root.lineHeight : root.area.contentHeight;
+        const right = Math.min(root.viewport.width, textWidth) + 4;
+        const bottom = Math.min(root.viewport.height, textHeight) - root.lineHeight + 5;
+        return Qt.point(Math.max(-4, Math.min(finger.x, right)), Math.max(-4, Math.min(finger.y - root.lineHeight / 2, bottom)));
+    }
+
+    // How far the floating cursor's middle is from the cursor's, at a position
+    function floatingDistance(offset: point, position: int, moved: real): real {
+        if (!root.viewport || !root.editor)
+            return Infinity;
+        const corner = root.lineCorner(position);
+        const caretX = corner.x + root.caretShift(corner.x) + root.cursorWidth / 2;
+        const caretY = corner.y + root.lineHeight / 2;
+        return Math.hypot(offset.x + root.cursorWidth / 2 - caretX, offset.y + (root.lineHeight + 2) / 2 - caretY);
+    }
+
+    // The floating cursor's rectangle in the editor
+    function floatingPlace(state: int, offset: point, from: point, to: point, back: real, moved: real): rect {
+        if (!root.viewport || !root.editor)
+            return Qt.rect(0, 0, 0, 0);
+        const done = state === 2 ? back : 0;
+        const x = state === 2 ? from.x + (to.x - from.x) * back : offset.x;
+        const y = state === 2 ? from.y + (to.y - from.y) * back : offset.y;
+        // _kFloatingCursorSizeIncrease, less as it goes back (editable.dart:2553-2559)
+        const growX = 0.5 * (1 - done);
+        const growY = 1 * (1 - done);
+        const corner = root.viewport.mapToItem(root.editor, x - growX, y - growY);
+        return Qt.rect(corner.x, corner.y, root.cursorWidth + 2 * growX, root.lineHeight + 2 + 2 * growY);
+    }
+
+    readonly property NumberAnimation floatingMotion: NumberAnimation {
+        target: root
+        property: "floatingBack"
+        from: 0
+        to: 1
+        // _floatingCursorResetTime and Curves.decelerate (editable_text.dart:2619, :3854-3858)
+        duration: 125
+        easing.type: Easing.OutQuad
+
+        onFinished: root.floatingDone()
+    }
+
+    readonly property Component floatingComponent: Component {
+        Rectangle {
+            id: floating
+
+            readonly property rect place: root.floatingPlace(root.floatingState, root.floatingOffset, root.floatingFrom, root.floatingTo, root.floatingBack, root.moved)
+
+            // above the text and the cursor
+            z: 2
+            x: floating.place.x
+            y: floating.place.y
+            width: floating.place.width
+            height: floating.place.height
+            radius: 1
+            antialiasing: true
+            color: Qt.rgba(root.cursorColor.r, root.cursorColor.g, root.cursorColor.b, root.cursorColor.a * 0.75)
+        }
     }
 
     function afterRelease() {
@@ -1156,6 +1289,7 @@ QtObject {
         root.endHandle?.destroy();
         root.toolbar?.destroy();
         root.magnifier?.destroy();
+        root.floatingCursorItem?.destroy();
         root.longPressDrag.stop();
     }
 }

@@ -111,7 +111,7 @@ target_link_libraries(Material3GalleryQml PUBLIC
 target_include_directories(Material3GalleryQml PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 if(MATERIAL3_GALLERY_NATIVEEXTRAS)
     target_link_libraries(Material3GalleryQml PRIVATE NativeExtras::Physics NativeExtras::Navigation
-        NativeExtras::Text)
+        NativeExtras::Text NativeExtras::Menus)
 endif()
 
 qt_add_executable(Material3Gallery main.cpp)

@@ -12,6 +12,7 @@
 
 #include "pagescroller.h"
 #include "platformscroller.h"
+#include "popupmenu.h"
 #include "texteditmenu.h"
 #include "textloupe.h"
 
@@ -24,6 +25,12 @@
 #include <QtCore/QDebug>
 #include <QtCore/QLatin1String>
 #include <QtCore/QString>
+#include <QtCore/QPointer>
+#include <QtCore/QSignalMapper>
+#include <QtCore/QVariantList>
+#include <QtGui/QGuiApplication>
+#include <QtQml/QQmlComponent>
+#include <QtQml/QQmlEngine>
 #include <QtQuick/QQuickItem>
 
 namespace Gallery {
@@ -35,6 +42,7 @@ using Material3::TabPages;
 using NativeExtras::PageScroller;
 using NativeExtras::PlatformScroller;
 using NativeExtras::PlatformScrollerAttached;
+using NativeExtras::PopupMenu;
 
 constexpr char watchedProperty[] = "_galleryScrollersWatched";
 
@@ -229,6 +237,98 @@ void report(int made, const QString &where)
                       << "on" << where;
 }
 
+// The context menu of a selection on macOS as the system's NSMenu: Theme.selectionMenu's calls
+// (theme/theme.h), made with the toolkit's PopupMenu, which opens a Menu of the style natively
+// (docs/decisions/0022). The labels are the system's English ones for the actions.
+class NativeSelectionMenu : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(bool supported READ supported CONSTANT FINAL)
+
+public:
+    explicit NativeSelectionMenu(QObject *parent) : QObject(parent)
+    {
+        connect(&m_mapper, &QSignalMapper::mappedString, this,
+                [this](const QString &action) { emit triggered(action, QString()); });
+    }
+
+    static bool supported() { return PopupMenu::nativeAvailable(); }
+
+    Q_INVOKABLE bool show(QQuickItem *item, const QRectF &rect, const QVariantList &actions,
+                          const QString &text)
+    {
+        Q_UNUSED(rect);
+        Q_UNUSED(text);
+        QQmlEngine *engine = item ? qmlEngine(item) : nullptr;
+        if (!engine || actions.isEmpty())
+            return false;
+        hide();
+        QQmlComponent menuComponent(engine);
+        menuComponent.setData("import QtQuick.Controls\nMenu {}", QUrl());
+        QObject *menu = menuComponent.create();
+        if (!menu)
+            return false;
+        menu->setParent(this);
+        m_menu = menu;
+        QQmlComponent itemComponent(engine);
+        itemComponent.setData("import QtQuick.Controls\nMenuItem {}", QUrl());
+        for (const QVariant &action : actions) {
+            const QString name = action.toString();
+            auto *entry = qobject_cast<QQuickItem *>(itemComponent.create());
+            if (!entry)
+                continue;
+            entry->setProperty("text", label(name));
+            connect(entry, SIGNAL(triggered()), &m_mapper, SLOT(map()));
+            m_mapper.setMapping(entry, name);
+            QMetaObject::invokeMethod(menu, "addItem", Q_ARG(QQuickItem *, entry));
+        }
+        connect(menu, SIGNAL(closed()), this, SLOT(menuClosed()));
+        m_popup.setMenu(menu);
+        m_popup.setBackend(PopupMenu::Native);
+        // at the mouse, where the secondary click was
+        m_popup.popup(nullptr);
+        return true;
+    }
+
+    Q_INVOKABLE void hide()
+    {
+        if (m_menu)
+            QMetaObject::invokeMethod(m_menu, "close");
+    }
+
+signals:
+    void triggered(const QString &action, const QString &text);
+    void closed();
+
+private slots:
+    void menuClosed()
+    {
+        emit closed();
+        if (m_menu)
+            m_menu->deleteLater();
+    }
+
+private:
+    static QString label(const QString &action)
+    {
+        if (action == QLatin1String("cut"))
+            return QStringLiteral("Cut");
+        if (action == QLatin1String("copy"))
+            return QStringLiteral("Copy");
+        if (action == QLatin1String("paste"))
+            return QStringLiteral("Paste");
+        if (action == QLatin1String("selectAll"))
+            return QStringLiteral("Select All");
+        if (action == QLatin1String("share"))
+            return QStringLiteral("Share...");
+        return action;
+    }
+
+    PopupMenu m_popup;
+    QPointer<QObject> m_menu;
+    QSignalMapper m_mapper;
+};
+
 } // namespace
 
 void GalleryScrollers::attachSelectionTools(QQuickWindow *window)
@@ -241,6 +341,12 @@ void GalleryScrollers::attachSelectionTools(QQuickWindow *window)
             qmlAttachedPropertiesObject<Material3::Theme>(window, true));
     if (!theme || theme->selectionMenu())
         return;
+    // macOS: the context menu as NSMenu (the toolkit's PopupMenu); iOS: the edit menu and the
+    // loupe of UIKit
+    if (QGuiApplication::platformName() == QLatin1String("cocoa")) {
+        theme->setSelectionMenu(new NativeSelectionMenu(window));
+        return;
+    }
     theme->setSelectionMenu(new NativeExtras::TextEditMenu(window));
     theme->setSelectionLoupe(new NativeExtras::TextLoupe(window));
 }
@@ -273,3 +379,5 @@ void GalleryScrollers::attach(QQuickItem *root)
 }
 
 } // namespace Gallery
+
+#include "galleryscrollers_nativeextras.moc"

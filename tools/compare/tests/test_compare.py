@@ -333,10 +333,20 @@ class StatusTest(TreeTest):
         self.assertIn("QML component is not ready", line)
 
     def test_unknown_status_fails(self):
-        self.tree.add("bad/status", status="skipped")
+        self.tree.add("bad/status", status="postponed")
         code, text = self.tree.run()
         self.assertEqual(code, 1)
-        self.assertIn("skipped", self.line(text, "bad/status"))
+        self.assertIn("postponed", self.line(text, "bad/status"))
+
+    def test_skipped_fails_with_its_reason(self):
+        # a scene that needs the clipboard, which the capture program could not put back
+        self.tree.add("ok/plain")
+        self.tree.add("text/clipboard", status="skipped", message="the clipboard is left alone")
+        code, text = self.tree.run()
+        self.assertEqual(code, 1)
+        line = self.line(text, "text/clipboard")
+        self.assertIn("failed", line)
+        self.assertIn("skipped: the clipboard is left alone", line)
 
     def test_not_implemented_is_listed_and_does_not_fail(self):
         self.tree.add("ok/plain")

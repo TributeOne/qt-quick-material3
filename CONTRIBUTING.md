@@ -28,6 +28,7 @@ messages, issues and pull requests.
 src/material3/           the QML module Material3
 src/material3/<part>/    one directory per part, lowercase, one word, with its part.cmake
 tests/auto/<part>/       the automated tests of a part
+tests/shared/            what the test programs and the tools share: the clipboard's guard
 examples/gallery/        the gallery app
 examples/gallery/pages/  its pages, one file per page
 tools/                   tools that compare the port with the original

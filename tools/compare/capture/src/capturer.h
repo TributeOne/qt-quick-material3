@@ -3,6 +3,7 @@
 #ifndef MATERIAL3_CAPTURE_CAPTURER_H
 #define MATERIAL3_CAPTURE_CAPTURER_H
 
+#include "clipboardkeeper.h"
 #include "index.h"
 
 #include <QtCore/QJsonObject>
@@ -30,10 +31,10 @@ struct CaptureOptions
 
 struct CaptureOutcome
 {
-    enum Status { Captured, NotImplemented, Failed };
+    enum Status { Captured, NotImplemented, Failed, Skipped };
 
     Status status = Captured;
-    QString error; // for Failed: what QML or the program reported
+    QString error; // for Failed: what QML or the program reported; for Skipped: why
 };
 
 // Captures one state of one scene at a time: a new window, a new host and a
@@ -70,6 +71,9 @@ private:
     // Drops what the desktop reports about the application being active.
     std::unique_ptr<QWindowSystemEventHandler> m_applicationState;
     QQmlEngine m_engine;
+    // Saved when the run starts, put back when it ends (tests/shared/clipboardkeeper.h)
+    ClipboardKeeper m_clipboard;
+    QString m_skipped; // why the last run() did not capture its scene
     QStringList m_warnings;
     QPointer<QObject> m_tracedTarget;
     bool m_reportsDeactivation = false; // the self-test's desktop

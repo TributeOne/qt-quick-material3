@@ -25,6 +25,17 @@
 //               scene settle again. The item may be inside a popup. Null, the
 //               default, is no pointer. Bound by state, as in
 //               pointerTarget: sceneState === "item_hovered" ? secondItem : null
+//   clipboard   Not declared here: a scene that needs the clipboard declares
+//               it on its root, as in
+//                 property string clipboard: "Clipboard text"
+//               and the program puts that text there, or empties the
+//               clipboard for an empty text, after the scene is created and
+//               before its first frame; what reads the clipboard follows the
+//               change. A scene without it finds the clipboard as the scene
+//               before it left it. The program saves the clipboard when the
+//               run starts and puts it back at its end; where it cannot save
+//               it faithfully it leaves it alone and skips such scenes
+//               (src/clipboardkeeper.h).
 //   parts       The parts the measure file lists, by name:
 //                 parts: ({
 //                     container: surface(button.background),

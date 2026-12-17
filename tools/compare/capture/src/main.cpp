@@ -14,7 +14,9 @@
 // each of its states, it writes <out>/<id>.<state>.<platform>.<theme>/qt.png
 // and qt.json, and at the end <out>/captures.<platform>.<theme>.json.
 //
-// Exit codes: 0 everything captured or not implemented, 1 a capture failed,
+// Exit codes: 0 everything captured or not implemented, 1 a capture failed or
+// was skipped (a scene that needs the clipboard while it cannot be put back),
+// or the run was stopped (SIGINT, SIGTERM) after the capture under way,
 // 2 the run could not start (arguments, index, fonts, device pixel ratio).
 //
 // Pictures are taken at the device pixel ratio the index names ("dpr"). On a
@@ -30,15 +32,19 @@
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
+#include <QtCore/QMimeData>
 #include <QtCore/QProcess>
 #include <QtCore/QRegularExpression>
 #include <QtCore/QSaveFile>
 #include <QtCore/QTextStream>
+#include <QtGui/QClipboard>
 #include <QtGui/QFontDatabase>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QScreen>
 #include <QtGui/QStyleHints>
 #include <QtTest/QTest>
+
+#include <csignal>
 
 #ifdef MATERIAL3_CAPTURE_STYLED
 #  include <QtQuickControls2/QQuickStyle>
@@ -87,11 +93,52 @@ QString statusName(CaptureOutcome::Status status)
         return u"captured"_s;
     case CaptureOutcome::NotImplemented:
         return u"not-implemented"_s;
+    case CaptureOutcome::Skipped:
+        return u"skipped"_s;
     case CaptureOutcome::Failed:
         break;
     }
     return u"failed"_s;
 }
+
+volatile std::sig_atomic_t stopping = 0;
+
+void stopRequested(int)
+{
+    stopping = 1;
+}
+
+// The self-test's clipboard at the start: "faithful" holds a text and a format of its own,
+// "unfaithful" also a format whose data is empty, which cannot be saved
+void seedClipboard(const QByteArray &kind)
+{
+    auto *data = new QMimeData;
+    data->setText(u"Seed text"_s);
+    data->setData(u"application/x-material3-probe"_s, "probe");
+    if (kind == "unfaithful")
+        data->setData(u"application/x-material3-empty"_s, QByteArray());
+    QGuiApplication::clipboard()->setMimeData(data);
+}
+
+// Writes what is on the clipboard when it goes, after the capturer put it back
+struct ClipboardReport
+{
+    bool wanted = false;
+
+    ~ClipboardReport()
+    {
+        if (!wanted)
+            return;
+        QStringList entries;
+        if (const QMimeData *data = QGuiApplication::clipboard()->mimeData()) {
+            const QStringList formats = data->formats();
+            for (const QString &format : formats)
+                entries.append(format + u'=' + QString::fromUtf8(data->data(format)));
+        }
+        entries.sort();
+        QTextStream(stdout) << "clipboard at the end: " << entries.join(u", "_s) << Qt::endl;
+    }
+};
 
 } // namespace
 
@@ -225,7 +272,21 @@ int main(int argc, char *argv[])
     // The driver starts with the first turn of the event loop.
     if (!QTest::qWaitFor([&driver] { return driver.isRunning(); }, 5000))
         return cannotStart(u"the animation driver did not start"_s);
+    // For the self-test: a clipboard to start the run with, and what is on it at the end
+    const QByteArray clipboardTest = qgetenv("MATERIAL3_CAPTURE_SELFTEST_CLIPBOARD");
+    if (!clipboardTest.isEmpty())
+        seedClipboard(clipboardTest);
+    const ClipboardReport clipboardReport { !clipboardTest.isEmpty() };
+    // Puts the clipboard back when it goes, at every return below
+    // (tests/shared/clipboardkeeper.h)
     Capturer capturer(options, index, &driver);
+    // A stop asked for from outside ends the run after the capture under way, through the
+    // returns below, so that the clipboard is put back
+    std::signal(SIGINT, stopRequested);
+    std::signal(SIGTERM, stopRequested);
+#ifdef SIGHUP
+    std::signal(SIGHUP, stopRequested);
+#endif
 
     const QRegularExpression only = QRegularExpression::fromWildcard(
             parser.value(onlyOption), Qt::CaseSensitive,
@@ -239,6 +300,8 @@ int main(int argc, char *argv[])
         if (parser.isSet(onlyOption) && !only.match(scene.id).hasMatch())
             continue;
         for (const QString &state : scene.states) {
+            if (stopping)
+                break;
             const CaptureOutcome outcome = capturer.capture(scene, state);
             QJsonObject entry {
                 { "scene"_L1, scene.id },
@@ -246,7 +309,8 @@ int main(int argc, char *argv[])
                 { "status"_L1, statusName(outcome.status) },
             };
             out << statusName(outcome.status) << "  " << scene.id << "  " << state << Qt::endl;
-            if (outcome.status == CaptureOutcome::Failed) {
+            if (outcome.status == CaptureOutcome::Failed
+                || outcome.status == CaptureOutcome::Skipped) {
                 failed = true;
                 entry.insert("message"_L1, outcome.error);
                 QTextStream(stderr) << outcome.error << Qt::endl;
@@ -269,6 +333,10 @@ int main(int argc, char *argv[])
     if (!summaryFile.open(QIODevice::WriteOnly)
         || summaryFile.write(summaryText) != summaryText.size() || !summaryFile.commit()) {
         return cannotStart(u"cannot write %1: %2"_s.arg(summaryPath, summaryFile.errorString()));
+    }
+    if (stopping) {
+        QTextStream(stderr) << "material3_capture: stopped before the end of the run" << Qt::endl;
+        return exitFailed;
     }
     return failed ? exitFailed : 0;
 }

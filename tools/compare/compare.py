@@ -43,7 +43,8 @@ Inputs:
       the capture program's result list:
       {"schema": 1, "platform": "macos", "theme": "light",
        "captures": [{"scene": "component/scene", "state": "enabled",
-                     "status": "captured" | "not-implemented" | "failed", "message": "..."}]}
+                     "status": "captured" | "not-implemented" | "failed" | "skipped",
+                     "message": "..."}]}
       With --capture the file of an earlier run is removed before the program starts.
 
 What is compared, per capture with the status "captured":
@@ -58,8 +59,9 @@ Verdicts:
   passed           everything is inside the limits
   deviation        a measure, the pixels or a coverage is outside its limits
   not-implemented  the capture program has no such scene yet; fails only with --strict
-  failed           the capture program reported a failure, did not mention the capture at all
-                   ("no result"), or files are missing or unreadable
+  failed           the capture program reported a failure or skipped the capture (a scene that
+                   needs the clipboard where the program cannot put it back), did not mention
+                   the capture at all ("no result"), or files are missing or unreadable
 
 Tolerance overrides: a scene's "tolerance" in index.json replaces defaults for that scene:
   rect, baseline, text_width_min, text_width_ratio      measures, logical pixels
@@ -531,6 +533,8 @@ def run(options):
                         verdict, worst = "not-implemented", message
                     elif status == "failed":
                         verdict, worst = "failed", message or "the capture program reported a failure"
+                    elif status == "skipped":
+                        verdict, worst = "failed", f"skipped: {message}"
                     else:
                         verdict, worst = "failed", f"unknown status {status!r} in the result list"
                     entries.append({"scene": scene.id, "state": state, "platform": platform,

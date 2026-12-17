@@ -65,7 +65,7 @@ line per capture with its verdict and the number that is worst against its limit
 | `passed` | everything is inside the limits |
 | `deviation` | a rectangle, the pixels or a text or icon is outside its limit |
 | `not-implemented` | there is no Qt scene file for this scene yet |
-| `failed` | the scene did not load, printed a QML warning, or files are missing |
+| `failed` | the scene did not load, printed a QML warning, or files are missing; or the capture program skipped it, because it needs the clipboard and the clipboard could not be saved (see `clipboard` below) |
 
 Everything lands in `tools/compare/out/` (ignored by git):
 
@@ -194,6 +194,18 @@ Scene {
   edge) only the rect inside is reported, its baseline unchanged, and a part that is
   not in the scene at all fails the capture. A settled state reports the whole box.
 - **`target`** is the item the program hovers, focuses and presses, at its center.
+- **`clipboard`**, declared on the scene's root where the original's harness holds a
+  clipboard (`property string clipboard: "Clipboard text"`, as in
+  `scenes/text_selection/ToolbarScene.qml`): the program puts that text on the clipboard,
+  or empties it for an empty text, once the scene is created and before its first frame.
+  A scene without it finds the clipboard as the scene before left it. In a window on the
+  desktop that is the user's clipboard: the program saves every format of it when the run
+  starts and puts it back when the run ends, also after a failed scene and after SIGINT,
+  SIGTERM or SIGHUP, which end the run after the capture under way. A crash or SIGKILL
+  leaves the scene's text there. Where a format cannot be read back (its data is empty)
+  or there is no clipboard, the program leaves it alone and reports such scenes as
+  `skipped`, with the reason, and ends with 1 (the guard
+  `tests/shared/clipboardkeeper.h` of the repository, which the test programs share).
 - **`pressPoint`** moves the press away from the center: a point in the target's own
   coordinates, counted from its top left corner (`pressPoint: Qt.point(24, 16)`, as in
   `scenes/ink/ink_well_offset.qml`). The touch of `pressed-<ms>` and `released-<ms>` goes

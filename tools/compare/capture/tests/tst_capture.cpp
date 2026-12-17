@@ -183,6 +183,9 @@ private slots:
     void platforms();
     void font();
     void wrongDevicePixelRatio();
+    void clipboard();
+    void clipboardThatCannotBeSaved();
+    void clipboardAfterAFailure();
     void scaleFactorForTheDisplay_data();
     void scaleFactorForTheDisplay();
 
@@ -1205,6 +1208,76 @@ void tst_Capture::scaleFactorForTheDisplay()
     QVERIFY2(fixed.output.contains(
                      u"device pixel ratio of the screen is 5, pictures need exactly %1"_s.arg(dpr)),
              qPrintable(fixed.output));
+}
+
+
+// A scene sets the clipboard (a text, or empty), one without a clipboard of its
+// own finds it as the scene before left it, and at the end of the run every
+// format that was there at its start is back (tests/shared/clipboardkeeper.h). The
+// clipboard of an offscreen run is the process's own; the program starts with
+// one of the self-test's (MATERIAL3_CAPTURE_SELFTEST_CLIPBOARD) and prints it at
+// the end. The scenes show what they paste as a bar 5 wide per character.
+static const QString restoredClipboard =
+        u"clipboard at the end: application/x-material3-probe=probe, text/plain=Seed text"_s;
+
+void tst_Capture::clipboard()
+{
+    const QStringList enabled { u"enabled"_s };
+    const Run run = this->run({ { u"selftest/clipboard_keep"_s, enabled },
+                                { u"selftest/clipboard_set"_s, enabled },
+                                { u"selftest/clipboard_keep_after"_s, enabled },
+                                { u"selftest/clipboard_clear"_s, enabled } },
+                              offscreen, QStringLiteral(SELFTEST_SCENES),
+                              { u"MATERIAL3_CAPTURE_SELFTEST_CLIPBOARD=faithful"_s });
+    QVERIFY2(run.exitCode == 0, qPrintable(run.output));
+    const auto pasted = [&run](const QString &id) {
+        const QList<double> rect = run.rect(id, u"enabled"_s, u"pasted"_s);
+        return rect.size() == 4 ? rect.at(2) : -1.0;
+    };
+    // "Seed text", "Probe clipboard text", the same, nothing
+    QCOMPARE(pasted(u"selftest/clipboard_keep"_s), 45.0);
+    QCOMPARE(pasted(u"selftest/clipboard_set"_s), 100.0);
+    QCOMPARE(pasted(u"selftest/clipboard_keep_after"_s), 100.0);
+    QCOMPARE(pasted(u"selftest/clipboard_clear"_s), 0.0);
+    QVERIFY2(run.output.contains(restoredClipboard), qPrintable(run.output));
+}
+
+// A clipboard with a format whose data comes back empty cannot be put back as
+// it was: it is never changed, and the scenes that need it are skipped, with
+// the reason
+void tst_Capture::clipboardThatCannotBeSaved()
+{
+    const QStringList enabled { u"enabled"_s };
+    const Run run = this->run({ { u"selftest/clipboard_set"_s, enabled },
+                                { u"selftest/clipboard_keep"_s, enabled } },
+                              offscreen, QStringLiteral(SELFTEST_SCENES),
+                              { u"MATERIAL3_CAPTURE_SELFTEST_CLIPBOARD=unfaithful"_s });
+    QCOMPARE(run.exitCode, 1);
+    QCOMPARE(run.status(u"selftest/clipboard_set"_s, u"enabled"_s), u"skipped"_s);
+    const QString message =
+            run.capture(u"selftest/clipboard_set"_s, u"enabled"_s)["message"_L1].toString();
+    QVERIFY2(message.contains("application/x-material3-empty"_L1), qPrintable(message));
+    QVERIFY(run.measures(u"selftest/clipboard_set"_s, u"enabled"_s).isEmpty());
+    // the clipboard is as it was: the scene after finds the seed's text
+    QCOMPARE(run.status(u"selftest/clipboard_keep"_s, u"enabled"_s), u"captured"_s);
+    QCOMPARE(run.rect(u"selftest/clipboard_keep"_s, u"enabled"_s, u"pasted"_s).value(2), 45.0);
+    QVERIFY2(run.output.contains(u"clipboard at the end: application/x-material3-empty=, "
+                                  "application/x-material3-probe=probe, text/plain=Seed text"_s),
+             qPrintable(run.output));
+}
+
+// A scene that fails after one that set the clipboard: it is put back all the
+// same
+void tst_Capture::clipboardAfterAFailure()
+{
+    const QStringList enabled { u"enabled"_s };
+    const Run run = this->run({ { u"selftest/clipboard_set"_s, enabled },
+                                { u"selftest/broken"_s, enabled } },
+                              offscreen, QStringLiteral(SELFTEST_SCENES),
+                              { u"MATERIAL3_CAPTURE_SELFTEST_CLIPBOARD=faithful"_s });
+    QCOMPARE(run.exitCode, 1);
+    QCOMPARE(run.status(u"selftest/broken"_s, u"enabled"_s), u"failed"_s);
+    QVERIFY2(run.output.contains(restoredClipboard), qPrintable(run.output));
 }
 
 QTEST_MAIN(tst_Capture)

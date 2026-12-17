@@ -476,10 +476,15 @@ CaptureOutcome Capturer::capture(const SceneEntry &scene, const QString &state)
         }
         m_warnings.clear();
         m_interrupted = false;
+        m_skipped.clear();
         shot = Shot();
         error = run(scene, state, file, &shot);
         if (!m_interrupted)
             break;
+    }
+    if (!m_skipped.isEmpty()) {
+        m_warnings.clear();
+        return { CaptureOutcome::Skipped, std::exchange(m_skipped, QString()) };
     }
     QStringList problems;
     if (!error.isEmpty())
@@ -617,6 +622,23 @@ QString Capturer::run(const SceneEntry &entry, const QString &state, const QStri
     QQuickItem *scene = qobject_cast<QQuickItem *>(sceneObject.get());
     if (!scene || scene->metaObject()->indexOfMethod("measure()") < 0)
         return u"the root of %1 is not a Scene"_s.arg(file);
+
+    // The clipboard the scene declares (Scene.qml), before the first frame: what reads it
+    // follows its change
+    if (scene->metaObject()->indexOfProperty("clipboard") >= 0) {
+        const QVariant clipboard = scene->property("clipboard");
+        if (clipboard.metaType() != QMetaType::fromType<QString>())
+            return u"the scene's clipboard is not a string"_s;
+        if (!m_clipboard.usable()) {
+            m_skipped = u"the scene needs the clipboard, which is left alone: "_s
+                    + m_clipboard.reason();
+            return {};
+        }
+        if (!m_clipboard.apply(clipboard.toString())) {
+            m_skipped = u"the scene needs the clipboard, which did not take its text"_s;
+            return {};
+        }
+    }
 
     // Declared after the scene: the pointer is lifted before the scene goes.
     Touch touch(&window, m_touchScreen, &guard);

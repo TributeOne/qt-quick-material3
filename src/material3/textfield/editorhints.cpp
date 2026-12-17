@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "textfield/editorhints.h"
 
-#include <QtGui/QGuiApplication>
-#include <QtGui/QInputMethod>
 #include <QtGui/QInputMethodQueryEvent>
 #include <QtCore/QCoreApplication>
+
+#include <utility>
 
 namespace Material3 {
 
@@ -32,9 +32,19 @@ void EditorHints::setTarget(QQuickItem *target)
 {
     if (m_target == target)
         return;
-    watch(false);
+    if (m_target) {
+        disconnect(m_target, SIGNAL(inputMethodHintsChanged()), this, SLOT(targetHintsChanged()));
+        const int app = targetHints() & ~m_added;
+        const int hints = std::exchange(m_hints, 0);
+        apply(app);
+        m_hints = hints;
+    }
     m_target = target;
-    watch(m_hints != 0);
+    m_added = 0;
+    if (m_target) {
+        connect(m_target, SIGNAL(inputMethodHintsChanged()), this, SLOT(targetHintsChanged()));
+        apply(targetHints());
+    }
     emit targetChanged();
 }
 
@@ -43,28 +53,35 @@ void EditorHints::setHints(int hints)
     if (m_hints == hints)
         return;
     m_hints = hints;
-    watch(m_hints != 0);
-    // The platform asks again; Qt's plugin for iOS takes the new hints with the next focus
-    if (m_target && m_target->hasActiveFocus())
-        QGuiApplication::inputMethod()->update(Qt::ImHints);
+    if (m_target)
+        apply(targetHints() & ~m_added);
     emit hintsChanged();
 }
 
-void EditorHints::watch(bool watched)
+// The app wrote the property: what it has now is all its own
+void EditorHints::targetHintsChanged()
 {
-    if (!m_target)
-        return;
-    if (watched)
-        m_target->installEventFilter(this);
-    else
-        m_target->removeEventFilter(this);
+    if (!m_writing)
+        apply(targetHints());
 }
 
-bool EditorHints::eventFilter(QObject *watched, QEvent *event)
+int EditorHints::targetHints() const
 {
-    if (watched != m_target)
-        return false;
-    return addInputMethodHints(watched, event, m_hints, m_answering);
+    return int(m_target->property("inputMethodHints").value<Qt::InputMethodHints>());
+}
+
+void EditorHints::apply(int app)
+{
+    m_added = m_hints & ~app;
+    const int hints = app | m_hints;
+    if (hints == targetHints())
+        return;
+    // The input tells the platform itself (Qt 6.11.3: qquicktextinput.cpp,
+    // qquicktextedit.cpp, setInputMethodHints()); Qt's plugin for iOS takes them with the next
+    // focus. A write from C++ leaves a binding of the app in place.
+    m_writing = true;
+    m_target->setProperty("inputMethodHints", QVariant::fromValue(Qt::InputMethodHints(hints)));
+    m_writing = false;
 }
 
 } // namespace Material3

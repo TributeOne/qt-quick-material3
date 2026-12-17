@@ -25,10 +25,12 @@ bool addInputMethodHints(QObject *watched, QEvent *event, int hints, QObject *&a
 //
 // Qt's plugin for iOS shows its own handles, magnifier and menu of a selection unless the hints
 // of the focus object have ImhNoTextHandles, and no menu with ImhNoEditMenu; it reads them when
-// an item gets the focus (Qt 6.11.3: qiostextinputoverlay.mm:1063-1086). The hints are the
-// input's inputMethodHints, which an app sets on many fields and which a binding of the style
-// would lose then. So the answer to the query is changed instead, with an event filter on the
-// input (addInputMethodHints()), which is there only while hints is not 0.
+// an item gets the focus (Qt 6.11.3: qiostextinputoverlay.mm:1062-1086), with
+// QInputMethod::queryFocusObject(). That calls the input's inputMethodQuery() and sends no
+// event when the input answers (qinputmethod.cpp:385-410), so the hints have to be the input's
+// own: they are added to its inputMethodHints. The app's value stays: when it writes the
+// property again, from a binding or otherwise, they are added once more; a hint the app has
+// itself is not taken away when hints change. An app that reads the property sees them.
 class EditorHints : public QObject
 {
     Q_OBJECT
@@ -39,7 +41,7 @@ class EditorHints : public QObject
 public:
     explicit EditorHints(QObject *parent = nullptr);
 
-    // The input whose answers get the hints: the item that has the focus
+    // The input that gets the hints: the item that has the focus
     QQuickItem *target() const { return m_target; }
     void setTarget(QQuickItem *target);
 
@@ -47,18 +49,23 @@ public:
     int hints() const { return m_hints; }
     void setHints(int hints);
 
-    bool eventFilter(QObject *watched, QEvent *event) override;
-
 signals:
     void targetChanged();
     void hintsChanged();
 
+private slots:
+    void targetHintsChanged();
+
 private:
-    void watch(bool watched);
+    int targetHints() const;
+    // Writes the app's hints and ours to the target
+    void apply(int app);
 
     QPointer<QQuickItem> m_target;
     int m_hints = 0;
-    QObject *m_answering = nullptr;
+    // The hints of ours that the app does not have, and are in the target's
+    int m_added = 0;
+    bool m_writing = false;
 };
 
 } // namespace Material3

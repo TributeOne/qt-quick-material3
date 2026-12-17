@@ -7,6 +7,7 @@
 #include <QtQml/QQmlComponent>
 #include <QtQml/QQmlEngine>
 #include <QtGui/QGuiApplication>
+#include <QtGui/QInputMethod>
 #include <QtGui/QInputMethodQueryEvent>
 #include <QtTest/QTest>
 
@@ -24,6 +25,8 @@ class tst_TextSelectionControls : public QObject
 private slots:
     void hints_data();
     void hints();
+    void appBinding_data();
+    void appBinding();
     void passwordField_data();
     void passwordField();
 };
@@ -87,6 +90,74 @@ void tst_TextSelectionControls::hints()
     const bool style = selectionControls == "StyleControls";
     QCOMPARE(hints.testFlag(Qt::ImhNoTextHandles), style);
     QCOMPARE(hints.testFlag(Qt::ImhNoEditMenu), style);
+
+    // Qt's plugin for iOS asks with QInputMethod::queryFocusObject(), which calls the input's
+    // inputMethodQuery() and sends no event when that answers (Qt 6.11.3: qinputmethod.cpp:
+    // 385-410, qiostextinputoverlay.mm:1062-1066)
+    const auto asked = Qt::InputMethodHints(
+            QGuiApplication::inputMethod()->queryFocusObject(Qt::ImHints, QVariant()).toInt());
+    QVERIFY(asked.testFlag(Qt::ImhEmailCharactersOnly));
+    QCOMPARE(asked.testFlag(Qt::ImhNoTextHandles), style);
+    QCOMPARE(asked.testFlag(Qt::ImhNoEditMenu), style);
+}
+
+void tst_TextSelectionControls::appBinding_data()
+{
+    QTest::addColumn<QByteArray>("control");
+
+    for (const QByteArray control : { "TextField", "MultilineTextField", "SelectableText" })
+        QTest::newRow(control.constData()) << control;
+}
+
+// An app that binds inputMethodHints: each time the binding writes the whole value, the hints of
+// the style's controls are added again, and the binding goes on working. A hint the app sets
+// itself stays when the style's controls go.
+void tst_TextSelectionControls::appBinding()
+{
+    QFETCH(QByteArray, control);
+
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData("import QtQuick\nimport Material3\n"
+                      "Window { width: 320; height: 240\n"
+                      "property int controls: Theme.StyleControls\n"
+                      "property bool digits: false\n"
+                      "Theme.selectionControls: controls\n"
+                              + control
+                              + " { objectName: \"field\"; width: 280; inputMethodHints: digits"
+                                " ? Qt.ImhDigitsOnly | Qt.ImhNoEditMenu : Qt.ImhNone } }",
+                      QUrl());
+    std::unique_ptr<QQuickWindow> window(qobject_cast<QQuickWindow *>(component.create()));
+    QVERIFY2(window, qPrintable(component.errorString()));
+    window->show();
+    window->requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+    auto *field = window->findChild<QQuickItem *>(QStringLiteral("field"));
+    QVERIFY(field);
+    field->forceActiveFocus();
+    QVERIFY(field->hasActiveFocus());
+
+    const auto asked = [] {
+        return Qt::InputMethodHints(
+                QGuiApplication::inputMethod()->queryFocusObject(Qt::ImHints, QVariant()).toInt());
+    };
+    const Qt::InputMethodHints style = Qt::ImhNoTextHandles | Qt::ImhNoEditMenu;
+
+    QCOMPARE(asked() & style, style);
+    QVERIFY(window->setProperty("digits", true));
+    QVERIFY(asked().testFlag(Qt::ImhDigitsOnly));
+    QCOMPARE(asked() & style, style);
+    QVERIFY(window->setProperty("digits", false));
+    QVERIFY(!asked().testFlag(Qt::ImhDigitsOnly));
+    QCOMPARE(asked() & style, style);
+
+    // the app's own ImhNoEditMenu stays, the style's ImhNoTextHandles goes
+    QVERIFY(window->setProperty("digits", true));
+    QVERIFY(window->setProperty("controls", int(Material3::Theme::PlatformControls)));
+    QCOMPARE(asked() & (style | Qt::ImhDigitsOnly), Qt::ImhDigitsOnly | Qt::ImhNoEditMenu);
+    // and the binding still works
+    QVERIFY(window->setProperty("digits", false));
+    QCOMPARE(asked() & (style | Qt::ImhDigitsOnly), Qt::InputMethodHints());
 }
 
 void tst_TextSelectionControls::passwordField_data()

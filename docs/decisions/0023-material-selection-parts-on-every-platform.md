@@ -32,6 +32,9 @@ Theme.PlatformControls`, the default).
 - The choice of the family goes by `Theme.platform`, like everything else that differs by
   platform; only the iOS and macOS branches of the source are replaced by the Material
   ones of the touch and the pointer platforms.
+- The style replaces only the drawn parts (handles, toolbar, magnifier, menu); the gestures
+  keep the platform's behaviour, as in the original (tap, long press and the crossing of
+  handles go by `Theme.platform`).
 
 ## Consequences
 

@@ -104,6 +104,13 @@ UITextView" (or UITextField). They deviate from the source:
 - The release of a long press that went the cursor's way and moved nothing shows no menu;
   the source shows the toolbar after every long press.
 - The long press takes 0.5 s, as in the source, which the native 0.45 to 0.5 s agrees with.
+- While a finger that drags a handle or holds a long press is beyond what shows of the
+  text, the text scrolls as long as it is held: a field of one line from 12 beyond its edge
+  at 150 a second, a text of several lines from 5 beyond it after 0.1 s, at 60, then 400,
+  then 830 a second; what the finger selects stays in what shows meanwhile. A field of one
+  line that can only be read goes on word by word, as a text of several lines does: UIKit
+  has no such field that scrolls sideways. The source scrolls only as far as the finger moves
+  (EditableText.bringIntoView), which Android and the other platforms keep.
 
 ## Consequences
 

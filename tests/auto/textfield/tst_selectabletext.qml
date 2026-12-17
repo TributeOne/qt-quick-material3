@@ -132,6 +132,21 @@ TestCase {
         wait(0);
     }
 
+    // What brings a dragged selection into view is there only with the style's controls, while
+    // the text has the focus
+    function test_caretRevealOnlyForStyleControls() {
+        const text = makePair().readable;
+        const handles = text.selectionHandles;
+        text.Theme.selectionControls = Theme.PlatformControls;
+        text.forceActiveFocus();
+        verify(text.activeFocus);
+        compare(handles.caretReveal, null);
+        text.Theme.selectionControls = Theme.StyleControls;
+        verify(handles.caretReveal);
+        text.focus = false;
+        compare(handles.caretReveal, null);
+    }
+
     width: 400
     height: 400
     visible: true

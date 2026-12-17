@@ -1159,7 +1159,11 @@ Each is stated where the code is, with its sources; the file is named here.
   and the shadow's blur is taken across its outline only. Look Up, Search Web and Live Text, which
   the original offers on iOS, and the buttons of the platform's text processing are not
   ported, but for Look Up in the system's menu of a tool (`Theme.selectionMenu`), which the
-  system does; the original's Cupertino toolbar offers Look Up too. Paste is offered when the clipboard has a text, asked at the original's moments:
+  system does; the original's Cupertino toolbar offers Look Up too. A drag of a handle and a
+  long press bring the end they move into view as the original does, in the field and in the
+  Flickables around it, at once and without `scrollPadding`, as far as the finger has gone; on
+  iOS the text scrolls instead while the finger is held beyond what shows, as the native one
+  does (decision 0024). Paste is offered when the clipboard has a text, asked at the original's moments:
   after Copy and Cut, when the toolbar shows, when the app is active again, and when Qt tells
   of a change. On iOS UIKit's pasteboard answers (`hasStrings`, as in the original), in the
   style's only code that talks to iOS directly (`src/material3/textfield/clipboardstatus.cpp`,

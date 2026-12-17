@@ -5,6 +5,7 @@
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
 
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Templates as T
 import Material3
@@ -147,12 +148,40 @@ T.TextArea {
         onTapped: handles.mouseClicked()
     }
 
+    // A drag of the selection brings its end into view in the Flickables around; a text that
+    // can only be read scrolls nothing else (caretreveal.h). Only for the style's controls, and
+    // only while it has the focus, as TextField's
+    QtObject {
+        id: reveal
+
+        readonly property bool wanted: handles.styleControls && control.activeFocus
+        property CaretReveal caretReveal: null
+
+        onWantedChanged: {
+            if (reveal.wanted) {
+                reveal.caretReveal = revealComponent.createObject(control) as CaretReveal;
+            } else if (reveal.caretReveal !== null) {
+                reveal.caretReveal.destroy();
+                reveal.caretReveal = null;
+            }
+        }
+    }
+
+    Component {
+        id: revealComponent
+
+        CaretReveal {
+            input: control
+        }
+    }
+
     TextSelectionHandles {
         id: handles
 
         area: control
         lines: lines
         viewport: control
+        caretReveal: reveal.caretReveal
         lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.lineHeight)
         leading: (handles.lineHeight - (metrics.ascent + metrics.descent)) / 2
         collapsedHandle: false

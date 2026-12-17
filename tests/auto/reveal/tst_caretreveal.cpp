@@ -119,6 +119,8 @@ private slots:
     void ownTextEditLeavesNothing();
     void textAreaWithAFlickable();
     void inputIsReplaced();
+
+    void onScreenAtOnceOverAnAnimatedLook();
 };
 
 static constexpr qreal tolerance = 0.01;
@@ -1632,6 +1634,24 @@ void tst_CaretReveal::inputIsReplaced()
     frame(scene);
     pass(scene, 100);
     QCOMPARE(contentY(flick), 0.0);
+}
+
+// The drag of a selection brings the line into view at once and without scrollPadding
+// (showCaretOnScreen()), also where an animated look is due in the same frame: here the focus's
+void tst_CaretReveal::onScreenAtOnceOverAnAnimatedLook()
+{
+    SteppedScene scene(pageQml(fieldQml("field", 600)));
+    QVERIFY(scene.isValid());
+    auto *flick = scene.find(QStringLiteral("flick"));
+    auto *field = scene.find(QStringLiteral("field"));
+    const qreal way = -roomBelow(field, 0);
+    QVERIFY(way > 30);
+    focusField(field);
+    auto *reveal = field->findChild<CaretReveal *>();
+    QVERIFY(reveal);
+    reveal->showCaretOnScreen();
+    frame(scene);
+    COMPARE_NEAR(contentY(flick), way);
 }
 
 int main(int argc, char *argv[])

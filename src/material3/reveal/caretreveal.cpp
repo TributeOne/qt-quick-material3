@@ -261,6 +261,20 @@ void CaretReveal::showCaret()
     m_viewportOnly = m_due;
 }
 
+void CaretReveal::showCaretOnScreen(bool inViewport)
+{
+    // a look that is due for the viewport only now looks at all, at once
+    m_viewportOnly = false;
+    m_onScreen = true;
+    m_onScreenViewport = inViewport;
+    schedule(false);
+    // at once, also where an animated look was due already
+    if (m_due)
+        m_animated = false;
+    else
+        m_onScreen = false;
+}
+
 // Asks for a look at the end of the next frame, when its layout is done (flutter: widgets/
 // editable_text.dart:4563-4570)
 void CaretReveal::schedule(bool animated)
@@ -286,7 +300,8 @@ void CaretReveal::look()
 {
     m_due = false;
     const bool viewportOnly = std::exchange(m_viewportOnly, false);
-    if (!m_input || (!viewportOnly && m_input->property("readOnly").toBool()))
+    const bool onScreen = std::exchange(m_onScreen, false);
+    if (!m_input || (!viewportOnly && !onScreen && m_input->property("readOnly").toBool()))
         return;
     const bool all = m_revealEnabled && !viewportOnly;
     if (!all && !m_viewport)
@@ -310,7 +325,9 @@ void CaretReveal::look()
         const bool isViewport = flickable == m_viewport;
         if (!all && !isViewport)
             continue;
-        const qreal padding = isViewport ? 0 : m_scrollPadding;
+        if (onScreen && isViewport && !m_onScreenViewport)
+            continue;
+        const qreal padding = isViewport || onScreen ? 0 : m_scrollPadding;
         const auto *content = flickable->property("contentItem").value<QQuickItem *>();
         const QRectF part = m_input->mapRectToItem(content, line).translated(0, -moved);
         const qreal contentY = flickable->property("contentY").toReal();

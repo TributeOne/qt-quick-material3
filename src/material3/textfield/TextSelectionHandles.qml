@@ -549,6 +549,8 @@ QtObject {
         if (!root.holding || !root.gestures)
             return;
         root.lastFinger = position;
+        if (root.cupertino)
+            root.trackAutoScroll(3, root.editor.mapToItem(null, position.x, position.y));
         root.steering = true;
         const at = root.positionAt(position.x, position.y);
         if (root.heldWords) {
@@ -569,6 +571,12 @@ QtObject {
         // press has moved, the end of its words or the cursor under the floating one (native,
         // decision 0024); elsewhere at the finger's position, as in the source
         root.showMagnifier(root.editor.mapToItem(null, position.x, position.y), root.cupertino ? root.cursorPosition() : at);
+        // on iOS and macOS a long press brings the selection's extent into view, the cursor
+        // here, also where nothing changed; elsewhere it does not (editable_text.dart:
+        // 4755-4761, :4781-4803). On iOS the cursor stays in what shows, and the text scrolls
+        // beyond it as the native one does (autoScrollStep()); the Flickables around show it.
+        if (root.platform() === Theme.IOS || root.platform() === Theme.MacOS)
+            root.revealCursor();
     }
 
     // The line of the press, while the loupe's phase of an iOS long press lasts
@@ -591,15 +599,19 @@ QtObject {
     // A field of one line has one line: only the loupe's phase.
     function floatOnLines(position: point) {
         const finger = root.editor.mapToItem(root.viewport, position.x, position.y);
+        // what shows of the text only: beyond it the text scrolls (autoScrollStep())
+        const inside = root.clampedToView(finger);
+        const x = root.viewport.mapToItem(root.editor, inside.x, 0).x;
         let line = root.heldLine;
         if (root.area) {
-            const snapped = root.viewport.mapToItem(root.area, finger.x, finger.y - root.floatingLift);
+            const lifted = Math.max(0, Math.min(finger.y - root.floatingLift, root.viewport.height - 1));
+            const snapped = root.viewport.mapToItem(root.area, inside.x, lifted);
             line = root.lines.lineAt(Qt.rect(0, Math.max(0, Math.min(snapped.y, root.area.contentHeight - 1)), 0, 0));
         }
         if (root.floatingState !== 1 && line === root.heldLine) {
             // along the line of the press
             const middle = root.lineMiddleIn(root.heldLine);
-            root.cursorTo(root.positionAt(position.x, middle));
+            root.cursorTo(root.positionAt(x, middle));
             return;
         }
         if (root.floatingState !== 1) {
@@ -607,7 +619,7 @@ QtObject {
             root.startFloating();
         }
         const middle = root.lineMiddleIn(line);
-        root.cursorTo(root.positionAt(position.x, middle));
+        root.cursorTo(root.positionAt(x, middle));
         const corner = root.lineCorner(root.cursorPosition());
         // the finger's x, kept within the field and the source's margins (editable.dart:
         // 2463-2481), on the line's top
@@ -654,6 +666,7 @@ QtObject {
         root.holding = false;
         root.longPressDrag.stop();
         root.hideMagnifier();
+        root.stopAutoScroll();
         // the field: a TextField's whole box, the part of a text of several lines that shows
         const field = root.input ?? root.viewport;
         const outside = field !== null && !field.contains(root.editor.mapToItem(field, root.lastFinger.x, root.lastFinger.y));
@@ -820,13 +833,21 @@ QtObject {
         if (!root.editor || root.lineHeight <= 0)
             return;
         root.dragPosition = root.handleY(scenePosition.y, root.dragPosition);
-        const target = root.editor.mapFromItem(null, scenePosition.x, root.dragPosition + root.dragTarget);
+        let target = root.editor.mapFromItem(null, scenePosition.x, root.dragPosition + root.dragTarget);
+        if (root.cupertino) {
+            // what shows of the text only: beyond it the text scrolls (autoScrollStep())
+            root.trackAutoScroll(start ? 1 : 2, scenePosition);
+            const inside = root.clampedToView(root.editor.mapToItem(root.viewport, target.x, target.y));
+            target = root.viewport.mapToItem(root.editor, inside.x, inside.y);
+        }
         const position = root.positionAt(target.x, target.y);
         root.steering = true;
         // the position the magnifier follows: the dragged end, or for the start on iOS the
         // smaller end; none where the drag changes nothing (text_selection.dart:817-880,
         // :952-1016)
         let magnified = position;
+        const oldStart = root.selectionStart();
+        const oldEnd = root.selectionEnd();
         if (root.platform() === Theme.IOS) {
             // the dragged handle becomes the extent, also past the other end
             const anchor = start ? root.dragStartEnd : root.dragStartStart;
@@ -840,8 +861,9 @@ QtObject {
         } else if (root.collapsed) {
             root.cursorTo(position);
         } else if (start) {
+            // the cursor at the start, the base that changes, for it to be brought into view
             if (position < root.selectionEnd())
-                root.selectRange(position, root.selectionEnd());
+                root.selectRange(root.selectionEnd(), position);
             else
                 magnified = -1;
         } else if (position > root.selectionStart()) {
@@ -852,8 +874,204 @@ QtObject {
         // a drag keeps the handles (cause drag, text_field.dart:1418-1444)
         root.showing = root.shouldShow(false);
         root.steering = false;
+        // a change brings the end that changed into view, which is where the cursor is:
+        // the extent on iOS and macOS, else the base where it changed, the extent where not
+        // (editable_text.dart:4755-4761, :4781-4803)
+        if (root.selectionStart() !== oldStart || root.selectionEnd() !== oldEnd)
+            root.revealCursor();
         if (magnified >= 0)
             root.showMagnifier(scenePosition, magnified);
+    }
+
+    // Keeps the line of the field's caret on the screen while it and the page around it are
+    // scrolled: the control's CaretReveal while it has the focus (caretreveal.h)
+    property CaretReveal caretReveal: null
+
+    // What a drag of the selection or a long press brings into view (EditableText.bringIntoView,
+    // editable_text.dart:5171-5177): the cursor, which the drag puts at the end that is to show.
+    // A field of one line scrolls to it by itself (TextInput's autoScroll), one of several lines
+    // in its viewport, and the Flickables around show its line, at once and without
+    // scrollPadding (RenderObject.showOnScreen). The text moves only as far as the finger has
+    // gone: a finger held still beyond the edge scrolls no further, as in the source.
+    function revealCursor() {
+        // on iOS not in the field's own viewport, which scrolls as the native one does only
+        // while the finger is held beyond it (autoScrollStep())
+        root.caretReveal?.showCaretOnScreen(!root.cupertino);
+    }
+
+    // The scrolling of iOS while a finger that drags a handle or holds a long press is beyond
+    // what shows of the text, as long as it is there: native, measured on iOS against
+    // UITextView, where the source scrolls only as far as the finger moves (revealCursor());
+    // decision 0024.
+    // - A field of one line: from more than autoScrollMarginLine beyond the left or right edge
+    //   of its box, at autoScrollSpeedLine, steady (native, measured on iOS against
+    //   UITextField: none at 8 pt outside, from about 15 pt; 150 a second at 15).
+    // - A text of several lines: from more than autoScrollMarginLines above or below what
+    //   shows, after autoScrollDelay, faster the longer it is held: autoScrollSpeeds after the
+    //   times in autoScrollTimes (none at its edge, after 0.1 s at 10 beyond it, about 60,
+    //   then 400, then 700 to 900 a second, 553 in 1.2 s).
+    // Meanwhile what the finger selects stays in what shows (clampedToView()).
+    readonly property real autoScrollMarginLine: 12
+    readonly property real autoScrollSpeedLine: 150
+    readonly property real autoScrollMarginLines: 5
+    readonly property real autoScrollDelay: 0.1
+    readonly property list<real> autoScrollTimes: [0.1, 0.4, 0.7]
+    readonly property list<real> autoScrollSpeeds: [60, 400, 830]
+    // What drives it: 1 the start handle, 2 the end handle, 3 a long press; the finger in the
+    // scene; the way it scrolls, -1 back, 1 on, 0 not; how long it has; what of a letter is due
+    property int autoScrollKind: 0
+    property point autoScrollFinger
+    property int autoScrollDirection: 0
+    property real autoScrollHeld: 0
+    property real autoScrollCarry: 0
+    readonly property bool autoScrolling: root.autoScrollDirection !== 0 && (root.dragging !== 0 || root.holding)
+    // While a finger of iOS drags a handle or holds a long press, the field's own viewport
+    // scrolls only as above, not to the cursor (MultilineTextField.qml)
+    readonly property bool keepsViewport: root.cupertino && (root.dragging !== 0 || root.holding)
+
+    // The steps go by the wall clock, in ms: FrameAnimation's frameTime is what the render loop
+    // advances its animations by, which with the threaded loop of iOS is the display's refresh
+    // interval per frame, whatever the frame took (Qt Quick Scene Graph, "Driving Animations")
+    property real autoScrollClock: 0
+
+    readonly property FrameAnimation autoScroller: FrameAnimation {
+        running: root.autoScrolling
+
+        onRunningChanged: {
+            if (root.autoScroller.running)
+                root.autoScrollClock = Date.now();
+        }
+        onTriggered: {
+            const now = Date.now();
+            const seconds = (now - root.autoScrollClock) / 1000;
+            root.autoScrollClock = now;
+            root.autoScrollStep(seconds);
+        }
+    }
+
+    // A place of the viewport kept within what shows
+    function clampedToView(place: point): point {
+        return Qt.point(Math.max(0, Math.min(place.x, root.viewport.width)), Math.max(0, Math.min(place.y, root.viewport.height - 1)));
+    }
+
+    // Where the finger is against what shows, and so whether and which way it scrolls
+    function trackAutoScroll(kind: int, scenePosition: point) {
+        root.autoScrollKind = kind;
+        root.autoScrollFinger = scenePosition;
+        const place = root.viewport.mapFromItem(null, scenePosition.x, scenePosition.y);
+        let direction = 0;
+        if (root.input) {
+            // a finger from the field's box
+            const at = root.input.mapFromItem(null, scenePosition.x, scenePosition.y);
+            if (at.x < -root.autoScrollMarginLine)
+                direction = -1;
+            else if (at.x > root.input.width + root.autoScrollMarginLine)
+                direction = 1;
+        } else if (root.area && root.viewport instanceof Flickable) {
+            if (place.y < -root.autoScrollMarginLines)
+                direction = -1;
+            else if (place.y > root.viewport.height + root.autoScrollMarginLines)
+                direction = 1;
+        }
+        if (direction !== root.autoScrollDirection) {
+            root.autoScrollHeld = 0;
+            root.autoScrollCarry = 0;
+        }
+        root.autoScrollDirection = direction;
+    }
+
+    // The end of the drag or the long press: the next one begins without scrolling
+    function stopAutoScroll() {
+        root.autoScrollDirection = 0;
+        root.autoScrollHeld = 0;
+        root.autoScrollCarry = 0;
+    }
+
+    function autoScrollStep(seconds: real) {
+        if (!root.autoScrolling)
+            return;
+        root.autoScrollHeld += seconds;
+        if (root.area)
+            root.autoScrollLines(seconds);
+        else
+            root.autoScrollLine(seconds);
+    }
+
+    // Several lines: the viewport scrolls, and the finger, where it is, selects again
+    function autoScrollLines(seconds: real) {
+        if (root.autoScrollHeld < root.autoScrollDelay)
+            return;
+        let speed = root.autoScrollSpeeds[0];
+        for (let i = 0; i < root.autoScrollTimes.length; ++i) {
+            if (root.autoScrollHeld >= root.autoScrollTimes[i])
+                speed = root.autoScrollSpeeds[i];
+        }
+        const flick = root.viewport as Flickable;
+        const most = Math.max(0, flick.contentHeight - flick.height);
+        const contentY = Math.max(0, Math.min(flick.contentY + root.autoScrollDirection * speed * seconds, most));
+        if (contentY === flick.contentY)
+            return;
+        flick.contentY = contentY;
+        root.followFinger();
+    }
+
+    // One line: the end the finger drags goes on letter by letter beyond what shows, as fast as
+    // the speed; the field scrolls to it (TextInput's autoScroll)
+    function autoScrollLine(seconds: real) {
+        root.autoScrollCarry += root.autoScrollSpeedLine * seconds;
+        let position = root.cursorPosition();
+        let moved = false;
+        while (true) {
+            const next = position + root.autoScrollDirection;
+            if (next < 0 || next > root.length())
+                break;
+            const width = Math.abs(root.input.positionToRectangle(next).x - root.input.positionToRectangle(position).x);
+            if (root.autoScrollCarry < width)
+                break;
+            root.autoScrollCarry -= width;
+            position = next;
+            moved = true;
+        }
+        if (!moved)
+            return;
+        if (root.autoScrollKind === 3) {
+            root.longPressScrolledTo(position);
+            return;
+        }
+        root.steering = true;
+        if (root.autoScrollKind === 3 || root.dragStartStart === root.dragStartEnd)
+            root.cursorTo(position);
+        else
+            root.selectRange(root.autoScrollKind === 1 ? root.dragStartEnd : root.dragStartStart, position);
+        root.steering = false;
+        root.showMagnifier(root.autoScrollFinger, position);
+    }
+
+    // A long press goes on beyond what shows as its moves do: word by word where it selects
+    // words, in a field of one line that can only be read (no native counterpart; as the
+    // multi-line path), else with the cursor; its release keeps what it reached
+    function longPressScrolledTo(position: int) {
+        root.steering = true;
+        if (root.heldWords) {
+            root.selectWordsBetween(root.heldOrigin, position);
+            // what the words reach beyond the position has scrolled by too
+            const reached = root.cursorPosition();
+            root.autoScrollCarry -= Math.abs(root.input.positionToRectangle(reached).x - root.input.positionToRectangle(position).x);
+        } else {
+            root.cursorTo(position);
+        }
+        root.heldStart = root.selectionStart();
+        root.heldEnd = root.selectionEnd();
+        root.steering = false;
+        root.showMagnifier(root.autoScrollFinger, root.cursorPosition());
+    }
+
+    // The finger selects again where it is, after the text has moved under it
+    function followFinger() {
+        if (root.autoScrollKind === 3)
+            root.longPressMoved(root.editor.mapFromItem(null, root.autoScrollFinger.x, root.autoScrollFinger.y));
+        else
+            root.dragMoved(root.autoScrollKind === 1, root.autoScrollFinger);
     }
 
     // The toolbar of the selection (text_selection_toolbar.dart) on Android and iOS, the pointer's
@@ -1171,6 +1389,7 @@ QtObject {
         Qt.callLater(root.handleDragDone);
         root.dragging = 0;
         root.hideMagnifier();
+        root.stopAutoScroll();
         if (!root.collapsed)
             root.showToolbar(true, false);
     }

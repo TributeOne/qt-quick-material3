@@ -78,7 +78,8 @@ class ViewInsets;
 // - A read-only input scrolls nothing. The source's does not at the focus either (:4947),
 //   but follows a growing inset.
 // - Where the user moves the cursor or the selection alone, nothing scrolls but the viewport,
-//   when the input calls showCaret(). The source's field scrolls all (:5147-5152, :5171-5177);
+//   when the input calls showCaret(), and all of them when it calls showCaretOnScreen() for a
+//   drag of the selection. The source's field scrolls all (:5147-5152, :5171-5177);
 //   Qt does not tell such a move from a program's. It matters for the arrow keys in an input of
 //   several lines that is higher than what shows of it and has no viewport.
 // - A drag on a Flickable wins over a look, too: the source's ends the drag, which Qt has
@@ -130,6 +131,12 @@ public:
     // The cursor has moved, without an edit: scrolls the viewport to it, in the next frame and
     // at once
     Q_INVOKABLE void showCaret();
+    // The drag of a selection has moved the cursor: brings it into view in the viewport and in
+    // every Flickable around it, in the next frame, at once and without scrollPadding, also in
+    // a read-only input (EditableText.bringIntoView with RenderObject.showOnScreen, flutter:
+    // widgets/editable_text.dart:4781-4803, :5171-5177). Without inViewport, not in the
+    // viewport, only in the Flickables around it
+    Q_INVOKABLE void showCaretOnScreen(bool inViewport = true);
 
 signals:
     void inputChanged();
@@ -181,6 +188,9 @@ private:
     bool m_animated = false;
     // only showCaret() has asked
     bool m_viewportOnly = false;
+    // showCaretOnScreen() has asked, and whether for the viewport too
+    bool m_onScreen = false;
+    bool m_onScreenViewport = true;
 };
 
 } // namespace Material3

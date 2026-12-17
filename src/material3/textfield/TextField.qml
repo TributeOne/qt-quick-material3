@@ -329,6 +329,7 @@ T.TextField {
         // the box, without the supporting text below it
         fieldHeight: decoration.containerHeight
         viewport: inputBox
+        caretReveal: inputBox.caretReveal
         lineHeight: inputBox.height
         leading: inputBox.leading
         cursorColor: decoration.hasError ? control.Theme.colorScheme.error : control.cursorColor

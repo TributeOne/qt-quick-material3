@@ -434,7 +434,11 @@ FocusScope {
         lineHeight: root.Theme.textTheme.bodyLarge.lineHeight
         editor: edit
 
-        onCursorMoved: watch.caretReveal?.showCaret()
+        onCursorMoved: {
+            // not while a finger of iOS drags the selection (TextSelectionHandles.qml)
+            if (!handles.keepsViewport)
+                watch.caretReveal?.showCaret();
+        }
     }
 
     // No selection UI of the platform with the style's controls (editorhints.h)
@@ -449,6 +453,7 @@ FocusScope {
         area: edit
         lines: lines
         viewport: flick
+        caretReveal: watch.caretReveal
         lineHeight: decoration.inputLineHeight
         leading: (decoration.inputLineHeight - (metrics.ascent + metrics.descent)) / 2
         cursorColor: decoration.hasError ? root.Theme.colorScheme.error : root.cursorColor

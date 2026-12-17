@@ -66,7 +66,7 @@ HandlesScene {
     Item {
         id: lensText
 
-        readonly property Item lens: scene.field.selectionHandles.magnifier?.lensItem ?? null
+        readonly property Item lens: (scene.field.selectionHandles.magnifier as TextMagnifier)?.lensItem ?? null
         readonly property Item line: scene.field.inputItem
         readonly property rect box: lensText.lens ? scene.lensBox(lensText.lens, lensText.lens.x + lensText.lens.y) : Qt.rect(0, 0, 0, 0)
         // magnifier.dart:287

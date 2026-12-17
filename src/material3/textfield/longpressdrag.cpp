@@ -68,7 +68,18 @@ bool LongPressDrag::eventFilter(QObject *watched, QEvent *event)
     if (pointer->points().isEmpty())
         return false;
     switch (event->type()) {
+    case QEvent::TouchBegin:
     case QEvent::TouchUpdate:
+        // a second finger ends it at once, with the loupe and the floating cursor, where
+        // endsOnSecondFinger: native on iOS (decision 0024)
+        if (m_endsOnSecondFinger && pointer->pointCount() > 1) {
+            stop();
+            emit canceled();
+            emit ended();
+            break;
+        }
+        emit moved(m_editor->mapFromScene(pointer->points().constFirst().position()));
+        break;
     case QEvent::TabletMove:
     case QEvent::MouseMove:
         // in the window's coordinates, which are the scene's: scenePosition() of an event that

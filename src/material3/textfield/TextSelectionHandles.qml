@@ -6,9 +6,11 @@
 // (widgets/text_selection.dart), where the handles stand (rendering/editable.dart), when the
 // toolbar shows, its buttons and what they do (widgets/editable_text.dart), and where it stands
 // (widgets/text_selection_toolbar_anchors.dart); when the magnifier shows (widgets/text_selection.dart,
-// material_ui's magnifier.dart).
-// Copyright 2013 The Flutter Authors (material_ui), Copyright 2014 The Flutter Authors (the
-// framework). Used under the BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt
+// material_ui's magnifier.dart). On iOS from Flutter's Cupertino library (the package
+// cupertino_ui 1.1.8, https://github.com/flutter/packages): which of its parts show there, and
+// their labels (localizations.dart).
+// Copyright 2013 The Flutter Authors (material_ui, cupertino_ui), Copyright 2014 The Flutter
+// Authors (the framework). Used under the BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt
 // integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
 
 pragma ComponentBehavior: Bound
@@ -24,8 +26,14 @@ import Material3
 // Short references below: widgets/text_selection.dart and rendering/editable.dart of the
 // framework, text_field.dart and selectable_text.dart of material_ui.
 //
-// When. The handles only on Android, Fuchsia and iOS, the platforms with handles in the source
-// (iOS with the Material ones, decision 0023); the gestures below on every platform, Linux, macOS
+// Which. On iOS the parts of cupertino_ui, as in the source (cupertinoTextSelectionHandleControls,
+// material_ui's text_field.dart:1630-1650; decision 0024): its handles (TextSelectionHandle with
+// cupertino), its magnifier (CupertinoTextMagnifier) and its toolbar
+// (CupertinoTextSelectionToolbar), or the system's loupe and edit menu where a tool shows them
+// (Theme.selectionLoupe, Theme.selectionMenu, below). Elsewhere the Material ones (decision 0023).
+//
+// When. The handles only on Android, Fuchsia and iOS, the platforms with handles in the source;
+// the gestures below on every platform, Linux, macOS
 // and Windows too, where they select and show the toolbar without handles. Only for a finger or a
 // stylus, which is what the control's handler takes (text_selection.dart:2481-2483). The handles
 // show after a tap, a
@@ -68,14 +76,17 @@ import Material3
 // takes it (LongPressDrag, longpressdrag.h). On iOS the cursor that moves floats with the finger
 // (floatingCursorItem, below).
 //
-// The magnifier (TextMagnifier.qml) shows while a handle is dragged (text_selection.dart:747-753,
-// :917-923, :1019-1041) and while a long press is held (:2792, :2859, :2962-2966), on Android and
-// on iOS, which has the Material one here (decision 0023); not on Fuchsia, which has no magnifier
-// in the source (material_ui's magnifier.dart:47-57, text_selection.dart:2237-2247). It takes the
-// toolbar away when it comes (:1174-1181). It lies in the window's overlay below the handles,
-// which it does not show, as on Android (shouldDisplayHandlesInMagnifier, magnifier.dart:40;
+// The magnifier shows while a handle is dragged (text_selection.dart:747-753, :917-923,
+// :1019-1041) and while a long press is held (:2792, :2859, :2962-2966), on Android
+// (TextMagnifier.qml) and on iOS; not on Fuchsia, which has no magnifier in the source
+// (material_ui's magnifier.dart:47-57, text_selection.dart:2237-2247). It takes the toolbar away
+// when it comes (:1174-1181). On Android it lies in the window's overlay below the handles,
+// which it does not show (shouldDisplayHandlesInMagnifier, magnifier.dart:40;
 // text_selection.dart:1199-1203), also for a text in a popup, where the handles are in the
-// popup's item and so under it and in its picture.
+// popup's item and so under it and in its picture. On iOS a tool's loupe takes the finger
+// where there is one (Theme.selectionLoupe: begin() with the editor, move() with every move,
+// end(), the finger and the caret in the editor's coordinates), else CupertinoTextMagnifier
+// above the overlay, which shows the handles.
 QtObject {
     id: root
 
@@ -117,6 +128,9 @@ QtObject {
         return platform === Theme.Android || platform === Theme.IOS;
     }
 
+    // cupertino_ui's parts, on iOS (decision 0024)
+    readonly property bool cupertino: (root.editor?.Theme.platform ?? Theme.Android) === Theme.IOS
+
     // Sharing the selected text, which Qt cannot do: the control hands it on with its own signal
     signal shareRequested(string text)
 
@@ -152,18 +166,21 @@ QtObject {
 
     // The floating cursor of a long press on iOS in a field with the focus that can be edited
     // (text_selection.dart:2763-2780, :2835-2845, :2967-2974; flutter: widgets/editable_text.dart:
-    // 3795-3908; rendering/editable.dart:2463-2564, :3027-3088). It stands half of a line above
-    // the finger and goes with it, kept within the text and 4 around it, 5 below
-    // (floatingCursorAddedMargin, editable.dart:326, :2463-2525); the cursor goes to the position
-    // there. It is the caret of iOS (the field's width, the line and 2 more, editable.dart:2325),
-    // grown by 0.5 to the sides and 1 above and below (:28-33), with corners of 1 (:36), in the
-    // cursor's color at 0.75 (:3078), above the text. Meanwhile the cursor itself stops
-    // blinking and is drawn in CupertinoColors.inactiveGray, and not at all where its middle is
-    // less than 15 from the floating one's (:38-43, :3027-3051); the cursor of a TextField is
-    // the field's cursorDelegate (TextFieldCursor.qml). At the release it goes to the cursor's
-    // place in 125 ms, decelerating (editable_text.dart:2619, :3846-3908), shrinking to the
-    // caret, with the cursor not drawn; then it is gone. The source starts it on macOS too and
-    // ends it on iOS only (:2967-2974); here macOS has none.
+    // 3795-3908; rendering/editable.dart:2463-2564, :3027-3088), shown when and where the native
+    // one is (floatOnLines(), decision 0024): from the first change of line on, at the finger's
+    // x and on the line it snaps to; the cursor goes to the place on that line. The source's
+    // stands half of a line above the finger from the press on, kept within the text and 4
+    // around it, 5 below (floatingCursorAddedMargin, editable.dart:326, :2463-2525). It is the
+    // caret of iOS (the field's width, the line and 2 more, editable.dart:2325), grown by 0.5
+    // to the sides and 1 above and below (:28-33), with corners of 1 (:36), in the cursor's
+    // color at 0.75 (:3078), here in systemBlue at 0.75 (native), above the text. Meanwhile
+    // the cursor itself stops blinking and is drawn in CupertinoColors.inactiveGray, and not at
+    // all where its middle is less than 15 from the floating one's (:38-43, :3027-3051); the
+    // cursor of a TextField is the field's cursorDelegate (TextFieldCursor.qml). At the release
+    // it goes to the cursor's place in 150 ms (native; the source's 125 ms), decelerating
+    // (editable_text.dart:2619, :3846-3908), shrinking to the caret, with the cursor not drawn;
+    // then it is gone. The source starts it on macOS too and ends it on iOS only (:2967-2974);
+    // here macOS has none.
     // 0: none, 1: it floats with the finger, 2: it goes back to the cursor
     property int floatingState: 0
     // The corner of its caret before it grows, in the viewport; and its way back
@@ -181,8 +198,10 @@ QtObject {
     // The finger of the long press, while it holds it
     readonly property LongPressDrag longPressDrag: LongPressDrag {
         editor: root.editor
+        endsOnSecondFinger: root.cupertino
 
         onMoved: position => root.longPressMoved(position)
+        onCanceled: root.endsAtOnce = true
         onEnded: root.released()
     }
     readonly property bool longPressHeld: root.longPressDrag.holding
@@ -251,8 +270,26 @@ QtObject {
     property TextSelectionHandle startHandle: null
     property TextSelectionHandle endHandle: null
 
-    onStartShownChanged: root.startHandle = root.renew(root.startHandle, root.startShown, true)
-    onEndShownChanged: root.endHandle = root.renew(root.endHandle, root.endShown, false)
+    onStartShownChanged: {
+        if (!root.startShown)
+            root.handleGone(1);
+        root.startHandle = root.renew(root.startHandle, root.startShown, true);
+    }
+    onEndShownChanged: {
+        if (!root.endShown)
+            root.handleGone(2);
+        root.endHandle = root.renew(root.endHandle, root.endShown, false);
+    }
+
+    // A handle that goes while it is dragged, with the focus or the field's enabled, takes its
+    // drag with it: no release of its finger comes to it then
+    function handleGone(handle: int) {
+        if (root.dragging !== handle)
+            return;
+        root.dragging = 0;
+        root.handleDragged = false;
+        root.hideMagnifier();
+    }
 
     // The window's overlay, or the item of the open popup the text is in
     function host(): Item {
@@ -307,6 +344,18 @@ QtObject {
         return Qt.rect(Math.max(0, Math.min(x, root.viewport.width)), Math.max(0, Math.min(bottom, root.viewport.height)), shows ? 1 : 0, top);
     }
 
+    // The height of a field of one line's box, without what stands below it (a supporting
+    // text): the control's own unless it says otherwise
+    property real fieldHeight: root.input?.height ?? 0
+
+    // The bottom of a field of one line's box in a handle's host, below which its iOS handle
+    // takes no finger (TextSelectionHandle.qml); none for a text of several lines
+    function fieldBottomIn(host: Item, moved: real): real {
+        if (!root.input || !host)
+            return Infinity;
+        return root.input.mapToItem(host, 0, root.fieldHeight).y;
+    }
+
     // The place of a handle in its host
     function pointIn(host: Item, place: rect, moved: real): point {
         if (!host || !root.viewport)
@@ -343,6 +392,10 @@ QtObject {
             root.input.select(from, to);
         else
             root.area.select(from, to);
+    }
+
+    function cursorPosition(): int {
+        return root.input?.cursorPosition ?? root.area?.cursorPosition ?? 0;
     }
 
     function selectionStart(): int {
@@ -388,9 +441,17 @@ QtObject {
     }
 
     function focusEditor() {
+        root.takeFocus();
+        root.requestKeyboard();
+    }
+
+    function takeFocus() {
         if (!root.editor.activeFocus)
             root.editor.forceActiveFocus(Qt.MouseFocusReason);
-        // requestKeyboard (flutter: widgets/editable_text.dart:4510-4520)
+    }
+
+    // requestKeyboard (flutter: widgets/editable_text.dart:4510-4520)
+    function requestKeyboard() {
         if (!root.readOnly)
             InputMethod.show();
     }
@@ -401,7 +462,11 @@ QtObject {
     // what the source does is done after Qt, before the next frame (Qt.callLater), and the
     // handles stay where they were until then.
     function tapped(position: point, count: int) {
-        if (!root.gestures)
+        // the finger dragged a handle: the source's pan has won it from the tap, which Qt's
+        // TapHandler still reports where the finger went less than its own threshold (iOS's
+        // collapsed handle, whose square lies over the text: widgets/text_selection.dart:
+        // 2103-2108, gestures/arena.dart)
+        if (!root.gestures || root.handleDragged)
             return;
         root.tapCount = count;
         root.tapPosition = position;
@@ -440,9 +505,10 @@ QtObject {
             // source puts the cursor there (text_selection.dart:2633-2648)
             root.cursorTo(position);
         }
-        root.showToolbar(toolbar, false);
         root.showing = root.shouldShow(false);
         root.steering = false;
+        // after the handles, whose knobs the system's menu keeps clear of (openSystemMenu())
+        root.showToolbar(toolbar, false);
     }
 
     // A long press of a finger or a stylus (text_selection.dart:2748-2793), while the finger is
@@ -454,7 +520,9 @@ QtObject {
             return;
         root.steering = true;
         const editable = root.editor.activeFocus && !root.readOnly;
-        root.focusEditor();
+        // the keyboard only after the loupe has begun: on iOS its request costs the time of a
+        // keyboard that comes, before the loupe shows
+        root.takeFocus();
         const at = root.positionAt(position.x, position.y);
         root.heldWords = !((root.platform() === Theme.IOS || root.platform() === Theme.MacOS) && editable);
         if (root.heldWords)
@@ -462,15 +530,17 @@ QtObject {
         else
             root.cursorTo(at);
         root.heldOrigin = at;
+        root.lastFinger = position;
         root.heldStart = root.selectionStart();
         root.heldEnd = root.selectionEnd();
         root.holding = true;
         root.showing = root.shouldShow(true);
         root.steering = false;
-        if (!root.heldWords && root.platform() === Theme.IOS)
-            root.startFloating(root.editor.mapToItem(root.viewport, position.x, position.y));
+        // the loupe's phase of iOS, on the line of the press (see longPressMoved())
+        root.heldLine = root.lineIndex(at);
         root.longPressDrag.hold();
         root.showMagnifier(root.editor.mapToItem(null, position.x, position.y), at);
+        root.requestKeyboard();
     }
 
     // A move of the finger of a long press, to a place of the editor (text_selection.dart:
@@ -478,15 +548,13 @@ QtObject {
     function longPressMoved(position: point) {
         if (!root.holding || !root.gestures)
             return;
+        root.lastFinger = position;
         root.steering = true;
         const at = root.positionAt(position.x, position.y);
         if (root.heldWords) {
             root.selectWordsBetween(root.heldOrigin, at);
-        } else if (root.floatingState === 1) {
-            // the position under the floating cursor (editable_text.dart:3837-3845)
-            root.floatingOffset = root.floatingBounded(root.editor.mapToItem(root.viewport, position.x, position.y));
-            const under = root.viewport.mapToItem(root.editor, root.floatingOffset.x, root.floatingOffset.y + root.lineHeight / 2);
-            root.cursorTo(root.positionAt(under.x, under.y));
+        } else if (root.platform() === Theme.IOS) {
+            root.floatOnLines(position);
         } else {
             root.cursorTo(at);
         }
@@ -494,7 +562,63 @@ QtObject {
         root.heldEnd = root.selectionEnd();
         root.showing = root.shouldShow(true);
         root.steering = false;
-        root.showMagnifier(root.editor.mapToItem(null, position.x, position.y), at);
+        // no loupe once the cursor floats (see floatOnLines())
+        if (root.floatingState === 1)
+            return;
+        // on iOS the magnifier or the tool's loupe on the line of the cursor, which the long
+        // press has moved, the end of its words or the cursor under the floating one (native,
+        // decision 0024); elsewhere at the finger's position, as in the source
+        root.showMagnifier(root.editor.mapToItem(null, position.x, position.y), root.cupertino ? root.cursorPosition() : at);
+    }
+
+    // The line of the press, while the loupe's phase of an iOS long press lasts
+    property int heldLine: 0
+    // How far above the finger the line is that the floating cursor snaps to: native,
+    // measured on iOS against UITextView: 1.5 to 2 lines, 30 to 38, above the finger; the
+    // middle taken
+    readonly property real floatingLift: 34
+
+    // A long press of iOS in a field with the focus that can be edited moves the cursor as the
+    // native one does (native, measured on iOS against UITextView; decision 0024), and not as
+    // the source's floating cursor (editable_text.dart:3795-3908):
+    // - While the cursor stays on the line of the press the loupe shows, on that line, and the
+    //   cursor goes along it with the finger's x, letter by letter.
+    // - Once the line floatingLift above the finger is another one, the loupe goes and does
+    //   not come back in this long press; the floating cursor shows instead: at the finger's
+    //   x, free past the ends of the lines, on the line it snaps to, and the cursor, drawn
+    //   grey meanwhile (TextFieldCursor.qml), at the place on that line, at its end where the
+    //   finger is beyond it.
+    // A field of one line has one line: only the loupe's phase.
+    function floatOnLines(position: point) {
+        const finger = root.editor.mapToItem(root.viewport, position.x, position.y);
+        let line = root.heldLine;
+        if (root.area) {
+            const snapped = root.viewport.mapToItem(root.area, finger.x, finger.y - root.floatingLift);
+            line = root.lines.lineAt(Qt.rect(0, Math.max(0, Math.min(snapped.y, root.area.contentHeight - 1)), 0, 0));
+        }
+        if (root.floatingState !== 1 && line === root.heldLine) {
+            // along the line of the press
+            const middle = root.lineMiddleIn(root.heldLine);
+            root.cursorTo(root.positionAt(position.x, middle));
+            return;
+        }
+        if (root.floatingState !== 1) {
+            root.hideMagnifier();
+            root.startFloating();
+        }
+        const middle = root.lineMiddleIn(line);
+        root.cursorTo(root.positionAt(position.x, middle));
+        const corner = root.lineCorner(root.cursorPosition());
+        // the finger's x, kept within the field and the source's margins (editable.dart:
+        // 2463-2481), on the line's top
+        root.floatingOffset = Qt.point(Math.max(-4, Math.min(finger.x, root.viewport.width + 4)), corner.y);
+    }
+
+    // The middle of a line, in the editor
+    function lineMiddleIn(line: int): real {
+        if (root.input)
+            return root.input.height / 2;
+        return root.area.topPadding + (line + 0.5) * root.lineHeight;
     }
 
     // The words from the one at a position to the one at another, from the first word's start
@@ -518,20 +642,34 @@ QtObject {
 
     // The finger of a long press is up, or was taken from the control: the magnifier goes
     // (text_selection.dart:2962-2966)
+    // A long press that a second finger ended, or whose finger is lifted outside the field,
+    // takes the loupe and the floating cursor away at once: native on iOS (decision 0024); the
+    // source's floating cursor goes back to the cursor in 125 ms
+    property bool endsAtOnce: false
+    property point lastFinger
+
     function released() {
         if (!root.holding)
             return;
         root.holding = false;
         root.longPressDrag.stop();
         root.hideMagnifier();
-        root.endFloating();
+        // the field: a TextField's whole box, the part of a text of several lines that shows
+        const field = root.input ?? root.viewport;
+        const outside = field !== null && !field.contains(root.editor.mapToItem(field, root.lastFinger.x, root.lastFinger.y));
+        if (root.endsAtOnce || (root.cupertino && outside)) {
+            if (root.floatingState === 1)
+                root.floatingDone();
+        } else {
+            root.endFloating();
+        }
+        root.endsAtOnce = false;
         root.steering = true;
         Qt.callLater(root.afterRelease);
     }
 
-    function startFloating(finger: point) {
+    function startFloating() {
         root.floatingBack = 0;
-        root.floatingOffset = root.floatingBounded(finger);
         root.floatingState = 1;
         if (root.floatingCursorItem === null)
             root.floatingCursorItem = floatingComponent.createObject(root.editor) as Item;
@@ -605,8 +743,10 @@ QtObject {
         property: "floatingBack"
         from: 0
         to: 1
-        // _floatingCursorResetTime and Curves.decelerate (editable_text.dart:2619, :3854-3858)
-        duration: 125
+        // the slide to the grey cursor at the release: native, measured on iOS against UITextView,
+        // about 0.15 s, where the source's _floatingCursorResetTime is 125 ms; Curves.decelerate
+        // (editable_text.dart:2619, :3854-3858)
+        duration: 150
         easing.type: Easing.OutQuad
 
         onFinished: root.floatingDone()
@@ -617,6 +757,9 @@ QtObject {
             id: floating
 
             readonly property rect place: root.floatingPlace(root.floatingState, root.floatingOffset, root.floatingFrom, root.floatingTo, root.floatingBack, root.moved)
+            // at 0.75 (editable.dart:3078): the cursor's color in the source, on iOS systemBlue,
+            // as the handles: native, measured on iOS against UITextView
+            readonly property color tint: root.cupertino ? root.handleColor : root.cursorColor
 
             // above the text and the cursor
             z: 2
@@ -626,7 +769,7 @@ QtObject {
             height: floating.place.height
             radius: 1
             antialiasing: true
-            color: Qt.rgba(root.cursorColor.r, root.cursorColor.g, root.cursorColor.b, root.cursorColor.a * 0.75)
+            color: Qt.rgba(floating.tint.r, floating.tint.g, floating.tint.b, floating.tint.a * 0.75)
         }
     }
 
@@ -644,7 +787,11 @@ QtObject {
         return root.viewport.mapToItem(null, place.x, place.y).y;
     }
 
+    // A handle was dragged by the finger that is up now, until the events of its release are done
+    property bool handleDragged: false
+
     function dragStarted(start: bool, scenePosition: point) {
+        root.handleDragged = true;
         // the magnifier that a drag shows takes the toolbar away (text_selection.dart:1174-1181)
         root.showToolbar(false, false);
         root.dragging = start ? 1 : 2;
@@ -738,12 +885,17 @@ QtObject {
     // It fades in when it comes and out while no end of the selection is in view (:425-432,
     // :1937-1960), and goes at once.
     //
+    // On iOS it is the system's edit menu where a tool shows it (Theme.selectionMenu), as the
+    // source shows SystemContextMenu in a field that can be edited (material_ui's
+    // text_field.dart:928-935; flutter: widgets/system_context_menu.dart:130-148), with the same
+    // actions, pointing at the selection's box (:69-90); it goes when the toolbar would, and a
+    // menu that the system closes is the toolbar hidden (:88). Else, and for a text that cannot
+    // be edited, cupertino_ui's toolbar.
+    //
     // Differences: it stands at a secondary click
     // only when one opened it; the source keeps the last one's place for every later toolbar of
-    // the field (flutter: rendering/editable.dart:2041-2044). The labels are the Material ones on
-    // iOS too, where the source has the Cupertino ones ("Select All", "Share...",
-    // adaptive_text_selection_toolbar.dart:208-211). Look Up, Search Web, Live Text and the
-    // platform's text processing are not ported.
+    // the field (flutter: rendering/editable.dart:2041-2044). Look Up, Search Web, Live Text and
+    // the platform's text processing are not ported.
     property bool toolbarShowing: false
     // Where a secondary click was, in the editor, while the toolbar stands there
     property bool atPointer: false
@@ -797,27 +949,195 @@ QtObject {
             actions.push("share");
         return actions;
     }
-    // MaterialLocalizations (material_localizations.dart:1197-1221)
-    readonly property list<string> labels: root.actions.map(action => action === "cut" ? qsTr("Cut") : action === "copy" ? qsTr("Copy") : action === "paste" ? qsTr("Paste") : action === "share" ? qsTr("Share") : qsTr("Select all"))
+    // MaterialLocalizations (material_localizations.dart:1197-1221), on iOS
+    // CupertinoLocalizations (cupertino_ui: localizations.dart:524-548)
+    readonly property list<string> labels: root.actions.map(action => root.labelOf(action, root.cupertino))
+
+    function labelOf(action: string, cupertino: bool): string {
+        if (action === "cut")
+            return qsTr("Cut");
+        if (action === "copy")
+            return qsTr("Copy");
+        if (action === "paste")
+            return qsTr("Paste");
+        if (action === "share")
+            return cupertino ? qsTr("Share...") : qsTr("Share");
+        return cupertino ? qsTr("Select All") : qsTr("Select all");
+    }
 
     // The toolbar while it is there
     readonly property bool toolbarWanted: root.styleControls && root.focused && root.toolbarShowing && root.actions.length > 0
     property Item toolbar: null
     onToolbarWantedChanged: root.renewToolbar()
-    onTouchToolbarChanged: {
+    onTouchToolbarChanged: root.rebuildToolbar()
+    onCupertinoChanged: root.rebuildToolbar()
+
+    function rebuildToolbar() {
         root.toolbar?.destroy();
         root.toolbar = null;
+        root.closeSystemMenu();
         root.renewToolbar();
     }
 
+    // The tool whose system's edit menu shows for this text (see above), while it shows: the
+    // one that showed it is the one that hides it, whatever the text's tool is by then.
+    // var: the tool is called by name, whatever its type (Theme)
+    property var shownMenu: null
+    readonly property bool systemMenuOpen: root.shownMenu !== null
+
+    // The tool that shows the system's edit menu of this text now, or null. Asked as it is
+    // now, from the field's theme: a binding may not have heard yet of what changed
+    function systemMenu(): var {
+        if (!root.styleControls)
+            return null;
+        const platform = root.editor.Theme.platform;
+        if (platform === Theme.IOS && root.collapsedHandle && !root.readOnly)
+            return root.editor.Theme.selectionMenu ?? null;
+        return null;
+    }
+
+    function systemMenuSupported(): bool {
+        const menu = root.systemMenu();
+        return menu !== null && menu.supported === true;
+    }
+
+    // Shows the system's menu, or shows it again with what changed; false where it is not shown
+    function openSystemMenu(): bool {
+        if (!root.systemMenuSupported()) {
+            root.closeSystemMenu();
+            return false;
+        }
+        const menu = root.systemMenu();
+        // another tool's menu that shows goes first
+        if (root.shownMenu !== null && root.shownMenu !== menu)
+            root.closeSystemMenu();
+        const box = root.withKnobs(root.selectionBox());
+        const corner = root.viewport.mapToItem(root.editor, box.x, box.y);
+        const shown = menu.show(root.editor, Qt.rect(corner.x, corner.y, box.width, box.height), root.menuActions, root.selectedText) === true;
+        root.shownMenu = shown ? menu : null;
+        return shown;
+    }
+
+    // A box of the viewport grown by the drawn handles that show, the knobs of iOS among them:
+    // what UITextView gives the system's menu as its target, which the menu keeps clear of, so
+    // that the knobs take the finger (native, measured on iOS against UITextView)
+    function withKnobs(box: rect): rect {
+        let left = box.x;
+        let top = box.y;
+        let right = box.x + box.width;
+        let bottom = box.y + box.height;
+        for (const item of [root.startHandleItem, root.endHandleItem]) {
+            if (!item || root.collapsed)
+                continue;
+            const corner = item.mapToItem(root.viewport, 0, 0);
+            left = Math.min(left, corner.x);
+            top = Math.min(top, corner.y);
+            right = Math.max(right, corner.x + item.width);
+            bottom = Math.max(bottom, corner.y + item.height);
+        }
+        return Qt.rect(left, top, right - left, bottom - top);
+    }
+
+    function reopenSystemMenu() {
+        if (root.toolbarWanted && !root.systemMenuOpen && root.toolbar === null)
+            root.openSystemMenu();
+    }
+
+    function closeSystemMenu() {
+        const menu = root.shownMenu;
+        if (menu === null)
+            return;
+        root.shownMenu = null;
+        menu.hide();
+    }
+
+    readonly property Connections systemMenuWatch: Connections {
+        function onTriggered(action: string, text: string) {
+            if (!root.systemMenuOpen)
+                return;
+            // the system's menu has gone with the choice
+            root.shownMenu = null;
+            if (action === "paste" && text !== "") {
+                root.pasteText(text);
+                root.showToolbar(false, false);
+            } else if (action === "lookUp") {
+                // the system shows it, and the menu is gone (flutter: widgets/
+                // system_context_menu.dart:88)
+                root.showToolbar(false, false);
+            } else {
+                root.trigger(action);
+            }
+            // what keeps the toolbar (Select all, Share) shows the menu again, after what the
+            // tool says of the menu that went
+            if (root.toolbarWanted)
+                Qt.callLater(root.reopenSystemMenu);
+        }
+
+        // closed by the system: the toolbar is hidden, the handles stay
+        // (flutter: widgets/system_context_menu.dart:88)
+        function onClosed() {
+            if (!root.systemMenuOpen)
+                return;
+            root.shownMenu = null;
+            root.showToolbar(false, false);
+        }
+
+        target: root.shownMenu
+        ignoreUnknownSignals: true
+    }
+
+    // What the actions change while the system's menu shows, it shows again with
+    // (SystemContextMenu builds again, flutter: widgets/system_context_menu.dart:220-230)
+    onMenuActionsChanged: {
+        if (root.systemMenuOpen && root.toolbarWanted)
+            root.openSystemMenu();
+    }
+
+    // The system menu's actions: the toolbar's, and Look Up for a selection that is not empty,
+    // after Select all and before Share (flutter: widgets/editable_text.dart:2140-2197,
+    // lookUpEnabled at :2700-2708; widgets/system_context_menu.dart:158-190). The system
+    // looks it up itself. The style's toolbar has no Look Up, which it cannot do.
+    // Worked out only with the style's controls, the only ones it is for.
+    readonly property list<string> menuActions: {
+        if (!root.styleControls)
+            return [];
+        const actions = root.actions.slice();
+        if (root.collapsed || root.obscured || root.selectedText.trim() === "")
+            return actions;
+        const share = actions.indexOf("share");
+        actions.splice(share < 0 ? actions.length : share, 0, "lookUp");
+        return actions;
+    }
+
+    // A text the system's Paste gave, in place of the selection (the source's paste,
+    // flutter: widgets/editable_text.dart:2860-2890)
+    function pasteText(text: string) {
+        const start = root.selectionStart();
+        const end = root.selectionEnd();
+        root.steering = true;
+        if (root.input) {
+            root.input.remove(start, end);
+            root.input.insert(start, text);
+        } else {
+            root.area.remove(start, end);
+            root.area.insert(start, text);
+        }
+        root.showing = false;
+        root.steering = false;
+    }
+
     function renewToolbar() {
+        if (!root.toolbarWanted)
+            root.closeSystemMenu();
+        else if (root.toolbar === null && !root.systemMenuOpen && root.openSystemMenu())
+            return;
         if (root.toolbar !== null && !root.toolbarWanted) {
             root.toolbar.destroy();
             root.toolbar = null;
         } else if (root.toolbar === null && root.toolbarWanted) {
             const host = root.host();
             if (host)
-                root.toolbar = (root.touchToolbar ? toolbarComponent : menuComponent).createObject(host) as Item;
+                root.toolbar = (!root.touchToolbar ? menuComponent : root.cupertino ? cupertinoToolbarComponent : toolbarComponent).createObject(host) as Item;
         }
     }
 
@@ -848,10 +1168,15 @@ QtObject {
     }
 
     function dragEnded() {
+        Qt.callLater(root.handleDragDone);
         root.dragging = 0;
         root.hideMagnifier();
         if (!root.collapsed)
             root.showToolbar(true, false);
+    }
+
+    function handleDragDone() {
+        root.handleDragged = false;
     }
 
     // A secondary click of a mouse or a touchpad, at a place of the editor (text_selection.dart:
@@ -1086,6 +1411,31 @@ QtObject {
         }
     }
 
+    readonly property Component cupertinoToolbarComponent: Component {
+        CupertinoTextSelectionToolbar {
+            // above the handles (flutter: widgets/text_selection.dart:1654-1659)
+            z: 10001
+            // the field's theme: the overlay has the window's
+            Theme.brightness: root.editor.Theme.brightness
+            Theme.platform: root.editor.Theme.platform
+            Theme.fontFamily: root.editor.Theme.fontFamily
+            Theme.colorSchemeSeed: root.editor.Theme.colorSchemeSeed
+            selectionOf: root.editor
+            bounds: root.windowIn(parent, root.moved)
+            anchorAbove: root.anchorIn(parent, false, root.moved, root.input?.displayText ?? root.area?.text ?? "", root.selectionStart(), root.selectionEnd(), root.input?.cursorRectangle ?? root.area?.cursorRectangle ?? Qt.rect(0, 0, 0, 0))
+            anchorBelow: root.anchorIn(parent, true, root.moved, root.input?.displayText ?? root.area?.text ?? "", root.selectionStart(), root.selectionEnd(), root.input?.cursorRectangle ?? root.area?.cursorRectangle ?? Qt.rect(0, 0, 0, 0))
+            labels: root.labels
+            inView: root.selectionInView(root.moved, root.input?.selectionStart ?? root.area?.selectionStart ?? 0, root.input?.selectionEnd ?? root.area?.selectionEnd ?? 0)
+
+            onTriggered: index => root.trigger(root.actions[index])
+
+            Shortcut {
+                sequence: "Escape"
+                onActivated: root.dismiss()
+            }
+        }
+    }
+
     readonly property Component menuComponent: Component {
         DesktopTextSelectionToolbar {
             z: 10001
@@ -1183,7 +1533,10 @@ QtObject {
             // the start is the left one in a layout from left to right, a collapsed one when
             // the selection is empty (text_selection.dart:552-565, :1043-1056)
             type: root.collapsed ? TextSelectionHandle.Collapsed : root.mirrored ? TextSelectionHandle.Right : TextSelectionHandle.Left
-            color: root.color
+            color: root.handleColor
+            cupertino: root.cupertino
+            lineHeight: root.lineHeight
+            hitBottom: root.fieldBottomIn(parent, root.moved)
             point: root.pointIn(parent, root.startPlace, root.moved)
             inView: root.startPlace.width > 0
             // iOS's collapsed handle (flutter: widgets/text_selection.dart:2103-2108)
@@ -1201,7 +1554,10 @@ QtObject {
             z: 10000
             selectionOf: root.editor
             type: root.collapsed ? TextSelectionHandle.Collapsed : root.mirrored ? TextSelectionHandle.Left : TextSelectionHandle.Right
-            color: root.color
+            color: root.handleColor
+            cupertino: root.cupertino
+            lineHeight: root.lineHeight
+            hitBottom: root.fieldBottomIn(parent, root.moved)
             point: root.pointIn(parent, root.endPlace, root.moved)
             inView: root.endPlace.width > 0
             eagerDrag: root.collapsed && root.editor.Theme.platform === Theme.IOS
@@ -1213,8 +1569,20 @@ QtObject {
         }
     }
 
-    // The magnifier while it is there, on Android and iOS (see above)
-    property TextMagnifier magnifier: null
+    // The magnifier while it is there, on Android and iOS (see above): a TextMagnifier, a
+    // CupertinoTextMagnifier, or null while a tool's loupe shows
+    property Item magnifier: null
+    // A CupertinoTextMagnifier that is still going after hideMagnifier(), the last one: it lies
+    // in the window's root item and goes with this text, and so with its field
+    property Item goingMagnifier: null
+    // The tool whose loupe shows (see above), while it shows: the one that began it is the one
+    // that moves and ends it, whatever the text's tool is by then.
+    // var: the tool is called by name, whatever its type (Theme)
+    property var shownLoupe: null
+    readonly property bool loupeShown: root.shownLoupe !== null
+    // Whether the tool's loupe follows the caret's line instead of the finger, for a long
+    // press and a handle's drag alike (see showCupertinoMagnifier()): native (decision 0024)
+    readonly property bool loupeTracksCaret: true
     readonly property bool magnifies: {
         const platform = root.editor?.Theme.platform ?? Theme.Android;
         return root.styleControls && (platform === Theme.Android || platform === Theme.IOS);
@@ -1236,6 +1604,10 @@ QtObject {
         const overlay = root.editor.T.Overlay.overlay;
         if (!overlay)
             return;
+        if (root.cupertino) {
+            root.showCupertinoMagnifier(overlay, scenePosition, position);
+            return;
+        }
         if (root.magnifier === null) {
             root.showToolbar(false, false);
             root.magnifier = magnifierComponent.createObject(overlay) as TextMagnifier;
@@ -1248,7 +1620,61 @@ QtObject {
         const first = root.viewport.mapToItem(overlay, Math.min(ends.x, ends.y), 0);
         const last = root.viewport.mapToItem(overlay, Math.max(ends.x, ends.y), 0);
         const field = root.viewport.mapToItem(overlay, 0, 0);
-        root.magnifier.place(overlay.mapFromItem(null, scenePosition.x, scenePosition.y), middle.y, first.x, last.x, Qt.rect(field.x, field.y, root.viewport.width, root.viewport.height), Qt.rect(0, 0, overlay.width, overlay.height));
+        (root.magnifier as TextMagnifier)?.place(overlay.mapFromItem(null, scenePosition.x, scenePosition.y), middle.y, first.x, last.x, Qt.rect(field.x, field.y, root.viewport.width, root.viewport.height), Qt.rect(0, 0, overlay.width, overlay.height));
+    }
+
+    // On iOS: the tool's loupe, else CupertinoTextMagnifier in the window's root item, above
+    // the overlay, with the line's middle (see above)
+    function showCupertinoMagnifier(overlay: Item, scenePosition: point, position: int) {
+        const corner = root.lineCorner(position);
+        if (root.loupeShown || (root.magnifier === null && root.loupeSupported())) {
+            // the caret of iOS at the position: 2 higher than the line, 2 pixels of the screen
+            // before it (rendering/editable.dart:2325, TextFieldCursor.qml)
+            // in the editor's coordinates, as the tool's begin() and move() take them
+            const caret = root.viewport.mapToItem(root.editor, corner.x + root.caretShift(corner.x), corner.y - 1);
+            // never empty: UIKit tracks the caret only with one (the toolkit's docs/text.md)
+            const caretRect = Qt.rect(caret.x, caret.y, Math.max(1, root.cursorWidth), root.lineHeight + 2);
+            const finger = root.editor.mapFromItem(null, scenePosition.x, scenePosition.y);
+            if (root.loupeShown) {
+                // it stays on the line of the caret, the cursor or the dragged end, and goes
+                // with it line by line, as iOS's own loupe does (native, decision 0024):
+                // UIKit places it by the caret where it tracks the caret
+                // (UITextLoupeSession, trackingCaret), the finger only telling it of the touch
+                root.shownLoupe.move(finger, caretRect, root.loupeTracksCaret);
+                return;
+            }
+            root.showToolbar(false, false);
+            // a tool that declines leaves it to the magnifier
+            const loupe = root.loupe();
+            if (loupe.begin(root.editor, finger, caretRect, root.loupeTracksCaret) === true) {
+                root.shownLoupe = loupe;
+                return;
+            }
+        }
+        const top = overlay.parent;
+        if (!top)
+            return;
+        if (root.magnifier === null) {
+            root.showToolbar(false, false);
+            root.magnifier = cupertinoMagnifierComponent.createObject(top) as Item;
+            if (root.magnifier === null)
+                return;
+        }
+        const middle = root.viewport.mapToItem(top, corner.x, corner.y + root.lineHeight / 2);
+        (root.magnifier as CupertinoTextMagnifier)?.place(top.mapFromItem(null, scenePosition.x, scenePosition.y), middle.y, Qt.rect(0, 0, top.width, top.height));
+    }
+
+    // The tool that shows the loupe of this text now, or null, asked as it is now (see
+    // systemMenu())
+    function loupe(): var {
+        if (!root.styleControls)
+            return null;
+        return root.editor.Theme.platform === Theme.IOS ? root.editor.Theme.selectionLoupe ?? null : null;
+    }
+
+    function loupeSupported(): bool {
+        const loupe = root.loupe();
+        return loupe !== null && loupe.supported === true;
     }
 
     // It goes at once, as the source removes its overlay entry (text_selection.dart:1211-1220):
@@ -1256,11 +1682,41 @@ QtObject {
     // the window meanwhile, a picture taken by a program that only processes events among them,
     // would still show it
     function hideMagnifier() {
+        const loupe = root.shownLoupe;
+        if (loupe !== null) {
+            root.shownLoupe = null;
+            loupe.end();
+        }
         if (root.magnifier === null)
             return;
-        root.magnifier.visible = false;
-        root.magnifier.destroy();
+        const cupertino = root.magnifier as CupertinoTextMagnifier;
+        if (cupertino) {
+            // it goes the way it came, and then away (flutter: widgets/magnifier.dart,
+            // MagnifierController.hide)
+            cupertino.gone.connect(() => cupertino.destroy());
+            // one that is still going goes at once
+            if (root.goingMagnifier !== null) {
+                root.goingMagnifier.visible = false;
+                root.goingMagnifier.destroy();
+            }
+            root.goingMagnifier = cupertino;
+            cupertino.hide();
+        } else {
+            root.magnifier.visible = false;
+            root.magnifier.destroy();
+        }
         root.magnifier = null;
+    }
+
+    // What CupertinoTextMagnifier shows: the window root's items but itself, in their order
+    function cupertinoSources(top: Item): list<Item> {
+        const sources = [];
+        for (let i = 0; i < top.children.length; ++i) {
+            const child = top.children[i];
+            if (!(child instanceof CupertinoTextMagnifier) && child.visible)
+                sources.push(child);
+        }
+        return sources;
     }
 
     // The x of the first and of the last letter of a position's line, in the viewport
@@ -1287,6 +1743,18 @@ QtObject {
         return item;
     }
 
+    readonly property Component cupertinoMagnifierComponent: Component {
+        CupertinoTextMagnifier {
+            // above the overlay and all in it (see above)
+            z: 1000000
+            sources: parent ? root.cupertinoSources(parent) : []
+            backdrop: root.editor.Window.window?.color ?? "transparent"
+            // CupertinoTheme's primaryColor, the theme's primary (material_ui: theme_data.dart:
+            // 3120-3122; cupertino_ui: magnifier.dart:222)
+            borderColor: root.color
+        }
+    }
+
     readonly property Component magnifierComponent: Component {
         TextMagnifier {
             // below the handles (see above)
@@ -1299,12 +1767,22 @@ QtObject {
     // The field's direction (editable's textDirection), and its primary
     readonly property bool mirrored: root.editor?.LayoutMirroring.enabled ?? false
     readonly property color color: root.editor?.Theme.colorScheme.primary ?? "transparent"
+    // The handles' color: primary, on iOS CupertinoColors.systemBlue by the brightness, which
+    // the source's Material theme leaves CupertinoTheme's selectionHandleColor at (material_ui:
+    // theme_data.dart:3098-3111; cupertino_ui: theme.dart:23-35, :271, colors.dart:135-141)
+    readonly property color handleColor: !root.cupertino ? root.color : (root.editor?.Theme.dark ?? false) ? Qt.rgba(10 / 255, 132 / 255, 1, 1) : Qt.rgba(0, 122 / 255, 1, 1)
 
     Component.onDestruction: {
         root.startHandle?.destroy();
         root.endHandle?.destroy();
         root.toolbar?.destroy();
         root.magnifier?.destroy();
+        if (root.goingMagnifier !== null) {
+            root.goingMagnifier.visible = false;
+            root.goingMagnifier.destroy();
+        }
+        root.shownLoupe?.end();
+        root.closeSystemMenu();
         root.floatingCursorItem?.destroy();
         root.longPressDrag.stop();
     }

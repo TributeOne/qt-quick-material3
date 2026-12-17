@@ -326,6 +326,8 @@ T.TextField {
         id: handles
 
         input: control
+        // the box, without the supporting text below it
+        fieldHeight: decoration.containerHeight
         viewport: inputBox
         lineHeight: inputBox.height
         leading: inputBox.leading

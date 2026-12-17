@@ -93,13 +93,19 @@ TestCase {
         return handles.toolbar as DesktopTextSelectionToolbar;
     }
 
+    // cupertino_ui's toolbar, on iOS (tst_cupertinoselection.qml)
+    function cupertinoOf(handles: TextSelectionHandles): CupertinoTextSelectionToolbar {
+        return handles.toolbar as CupertinoTextSelectionToolbar;
+    }
+
     // The texts of the buttons that show, in their order
     function shownLabels(handles: TextSelectionHandles): string {
         const toolbar = testCase.toolbarOf(handles);
         const menu = testCase.menuOf(handles);
+        const cupertino = testCase.cupertinoOf(handles);
         const shown = [];
         for (let i = 0; i < handles.labels.length; ++i) {
-            const button = toolbar ? toolbar.buttonAt(i) : menu ? menu.buttonAt(i) : null;
+            const button = toolbar ? toolbar.buttonAt(i) : menu ? menu.buttonAt(i) : cupertino ? cupertino.buttonAt(i) : null;
             if (button)
                 shown.push(button.text);
         }
@@ -187,7 +193,7 @@ TestCase {
                 "tag": "ios, share",
                 "platform": Theme.IOS,
                 "share": true,
-                "labels": "Cut, Copy, Paste, Share"
+                "labels": "Cut, Copy, Paste, Share..."
             }
         ];
     }

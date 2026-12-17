@@ -167,14 +167,11 @@ TestCase {
             {
                 "tag": "fuchsia",
                 "platform": Theme.Fuchsia
-            },
-            {
-                "tag": "ios",
-                "platform": Theme.IOS
             }
         ];
     }
 
+    // iOS has cupertino_ui's handles: tst_cupertinoselection.qml
     function test_doubleTapSelectsAWord(row: var) {
         const stage = createStage(row.platform, Theme.StyleControls);
         const field = stage.field;
@@ -217,8 +214,13 @@ TestCase {
         testCase.tap(field, place.x, place.y);
         compare(field.cursorPosition, 10);
         verify(field.startHandleItem);
+        // cupertino_ui's collapsed handle: drawn as nothing, its box centered on the line
+        // (text_selection.dart:147-150, :173-178), with the knob of iOS, 16.7 across (native,
+        // measured on iOS against UITextView)
         const bottom = testCase.bottomOf(field, 10);
-        verify(testCase.samePlace(testCase.cornerOf(field.startHandleItem, field), Qt.point(bottom.x - 11, bottom.y + 4)));
+        const lineHeight = field.selectionHandles.lineHeight;
+        const knob = 16.7;
+        verify(testCase.samePlace(testCase.cornerOf(field.startHandleItem, field), Qt.point(bottom.x - knob / 2, bottom.y - lineHeight - (knob - 1.5) / 2)));
         wait(600);
         field.select(6, 16);
         testCase.tap(field, place.x, place.y);

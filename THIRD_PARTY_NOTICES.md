@@ -150,7 +150,14 @@ The scroll bar on iOS has the measures, the colors and the times of the
 `CupertinoScrollbar` of the package `cupertino_ui`
 (https://github.com/flutter/packages/tree/main/packages/cupertino_ui), which the Material
 library shows there. The version is written down in `cmake/SourcePin.cmake`. The files derived
-from it are those of `src/material3/scrollbar/` listed above. The package is distributed under
+from it are those of `src/material3/scrollbar/` listed above, and on iOS the selection's parts
+(decision 0024): `src/material3/textfield/CupertinoTextMagnifier.qml`,
+`src/material3/textfield/CupertinoTextSelectionToolbar.qml`,
+`src/material3/textfield/CupertinoTextSelectionToolbarButton.qml`,
+`src/material3/textfield/cupertinoshape.frag`, and the handle of iOS in
+`src/material3/textfield/TextSelectionHandle.qml` and its choice in
+`src/material3/textfield/TextSelectionHandles.qml`. Its license, read in the `LICENSE` of
+version 1.1.8, is BSD-3-Clause. The package is distributed under
 the license of `material_ui` above, word for word, with the same copyright line, "Copyright
 2013 The Flutter Authors".
 

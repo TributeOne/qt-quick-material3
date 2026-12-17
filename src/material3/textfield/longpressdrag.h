@@ -38,6 +38,10 @@ class LongPressDrag : public QObject
     Q_OBJECT
     Q_PROPERTY(QQuickItem *editor READ editor WRITE setEditor NOTIFY editorChanged FINAL)
     Q_PROPERTY(bool holding READ holding NOTIFY holdingChanged FINAL)
+    // Whether a second finger ends it, as it does on iOS (decision 0024); the source goes on
+    // with the first finger
+    Q_PROPERTY(bool endsOnSecondFinger MEMBER m_endsOnSecondFinger NOTIFY endsOnSecondFingerChanged
+               FINAL)
     QML_ELEMENT
 
 public:
@@ -59,10 +63,13 @@ public:
 signals:
     void editorChanged();
     void holdingChanged();
+    void endsOnSecondFingerChanged();
     // The finger moved, to a place of the editor
     void moved(QPointF position);
     // The finger is up, or was taken away
     void ended();
+    // A second finger ended it, just before ended()
+    void canceled();
 
 private:
     void setHolding(bool holding);
@@ -71,6 +78,7 @@ private:
     // the window whose events are read while the long press holds
     QPointer<QWindow> m_window;
     bool m_holding = false;
+    bool m_endsOnSecondFinger = false;
     // what the editor had before
     bool m_keptMouse = false;
     bool m_keptTouch = false;

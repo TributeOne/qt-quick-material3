@@ -112,7 +112,7 @@ TestCase {
     }
 
     function magnifierOf(field: Item): TextMagnifier {
-        return (field as TextField)?.selectionHandles.magnifier ?? (field as MultilineTextField)?.selectionHandles.magnifier ?? null;
+        return ((field as TextField)?.selectionHandles.magnifier ?? (field as MultilineTextField)?.selectionHandles.magnifier ?? null) as TextMagnifier;
     }
 
     // The lens in the scene
@@ -176,14 +176,11 @@ TestCase {
             {
                 "tag": "android",
                 "platform": Theme.Android
-            },
-            {
-                "tag": "ios",
-                "platform": Theme.IOS
             }
         ];
     }
 
+    // iOS has cupertino_ui's magnifier: tst_cupertinoselection.qml
     function test_handleDrag(row: var) {
         const stage = createStage(row.platform, Theme.StyleControls);
         const field = stage.field;
@@ -324,14 +321,14 @@ TestCase {
         field.forceActiveFocus();
         let at = testCase.holdAt(field, 8);
         compare(field.cursorPosition, 8);
-        verify(testCase.magnifierOf(field));
+        verify(field.selectionHandles.magnifier as CupertinoTextMagnifier);
         const gamma = testCase.sceneOf(field, 13);
         testCase.moveAlong(at, Qt.point(gamma.x + 1, at.y));
         compare(field.selectedText, "");
         compare(field.cursorPosition, 13);
         testCase.lift(gamma.x + 1, at.y);
         compare(field.cursorPosition, 13);
-        compare(testCase.magnifierOf(field), null);
+        compare(field.selectionHandles.magnifier, null);
         stage.other.forceActiveFocus();
         wait(Application.styleHints.mouseDoubleClickInterval + 50);
         at = testCase.holdAt(field, 8);
@@ -360,50 +357,24 @@ TestCase {
         return Qt.rect(corner.x, corner.y, item.width, item.height);
     }
 
-    // On iOS a long press in a field with the focus floats a cursor with the finger, the line's
-    // height and 2 more, the caret's width, grown by 0.5 to the sides and 1 above and below,
-    // half of a line above the finger and kept within the text by 4 and 5, in the cursor's color
-    // at 0.75 with round corners of 1; the cursor itself is not drawn where it is less than 15
-    // away. At the release it goes to the cursor's place in 125 ms, shrinking, and the cursor
-    // shows again (flutter: widgets/editable_text.dart:2619, :3795-3908;
-    // rendering/editable.dart:28-43, :2321-2325, :2463-2564, :3027-3088)
+    // On iOS a long press in a field of one line with the focus moves the cursor along the line
+    // with the finger, the loupe's phase, and never floats a cursor: the line cannot change
+    // (native, measured on iOS against UITextView; decision 0024; the floating cursor of a
+    // text of several lines is in tst_cupertinoselection.qml)
     function test_floatingCursor() {
         const stage = createStage(Theme.IOS, Theme.StyleControls);
         const field = stage.field;
         field.forceActiveFocus();
-        const input = field.inputItem;
-        const lineHeight = input.height;
         const at = testCase.holdAt(field, 8);
-        const item = field.selectionHandles.floatingCursorItem as Rectangle;
-        verify(item);
-        compare(item.radius, 1);
-        const color = field.cursorColor;
-        verify(Qt.colorEqual(item.color, Qt.rgba(color.r, color.g, color.b, color.a * 0.75)), item.color);
-        let finger = input.mapFromItem(null, at.x, at.y);
-        let floating = testCase.floatingOf(field);
-        fuzzyCompare(floating.width, 2 + 1, 0.001);
-        fuzzyCompare(floating.height, lineHeight + 2 + 2, 0.001);
-        // the touch of a test lands on a whole pixel
-        fuzzyCompare(floating.x, finger.x - 0.5, 0.5);
-        fuzzyCompare(floating.y, Math.max(-4, Math.min(finger.y - lineHeight / 2, 5)) - 1, 0.01);
-        verify(!testCase.caretOf(field).visible, "the cursor under it is not drawn");
-        // it follows the finger, also below the line as far as 5
+        compare(field.selectionHandles.floatingCursorItem, null);
         const gamma = testCase.sceneOf(field, 13);
-        testCase.moveAlong(at, Qt.point(gamma.x + 1, at.y + 20));
-        finger = input.mapFromItem(null, gamma.x + 1, at.y + 20);
-        floating = testCase.floatingOf(field);
-        // the touch of a test lands on a whole pixel
-        fuzzyCompare(floating.x, finger.x - 0.5, 0.5);
-        fuzzyCompare(floating.y, 5 - 1, 0.01);
+        testCase.moveAlong(at, Qt.point(gamma.x + 1, at.y + 60));
+        compare(field.selectionHandles.floatingCursorItem, null);
         compare(field.cursorPosition, 13);
-        testCase.lift(gamma.x + 1, at.y + 20);
-        // on its way to the cursor, and gone after it
-        verify(field.selectionHandles.floatingCursorItem);
-        tryCompare(field.selectionHandles, "floatingCursorItem", null, 1000);
+        verify(field.selectionHandles.magnifier);
+        testCase.lift(gamma.x + 1, at.y + 60);
+        compare(field.selectionHandles.floatingCursorItem, null);
         compare(field.cursorPosition, 13);
-        const caret = testCase.caretOf(field);
-        verify(caret.visible);
-        verify(Qt.colorEqual(caret.color, color), caret.color);
     }
 
     // Only there: not on Android, not without the focus

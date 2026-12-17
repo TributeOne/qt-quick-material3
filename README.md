@@ -1174,8 +1174,10 @@ Each is stated where the code is, with its sources; the file is named here.
   `canPaste` answers, asked again at those moments, but of the clipboard's formats only, never
   of its content, which macOS asks the user about: Paste is offered for a text format whose text
   is empty, where Qt's `TextInput` does not offer it (the original asks `hasStrings`, a question
-  for the format too). On Android Qt reads the clipboard's text already when the formats are
-  asked. With `Theme.PlatformControls` nothing is asked. The toolbar stands at a secondary click
+  for the format too). On Android the clip's description answers whether it has a text type, as
+  in the original's engine, through Qt's JNI classes: the clip, which Android 12 and later tell
+  the user of, is never read, nor is Qt's clipboard asked, which reads it. With
+  `Theme.PlatformControls` nothing is asked. The toolbar stands at a secondary click
   only when that opened it; the original keeps the place of the last one for every later
   toolbar of the field. On iOS (decision 0024) the parts are the Cupertino ones; the system's edit menu and loupe
   come from a tool (`Theme.selectionMenu`, `Theme.selectionLoupe`), and the ported Cupertino

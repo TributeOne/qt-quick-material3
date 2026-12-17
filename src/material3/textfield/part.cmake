@@ -23,6 +23,7 @@
 #
 # On iOS, ClipboardStatus asks UIKit's pasteboard through the Objective-C runtime, the style's
 # only code that talks to iOS directly: UIKit is linked for iOS only, so that its class is there.
+# On Android it asks ClipboardManager through Qt's JNI classes, which need nothing linked.
 set(textfield_platform_libraries "")
 if(IOS)
     set(textfield_platform_libraries "-framework UIKit")

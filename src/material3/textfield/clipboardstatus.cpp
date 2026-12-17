@@ -16,11 +16,17 @@
 #  include <objc/message.h>
 #  include <objc/runtime.h>
 #endif
+#ifdef Q_OS_ANDROID
+#  include <QtCore/QJniEnvironment>
+#  include <QtCore/QJniObject>
+#  include <QtCore/qcoreapplication_platform.h>
+#endif
 
 namespace Material3 {
 
 namespace {
 
+#ifndef Q_OS_ANDROID
 // Qt's canPaste of the editor, read anew, by Qt's own rule but for the formats only: the editor
 // can be edited and the clipboard has a format of what it would insert. Only the formats are
 // asked, never the content (text(), html(), data()), see the header.
@@ -52,6 +58,7 @@ bool qtCanPaste(const QQuickItem *editor)
     return false;
 #endif
 }
+#endif
 
 #ifdef Q_OS_IOS
 // UIPasteboard.generalPasteboard.hasStrings, through the Objective-C runtime: the style is
@@ -77,6 +84,49 @@ bool pasteboardHasStrings(bool *answered)
         return false;
     *answered = true;
     return reinterpret_cast<BOOL (*)(id, SEL)>(objc_msgSend)(pasteboard, hasStrings);
+}
+#endif
+
+#ifdef Q_OS_ANDROID
+// Whether a pending Java exception was cleared: then the answer is "not pasteable"
+bool javaFailed()
+{
+    QJniEnvironment env;
+    return env.checkAndClearExceptions(QJniEnvironment::OutputMode::Silent);
+}
+
+// Whether the clip has a text, asked as the source's engine asks: of ClipboardManager's
+// hasPrimaryClip and the MIME types of getPrimaryClipDescription, never of the clip itself,
+// which Android 12 and later tell the user of (flutter: engine/src/flutter/shell/platform/
+// android/io/flutter/plugin/platform/PlatformPlugin.java:700-713). Qt asks getSystemService
+// from its own thread too (Qt 6.11.3: QtClipboardManager.java:80-99). Whatever fails answers
+// false.
+bool clipDescriptionHasText()
+{
+    const QJniObject context = QNativeInterface::QAndroidApplication::context();
+    if (!context.isValid())
+        return false;
+    // Context.CLIPBOARD_SERVICE
+    const QJniObject serviceName = QJniObject::fromString(QStringLiteral("clipboard"));
+    const QJniObject clipboard = context.callObjectMethod(
+            "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;",
+            serviceName.object<jstring>());
+    if (javaFailed() || !clipboard.isValid())
+        return false;
+    const bool hasClip = clipboard.callMethod<jboolean>("hasPrimaryClip", "()Z");
+    if (javaFailed() || !hasClip)
+        return false;
+    const QJniObject description = clipboard.callObjectMethod(
+            "getPrimaryClipDescription", "()Landroid/content/ClipDescription;");
+    // null without the input focus
+    if (javaFailed() || !description.isValid())
+        return false;
+    const QJniObject textTypes = QJniObject::fromString(QStringLiteral("text/*"));
+    const bool hasText = description.callMethod<jboolean>(
+            "hasMimeType", "(Ljava/lang/String;)Z", textTypes.object<jstring>());
+    if (javaFailed())
+        return false;
+    return hasText;
 }
 #endif
 
@@ -112,11 +162,13 @@ void ClipboardStatus::update()
     // without an editor nothing is asked, the platform's controls need no answer
     bool pasteable = false;
     if (m_editor) {
-#ifdef Q_OS_IOS
+#if defined(Q_OS_IOS)
         bool answered = false;
         pasteable = pasteboardHasStrings(&answered);
         if (!answered)
             pasteable = qtCanPaste(m_editor);
+#elif defined(Q_OS_ANDROID)
+        pasteable = clipDescriptionHasText();
 #else
         pasteable = qtCanPaste(m_editor);
 #endif

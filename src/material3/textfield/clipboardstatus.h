@@ -25,7 +25,8 @@ namespace Material3 {
 // clipboard changes or the app becomes active.
 //
 // The source asks the platform whether its clipboard has strings (Clipboard.hasStrings, which
-// iOS answers with UIPasteboard.hasStrings) at its own moments, and keeps the answer between
+// iOS answers with UIPasteboard.hasStrings and Android with the clip's description) at its own
+// moments, and keeps the answer between
 // them (widgets/text_selection.dart:3800-3834): when a text begins to listen
 // (:3836-3843), after Copy and Cut (widgets/editable_text.dart:2797, :2824), when the toolbar
 // shows (:5185-5202) and when the app becomes active again (text_selection.dart:3851-3862).
@@ -37,7 +38,12 @@ namespace Material3 {
 // (clipboardstatus.cpp), the style's only code that talks to iOS directly: it never brings up
 // iOS's question whether the app may paste, which reading the pasteboard's text does, and it does
 // not need the clipboard's signals, which an app may block for that reason (the gallery does, for
-// QTBUG-149610). Elsewhere, and on iOS should UIKit not answer, the answer is Qt's canPaste of the
+// QTBUG-149610). On Android the answer is whether ClipboardManager has a primary clip whose
+// description has a text type, as the source's engine asks (clipboardstatus.cpp), through Qt's
+// JNI classes: the description, never the clip, which Android 12 and later tell the user of, and
+// nothing asks Qt's mimeData(), which reads the clip's text and HTML whenever it has them
+// (qandroidplatformclipboard.cpp:41-70). Should anything fail there, nothing is pasteable.
+// Elsewhere, and on iOS should UIKit not answer, the answer is Qt's canPaste of the
 // editor by Qt's own rule, read anew through public API: Qt keeps its canPaste until the
 // clipboard's signal, so with the signals blocked it would never change (qquicktextinput.cpp:
 // 2569-2582, :3002-3018; qquicktextedit.cpp:2708-2716, :3329). The editor's read-only state is
@@ -50,9 +56,6 @@ namespace Material3 {
 // (qmacclipboard.mm:242-250, :306-377, :379-447). So Paste is offered for a text format whose
 // text is empty, where Qt's TextInput asks for a text that is not empty (qquicktextinput.cpp:
 // 2573-2578), which reads it; the source asks hasStrings, which is a question for the format too.
-// On Android Qt's mimeData() itself reads the clip's text and HTML whenever it has them
-// (qandroidplatformclipboard.cpp:41-70), so there the formats are not asked apart from the
-// content.
 class ClipboardStatus : public QObject
 {
     Q_OBJECT

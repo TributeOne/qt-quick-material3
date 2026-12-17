@@ -38,6 +38,37 @@ void LongPressDrag::hold()
     setHolding(true);
 }
 
+// A touch: the finger of the long press moves it and its lift ends it; another finger that is
+// pressed and lifted while it holds is a tap of its own, and moves nothing (decision 0024).
+// The finger is the one that was down when the long press was recognized: the first point
+// of the first touch event that is not a press.
+void LongPressDrag::touched(const QTouchEvent *touch)
+{
+    if (m_pointId < 0) {
+        for (const QEventPoint &point : touch->points()) {
+            if (point.state() != QEventPoint::Pressed) {
+                m_pointId = point.id();
+                break;
+            }
+        }
+    }
+    for (const QEventPoint &point : touch->points()) {
+        if (point.id() == m_pointId) {
+            if (point.state() == QEventPoint::Released) {
+                stop();
+                emit ended();
+                return;
+            }
+            if (point.state() == QEventPoint::Updated)
+                emit moved(m_editor->mapFromScene(point.position()));
+        } else if (point.state() == QEventPoint::Pressed) {
+            m_others.append(point.id());
+        } else if (point.state() == QEventPoint::Released && m_others.removeOne(point.id())) {
+            emit otherTapped();
+        }
+    }
+}
+
 void LongPressDrag::stop()
 {
     if (!m_holding)
@@ -49,6 +80,8 @@ void LongPressDrag::stop()
     if (m_window)
         m_window->removeEventFilter(this);
     m_window = nullptr;
+    m_pointId = -1;
+    m_others.clear();
     setHolding(false);
 }
 
@@ -67,31 +100,23 @@ bool LongPressDrag::eventFilter(QObject *watched, QEvent *event)
     const auto *pointer = static_cast<const QPointerEvent *>(event);
     if (pointer->points().isEmpty())
         return false;
+    if (event->type() == QEvent::TouchBegin || event->type() == QEvent::TouchUpdate) {
+        touched(static_cast<const QTouchEvent *>(event));
+        return false;
+    }
     switch (event->type()) {
-    case QEvent::TouchBegin:
-    case QEvent::TouchUpdate:
-        // a second finger ends it at once, with the loupe and the floating cursor, where
-        // endsOnSecondFinger: native on iOS (decision 0024)
-        if (m_endsOnSecondFinger && pointer->pointCount() > 1) {
-            stop();
-            emit canceled();
-            emit ended();
-            break;
-        }
-        emit moved(m_editor->mapFromScene(pointer->points().constFirst().position()));
-        break;
-    case QEvent::TabletMove:
-    case QEvent::MouseMove:
-        // in the window's coordinates, which are the scene's: scenePosition() of an event that
-        // has not reached the scene yet is not (offscreen, it was the place on the screen)
-        emit moved(m_editor->mapFromScene(pointer->points().constFirst().position()));
-        break;
     case QEvent::TouchEnd:
     case QEvent::TouchCancel:
     case QEvent::TabletRelease:
     case QEvent::MouseButtonRelease:
         stop();
         emit ended();
+        break;
+    case QEvent::TabletMove:
+    case QEvent::MouseMove:
+        // in the window's coordinates, which are the scene's: scenePosition() of an event that
+        // has not reached the scene yet is not (offscreen, it was the place on the screen)
+        emit moved(m_editor->mapFromScene(pointer->points().constFirst().position()));
         break;
     default:
         break;

@@ -243,8 +243,8 @@ TestCase {
     }
 
     // A long press held beyond the edge of a field of one line scrolls on with what it does: in
-    // a field without the focus it selects word by word, in one with the focus it moves the
-    // cursor; and the release keeps what it reached
+    // a field that can only be read it selects word by word, in one that can be edited it moves
+    // the cursor; and the release keeps what it reached
     function test_iosLongPressScrollKeepsItsWay_data(): list<var> {
         return [
             {
@@ -262,6 +262,7 @@ TestCase {
         const stage = createStage(Theme.IOS);
         const field = stage.narrow;
         const input = field.inputItem;
+        field.readOnly = !row.focused;
         if (row.focused)
             field.forceActiveFocus();
         field.cursorPosition = 0;

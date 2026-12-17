@@ -8,12 +8,14 @@
 #pragma once
 
 #include <QtQml/qqmlregistration.h>
+#include <QtCore/QList>
 #include <QtCore/QObject>
 #include <QtCore/QPointer>
 #include <QtCore/QPointF>
 
 QT_BEGIN_NAMESPACE
 class QEvent;
+class QTouchEvent;
 class QQuickItem;
 class QWindow;
 QT_END_NAMESPACE
@@ -38,10 +40,6 @@ class LongPressDrag : public QObject
     Q_OBJECT
     Q_PROPERTY(QQuickItem *editor READ editor WRITE setEditor NOTIFY editorChanged FINAL)
     Q_PROPERTY(bool holding READ holding NOTIFY holdingChanged FINAL)
-    // Whether a second finger ends it, as it does on iOS (decision 0024); the source goes on
-    // with the first finger
-    Q_PROPERTY(bool endsOnSecondFinger MEMBER m_endsOnSecondFinger NOTIFY endsOnSecondFingerChanged
-               FINAL)
     QML_ELEMENT
 
 public:
@@ -63,22 +61,26 @@ public:
 signals:
     void editorChanged();
     void holdingChanged();
-    void endsOnSecondFingerChanged();
     // The finger moved, to a place of the editor
     void moved(QPointF position);
     // The finger is up, or was taken away
     void ended();
-    // A second finger ended it, just before ended()
-    void canceled();
+    // Another finger was tapped while it holds (pressed and lifted again); it goes on with its
+    // own finger, which other fingers do not move (decision 0024)
+    void otherTapped();
 
 private:
     void setHolding(bool holding);
+    void touched(const QTouchEvent *touch);
 
     QPointer<QQuickItem> m_editor;
     // the window whose events are read while the long press holds
     QPointer<QWindow> m_window;
     bool m_holding = false;
-    bool m_endsOnSecondFinger = false;
+    // the touch point of its finger, -1 until a touch event has told; the other fingers
+    // pressed meanwhile
+    int m_pointId = -1;
+    QList<int> m_others;
     // what the editor had before
     bool m_keptMouse = false;
     bool m_keptTouch = false;

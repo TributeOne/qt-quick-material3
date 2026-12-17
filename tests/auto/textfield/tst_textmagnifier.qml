@@ -329,7 +329,9 @@ TestCase {
         testCase.lift(gamma.x + 1, at.y);
         compare(field.cursorPosition, 13);
         compare(field.selectionHandles.magnifier, null);
+        // a field that can only be read: word by word
         stage.other.forceActiveFocus();
+        field.readOnly = true;
         wait(Application.styleHints.mouseDoubleClickInterval + 50);
         at = testCase.holdAt(field, 8);
         compare(field.selectedText, "beta");
@@ -385,6 +387,8 @@ TestCase {
         compare(stage.field.selectionHandles.floatingCursorItem, null);
         testCase.lift(at.x, at.y);
         stage = createStage(Theme.IOS, Theme.StyleControls);
+        // a field that can only be read, where a long press selects the word
+        stage.field.readOnly = true;
         wait(Application.styleHints.mouseDoubleClickInterval + 50);
         at = testCase.holdAt(stage.field, 8);
         compare(stage.field.selectedText, "beta");

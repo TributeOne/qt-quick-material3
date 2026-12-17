@@ -251,6 +251,16 @@ TestCase {
         const place = testCase.middleOf(field, 8);
         testCase.longPress(field, place.x, place.y);
         verify(field.activeFocus);
+        // the cursor's way, as UITextField's (decision 0024): no word, the collapsed handle
+        compare(field.selectedText, "");
+        verify(field.startHandleItem);
+        compare(field.endHandleItem, null);
+        // a field that can only be read: the word
+        field.readOnly = true;
+        field.focus = false;
+        wait(Application.styleHints.mouseDoubleClickInterval + 50);
+        testCase.longPress(field, place.x, place.y);
+        verify(field.activeFocus);
         compare(field.selectedText, "beta");
         verify(field.startHandleItem);
         verify(field.endHandleItem);

@@ -49,7 +49,8 @@ import QtQuick
 // 2084-2097). Native, measured on iOS against UITextView (decision 0024), and not the source's: the
 // ball is 16.7 across, where the source's is 12; the area that takes the finger reaches 26 to
 // the sides of the ball's middle (the source's 24) and 37 below the end's ball, in a field of
-// one line not below the field; the ball is not drawn while its handle is dragged. The shading
+// one line not below the field; the ball is not drawn while its handle is dragged; the start's
+// ball's middle is 5 above its line and the end's 5.7 below it, whose bar begins 1 above it. The shading
 // of the native ball is not ported. Its handle does not take taps (cupertino:119): a press on the drawn handle is the
 // handle's alone, where the source's overlay hits the painted handle and nothing below it, and
 // its pan, alone in the arena, wins at once and begins the drag with the press
@@ -97,7 +98,24 @@ Item {
     // stays 2 wide
     readonly property real ballRadius: 16.7 / 2
     readonly property real overlap: 1.5
-    readonly property size handleSize: root.cupertino ? Qt.size(2 * root.ballRadius, root.lineHeight + 2 * root.ballRadius - root.overlap) : Qt.size(22, 22)
+    // Where the knobs of iOS stand against the line, and the end's bar above it: native,
+    // measured on iOS against UITextView, the same at 12, 16 and 24 pt: the start's knob's middle
+    // 5 above the line's top, its bar down to the line's bottom; the end's bar from 1 above the
+    // line's top, its knob's middle 5.7 below the line's bottom. The source's bar is the line
+    // and the ball less 1.5 long, from the ball (cupertino:75-80, :157-180).
+    readonly property real startKnobAbove: 5
+    readonly property real endKnobBelow: 5.7
+    readonly property real endBarAbove: 1
+    readonly property size handleSize: {
+        if (!root.cupertino)
+            return Qt.size(22, 22);
+        const width = 2 * root.ballRadius;
+        if (root.type === TextSelectionHandle.Left)
+            return Qt.size(width, root.ballRadius + root.startKnobAbove + root.lineHeight);
+        if (root.type === TextSelectionHandle.Right)
+            return Qt.size(width, root.endBarAbove + root.lineHeight + root.endKnobBelow + root.ballRadius);
+        return Qt.size(width, root.lineHeight + 2 * root.ballRadius - root.overlap);
+    }
     // The point of the drawn handle that is put on point: text_selection.dart:110-118;
     // cupertino's getHandleAnchor (cupertino:157-180)
     readonly property point anchor: {
@@ -105,7 +123,7 @@ Item {
             if (root.type === TextSelectionHandle.Left)
                 return Qt.point(root.handleSize.width / 2, root.handleSize.height);
             if (root.type === TextSelectionHandle.Right)
-                return Qt.point(root.handleSize.width / 2, root.handleSize.height - 2 * root.ballRadius + root.overlap);
+                return Qt.point(root.handleSize.width / 2, root.endBarAbove + root.lineHeight);
             return Qt.point(root.handleSize.width / 2, root.lineHeight + (root.handleSize.height - root.lineHeight) / 2);
         }
         return root.type === TextSelectionHandle.Collapsed ? Qt.point(11, -4) : root.type === TextSelectionHandle.Left ? Qt.point(22, 0) : Qt.point(0, 0);
@@ -187,16 +205,17 @@ Item {
             rotation: root.type === TextSelectionHandle.Left ? 90 : root.type === TextSelectionHandle.Collapsed ? 45 : 0
         }
 
-        // cupertino's _CupertinoTextSelectionHandlePainter (cupertino:26-55): the ball at the
-        // top and a bar 2 wide from 1.5 into it to the bottom; the end's turned by a half
-        // around the middle
+        // cupertino's _CupertinoTextSelectionHandlePainter (cupertino:26-55): a ball and a bar
+        // 2 wide, the start's ball at the top and its bar from the ball's middle to the bottom,
+        // the end's bar from the top to its ball at the bottom, where the native ones are (see
+        // above)
         Item {
             visible: root.cupertino && root.type !== TextSelectionHandle.Collapsed
             anchors.fill: parent
-            rotation: root.type === TextSelectionHandle.Right ? 180 : 0
 
             Rectangle {
                 visible: !root.dragged
+                y: root.type === TextSelectionHandle.Left ? 0 : parent.height - 2 * root.ballRadius
                 width: 2 * root.ballRadius
                 height: 2 * root.ballRadius
                 radius: root.ballRadius
@@ -206,9 +225,9 @@ Item {
 
             Rectangle {
                 x: root.ballRadius - 1
-                y: 2 * root.ballRadius - root.overlap
+                y: root.type === TextSelectionHandle.Left ? root.ballRadius : 0
                 width: 2
-                height: Math.max(0, parent.height - y)
+                height: Math.max(0, parent.height - root.ballRadius)
                 color: root.color
             }
         }

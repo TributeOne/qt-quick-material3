@@ -173,7 +173,7 @@ QtObject {
     // around it, 5 below (floatingCursorAddedMargin, editable.dart:326, :2463-2525). It is the
     // caret of iOS (the field's width, the line and 2 more, editable.dart:2325), grown by 0.5
     // to the sides and 1 above and below (:28-33), with corners of 1 (:36), in the cursor's
-    // color at 0.75 (:3078), here in systemBlue at 0.75 (native), above the text. Meanwhile
+    // color at 0.75 (:3078), on iOS at 1 (native), above the text. Meanwhile
     // the cursor itself stops blinking and is drawn in CupertinoColors.inactiveGray, and not at
     // all where its middle is less than 15 from the floating one's (:38-43, :3027-3051); the
     // cursor of a TextField is the field's cursorDelegate (TextFieldCursor.qml). At the release
@@ -198,10 +198,9 @@ QtObject {
     // The finger of the long press, while it holds it
     readonly property LongPressDrag longPressDrag: LongPressDrag {
         editor: root.editor
-        endsOnSecondFinger: root.cupertino
 
         onMoved: position => root.longPressMoved(position)
-        onCanceled: root.endsAtOnce = true
+        onOtherTapped: root.otherFingerTapped()
         onEnded: root.released()
     }
     readonly property bool longPressHeld: root.longPressDrag.holding
@@ -524,7 +523,11 @@ QtObject {
         // keyboard that comes, before the loupe shows
         root.takeFocus();
         const at = root.positionAt(position.x, position.y);
-        root.heldWords = !((root.platform() === Theme.IOS || root.platform() === Theme.MacOS) && editable);
+        // on iOS a field of one line that can be edited goes the cursor's way also without the
+        // focus, as UITextField does (native, measured on iOS against UITextField; decision
+        // 0024), where the source selects the word
+        const caretWay = editable || (root.platform() === Theme.IOS && root.input !== null && !root.readOnly);
+        root.heldWords = !((root.platform() === Theme.IOS || root.platform() === Theme.MacOS) && caretWay);
         if (root.heldWords)
             root.selectWordAt(at);
         else
@@ -536,8 +539,9 @@ QtObject {
         root.holding = true;
         root.showing = root.shouldShow(true);
         root.steering = false;
-        // the loupe's phase of iOS, on the line of the press (see longPressMoved())
-        root.heldLine = root.lineIndex(at);
+        // the loupe's phase of iOS (see floatOnLines())
+        root.heldFingerY = root.editor.mapToItem(root.viewport, position.x, position.y).y;
+        root.floatingPhase = false;
         root.longPressDrag.hold();
         root.showMagnifier(root.editor.mapToItem(null, position.x, position.y), at);
         root.requestKeyboard();
@@ -564,8 +568,8 @@ QtObject {
         root.heldEnd = root.selectionEnd();
         root.showing = root.shouldShow(true);
         root.steering = false;
-        // no loupe once the cursor floats (see floatOnLines())
-        if (root.floatingState === 1)
+        // no loupe once the cursor floats after a move down (see floatOnLines())
+        if (root.floatingPhase)
             return;
         // on iOS the magnifier or the tool's loupe on the line of the cursor, which the long
         // press has moved, the end of its words or the cursor under the floating one (native,
@@ -579,51 +583,88 @@ QtObject {
             root.revealCursor();
     }
 
-    // The line of the press, while the loupe's phase of an iOS long press lasts
-    property int heldLine: 0
-    // How far above the finger the line is that the floating cursor snaps to: native,
-    // measured on iOS against UITextView: 1.5 to 2 lines, 30 to 38, above the finger; the
-    // middle taken
-    readonly property real floatingLift: 34
+    // The finger's highest y in the loupe's phase, in the viewport, while a long press of iOS
+    // holds; and where the finger and the floating cursor's top were when it began to float
+    property real heldFingerY: 0
+    // How far down the finger goes before the floating phase begins, so that a trembling
+    // finger keeps the loupe: native, measured on iOS against UITextView (29 to 30 at a line
+    // of 19.1; whether it grows with the line was not measured)
+    readonly property real floatingDownSlop: 30
+    // Whether the floating phase has begun in this long press
+    property bool floatingPhase: false
+    property real floatingStartFinger: 0
+    property real floatingStartY: 0
+    // How fast the floating cursor goes up and down against the finger: native, measured on
+    // iOS against UITextView: 0.5 to 0.58 (the finger 94 down, the cursor 55)
+    readonly property real floatingRatio: 0.55
 
     // A long press of iOS in a field with the focus that can be edited moves the cursor as the
     // native one does (native, measured on iOS against UITextView; decision 0024), and not as
-    // the source's floating cursor (editable_text.dart:3795-3908):
-    // - While the cursor stays on the line of the press the loupe shows, on that line, and the
-    //   cursor goes along it with the finger's x, letter by letter.
-    // - Once the line floatingLift above the finger is another one, the loupe goes and does
-    //   not come back in this long press; the floating cursor shows instead: at the finger's
-    //   x, free past the ends of the lines, on the line it snaps to, and the cursor, drawn
-    //   grey meanwhile (TextFieldCursor.qml), at the place on that line, at its end where the
-    //   finger is beyond it.
-    // A field of one line has one line: only the loupe's phase.
+    // the source's
+    // floating cursor (editable_text.dart:3795-3908):
+    // - On the line of the press and while the finger goes up, the loupe shows and the cursor
+    //   is on the finger's line at its x, letter by letter, line by line; a finger that goes
+    //   down less than floatingDownSlop leaves it on its line.
+    // - Past the end of the cursor's line the floating cursor shows at the finger's x on that
+    //   line, the cursor grey at its end, and the loupe goes on (floatPastLineEnd()).
+    // - The first move down, by more than floatingDownSlop, ends the loupe for this long press,
+    //   and the floating cursor shows:
+    //   from the line above the finger's, going up and down floatingRatio as far as the finger
+    //   goes, gliding, at the finger's x, free past the ends of the lines; the cursor, drawn
+    //   grey meanwhile (TextFieldCursor.qml), at the place under it, at a line's end where it
+    //   is beyond it.
+    // A field of one line has only the loupe's phase.
     function floatOnLines(position: point) {
         const finger = root.editor.mapToItem(root.viewport, position.x, position.y);
         // what shows of the text only: beyond it the text scrolls (autoScrollStep())
         const inside = root.clampedToView(finger);
-        const x = root.viewport.mapToItem(root.editor, inside.x, 0).x;
-        let line = root.heldLine;
-        if (root.area) {
-            const lifted = Math.max(0, Math.min(finger.y - root.floatingLift, root.viewport.height - 1));
-            const snapped = root.viewport.mapToItem(root.area, inside.x, lifted);
-            line = root.lines.lineAt(Qt.rect(0, Math.max(0, Math.min(snapped.y, root.area.contentHeight - 1)), 0, 0));
-        }
-        if (root.floatingState !== 1 && line === root.heldLine) {
-            // along the line of the press
-            const middle = root.lineMiddleIn(root.heldLine);
-            root.cursorTo(root.positionAt(x, middle));
+        // down from the highest place of the loupe's phase by more than the slop
+        const down = finger.y - root.heldFingerY > root.floatingDownSlop;
+        if (!root.floatingPhase)
+            root.heldFingerY = Math.min(root.heldFingerY, finger.y);
+        if (!root.floatingPhase && (!root.area || !down)) {
+            // the loupe's phase: the cursor on the finger's line while it goes up, else on its
+            // own line, at the finger's x
+            const at = root.viewport.mapToItem(root.editor, inside.x, inside.y);
+            let line = root.lineIndex(root.cursorPosition());
+            if (root.area)
+                line = Math.min(line, root.lines.lineAt(Qt.rect(0, Math.max(0, at.y), 0, 0)));
+            root.cursorTo(root.positionAt(at.x, root.lineMiddleIn(line)));
+            root.floatPastLineEnd(finger);
             return;
         }
-        if (root.floatingState !== 1) {
+        if (!root.floatingPhase) {
+            root.floatingPhase = true;
             root.hideMagnifier();
-            root.startFloating();
+            if (root.floatingState !== 1)
+                root.startFloating();
+            const at = root.viewport.mapToItem(root.area, inside.x, inside.y);
+            const line = Math.max(0, root.lines.lineAt(Qt.rect(0, Math.max(0, at.y), 0, 0)) - 1);
+            root.floatingStartY = root.area.mapToItem(root.viewport, 0, root.area.topPadding + line * root.lineHeight).y;
+            root.floatingStartFinger = finger.y;
         }
-        const middle = root.lineMiddleIn(line);
-        root.cursorTo(root.positionAt(x, middle));
-        const corner = root.lineCorner(root.cursorPosition());
-        // the finger's x, kept within the field and the source's margins (editable.dart:
-        // 2463-2481), on the line's top
-        root.floatingOffset = Qt.point(Math.max(-4, Math.min(finger.x, root.viewport.width + 4)), corner.y);
+        // within the text and the source's margins (editable.dart:2463-2481)
+        const textHeight = Math.min(root.viewport.height, root.area.contentHeight);
+        const y = Math.max(-4, Math.min(root.floatingStartY + root.floatingRatio * (finger.y - root.floatingStartFinger), textHeight - root.lineHeight + 5));
+        root.floatingOffset = Qt.point(Math.max(-4, Math.min(finger.x, root.viewport.width + 4)), y);
+        const under = root.viewport.mapToItem(root.area, inside.x, Math.max(0, Math.min(y + root.lineHeight / 2, root.viewport.height - 1)));
+        root.cursorTo(root.positionAt(under.x, under.y));
+    }
+
+    // In the loupe's phase, a finger past the end of the cursor's line shows the floating
+    // cursor at its x on that line, with the cursor grey at the line's end, while the loupe
+    // goes on (native, measured on iOS against UITextView); back over the text it goes at once
+    function floatPastLineEnd(finger: point) {
+        const position = root.cursorPosition();
+        const corner = root.lineCorner(position);
+        const atEnd = position === root.length() || root.lineIndex(position + 1) !== root.lineIndex(position);
+        if (atEnd && finger.x > corner.x) {
+            if (root.floatingState !== 1)
+                root.startFloating();
+            root.floatingOffset = Qt.point(Math.min(finger.x, root.viewport.width + 4), corner.y);
+        } else if (root.floatingState === 1) {
+            root.floatingDone();
+        }
     }
 
     // The middle of a line, in the editor
@@ -654,15 +695,23 @@ QtObject {
 
     // The finger of a long press is up, or was taken from the control: the magnifier goes
     // (text_selection.dart:2962-2966)
-    // A long press that a second finger ended, or whose finger is lifted outside the field,
-    // takes the loupe and the floating cursor away at once: native on iOS (decision 0024); the
-    // source's floating cursor goes back to the cursor in 125 ms
-    property bool endsAtOnce: false
+    // Where its finger was last: one lifted outside the field takes the loupe and the floating
+    // cursor away at once, on iOS (decision 0024); the source's floating cursor goes back to
+    // the cursor in 125 ms
     property point lastFinger
+
+    // Another finger's tap while a long press of iOS holds shows the menu or the toolbar for
+    // the cursor or the selection there, as the native one does after it (native, measured
+    // on iOS against UITextView); the long press goes on with its finger
+    function otherFingerTapped() {
+        if (root.holding && root.cupertino)
+            root.showToolbar(true, false);
+    }
 
     function released() {
         if (!root.holding)
             return;
+        root.floatingPhase = false;
         root.holding = false;
         root.longPressDrag.stop();
         root.hideMagnifier();
@@ -670,13 +719,12 @@ QtObject {
         // the field: a TextField's whole box, the part of a text of several lines that shows
         const field = root.input ?? root.viewport;
         const outside = field !== null && !field.contains(root.editor.mapToItem(field, root.lastFinger.x, root.lastFinger.y));
-        if (root.endsAtOnce || (root.cupertino && outside)) {
+        if (root.cupertino && outside) {
             if (root.floatingState === 1)
                 root.floatingDone();
         } else {
             root.endFloating();
         }
-        root.endsAtOnce = false;
         root.steering = true;
         Qt.callLater(root.afterRelease);
     }
@@ -770,9 +818,9 @@ QtObject {
             id: floating
 
             readonly property rect place: root.floatingPlace(root.floatingState, root.floatingOffset, root.floatingFrom, root.floatingTo, root.floatingBack, root.moved)
-            // at 0.75 (editable.dart:3078): the cursor's color in the source, on iOS systemBlue,
-            // as the handles: native, measured on iOS against UITextView
-            readonly property color tint: root.cupertino ? root.handleColor : root.cursorColor
+            // the cursor's color at 0.75 in the source (editable.dart:3078), on iOS at 1, as
+            // opaque as the cursor itself: native, measured on iOS against UITextView
+            readonly property real tintOpacity: root.cupertino ? 1 : 0.75
 
             // above the text and the cursor
             z: 2
@@ -782,7 +830,7 @@ QtObject {
             height: floating.place.height
             radius: 1
             antialiasing: true
-            color: Qt.rgba(floating.tint.r, floating.tint.g, floating.tint.b, floating.tint.a * 0.75)
+            color: Qt.rgba(root.cursorColor.r, root.cursorColor.g, root.cursorColor.b, root.cursorColor.a * floating.tintOpacity)
         }
     }
 
@@ -791,8 +839,11 @@ QtObject {
             return;
         root.selectRange(root.heldStart, root.heldEnd);
         root.steering = false;
-        // onSingleLongTapEnd (text_selection.dart:2871-2876)
-        root.showToolbar(true, false);
+        // onSingleLongTapEnd (text_selection.dart:2871-2876); on iOS not after a long press
+        // that went the cursor's way, whether it rested or moved, as UITextField's (native,
+        // measured on iOS against UITextField)
+        if (root.platform() !== Theme.IOS || root.heldWords)
+            root.showToolbar(true, false);
     }
 
     // Where a handle stands in the scene
@@ -804,6 +855,10 @@ QtObject {
     property bool handleDragged: false
 
     function dragStarted(start: bool, scenePosition: point) {
+        // the long press keeps its finger, and another finger drags no handle meanwhile
+        // (native on iOS, decision 0024)
+        if (root.holding)
+            return;
         root.handleDragged = true;
         // the magnifier that a drag shows takes the toolbar away (text_selection.dart:1174-1181)
         root.showToolbar(false, false);
@@ -830,7 +885,7 @@ QtObject {
 
     // text_selection.dart:789-880, :926-1017
     function dragMoved(start: bool, scenePosition: point) {
-        if (!root.editor || root.lineHeight <= 0)
+        if (!root.editor || root.lineHeight <= 0 || root.dragging === 0)
             return;
         root.dragPosition = root.handleY(scenePosition.y, root.dragPosition);
         let target = root.editor.mapFromItem(null, scenePosition.x, root.dragPosition + root.dragTarget);
@@ -1386,6 +1441,8 @@ QtObject {
     }
 
     function dragEnded() {
+        if (root.dragging === 0)
+            return;
         Qt.callLater(root.handleDragDone);
         root.dragging = 0;
         root.hideMagnifier();
@@ -1850,7 +1907,7 @@ QtObject {
             // the caret of iOS at the position: 2 higher than the line, 2 pixels of the screen
             // before it (rendering/editable.dart:2325, TextFieldCursor.qml)
             // in the editor's coordinates, as the tool's begin() and move() take them
-            const caret = root.viewport.mapToItem(root.editor, corner.x + root.caretShift(corner.x), corner.y - 1);
+            const caret = root.viewport.mapToItem(root.editor, root.loupeCaretX(corner.x, scenePosition, position) + root.caretShift(corner.x), corner.y - 1);
             // never empty: UIKit tracks the caret only with one (the toolkit's docs/text.md)
             const caretRect = Qt.rect(caret.x, caret.y, Math.max(1, root.cursorWidth), root.lineHeight + 2);
             const finger = root.editor.mapFromItem(null, scenePosition.x, scenePosition.y);
@@ -1881,6 +1938,17 @@ QtObject {
         }
         const middle = root.viewport.mapToItem(top, corner.x, corner.y + root.lineHeight / 2);
         (root.magnifier as CupertinoTextMagnifier)?.place(top.mapFromItem(null, scenePosition.x, scenePosition.y), middle.y, Qt.rect(0, 0, top.width, top.height));
+    }
+
+    // The caret's x for the loupe: past the end of its line a long press's caret stands at the
+    // finger's x, in the loupe (native, measured on iOS against UITextView); Qt's cursor stays
+    // at the end
+    function loupeCaretX(x: real, scenePosition: point, position: int): real {
+        if (!root.holding || root.heldWords || position !== root.cursorPosition())
+            return x;
+        const atEnd = position === root.length() || root.lineIndex(position + 1) !== root.lineIndex(position);
+        const finger = root.viewport.mapFromItem(null, scenePosition.x, scenePosition.y).x;
+        return atEnd && finger > x ? Math.min(finger, root.viewport.width) : x;
     }
 
     // The tool that shows the loupe of this text now, or null, asked as it is now (see

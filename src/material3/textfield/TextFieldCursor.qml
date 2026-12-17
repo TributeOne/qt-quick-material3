@@ -78,6 +78,9 @@ Item {
     property bool nearFloating: false
 
     readonly property bool cupertino: root.Theme.platform === Theme.IOS || root.Theme.platform === Theme.MacOS
+    // The cursor while one floats: CupertinoColors.inactiveGray (see above), on iOS a neutral
+    // (176, 176, 176): native, measured on iOS against UITextView
+    readonly property color ghostColor: root.Theme.platform === Theme.IOS ? Qt.rgba(176 / 255, 176 / 255, 176 / 255, 1) : "#999999"
     readonly property int flashTime: Application.styleHints.cursorFlashTime
     readonly property bool blinking: root.shown && root.flashTime > 0 && root.floating !== 1
     // iOSHorizontalOffset (selectable_text.dart:35), in pixels of the screen
@@ -117,9 +120,10 @@ Item {
         // in the middle of the line, whose top is the leading above this item
         y: -root.leading + (root.lineHeight - caret.height) / 2
         width: root.cursorWidth
-        height: root.cupertino ? root.lineHeight + 2 : root.lineHeight
+        // while the cursor floats, one line high on iOS: native, measured on iOS against UITextView
+        height: root.cupertino && root.floating !== 1 ? root.lineHeight + 2 : root.lineHeight
         radius: root.cupertino ? 2 : 0
-        color: root.floating === 1 ? "#999999" : root.color
+        color: root.floating === 1 ? root.ghostColor : root.color
     }
 
     SequentialAnimation {

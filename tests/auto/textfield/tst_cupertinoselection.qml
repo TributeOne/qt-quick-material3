@@ -148,19 +148,23 @@ TestCase {
         const endBox = testCase.sceneRect(end);
         // the knob of iOS: 16.7 across (native, measured on iOS against UITextView)
         fuzzyCompare(startBox.width, testCase.knob, 0.001);
-        fuzzyCompare(startBox.height, lineHeight + testCase.knob - 1.5, 0.001);
-        fuzzyCompare(endBox.height, lineHeight + testCase.knob - 1.5, 0.001);
+        // native, measured on iOS against UITextView: the start's knob's middle 5 above the
+        // line, its bar to the line's bottom; the end's bar from 1 above the line, its knob's
+        // middle 5.7 below
         const startPoint = testCase.bottomOf(field, 6);
         const endPoint = testCase.bottomOf(field, 10);
         fuzzyCompare(startBox.x, startPoint.x - testCase.knob / 2, 0.01);
         fuzzyCompare(startBox.y + startBox.height, startPoint.y, 0.01);
+        fuzzyCompare(startBox.y + testCase.knob / 2, startPoint.y - lineHeight - 5, 0.01);
         fuzzyCompare(endBox.x, endPoint.x - testCase.knob / 2, 0.01);
-        fuzzyCompare(endBox.y, endPoint.y - lineHeight, 0.01);
+        fuzzyCompare(endBox.y, endPoint.y - lineHeight - 1, 0.01);
+        fuzzyCompare(endBox.y + endBox.height - testCase.knob / 2, endPoint.y + 5.7, 0.01);
+
         verify(testCase.sameColor(field.selectionHandles.handleColor, Qt.rgba(0, 122 / 255, 1, 1)), field.selectionHandles.handleColor);
         // 26 to either side of the knob's middle (native)
         const square = start.parent;
         fuzzyCompare(square.width, 52, 0.001);
-        fuzzyCompare(square.height, Math.max(48, lineHeight + testCase.knob - 1.5), 0.001);
+        fuzzyCompare(square.height, Math.max(48, startBox.height), 0.001);
         stage.Theme.brightness = Theme.Dark;
         verify(testCase.sameColor(field.selectionHandles.handleColor, Qt.rgba(10 / 255, 132 / 255, 1, 1)), field.selectionHandles.handleColor);
     }
@@ -415,13 +419,102 @@ TestCase {
     }
 
     // The phases of a long press in a text of several lines with the focus, as on iOS (native,
-    // measured on iOS against UITextView; decision 0024): the loupe on the line of the press while
-    // the cursor stays on it, going along it with the finger; at the first change of line the loupe
-    // goes for good and the floating cursor shows, at the finger's x, also past a line's end, on
-    // the line floatingLift above the finger, the cursor (grey) at the place there, at the line's
-    // end where the finger is beyond it; at the release the floating one slides to the cursor in
-    // 150 ms; a second finger ends it all at once
+    // measured on iOS against UITextView; decision 0024): the loupe while the finger stays on
+    // its line or goes up, the cursor on the finger's line at its x and the loupe's caret at the
+    // finger past a line's end; the first move down ends the loupe, and the floating cursor
+    // shows from the line above the finger's, going floatingRatio as far as the finger, at its
+    // x, in the cursor's color, with the cursor grey (176) and one line high under it; at the
+    // release it slides to the cursor in 150 ms
     function test_longPressPhases() {
+        const stage = createStage();
+        const field = stage.lines;
+        const edit = field.editor;
+        const handles = field.selectionHandles;
+        const loupe = stage.loupe;
+        const lineHeight = handles.lineHeight;
+        stage.Theme.selectionLoupe = loupe;
+        field.forceActiveFocus();
+        // a press on "Three words", the third line
+        const three = edit.text.indexOf("Three");
+        const box = edit.positionToRectangle(three + 2);
+        const at = edit.mapToItem(null, box.x + 1, box.y + box.height / 2);
+        testCase.press(at.x, at.y);
+        wait(700);
+        compare(loupe.calls.join(" "), "begin");
+        // up a line: the loupe goes with it, the cursor on the finger's line
+        const up = Qt.point(at.x, testCase.lineMiddleInScene(field, 1));
+        testCase.moveAlong(at, up);
+        compare(handles.floatingCursorItem, null);
+        compare(loupe.calls[loupe.calls.length - 1], "move");
+        compare(handles.lineIndex(edit.cursorPosition), 1);
+        fuzzyCompare(loupe.lastCaret.y + 1, handles.viewport.mapToItem(edit, 0, handles.lineCorner(edit.cursorPosition).y).y, 0.01);
+        // 20 down, over the next line: less than the 30 of floatingDownSlop, so the loupe stays,
+        // and the cursor on its line (native, measured on iOS against UITextView)
+        testCase.moveTo(up.x, up.y + 20);
+        compare(handles.floatingCursorItem, null);
+        compare(loupe.calls[loupe.calls.length - 1], "move");
+        compare(handles.lineIndex(edit.cursorPosition), 1);
+        // a trembling finger, 3 down and up: nothing
+        testCase.moveTo(up.x, up.y + 3);
+        testCase.moveTo(up.x, up.y);
+        compare(handles.floatingCursorItem, null);
+        compare(handles.lineIndex(edit.cursorPosition), 1);
+        // past the end of "Two", on its line: the cursor at the end, drawn grey, the floating
+        // cursor at the finger's x on the line, and the loupe goes on with its caret there
+        // (native, measured on iOS against UITextView)
+        const right = field.mapToItem(null, field.width - 40, 0).x;
+        testCase.moveTo(right, up.y);
+        compare(edit.cursorPosition, edit.text.indexOf("\nThree"));
+        const fingerInEdit = edit.mapFromItem(null, right, up.y).x;
+        fuzzyCompare(loupe.lastCaret.x, fingerInEdit + handles.caretShift(fingerInEdit), 0.5);
+        compare(loupe.calls[loupe.calls.length - 1], "move");
+        const beyond = handles.floatingCursorItem as Rectangle;
+        verify(beyond, "the floating cursor past the line's end");
+        fuzzyCompare(beyond.mapToItem(null, 0, 0).x + 0.5, right, 0.6);
+        fuzzyCompare(beyond.mapToItem(null, 0, 0).y + 1, testCase.lineTopInScene(field, 1), 0.01);
+        verify(Qt.colorEqual(testCase.caretOf(edit).color, Qt.rgba(176 / 255, 176 / 255, 176 / 255, 1)));
+        // back over the text: gone
+        testCase.moveTo(up.x, up.y);
+        compare(handles.floatingCursorItem, null);
+        testCase.moveTo(right, up.y);
+        // down past the slop: the loupe goes, the floating cursor shows on the line above the
+        // finger's
+        const down = up.y + handles.floatingDownSlop + 2;
+        testCase.moveTo(right, down);
+        compare(loupe.calls[loupe.calls.length - 1], "end");
+        const floating = handles.floatingCursorItem as Rectangle;
+        verify(floating);
+        const fingerLine = Math.floor((edit.mapFromItem(null, right, down).y - edit.topPadding) / lineHeight);
+        const top0 = edit.mapToItem(null, 0, edit.topPadding + (fingerLine - 1) * lineHeight).y;
+        // grown by 1 above (editable.dart:28-33)
+        fuzzyCompare(floating.mapToItem(null, 0, 0).y + 1, top0, 0.01);
+        // down 20, staying in the field: the floating cursor 0.55 of it, at the finger's x
+        testCase.moveAlong(Qt.point(right, down), Qt.point(right - 20, down + 20));
+        fuzzyCompare(floating.mapToItem(null, 0, 0).y + 1, top0 + handles.floatingRatio * 20, 0.6);
+        // its caret's corner at the finger, grown by 0.5 to the sides (editable.dart:28-33)
+        fuzzyCompare(floating.mapToItem(null, 0, 0).x + 0.5, right - 20, 0.6);
+        compare(loupe.calls.filter(call => call === "begin").length, 1);
+        compare(handles.magnifier, null);
+        // in the cursor's color, as opaque (native)
+        verify(Qt.colorEqual(floating.color, field.cursorColor), floating.color);
+        // the cursor under it: the place there, grey (176) and one line high
+        const under = handles.viewport.mapToItem(edit, floating.mapToItem(handles.viewport, floating.width / 2, 0).x, floating.mapToItem(handles.viewport, 0, 1).y + lineHeight / 2);
+        compare(edit.cursorPosition, edit.positionAt(under.x, under.y));
+        const caret = testCase.caretOf(edit);
+        verify(Qt.colorEqual(caret.color, Qt.rgba(176 / 255, 176 / 255, 176 / 255, 1)), caret.color);
+        fuzzyCompare(caret.height, lineHeight, 0.001);
+        // the release: it slides to the cursor, then is gone; the cursor stays
+        const ghost = edit.cursorPosition;
+        testCase.lift(right - 20, down + 20);
+        verify(handles.floatingCursorItem, "it slides");
+        tryCompare(handles, "floatingCursorItem", null, 1000);
+        compare(edit.cursorPosition, ghost);
+    }
+
+    // A second finger during a long press moves nothing and ends nothing; its tap shows the
+    // toolbar for the cursor there, and the long press goes on with its finger (native,
+    // measured on iOS against UITextView)
+    function test_secondFinger() {
         const stage = createStage();
         const field = stage.lines;
         const edit = field.editor;
@@ -434,67 +527,61 @@ TestCase {
         testCase.press(at.x, at.y);
         wait(700);
         compare(loupe.calls.join(" "), "begin");
-        compare(handles.floatingCursorItem, null);
-        const firstY = loupe.lastCaret.y;
-        // along the line, and half a line down: the loupe's phase, on the line of the press
-        const gamma = edit.mapToItem(null, edit.positionToRectangle(12).x + 1, 0).x;
-        testCase.moveAlong(at, Qt.point(gamma, at.y + handles.lineHeight / 2));
-        compare(edit.cursorPosition, 12);
-        compare(handles.floatingCursorItem, null);
-        compare(loupe.calls[loupe.calls.length - 1], "move");
-        fuzzyCompare(loupe.lastCaret.y, firstY, 0.01);
-        // the line floatingLift above the finger is the second: the loupe goes, the cursor floats
-        const second = testCase.lineMiddleInScene(field, 1);
-        const right = field.mapToItem(null, field.width - 20, 0).x;
-        testCase.moveAlong(Qt.point(gamma, at.y + handles.lineHeight / 2), Qt.point(right, second + handles.floatingLift));
-        compare(loupe.calls[loupe.calls.length - 1], "end");
-        compare(loupe.calls.filter(call => call === "begin").length, 1);
-        compare(field.selectionHandles.magnifier, null);
-        const floating = handles.floatingCursorItem as Rectangle;
-        verify(floating);
-        // the cursor at the end of "Two", the floating one at the finger's x on its line
-        compare(edit.cursorPosition, edit.text.indexOf("\nThree"));
-        const place = floating.mapToItem(null, 0, 0);
-        fuzzyCompare(place.x + floating.width / 2, right, 1);
-        fuzzyCompare(place.y + floating.height / 2, second, 1);
-        // its look: the caret of iOS, grown, in systemBlue (native, measured on iOS against
-        // UITextView; the source's is the cursor's color) at 0.75
-        compare(floating.radius, 1);
-        verify(Qt.colorEqual(floating.color, Qt.rgba(0, 122 / 255, 1, 0.75)), floating.color);
-        // the release: it slides to the cursor, then is gone; the cursor stays
-        const ghost = edit.cursorPosition;
-        testCase.lift(right, second + handles.floatingLift);
-        verify(handles.floatingCursorItem, "it slides");
-        tryCompare(handles, "floatingCursorItem", null, 1000);
-        compare(edit.cursorPosition, ghost);
-        compare(loupe.calls.filter(call => call === "begin").length, 1);
-
-        // a second finger: the floating cursor and the loupe go at once
-        wait(Application.styleHints.mouseDoubleClickInterval + 50);
-        loupe.calls = [];
-        testCase.press(at.x, at.y);
-        wait(700);
-        testCase.moveAlong(at, Qt.point(right, second + handles.floatingLift));
-        verify(handles.floatingCursorItem);
         const root = testCase.Window.window.contentItem;
         const touch = touchEvent(root);
-        touch.move(0, root, right, second + handles.floatingLift).press(1, root, at.x, at.y + 100).commit();
+        touch.stationary(0).press(1, root, at.x + 80, at.y + 100).commit();
         wait(0);
-        compare(handles.floatingCursorItem, null);
-        touch.release(0, root, right, second + handles.floatingLift).release(1, root, at.x, at.y + 100).commit();
+        touch.stationary(0).release(1, root, at.x + 80, at.y + 100).commit();
         wait(0);
-        // and in the loupe's phase, the loupe
-        wait(Application.styleHints.mouseDoubleClickInterval + 50);
-        loupe.calls = [];
+        verify(loupe.calls.indexOf("end") < 0, loupe.calls.join(" "));
+        verify(handles.holding);
+        compare(edit.cursorPosition, 2);
+        verify(handles.toolbar as CupertinoTextSelectionToolbar, "the toolbar after the tap");
+        // the first finger goes on
+        const gamma = edit.mapToItem(null, edit.positionToRectangle(12).x + 1, 0).x;
+        touch.move(0, root, gamma, at.y).commit();
+        wait(0);
+        compare(edit.cursorPosition, 12);
+        touch.release(0, root, gamma, at.y).commit();
+        wait(0);
+        compare(loupe.calls[loupe.calls.length - 1], "end");
+    }
+
+    // What the cursor delegate of an editor draws
+    function caretOf(editor: Item): Rectangle {
+        for (let i = 0; i < editor.children.length; ++i) {
+            const child = editor.children[i];
+            if (child instanceof TextFieldCursor)
+                return (child as TextFieldCursor).caretItem as Rectangle;
+        }
+        return null;
+    }
+
+    // A long press past the end of a line, let go there: the floating cursor slides back to
+    // the line's end, where the cursor stays (native, measured on iOS against UITextView)
+    function test_pastLineEndRelease() {
+        const stage = createStage();
+        const field = stage.lines;
+        const edit = field.editor;
+        const handles = field.selectionHandles;
+        field.forceActiveFocus();
+        const two = edit.text.indexOf("Two");
+        const box = edit.positionToRectangle(two + 1);
+        const at = edit.mapToItem(null, box.x + 1, box.y + box.height / 2);
         testCase.press(at.x, at.y);
         wait(700);
-        const second2 = touchEvent(root);
-        second2.stationary(0).press(1, root, at.x, at.y + 100).commit();
-        wait(0);
-        // ended; the finger that stays may go on to drag the collapsed handle under it
-        compare(loupe.calls[1], "end");
-        second2.release(0, root, at.x, at.y).release(1, root, at.x, at.y + 100).commit();
-        wait(0);
+        const right = field.mapToItem(null, field.width - 40, 0).x;
+        testCase.moveAlong(at, Qt.point(right, at.y));
+        verify(handles.floatingCursorItem);
+        testCase.lift(right, at.y);
+        verify(handles.floatingCursorItem, "it slides back");
+        tryCompare(handles, "floatingCursorItem", null, 1000);
+        compare(edit.cursorPosition, two + 3);
+    }
+
+    // The top of a line of a text of several lines, in the scene
+    function lineTopInScene(field: MultilineTextField, line: int): real {
+        return field.editor.mapToItem(null, 0, field.editor.topPadding + line * field.selectionHandles.lineHeight).y;
     }
 
     // The middle of a line of a text of several lines, in the scene
@@ -639,13 +726,7 @@ TestCase {
         field.activeFocusChanged.connect(testCase.recordFocus);
         field.selectionStartChanged.connect(testCase.recordSelection);
         field.selectionEndChanged.connect(testCase.recordSelection);
-        if (gesture === "double tap") {
-            testCase.selectBeta(field);
-        } else {
-            const at = testCase.holdAt(field, 8);
-            testCase.lift(at.x, at.y);
-            compare(field.selectedText, "beta");
-        }
+        testCase.selectBeta(field);
         field.activeFocusChanged.disconnect(testCase.recordFocus);
         field.selectionStartChanged.disconnect(testCase.recordSelection);
         field.selectionEndChanged.disconnect(testCase.recordSelection);
@@ -661,11 +742,9 @@ TestCase {
 
     function test_focusBeforeSelection_data(): list<var> {
         return [
+            // a long press in this field selects no word (test_longPressInAnUnfocusedField())
             {
                 "tag": "double tap"
-            },
-            {
-                "tag": "long press"
             }
         ];
     }
@@ -842,6 +921,57 @@ TestCase {
         // and none of ours fades in meanwhile
         compare(field.selectionHandles.magnifier, null);
         testCase.lift(place.x + 1, place.y);
+    }
+
+    // The release of a long press that went the cursor's way shows no menu on iOS, whether it
+    // rested or moved, also in a field that had no focus, as UITextField's (native); one that
+    // selected words (a field that can only be read) shows it, as the source's
+    function test_caretWayLongPressShowsNoMenu() {
+        const stage = createStage();
+        const field = stage.field;
+        stage.Theme.selectionMenu = stage.menu;
+        field.forceActiveFocus();
+        let at = testCase.holdAt(field, 8);
+        testCase.lift(at.x, at.y);
+        wait(0);
+        compare(field.selectionHandles.toolbarShowing, false);
+        compare(stage.menu.calls.length, 0);
+        const gamma = testCase.sceneOf(field, 14);
+        for (const focused of [true, false]) {
+            wait(Application.styleHints.mouseDoubleClickInterval + 50);
+            if (!focused)
+                stage.other.forceActiveFocus();
+            at = testCase.holdAt(field, 8);
+            testCase.moveAlong(at, Qt.point(gamma.x + 1, at.y));
+            testCase.lift(gamma.x + 1, at.y);
+            wait(0);
+            compare(field.selectionHandles.toolbarShowing, false, focused ? "with the focus" : "without it");
+            compare(stage.menu.calls.length, 0);
+        }
+        wait(Application.styleHints.mouseDoubleClickInterval + 50);
+        at = testCase.holdAt(stage.readOnly, 8);
+        const end = testCase.sceneOf(stage.readOnly, 14);
+        testCase.moveAlong(at, Qt.point(end.x + 1, at.y));
+        testCase.lift(end.x + 1, at.y);
+        wait(0);
+        compare(stage.readOnly.selectedText, "beta gamma");
+        compare(stage.readOnly.selectionHandles.toolbarShowing, true);
+    }
+
+    // A long press in an editable field of one line goes the cursor's way also without the
+    // focus, as UITextField's (native): it takes the focus and selects no word
+    function test_longPressInAnUnfocusedField() {
+        const stage = createStage();
+        const field = stage.field;
+        stage.other.forceActiveFocus();
+        const at = testCase.holdAt(field, 8);
+        verify(field.activeFocus);
+        compare(field.selectedText, "");
+        compare(field.cursorPosition, 8);
+        testCase.lift(at.x, at.y);
+        wait(0);
+        compare(field.selectedText, "");
+        compare(field.cursorPosition, 8);
     }
 
     // The toolkit's TextLoupe, as its header has it (supported, active, begin(), move(), end())

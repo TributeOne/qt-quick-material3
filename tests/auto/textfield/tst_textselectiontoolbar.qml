@@ -202,7 +202,13 @@ TestCase {
         const stage = createStage(row.platform, Theme.StyleControls);
         stage.Theme.selectionShare = row.share;
         const field = stage.field;
-        testCase.selectWord(field, 8);
+        // on iOS a long press in this field selects no word (decision 0024): a double tap
+        if (row.platform === Theme.IOS) {
+            const place = testCase.middleOf(field, 8);
+            testCase.doubleTap(field, place.x, place.y);
+        } else {
+            testCase.selectWord(field, 8);
+        }
         compare(field.selectedText, "beta");
         verify(field.selectionHandles.toolbar);
         compare(testCase.shownLabels(field.selectionHandles), row.labels);

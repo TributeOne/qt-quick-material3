@@ -80,13 +80,14 @@ import Material3
 //   engine puts half of the letter spacing before each glyph, Qt all of it after the glyph
 //   (engine behaviour, not read): the source's highlight, and its glyphs, stand 0.25 further
 //   right for bodyLarge, as every text of this module does against the original.
-// - With Theme.StyleControls the field draws the source's handles of a selection
-//   (TextSelectionHandles.qml); the gestures that show them stay the platform's, as in the source.
-//   Switching selectionControls takes the style's away at once; the platform's follow from the
-//   next focus (editorhints.h).
-// - Not ported: the toolbar and the magnifier of a selection, a long press that goes on into a
-//   drag, a triple tap, the counter of maximumLength, suffixText. A field of more than one line
-//   (maxLines) is MultilineTextField.
+// - With Theme.StyleControls the field draws the source's handles, toolbar and menu of a
+//   selection, by the platform as the source does (TextSelectionHandles.qml); the gestures that
+//   show them stay the platform's, as in the source. Switching selectionControls takes the style's away at once; the
+//   platform's follow from the next focus (editorhints.h). Share is there only with
+//   Theme.selectionShare, and is the app's: shareRequested().
+// - Not ported: the magnifier of a selection, a long press that goes on into a drag, a triple
+//   tap, the toolbar's Look Up, Search Web and Live Text of iOS, the counter of maximumLength,
+//   suffixText. A field of more than one line (maxLines) is MultilineTextField.
 T.TextField {
     id: control
 
@@ -162,6 +163,10 @@ T.TextField {
     // (TextSelectionHandles.qml). Not for apps: the comparison's scenes reach their states through
     // it.
     readonly property alias selectionHandles: handles
+
+    // The Share button of the selection's toolbar was pressed, with the selected text: Qt has no
+    // way to share it, so the app does (Theme.selectionShare)
+    signal shareRequested(string text)
 
     // No width of its own, see above
     implicitWidth: Math.max(control.contentWidth, decoration.hintImplicitWidth) + control.leftPadding + control.rightPadding
@@ -288,6 +293,31 @@ T.TextField {
         }
     }
 
+    // A secondary click of a mouse or a touchpad, for the style's toolbar or menu of a selection,
+    // and the primary one, which takes them away (TextSelectionHandles.qml)
+    TapHandler {
+        id: secondaryTap
+
+        enabled: handles.styleControls
+        acceptedButtons: Qt.RightButton
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+        onTapped: handles.secondaryClicked(secondaryTap.point.pressPosition)
+    }
+
+    TapHandler {
+        id: mouseTap
+
+        enabled: handles.toolbarShowing
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+        onPressedChanged: {
+            if (mouseTap.pressed)
+                handles.mousePressed();
+        }
+        onTapped: handles.mouseClicked()
+    }
+
     TextSelectionHandles {
         id: handles
 
@@ -295,6 +325,8 @@ T.TextField {
         viewport: inputBox
         lineHeight: inputBox.height
         leading: inputBox.leading
+
+        onShareRequested: text => control.shareRequested(text)
     }
 
     Component {

@@ -28,8 +28,11 @@ import Material3
 // for the app. A drag of a finger scrolls the page around it. Where the platform offers handles
 // and a menu for a text that can only be read, as Qt's plugin for iOS does, it has them, unless
 // Theme.selectionControls is Theme.StyleControls: then a double tap and a long press of a finger
-// select a word and show the source's two handles, and a tap ends the selection; there is no
-// handle for a cursor (TextSelectionHandles.qml). Switching takes the style's away at once; the
+// select a word and show the source's two handles (on Android, Fuchsia and iOS) and its toolbar
+// with Copy, Share (with Theme.selectionShare, see shareRequested()) and Select all, which is the
+// source's menu on Fuchsia, Linux, macOS and Windows; a tap ends the selection, and there is no
+// handle for a cursor. A secondary click shows the toolbar or the menu at the pointer
+// (TextSelectionHandles.qml). Switching takes the style's away at once; the
 // platform's follow from the next focus.
 //
 // selectionColor is the primary color at 40 % (selectable_text.dart:739-750), and the letters
@@ -44,7 +47,7 @@ import Material3
 // is a gap between two lines. The arrow keys with Shift change no selection unless the app sets
 // selectByKeyboard. A press beside it on something that takes no focus leaves the selection.
 // Not ported: rich text, maxLines, textAlign (Qt's horizontalAlignment is there), showCursor, the
-// toolbar and the magnifier of a selection.
+// magnifier of a selection.
 T.TextArea {
     id: control
 
@@ -58,6 +61,10 @@ T.TextArea {
     // (TextSelectionHandles.qml). Not for apps: the comparison's scenes reach their states through
     // it.
     readonly property alias selectionHandles: handles
+
+    // The Share button of the selection's toolbar was pressed, with the selected text: Qt has no
+    // way to share it, so the app does (Theme.selectionShare)
+    signal shareRequested(string text)
 
     // The width of the text in one line; the text and the font are named for the binding
     function widthOf(text: string, font: font): real {
@@ -115,6 +122,31 @@ T.TextArea {
         }
     }
 
+    // A secondary click of a mouse or a touchpad, for the style's toolbar or menu of a selection,
+    // and the primary one, which takes them away (TextSelectionHandles.qml)
+    TapHandler {
+        id: secondaryTap
+
+        enabled: handles.styleControls
+        acceptedButtons: Qt.RightButton
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+        onTapped: handles.secondaryClicked(secondaryTap.point.pressPosition)
+    }
+
+    TapHandler {
+        id: mouseTap
+
+        enabled: handles.toolbarShowing
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+        onPressedChanged: {
+            if (mouseTap.pressed)
+                handles.mousePressed();
+        }
+        onTapped: handles.mouseClicked()
+    }
+
     TextSelectionHandles {
         id: handles
 
@@ -124,6 +156,8 @@ T.TextArea {
         lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.lineHeight)
         leading: (handles.lineHeight - (metrics.ascent + metrics.descent)) / 2
         collapsedHandle: false
+
+        onShareRequested: text => control.shareRequested(text)
     }
 
     FontMetrics {

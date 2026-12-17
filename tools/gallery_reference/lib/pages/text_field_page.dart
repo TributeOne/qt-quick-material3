@@ -5,8 +5,9 @@
 // turns on, one with icons, one with a text before the input, one disabled, and a password
 // field. The field without a label shows a hint. The second switch gives the fields the
 // Material handles of a selection on every platform (materialTextSelectionHandleControls,
-// text_selection.dart:317-318), which the Qt page's Theme.StyleControls stands for (decision
-// 0023); off, a field has its platform's (text_field.dart:1618-1702).
+// text_selection.dart:317-318), with the toolbar or menu the platform gets
+// (adaptive_text_selection_toolbar.dart:301-339), which the Qt page's Theme.StyleControls stands
+// for (decision 0023); off, a field has its platform's (text_field.dart:1618-1702).
 //
 // The Qt side's TextField is the original's TextField with its InputDecoration laid flat
 // on it: filled is InputDecoration.filled, border Underline and Outline are an
@@ -29,7 +30,7 @@ class TextFieldPage extends StatefulWidget {
 class _TextFieldPageState extends State<TextFieldPage> {
   // The text beside the switch, which is also the switch's name
   static const String _errorSwitchText = 'Show the error';
-  static const String _controlsSwitchText = "The style's selection handles";
+  static const String _controlsSwitchText = "The style's selection controls";
 
   bool _showError = false;
   bool _styleControls = false;

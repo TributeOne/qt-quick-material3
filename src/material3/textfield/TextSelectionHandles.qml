@@ -3,7 +3,9 @@
 // https://github.com/flutter/packages): when its TextField and SelectableText show the handles of
 // a selection (text_field.dart, selectable_text.dart), and from the Flutter framework 3.47.9
 // (https://github.com/flutter/flutter): the gestures of a text and the drags of its handles
-// (widgets/text_selection.dart), where the handles stand (rendering/editable.dart).
+// (widgets/text_selection.dart), where the handles stand (rendering/editable.dart), when the
+// toolbar shows, its buttons and what they do (widgets/editable_text.dart), and where it stands
+// (widgets/text_selection_toolbar_anchors.dart).
 // Copyright 2013 The Flutter Authors (material_ui), Copyright 2014 The Flutter Authors (the
 // framework). Used under the BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt
 // integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
@@ -13,16 +15,19 @@ import QtQuick
 import QtQuick.Templates as T
 import Material3
 
-// The handles of a selection with Theme.StyleControls: the inside of TextField,
+// The handles and the toolbar of a selection with Theme.StyleControls: the inside of TextField,
 // MultilineTextField and SelectableText, and not for apps. The control hands its taps and long
-// presses of a finger or a stylus here (tapped(), longPressed()), and tells where its text is.
+// presses of a finger or a stylus here (tapped(), longPressed()), and its secondary clicks
+// (secondaryClicked()), and tells where its text is. The toolbar is below, after the handles.
 //
 // Short references below: widgets/text_selection.dart and rendering/editable.dart of the
 // framework, text_field.dart and selectable_text.dart of material_ui.
 //
-// When. Only on Android, Fuchsia and iOS, the platforms with handles in the source (iOS with the
-// Material ones, decision 0023), only for a finger or a stylus, which is what the control's
-// handler takes (text_selection.dart:2481-2483). The handles show after a tap, a
+// When. The handles only on Android, Fuchsia and iOS, the platforms with handles in the source
+// (iOS with the Material ones, decision 0023); the gestures below on every platform, Linux, macOS
+// and Windows too, where they select and show the toolbar without handles. Only for a finger or a
+// stylus, which is what the control's handler takes (text_selection.dart:2481-2483). The handles
+// show after a tap, a
 // double tap, a long press and a drag of a handle (text_field.dart:1418-1444,
 // selectable_text.dart:651-672): a collapsed one under the cursor where the text can be edited
 // and is not empty, two where a part is selected. Every other change of the text, the cursor or
@@ -35,6 +40,8 @@ import Material3
 // - Android and Fuchsia: a tap leaves the cursor where Qt puts it, at the place of the tap
 //   (text_selection.dart:2633-2648); a double tap and a long press select the word
 //   (:2953-2960, :2782-2789). A handle does not go past the other end (:845-847, :990-992).
+// - Linux and Windows: the same, the tap's cursor set at its press there (:2526-2533).
+// - macOS: a tap as on Linux (:2510-2525), a long press as on iOS (:2752-2781).
 // - iOS: a tap puts the cursor at the nearer edge of the word, and keeps a selection it is in
 //   and a cursor it is on (:2649-2722); a long press in a field with the focus that can be edited
 //   puts the cursor at the press, else it selects the word (:2752-2781). A handle that is dragged
@@ -74,14 +81,27 @@ QtObject {
     readonly property Item startHandleItem: root.startHandle?.handleItem ?? null
     readonly property Item endHandleItem: root.endHandle?.handleItem ?? null
 
-    // What the gestures of the control are for: the style's controls on a platform with handles
+    // What the gestures of the control are for: the style's controls, on every platform
     readonly property Item editor: root.input ?? root.area
-    readonly property bool gestures: {
-        if (!root.editor || !root.editor.enabled)
-            return false;
-        const platform = root.editor.Theme.platform;
-        return root.editor.Theme.selectionControls === Theme.StyleControls && (platform === Theme.Android || platform === Theme.Fuchsia || platform === Theme.IOS);
+    readonly property bool styleControls: root.editor !== null && root.editor.enabled && root.editor.Theme.selectionControls === Theme.StyleControls
+    readonly property bool gestures: root.styleControls
+    // The platforms with handles, Android, Fuchsia and iOS (text_field.dart:1668-1673): the
+    // desktopTextSelectionHandleControls of Linux and Windows, which macOS takes here, draw none
+    // (decision 0023)
+    readonly property bool touchPlatform: {
+        const platform = root.editor?.Theme.platform ?? Theme.Android;
+        return platform === Theme.Android || platform === Theme.Fuchsia || platform === Theme.IOS;
     }
+    // The platforms whose toolbar is the one of a finger, Android and iOS; the others have the
+    // pointer's menu, Fuchsia with the buttons of a finger in it
+    // (adaptive_text_selection_toolbar.dart:258-339)
+    readonly property bool touchToolbar: {
+        const platform = root.editor?.Theme.platform ?? Theme.Android;
+        return platform === Theme.Android || platform === Theme.IOS;
+    }
+
+    // Sharing the selected text, which Qt cannot do: the control hands it on with its own signal
+    signal shareRequested(string text)
 
     // The source's _showSelectionHandles
     property bool showing: false
@@ -123,7 +143,7 @@ QtObject {
         property: "startShown"
         // a selection that a drag of the end handle has made empty has that handle only
         // (text_selection.dart:1781-1786)
-        value: root.gestures && root.focused && (root.dragging === 1 || (root.showing && (!root.collapsed || (root.dragging !== 2 && root.collapsedHandle && !root.readOnly))))
+        value: root.gestures && root.touchPlatform && root.focused && (root.dragging === 1 || (root.showing && (!root.collapsed || (root.dragging !== 2 && root.collapsedHandle && !root.readOnly))))
         when: !root.steering
         restoreMode: Binding.RestoreNone
     }
@@ -131,7 +151,7 @@ QtObject {
         target: root
         property: "endShown"
         // the handle that is dragged stays, also over an empty selection (:1809-1818)
-        value: root.gestures && root.focused && (root.dragging === 2 || (root.showing && !root.collapsed))
+        value: root.gestures && root.touchPlatform && root.focused && (root.dragging === 2 || (root.showing && !root.collapsed))
         when: !root.steering
         restoreMode: Binding.RestoreNone
     }
@@ -334,9 +354,13 @@ QtObject {
         if (!root.editor || !root.steering)
             return;
         const position = root.positionAt(root.tapPosition.x, root.tapPosition.y);
+        // the toolbar: shown by a double tap, taken away by a tap but on iOS, where a tap on the
+        // selection or the cursor turns it on or off
+        let toolbar = false;
         if (root.tapCount === 2) {
             // text_selection.dart:2953-2960
             root.selectWordAt(position);
+            toolbar = true;
         } else if (root.platform() === Theme.IOS) {
             // text_selection.dart:2649-2722, the touch's way; there is no word that is spelled
             // wrong here
@@ -347,11 +371,14 @@ QtObject {
                 root.selectRange(start, end);
             else
                 root.cursorTo(root.wordEdgeOf(position));
+            const same = root.selectionStart() === start && root.selectionEnd() === end;
+            toolbar = (keeps || (same && root.tapFocused && !root.readOnly)) && !root.toolbarShowing;
         } else if (root.readOnly) {
             // Qt leaves a text that cannot be edited as it was (qquicktextcontrol.cpp:1206); the
             // source puts the cursor there (text_selection.dart:2633-2648)
             root.cursorTo(position);
         }
+        root.showToolbar(toolbar, false);
         root.showing = root.shouldShow(false);
         root.steering = false;
     }
@@ -367,7 +394,7 @@ QtObject {
         const editable = root.editor.activeFocus && !root.readOnly;
         root.focusEditor();
         const at = root.positionAt(position.x, position.y);
-        if (root.platform() === Theme.IOS && editable)
+        if ((root.platform() === Theme.IOS || root.platform() === Theme.MacOS) && editable)
             root.cursorTo(at);
         else
             root.selectWordAt(at);
@@ -392,6 +419,8 @@ QtObject {
             return;
         root.selectRange(root.heldStart, root.heldEnd);
         root.steering = false;
+        // onSingleLongTapEnd (text_selection.dart:2871-2876)
+        root.showToolbar(true, false);
     }
 
     // Where a handle stands in the scene
@@ -400,6 +429,8 @@ QtObject {
     }
 
     function dragStarted(start: bool, scenePosition: point) {
+        // the magnifier that a drag shows takes the toolbar away (text_selection.dart:1174-1181)
+        root.showToolbar(false, false);
         root.dragging = start ? 1 : 2;
         root.dragPosition = scenePosition.y;
         const place = start ? root.startPlace : root.endPlace;
@@ -442,6 +473,407 @@ QtObject {
         // a drag keeps the handles (cause drag, text_field.dart:1418-1444)
         root.showing = root.shouldShow(false);
         root.steering = false;
+    }
+
+    // The toolbar of the selection (text_selection_toolbar.dart) on Android and iOS, the pointer's
+    // menu (desktop_text_selection_toolbar.dart) on Fuchsia, with the buttons of a finger, and on
+    // Linux, macOS and Windows (adaptive_text_selection_toolbar.dart:258-339; macOS and iOS by
+    // decision 0023). The menu that a finger shows stands at the middle of the selection's top.
+    // When, by the framework; text_selection.dart where no file is named:
+    // - A double tap and the end of a long press of a finger show it, on every platform
+    //   (:2461-2483, :2953-2960, :2871-2876), a
+    //   tap takes it away (:2617-2641), on iOS a tap on the selection or on the cursor turns it on
+    //   and off (:2649-2722), and so does a tap on the collapsed handle (text_field.dart:1493-1497,
+    //   which also takes the handles with it). The drag of a handle takes it away (:1174-1181); at
+    //   its end it comes back over a selection that is not empty (:1019-1039).
+    // - A secondary click, with the mouse or a touchpad, on every platform (:2891-2946): on iOS
+    //   and macOS it selects the word unless it is in the selection of a text with the focus and
+    //   shows it; elsewhere it puts the cursor there in a text without the focus and turns it on
+    //   or off. It stands at the pointer then (editable_text.dart:3210-3215). On the platforms of
+    //   a finger that is the toolbar, without handles (:2928-2943, text_field.dart:1418-1424).
+    // - A click of the mouse in the text takes it away (:2461-2541, :2617-2641), and so do every
+    //   change that is not its own (typing), the loss of the focus, and Escape, which leaves the
+    //   handles (editable_text.dart:5642-5648).
+    // - Its actions do what the framework's do (editable_text.dart:2766-2990): Cut and Paste take
+    //   it and the handles away; Copy takes it away and, on Android and Fuchsia, leaves the
+    //   cursor at the end of the selection; Select all keeps it on the platforms of a finger;
+    //   Share keeps it.
+    // - On Android and iOS a scroll of the text or of a Flickable around it puts it away; when
+    //   the scroll ends and nothing has changed, it comes back if the selection is in view
+    //   (editable_text.dart:4267-4273, :4300-4458).
+    // It fades in when it comes and out while no end of the selection is in view (:425-432,
+    // :1937-1960), and goes at once.
+    //
+    // Differences: it stands at a secondary click
+    // only when one opened it; the source keeps the last one's place for every later toolbar of
+    // the field (flutter: rendering/editable.dart:2041-2044). The labels are the Material ones on
+    // iOS too, where the source has the Cupertino ones ("Select All", "Share...",
+    // adaptive_text_selection_toolbar.dart:208-211). Look Up, Search Web, Live Text and the
+    // platform's text processing are not ported.
+    property bool toolbarShowing: false
+    // Where a secondary click was, in the editor, while the toolbar stands there
+    property bool atPointer: false
+    property point pointer
+    // The toolbar was put away by a scroll, with the selection it had then
+    property bool scrollHidden: false
+    property int scrollStart: 0
+    property int scrollEnd: 0
+    property string scrollText
+
+    readonly property bool obscured: root.input ? root.input.echoMode !== TextInput.Normal : false
+    // Whether the clipboard has a text, asked at the source's moments (clipboardstatus.h): after
+    // Copy and Cut, when the toolbar shows, when the app is active again
+    readonly property ClipboardStatus clipboardStatus: ClipboardStatus {
+        editor: root.editor
+    }
+    readonly property bool canPaste: root.clipboardStatus.pasteable
+    readonly property string selectedText: root.input?.selectedText ?? root.area?.selectedText ?? ""
+
+    // The buttons, in their order (editable_text.dart:2147-2197, the conditions :2649-2734;
+    // selectable_text.dart has its own text, which can only be read). The share button is
+    // there only where the app takes the text (Theme.selectionShare).
+    readonly property list<string> actions: {
+        const actions = [];
+        const platform = root.editor?.Theme.platform ?? Theme.Android;
+        const selection = !root.collapsed && !root.obscured;
+        const length = root.input?.length ?? root.area?.length ?? 0;
+        const start = root.input?.selectionStart ?? root.area?.selectionStart ?? 0;
+        const end = root.input?.selectionEnd ?? root.area?.selectionEnd ?? 0;
+        const share = (platform === Theme.Android || platform === Theme.IOS) && selection && root.selectedText.trim() !== "" && (root.editor?.Theme.selectionShare ?? false);
+        let selectAll = !(root.readOnly && root.obscured);
+        if (platform === Theme.MacOS)
+            selectAll = false;
+        else if (platform === Theme.IOS)
+            selectAll = selectAll && length > 0 && root.collapsed;
+        else
+            selectAll = selectAll && length > 0 && !(start === 0 && end === length);
+        if (selection && !root.readOnly)
+            actions.push("cut");
+        if (selection)
+            actions.push("copy");
+        if (!root.readOnly && root.canPaste)
+            actions.push("paste");
+        // on Android before Select all, elsewhere after it (:2165-2166)
+        if (share && platform === Theme.Android)
+            actions.push("share");
+        if (selectAll)
+            actions.push("selectAll");
+        if (share && platform !== Theme.Android)
+            actions.push("share");
+        return actions;
+    }
+    // MaterialLocalizations (material_localizations.dart:1197-1221)
+    readonly property list<string> labels: root.actions.map(action => action === "cut" ? qsTr("Cut") : action === "copy" ? qsTr("Copy") : action === "paste" ? qsTr("Paste") : action === "share" ? qsTr("Share") : qsTr("Select all"))
+
+    // The toolbar while it is there
+    readonly property bool toolbarWanted: root.styleControls && root.focused && root.toolbarShowing && root.actions.length > 0
+    property Item toolbar: null
+    onToolbarWantedChanged: root.renewToolbar()
+    onTouchToolbarChanged: {
+        root.toolbar?.destroy();
+        root.toolbar = null;
+        root.renewToolbar();
+    }
+
+    function renewToolbar() {
+        if (root.toolbar !== null && !root.toolbarWanted) {
+            root.toolbar.destroy();
+            root.toolbar = null;
+        } else if (root.toolbar === null && root.toolbarWanted) {
+            const host = root.host();
+            if (host)
+                root.toolbar = (root.touchToolbar ? toolbarComponent : menuComponent).createObject(host) as Item;
+        }
+    }
+
+    // showToolbar() and hideToolbar() of the framework, at a secondary click's place or not
+    function showToolbar(shown: bool, atPointer: bool) {
+        // the clipboard is asked when the toolbar comes (flutter: widgets/editable_text.dart:
+        // 5193-5202)
+        if (shown && !root.toolbarShowing)
+            root.clipboardStatus.update();
+        root.atPointer = shown && atPointer;
+        root.scrollHidden = false;
+        root.toolbarShowing = shown;
+        if (!shown)
+            root.scrollers = [];
+    }
+
+    // A tap on a handle: the collapsed one turns the toolbar on and off, and takes the handles
+    // along when it turns it off (text_field.dart:1493-1497, editable_text.dart:5228-5235)
+    function handleTapped() {
+        if (!root.collapsed)
+            return;
+        if (root.toolbarShowing) {
+            root.showToolbar(false, false);
+            root.showing = false;
+        } else {
+            root.showToolbar(true, false);
+        }
+    }
+
+    function dragEnded() {
+        root.dragging = 0;
+        if (!root.collapsed)
+            root.showToolbar(true, false);
+    }
+
+    // A secondary click of a mouse or a touchpad, at a place of the editor (text_selection.dart:
+    // 2891-2946)
+    function secondaryClicked(position: point) {
+        if (!root.styleControls)
+            return;
+        root.steering = true;
+        const focused = root.editor.activeFocus;
+        const at = root.positionAt(position.x, position.y);
+        const platform = root.platform();
+        let shown = true;
+        if (platform === Theme.IOS || platform === Theme.MacOS) {
+            // the word, unless the place is in the selection of a text with the focus
+            // (:2266-2280)
+            if (!focused || at < root.selectionStart() || at > root.selectionEnd()) {
+                root.focusEditor();
+                root.selectWordAt(at);
+            }
+        } else {
+            if (!focused) {
+                root.focusEditor();
+                root.cursorTo(at);
+            }
+            shown = !root.toolbarShowing;
+        }
+        root.pointer = position;
+        root.showToolbar(shown, true);
+        // a pointer shows no handles (text_field.dart:1418-1424)
+        root.showing = false;
+        root.steering = false;
+    }
+
+    // A press of the mouse's primary button in the editor, and its click: the toolbar goes at
+    // the press on Linux, macOS and Windows, at the click elsewhere (:2461-2541, :2617-2641)
+    function mousePressed() {
+        if (!root.touchPlatform)
+            root.showToolbar(false, false);
+    }
+
+    function mouseClicked() {
+        root.showToolbar(false, false);
+    }
+
+    // What a button of the toolbar does (editable_text.dart:2766-2990)
+    function trigger(action: string) {
+        const platform = root.platform();
+        root.steering = true;
+        if (action === "cut") {
+            root.input ? root.input.cut() : root.area.cut();
+            root.showing = false;
+            root.showToolbar(false, false);
+            // editable_text.dart:2824
+            root.clipboardStatus.update();
+        } else if (action === "copy") {
+            root.input ? root.input.copy() : root.area.copy();
+            root.showToolbar(false, false);
+            // editable_text.dart:2797
+            root.clipboardStatus.update();
+            // the cursor at the end on Android and Fuchsia, and its handle where there is one
+            // (text_field.dart:1418-1444, selectable_text.dart:651-672)
+            if (platform === Theme.Android || platform === Theme.Fuchsia) {
+                root.cursorTo(root.selectionEnd());
+                root.showing = root.showing && root.shouldShow(false);
+            }
+        } else if (action === "paste") {
+            root.input ? root.input.paste() : root.area.paste();
+            root.showing = false;
+            root.showToolbar(false, false);
+        } else if (action === "selectAll") {
+            root.selectRange(0, root.length());
+            if (!root.touchPlatform)
+                root.showToolbar(false, false);
+            else
+            // handles where the toolbar was a finger's (text_field.dart:1418-1424)
+            if (!root.atPointer)
+                root.showing = root.shouldShow(false);
+        } else if (action === "share") {
+            root.shareRequested(root.selectedText);
+        }
+        root.steering = false;
+    }
+
+    // Where the toolbar stands, in its host: the window, and the two anchors, at the top and the
+    // bottom of the selection and in its middle, or at the place of a secondary click
+    // (text_selection_toolbar_anchors.dart:10-64, editable_text.dart:3167-3227)
+    function windowIn(host: Item, moved: real): rect {
+        const overlay = root.editor.T.Overlay.overlay;
+        if (!host || !overlay)
+            return Qt.rect(0, 0, 0, 0);
+        const corner = overlay.mapToItem(host, 0, 0);
+        return Qt.rect(corner.x, corner.y, overlay.width, overlay.height);
+    }
+
+    function anchorIn(host: Item, below: bool, moved: real, text: string, start: int, end: int, cursor: rect): point {
+        if (!host || !root.viewport)
+            return Qt.point(0, 0);
+        if (root.atPointer)
+            return root.editor.mapToItem(host, root.pointer.x, root.pointer.y);
+        const box = root.selectionBox();
+        return root.viewport.mapToItem(host, box.x + box.width / 2, below ? box.y + box.height : box.y);
+    }
+
+    // The top of a position's line and its x, in the viewport, and the line
+    function lineCorner(position: int): point {
+        if (root.input)
+            return Qt.point(root.input.positionToRectangle(position).x, 0);
+        const box = root.area.positionToRectangle(position);
+        return root.area.mapToItem(root.viewport, box.x, root.area.topPadding + root.lines.lineAt(box) * root.lineHeight);
+    }
+
+    function lineIndex(position: int): int {
+        return root.input ? 0 : root.lines.lineAt(root.area.positionToRectangle(position));
+    }
+
+    // The selection's box in the viewport (getSelectionRect): from the top of the first selected
+    // letter's box to the bottom of the last one's (the highlight's boxes, see placeOf()), the
+    // whole width where it is on more than one line, within the editor's height; for a cursor
+    // its line
+    function selectionBox(): rect {
+        const start = root.lineCorner(root.selectionStart());
+        const end = root.lineCorner(root.selectionEnd());
+        const startLine = root.lineIndex(root.selectionStart());
+        const endLine = root.lineIndex(root.selectionEnd());
+        const lastLine = root.input ? 0 : root.lines.lineCount - 1;
+        const top = root.collapsed ? end.y : start.y + (startLine === 0 ? root.leading : root.leading / 2);
+        const bottom = end.y + root.lineHeight + (!root.collapsed && endLine < lastLine ? root.leading / 2 : 0);
+        const multiline = !root.collapsed && endLine !== startLine;
+        const width = root.viewport.width;
+        const left = multiline ? 0 : Math.max(0, Math.min(root.collapsed ? end.x : start.x, width));
+        const right = multiline ? width : Math.max(0, Math.min(end.x, width));
+        const height = root.viewport.height;
+        const clampedTop = Math.max(0, Math.min(top, height));
+        return Qt.rect(left, clampedTop, Math.max(0, right - left), Math.max(0, Math.min(bottom, height)) - clampedTop);
+    }
+
+    // Whether an end of the selection is in the editor's view (editable.dart:697-728), for the
+    // toolbar's fade (text_selection.dart:425-432)
+    function selectionInView(moved: real, start: int, end: int): bool {
+        return root.placeOf(start, false, moved, "", Qt.rect(0, 0, 0, 0)).width > 0 || root.placeOf(end, true, moved, "", Qt.rect(0, 0, 0, 0)).width > 0;
+    }
+
+    // Escape (editable_text.dart:5642-5648): while the toolbar is there, it takes the toolbar and
+    // nothing else
+    function dismiss() {
+        root.showToolbar(false, false);
+    }
+
+    // The Flickables around the editor, its own among them, while the toolbar is there
+    property list<Flickable> scrollers
+    readonly property bool scrolling: root.scrollers.some(flickable => flickable.moving)
+    readonly property bool fadesOnScroll: root.platform() === Theme.Android || root.platform() === Theme.IOS
+
+    onToolbarShowingChanged: {
+        if (!root.toolbarShowing || !root.editor)
+            return;
+        const found = [];
+        for (let item = root.editor.parent; item; item = item.parent) {
+            const flickable = item as Flickable;
+            if (flickable)
+                found.push(flickable);
+        }
+        root.scrollers = found;
+    }
+
+    onScrollingChanged: {
+        if (!root.fadesOnScroll)
+            return;
+        if (root.scrolling && root.toolbarShowing) {
+            // it keeps the Flickables it watches, and the place of a secondary click
+            root.scrollHidden = true;
+            root.scrollStart = root.selectionStart();
+            root.scrollEnd = root.selectionEnd();
+            root.scrollText = root.input?.text ?? root.area?.text ?? "";
+            root.toolbarShowing = false;
+        } else if (!root.scrolling && root.scrollHidden) {
+            Qt.callLater(root.afterScroll);
+        }
+    }
+
+    // After the frame in which the scroll ended (editable_text.dart:4392-4422)
+    function afterScroll() {
+        if (!root.scrollHidden || root.scrolling)
+            return;
+        const same = root.scrollStart === root.selectionStart() && root.scrollEnd === root.selectionEnd() && root.scrollText === (root.input?.text ?? root.area?.text ?? "");
+        if (!same) {
+            root.showToolbar(false, false);
+            return;
+        }
+        if (!root.selectionInView(root.moved, root.selectionStart(), root.selectionEnd()) || !root.boxInScrollers())
+            return;
+        const atPointer = root.atPointer;
+        root.showToolbar(true, atPointer);
+    }
+
+    // _selectionInViewport (editable_text.dart:4443-4458): the selection's box overlaps every
+    // Flickable around it
+    function boxInScrollers(): bool {
+        const box = root.selectionBox();
+        for (let i = 0; i < root.scrollers.length; ++i) {
+            const flickable = root.scrollers[i];
+            const place = root.viewport.mapToItem(flickable, box.x, box.y);
+            if (place.x > flickable.width || place.y > flickable.height || place.x + box.width < 0 || place.y + Math.max(box.height, 1) < 0)
+                return false;
+        }
+        return true;
+    }
+
+    readonly property Component toolbarComponent: Component {
+        TextSelectionToolbar {
+            // above the handles (flutter: widgets/text_selection.dart:1654-1659)
+            z: 10001
+            // the field's theme: the overlay has the window's
+            Theme.brightness: root.editor.Theme.brightness
+            Theme.platform: root.editor.Theme.platform
+            Theme.fontFamily: root.editor.Theme.fontFamily
+            Theme.colorSchemeSeed: root.editor.Theme.colorSchemeSeed
+            selectionOf: root.editor
+            bounds: root.windowIn(parent, root.moved)
+            anchorAbove: root.anchorIn(parent, false, root.moved, root.input?.displayText ?? root.area?.text ?? "", root.selectionStart(), root.selectionEnd(), root.input?.cursorRectangle ?? root.area?.cursorRectangle ?? Qt.rect(0, 0, 0, 0))
+            anchorBelow: root.anchorIn(parent, true, root.moved, root.input?.displayText ?? root.area?.text ?? "", root.selectionStart(), root.selectionEnd(), root.input?.cursorRectangle ?? root.area?.cursorRectangle ?? Qt.rect(0, 0, 0, 0))
+            labels: root.labels
+            mirrored: root.mirrored
+            inView: root.selectionInView(root.moved, root.input?.selectionStart ?? root.area?.selectionStart ?? 0, root.input?.selectionEnd ?? root.area?.selectionEnd ?? 0)
+
+            onTriggered: index => root.trigger(root.actions[index])
+
+            Shortcut {
+                sequence: "Escape"
+                onActivated: root.dismiss()
+            }
+        }
+    }
+
+    readonly property Component menuComponent: Component {
+        DesktopTextSelectionToolbar {
+            z: 10001
+            // the field's theme: the overlay has the window's
+            Theme.brightness: root.editor.Theme.brightness
+            Theme.platform: root.editor.Theme.platform
+            Theme.fontFamily: root.editor.Theme.fontFamily
+            Theme.colorSchemeSeed: root.editor.Theme.colorSchemeSeed
+            selectionOf: root.editor
+            // Fuchsia's buttons are a finger's (adaptive_text_selection_toolbar.dart:267-281)
+            touchButtons: root.touchPlatform
+            bounds: root.windowIn(parent, root.moved)
+            anchor: root.anchorIn(parent, false, root.moved, root.input?.displayText ?? root.area?.text ?? "", root.selectionStart(), root.selectionEnd(), root.input?.cursorRectangle ?? root.area?.cursorRectangle ?? Qt.rect(0, 0, 0, 0))
+            labels: root.labels
+            mirrored: root.mirrored
+            inView: root.selectionInView(root.moved, root.input?.selectionStart ?? root.area?.selectionStart ?? 0, root.input?.selectionEnd ?? root.area?.selectionEnd ?? 0)
+
+            onTriggered: index => root.trigger(root.actions[index])
+
+            Shortcut {
+                sequence: "Escape"
+                onActivated: root.dismiss()
+            }
+        }
     }
 
     readonly property Connections inputWatch: Connections {
@@ -493,14 +925,19 @@ QtObject {
     }
 
     function focusChanged() {
-        if (!root.focused)
+        if (!root.focused) {
             root.showing = false;
+            root.showToolbar(false, false);
+        }
     }
 
-    // A change that is not ours: the keyboard's, or an app's (see above)
+    // A change that is not ours: the keyboard's, or an app's (see above). It takes the toolbar
+    // away too, and one that a scroll put away does not come back (editable_text.dart:4379-4385).
     function changed() {
-        if (!root.steering)
+        if (!root.steering) {
             root.showing = false;
+            root.showToolbar(false, false);
+        }
     }
 
     readonly property Component startComponent: Component {
@@ -518,7 +955,8 @@ QtObject {
 
             onDragStarted: scenePosition => root.dragStarted(true, scenePosition)
             onDragMoved: scenePosition => root.dragMoved(true, scenePosition)
-            onDragEnded: root.dragging = 0
+            onDragEnded: root.dragEnded()
+            onTapped: root.handleTapped()
         }
     }
 
@@ -534,7 +972,8 @@ QtObject {
 
             onDragStarted: scenePosition => root.dragStarted(false, scenePosition)
             onDragMoved: scenePosition => root.dragMoved(false, scenePosition)
-            onDragEnded: root.dragging = 0
+            onDragEnded: root.dragEnded()
+            onTapped: root.handleTapped()
         }
     }
 
@@ -545,5 +984,6 @@ QtObject {
     Component.onDestruction: {
         root.startHandle?.destroy();
         root.endHandle?.destroy();
+        root.toolbar?.destroy();
     }
 }

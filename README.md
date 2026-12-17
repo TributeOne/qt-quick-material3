@@ -119,7 +119,8 @@ What an app sets:
 | `Theme.platform` | Whose conventions the controls follow: `Theme.Android`, `Theme.Fuchsia`, `Theme.IOS`, `Theme.Linux`, `Theme.MacOS`, `Theme.Windows`. Default: the platform the app runs on |
 | `Theme.fontFamily` | The font family. Default empty: the platform's own |
 | `Theme.colorSchemeSeed` | A color to compute the color scheme from. Default unset: the fixed baseline scheme |
-| `Theme.selectionControls` | Whose handles, menu and magnifier a selection in `TextField`, `MultilineTextField` and `SelectableText` has: `Theme.PlatformControls` (the default: the platform's own, as Qt's plugin for iOS shows them) or `Theme.StyleControls` (the style's). With `Theme.StyleControls` a finger or a stylus on Android, Fuchsia and iOS shows the original's Material handles (a tap, a double tap, a long press, with the gestures of the platform as in the original); the toolbar and the magnifier are not ported yet. A change takes the style's handles away at once; the platform's own follow from the next focus. With `Theme.StyleControls` the fields' `inputMethodHints` also have `Qt.ImhNoTextHandles` and `Qt.ImhNoEditMenu`, which the platform reads; the app's own hints stay, also from a binding. Not from the original's `ThemeData`, which chooses them per field |
+| `Theme.selectionControls` | Whose handles, menu and magnifier a selection in `TextField`, `MultilineTextField` and `SelectableText` has: `Theme.PlatformControls` (the default: the platform's own, as Qt's plugin for iOS shows them) or `Theme.StyleControls` (the style's). With `Theme.StyleControls` the style draws the original's Material parts, chosen by `Theme.platform` as the original chooses them (decision 0023): on Android and iOS the handles and the toolbar with Cut, Copy, Paste, Share and Select all; on Fuchsia the handles and the desktop menu with the same buttons; on Linux, macOS and Windows the desktop menu and no handles. A finger or a stylus shows them with the gestures of the platform (a tap, a double tap, a long press), the menu at the middle of the selection's top; a secondary click of a mouse or a touchpad shows the toolbar or the menu at the pointer. The magnifier is not ported yet. A change takes the style's parts away at once; the platform's own follow from the next focus. With `Theme.StyleControls` the fields' `inputMethodHints` also have `Qt.ImhNoTextHandles` and `Qt.ImhNoEditMenu`, which the platform reads; the app's own hints stay, also from a binding. Not from the original's `ThemeData`, which chooses them per field |
+| `Theme.selectionShare` | Whether the toolbar of `Theme.StyleControls` offers Share, on Android and iOS, where the original does. Default `false`. Qt has no way to share a text: the control (`TextField`, `MultilineTextField`, `SelectableText`) emits its signal `shareRequested(text)` with the selected text, and an app that shares it (with a share sheet of the platform's, through code of its own) sets this to `true`; the toolbar stays. The original always offers it there. Inherited like `Theme.selectionControls` |
 
 What follows from that, read-only:
 
@@ -1140,13 +1141,27 @@ Each is stated where the code is, with its sources; the file is named here.
   a group out (read, not tried). Qt gives a tap on the chosen button a `clicked()`, where the
   original says nothing. A screen reader hears a radio button and whether it is checked, not
   its place in the group (`src/material3/radio/RadioButton.qml`, `radiochoice.h`).
-- **TextField:** the selection toolbar and magnifier, the counter of `maximumLength`
-  and `suffixText` are not ported. The handles of `Theme.StyleControls` (also in
-  `MultilineTextField` and `SelectableText`): words end where Qt's do, at punctuation too, where
-  the original keeps "don't" one word; a change of the text or the selection that an app makes
-  takes them away, the original keeps them; a long press does not go on into a drag; a drag of a
-  handle begins after 36 pixels along one axis, the original's after 36 in any direction
-  (`src/material3/textfield/TextSelectionHandles.qml`). The `prefixText` is an element of its own
+- **TextField:** the selection's magnifier, the counter of `maximumLength`
+  and `suffixText` are not ported. The handles, the toolbar and the menu of `Theme.StyleControls`
+  (also in `MultilineTextField` and `SelectableText`): words end where Qt's do, at punctuation
+  too, where the original keeps "don't" one word; a change of the text or the selection that an
+  app makes takes them away, the original keeps them; a long press does not go on into a drag; a
+  drag of a handle begins after 18 pixels along one axis from the drawn handle, 36 beside it and
+  2 from iOS's collapsed one, the original's after as many in any direction. Share is offered
+  only with `Theme.selectionShare`, and the app shares; Look Up, Search Web and Live Text, which
+  the original offers on iOS, and the buttons of the platform's text processing are not
+  ported. Paste is offered when the clipboard has a text, asked at the original's moments:
+  after Copy and Cut, when the toolbar shows, when the app is active again, and when Qt tells
+  of a change. On iOS UIKit's pasteboard answers (`hasStrings`, as in the original), in the
+  style's only code that talks to iOS directly (`src/material3/textfield/clipboardstatus.cpp`,
+  through the Objective-C runtime): it never brings up iOS's question whether the app may
+  paste, which reading the text does, and it works in an app that blocks the clipboard's
+  signals, as the gallery does for QTBUG-149610. Elsewhere the field's own rule for Qt's
+  `canPaste` answers, asked again at those moments. The toolbar stands at a secondary click
+  only when that opened it; the original keeps the place of the last one for every later
+  toolbar of the field. The labels are the Material ones on iOS too, where the original has the
+  Cupertino ones ("Select All", "Share..."). They are in the theme's font family; the original's
+  name none and are in the system's font (`src/material3/textfield/TextSelectionHandles.qml`). The `prefixText` is an element of its own
   for assistive technology in the original, read before the field; here it is the first line of
   the field's name, while it shows as there. A focus an app gives with `forceActiveFocus`
   selects nothing; only the tab key selects all, on desktop platforms (`TextField.qml`).

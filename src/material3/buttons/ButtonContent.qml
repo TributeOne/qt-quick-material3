@@ -71,6 +71,12 @@ Item {
     // The content keeps its size in a room that is narrower (see above)
     property bool overflows: false
 
+    // Where the content stands in a room that is wider: in the middle (Qt.AlignHCenter), the
+    // source's default, or at the left or the right (Qt.AlignLeft, Qt.AlignRight), as the
+    // buttons of a selection's toolbar align it (text_selection_toolbar_text_button.dart:77,
+    // desktop_text_selection_toolbar_button.dart:64)
+    property int horizontalAlignment: Qt.AlignHCenter
+
     // Whether the icon's color follows a change over 200 ms, as the label's does
     property bool iconColorFades: true
 
@@ -88,7 +94,7 @@ Item {
     readonly property real labelWidth: !root.hasLabel ? 0 : root.overflows ? label.implicitWidth : Math.min(label.implicitWidth, Math.max(0, root.width - (root.hasIcon ? root.iconSize : 0) - root.gap))
     readonly property real labelHeight: root.hasLabel ? Math.max(1, label.lineCount) * root.lineHeight : 0
     readonly property real rowWidth: (root.hasIcon ? root.iconSize : 0) + root.gap + root.labelWidth
-    readonly property real rowX: (root.width - root.rowWidth) / 2
+    readonly property real rowX: root.horizontalAlignment === Qt.AlignLeft ? 0 : root.horizontalAlignment === Qt.AlignRight ? root.width - root.rowWidth : (root.width - root.rowWidth) / 2
 
     implicitWidth: root.naturalRowWidth
     implicitHeight: Math.max(root.labelHeight, root.hasIcon ? root.iconSize : 0)

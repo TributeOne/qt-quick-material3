@@ -85,10 +85,11 @@ import Material3
 // - A delete key that is held on iOS stops at the begin of a paragraph; another press goes on
 //   into the one above. Qt tells iOS the paragraph of the cursor and not the text (Qt 6.11.3:
 //   qquicktextcontrol.cpp:1436, qiostextresponder.mm:724), as of every TextEdit.
-// - With Theme.StyleControls the handles of a selection are the source's, as in TextField; an end
-//   that is scrolled out of the field has its handle faded out.
+// - With Theme.StyleControls the handles, the toolbar and the menu of a selection are the source's,
+//   as in TextField; an end that is scrolled out of the field has its handle faded out, and a
+//   scroll puts the toolbar away until it ends.
 // - Not ported: maxLength and its counter, textAlign, textAlignVertical, prefixText, the
-//   toolbar and the magnifier of a selection, a long press that goes on into a drag.
+//   magnifier of a selection, a long press that goes on into a drag.
 FocusScope {
     id: root
 
@@ -147,6 +148,10 @@ FocusScope {
     // (TextSelectionHandles.qml). Not for apps: the comparison's scenes reach their states through
     // it.
     readonly property alias selectionHandles: handles
+
+    // The Share button of the selection's toolbar was pressed, with the selected text: Qt has no
+    // way to share it, so the app does (Theme.selectionShare)
+    signal shareRequested(string text)
 
     // No width of its own, as TextField: the hint's
     implicitWidth: decoration.hintImplicitWidth + decoration.startInset + decoration.endInset
@@ -391,6 +396,31 @@ FocusScope {
                         handles.released();
                 }
             }
+
+            // A secondary click of a mouse or a touchpad, for the style's toolbar or menu of a selection,
+            // and the primary one, which takes them away (TextSelectionHandles.qml)
+            TapHandler {
+                id: secondaryTap
+
+                enabled: handles.styleControls
+                acceptedButtons: Qt.RightButton
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                onTapped: handles.secondaryClicked(secondaryTap.point.pressPosition)
+            }
+
+            TapHandler {
+                id: mouseTap
+
+                enabled: handles.toolbarShowing
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                onPressedChanged: {
+                    if (mouseTap.pressed)
+                        handles.mousePressed();
+                }
+                onTapped: handles.mouseClicked()
+            }
         }
     }
 
@@ -417,6 +447,8 @@ FocusScope {
         viewport: flick
         lineHeight: decoration.inputLineHeight
         leading: (decoration.inputLineHeight - (metrics.ascent + metrics.descent)) / 2
+
+        onShareRequested: text => root.shareRequested(text)
     }
 
     Loader {

@@ -74,7 +74,12 @@ carry a header saying so:
 - `src/material3/textfield/MultilineTextField.qml` (with the framework),
   `src/material3/textfield/TextFieldContainer.qml`
 - `src/material3/textfield/TextSelectionHandles.qml`,
-  `src/material3/textfield/TextSelectionHandle.qml` (with the framework)
+  `src/material3/textfield/TextSelectionHandle.qml`,
+  `src/material3/textfield/TextSelectionToolbar.qml`,
+  `src/material3/textfield/DesktopTextSelectionToolbar.qml` (with the framework),
+  `src/material3/textfield/TextSelectionToolbarButton.qml`
+- `src/material3/textfield/clipboardstatus.h`, `src/material3/textfield/clipboardstatus.cpp`
+  (from the framework)
 - `src/material3/tabs/tabmotion.h`, `src/material3/tabs/tabmotion.cpp`,
   `src/material3/tabs/tabstrip.h`, `src/material3/tabs/tabstrip.cpp`,
   `src/material3/tabs/TabBar.qml`, `src/material3/tabs/TabButton.qml`,

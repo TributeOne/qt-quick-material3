@@ -56,6 +56,8 @@ class Theme : public QQuickAttachedPropertyPropagator
     Q_PROPERTY(SelectionControls selectionControls READ selectionControls
                WRITE setSelectionControls RESET resetSelectionControls
                NOTIFY selectionControlsChanged FINAL)
+    Q_PROPERTY(bool selectionShare READ selectionShare WRITE setSelectionShare
+               RESET resetSelectionShare NOTIFY selectionShareChanged FINAL)
     Q_PROPERTY(bool dark READ isDark NOTIFY darkChanged FINAL)
     Q_PROPERTY(Material3::ColorScheme colorScheme READ colorScheme NOTIFY colorSchemeChanged
                FINAL)
@@ -103,7 +105,8 @@ public:
     // TextField and SelectableText).
     enum SelectionControls {
         PlatformControls, // the platform's own, where it has them (Qt's plugin for iOS)
-        StyleControls, // the style's: the handles; the toolbar and the magnifier not yet
+        StyleControls, // the style's: the handles, the toolbar and the pointer's menu; the
+                       // magnifier not yet
     };
     Q_ENUM(SelectionControls)
 
@@ -140,6 +143,14 @@ public:
     SelectionControls selectionControls() const { return m_inputs.selectionControls; }
     void setSelectionControls(SelectionControls selectionControls);
     void resetSelectionControls();
+
+    // Whether the toolbar of a selection with StyleControls offers Share where the source does
+    // (Android and iOS). Default: false. Qt has no way to share a text: the text controls ask
+    // the app with their signal shareRequested(text). Not from the source's ThemeData, whose
+    // toolbar always offers it there.
+    bool selectionShare() const { return m_inputs.selectionShare; }
+    void setSelectionShare(bool selectionShare);
+    void resetSelectionShare();
 
     // The brightness in effect: System resolved against the system's color scheme
     bool isDark() const { return m_dark; }
@@ -180,6 +191,7 @@ signals:
     void fontFamilyChanged();
     void colorSchemeSeedChanged();
     void selectionControlsChanged();
+    void selectionShareChanged();
     void darkChanged();
     void colorSchemeChanged();
     void textThemeChanged();
@@ -204,6 +216,7 @@ private:
         QColor colorSchemeSeed;
         // no input of resolve()
         SelectionControls selectionControls = PlatformControls;
+        bool selectionShare = false;
 
         Inputs();
         bool operator==(const Inputs &other) const;
@@ -216,6 +229,7 @@ private:
         FontFamilyInput = 0x4,
         ColorSchemeSeedInput = 0x8,
         SelectionControlsInput = 0x10,
+        SelectionShareInput = 0x20,
     };
 
     // the property is named like the constant, which a member function cannot be

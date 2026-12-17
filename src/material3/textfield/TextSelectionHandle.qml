@@ -19,8 +19,8 @@ import QtQuick
 // text above all, into whose line the square reaches: the source's square takes a drag only and
 // lets the pointer on to the field (HitTestBehavior.translucent, :2122-2125). Only a press on the
 // drawn handle is the handle's, for its tap (text_selection.dart:88), with which the source
-// toggles its toolbar (text_field.dart:1493-1497), not ported: here it only keeps the tap from
-// the field. A long press there stays the handle's too, where the source's field would take it.
+// toggles its toolbar (text_field.dart:1493-1497; signal tapped). A long press there stays the
+// handle's too, where the source's field would take it.
 // The drag begins when the finger has gone kPanSlop (flutter: gestures/constants.dart:76,
 // computePanSlop at gestures/events.dart:2566-2577) beside the drawn handle, where the text's
 // gestures are in the source's arena too. That is when the source's pan wins there; elsewhere:
@@ -63,6 +63,8 @@ Item {
     signal dragStarted(point scenePosition)
     signal dragMoved(point scenePosition)
     signal dragEnded
+    // A tap on it, of any kind (text_selection.dart:79-88)
+    signal tapped
 
     // text_selection.dart:110-118
     readonly property point anchor: root.type === TextSelectionHandle.Collapsed ? Qt.point(11, -4) : root.type === TextSelectionHandle.Left ? Qt.point(22, 0) : Qt.point(0, 0)
@@ -98,6 +100,8 @@ Item {
         // The handle's tap, see above
         TapHandler {
             gesturePolicy: TapHandler.WithinBounds
+
+            onTapped: root.tapped()
         }
 
         // A circle with a square in its top left quarter (text_selection.dart:295-304), which is

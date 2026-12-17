@@ -162,8 +162,9 @@ static const QQuickItem *pressedItem(const QQuickItem *item, const QPointF &posi
     return contains && item->acceptedMouseButtons() != Qt::NoButton ? item : nullptr;
 }
 
-// A handle of the field's selection (TextSelectionHandle.qml), which lies in the overlay or in the
-// item of a popup there, and names the editor it belongs to
+// A handle or the toolbar of the field's selection (TextSelectionHandle.qml,
+// TextSelectionToolbar.qml), which lies in the overlay or in the item of a popup there, and names
+// the editor it belongs to
 static bool isHandleAt(const QQuickItem *item, const QQuickItem *owner, const QPointF &position)
 {
     if (!item->isVisible())

@@ -6,9 +6,11 @@
 #include <QtQuick/QQuickWindow>
 #include <QtQml/QQmlComponent>
 #include <QtQml/QQmlEngine>
+#include <QtGui/QClipboard>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QInputMethod>
 #include <QtGui/QInputMethodQueryEvent>
+#include <QtCore/QScopeGuard>
 #include <QtTest/QTest>
 
 #include <memory>
@@ -18,6 +20,18 @@
 // ImhNoTextHandles, and no menu with ImhNoEditMenu (Qt 6.11.3: qiostextinputoverlay.mm,
 // QIOSTextInputOverlay::updateFocusObject()). An input method query cannot be sent from QML,
 // so this is a program of its own.
+//
+// A test that writes the clipboard runs only offscreen, where the clipboard is the process's own
+// (Qt 6.11.3: the offscreen platform keeps the default QPlatformClipboard). In a window it is the
+// system's, the user's.
+static bool ownClipboard()
+{
+    return QGuiApplication::platformName() == QLatin1String("offscreen");
+}
+
+static const char notOwnClipboard[] =
+        "Writes the clipboard, which is the user's in a window; runs only offscreen.";
+
 class tst_TextSelectionControls : public QObject
 {
     Q_OBJECT
@@ -29,6 +43,8 @@ private slots:
     void appBinding();
     void passwordField_data();
     void passwordField();
+    void toolbarFollowsTheClipboard();
+    void pasteWithTheClipboardSignalsBlocked();
 };
 
 void tst_TextSelectionControls::hints_data()
@@ -208,6 +224,120 @@ void tst_TextSelectionControls::passwordField()
     QVERIFY(hints.testFlag(Qt::ImhNoTextHandles));
     // and Qt's own for a password field
     QVERIFY(hints.testFlag(Qt::ImhSensitiveData));
+}
+
+// The toolbar of a cursor offers Paste only while the clipboard has text
+// (flutter: widgets/editable_text.dart:2665-2669); its buttons follow a change of the clipboard
+// while it shows. A clipboard cannot be emptied from QML.
+void tst_TextSelectionControls::toolbarFollowsTheClipboard()
+{
+    if (!ownClipboard())
+        QSKIP(notOwnClipboard);
+    QGuiApplication::clipboard()->clear();
+
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData("import QtQuick\nimport Material3\n"
+                      "Window { width: 320; height: 240\n"
+                      "Theme.selectionControls: Theme.StyleControls\n"
+                      "Theme.platform: Theme.Android\n"
+                      "TextField { objectName: \"field\"; y: 120; width: 280; text: \"Lorem\" } }",
+                      QUrl());
+    std::unique_ptr<QQuickWindow> window(qobject_cast<QQuickWindow *>(component.create()));
+    QVERIFY2(window, qPrintable(component.errorString()));
+    window->show();
+    window->requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+    auto *field = window->findChild<QQuickItem *>(QStringLiteral("field"));
+    QVERIFY(field);
+    field->forceActiveFocus();
+    auto *handles = field->property("selectionHandles").value<QObject *>();
+    QVERIFY(handles);
+    QVERIFY(QMetaObject::invokeMethod(handles, "showToolbar", true, false));
+
+    const auto labels = [handles] { return handles->property("labels").toStringList(); };
+    QCOMPARE(labels(), QStringList { QStringLiteral("Select all") });
+    QVERIFY(handles->property("toolbar").value<QQuickItem *>());
+
+    QGuiApplication::clipboard()->setText(QStringLiteral("Clipboard text"));
+    QTRY_COMPARE(labels(), (QStringList { QStringLiteral("Paste"), QStringLiteral("Select all") }));
+}
+
+// An app may block the clipboard's signals, as the gallery does on iOS (QTBUG-149610): Qt's
+// canPaste then keeps its first answer. The toolbar asks the clipboard at the source's moments
+// instead (clipboardstatus.h): after Copy and Cut, when it shows, when the app is active again.
+// Offscreen that is Qt's own rule read anew; UIPasteboard on iOS cannot run here.
+void tst_TextSelectionControls::pasteWithTheClipboardSignalsBlocked()
+{
+    if (!ownClipboard())
+        QSKIP(notOwnClipboard);
+    QClipboard *clipboard = QGuiApplication::clipboard();
+    clipboard->clear();
+    clipboard->blockSignals(true);
+    const auto unblock = qScopeGuard([clipboard] {
+        clipboard->blockSignals(false);
+        clipboard->clear();
+    });
+
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData("import QtQuick\nimport Material3\n"
+                      "Window { width: 320; height: 240\n"
+                      "Theme.selectionControls: Theme.StyleControls\n"
+                      "Theme.platform: Theme.Android\n"
+                      "TextField { objectName: \"field\"; y: 120; width: 280; text: \"Lorem\" } }",
+                      QUrl());
+    std::unique_ptr<QQuickWindow> window(qobject_cast<QQuickWindow *>(component.create()));
+    QVERIFY2(window, qPrintable(component.errorString()));
+    window->show();
+    window->requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+    auto *field = window->findChild<QQuickItem *>(QStringLiteral("field"));
+    QVERIFY(field);
+    field->forceActiveFocus();
+    auto *handles = field->property("selectionHandles").value<QObject *>();
+    QVERIFY(handles);
+    const auto labels = [handles] { return handles->property("labels").toStringList(); };
+    const auto show = [handles] {
+        return QMetaObject::invokeMethod(handles, "showToolbar", true, false);
+    };
+    const auto hide = [handles] {
+        return QMetaObject::invokeMethod(handles, "showToolbar", false, false);
+    };
+
+    // Copy (editable_text.dart:2797): on Android the cursor goes to the end, and the toolbar
+    // that comes next offers Paste
+    QMetaObject::invokeMethod(field, "selectAll");
+    QVERIFY(show());
+    QCOMPARE(labels(), (QStringList { QStringLiteral("Cut"), QStringLiteral("Copy") }));
+    QVERIFY(QMetaObject::invokeMethod(handles, "trigger", QStringLiteral("copy")));
+    QCOMPARE(clipboard->text(), QStringLiteral("Lorem"));
+    QVERIFY(handles->property("canPaste").toBool());
+    QVERIFY(show());
+    QCOMPARE(labels(), (QStringList { QStringLiteral("Paste"), QStringLiteral("Select all") }));
+
+    // the toolbar that shows asks (:5193-5202), the one that is there does not
+    clipboard->clear();
+    QCOMPARE(labels(), (QStringList { QStringLiteral("Paste"), QStringLiteral("Select all") }));
+    QVERIFY(hide());
+    QVERIFY(show());
+    QCOMPARE(labels(), QStringList { QStringLiteral("Select all") });
+
+    // the app active again (text_selection.dart:3851-3862)
+    clipboard->setText(QStringLiteral("Ipsum"));
+    QCOMPARE(labels(), QStringList { QStringLiteral("Select all") });
+    emit qGuiApp->applicationStateChanged(Qt::ApplicationActive);
+    QCOMPARE(labels(), (QStringList { QStringLiteral("Paste"), QStringLiteral("Select all") }));
+
+    // Cut (editable_text.dart:2824)
+    QVERIFY(hide());
+    clipboard->clear();
+    QMetaObject::invokeMethod(field, "selectAll");
+    QVERIFY(show());
+    QVERIFY(!handles->property("canPaste").toBool());
+    QVERIFY(QMetaObject::invokeMethod(handles, "trigger", QStringLiteral("cut")));
+    QCOMPARE(clipboard->text(), QStringLiteral("Lorem"));
+    QVERIFY(handles->property("canPaste").toBool());
 }
 
 int main(int argc, char **argv)

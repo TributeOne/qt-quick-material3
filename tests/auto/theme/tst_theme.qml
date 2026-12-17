@@ -272,6 +272,26 @@ TestCase {
         compare(tree.grandchild.Theme.selectionControls, Theme.PlatformControls);
     }
 
+    // Whether the toolbar of a selection offers Share: off unless set, inherited as
+    // selectionControls is, also by a popup from its parent item, and reset to the parent's
+    function test_selectionShareInherited() {
+        const tree = createTree();
+        compare(tree.grandchild.Theme.selectionShare, false);
+        tree.Theme.selectionShare = true;
+        compare(tree.grandchild.Theme.selectionShare, true);
+        tree.child.Theme.selectionShare = false;
+        compare(tree.grandchild.Theme.selectionShare, false);
+        tree.child.Theme.selectionShare = undefined;
+        compare(tree.grandchild.Theme.selectionShare, true);
+
+        const window = createTemporaryObject(windowComponent, testCase) as PopupWindow;
+        verify(window);
+        window.Theme.selectionShare = true;
+        compare(window.popupContent.Theme.selectionShare, true);
+        window.pane.Theme.selectionShare = false;
+        compare(window.popupContent.Theme.selectionShare, false);
+    }
+
     function test_darkFollowsBrightness() {
         const tree = createTree();
         tree.Theme.brightness = Theme.Light;

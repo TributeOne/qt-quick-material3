@@ -8,7 +8,8 @@ import Material3
 // Each with a label and a helper text, one with the error text that the switch at the top
 // turns on, one with icons, one with a text before the input, one disabled, and a password
 // field. The field without a label shows a hint. The second switch gives the fields the style's
-// handles of a selection (Theme.StyleControls), which a finger shows on Android, Fuchsia and iOS.
+// parts of a selection (Theme.StyleControls): the handles on Android, Fuchsia and iOS, the
+// toolbar on Android and iOS, and the menu elsewhere, which a finger and a secondary click show.
 Item {
     id: root
 
@@ -137,7 +138,7 @@ Item {
                     id: controlsSwitch
 
                     objectName: "controlsSwitch"
-                    text: qsTr("The style's selection handles")
+                    text: qsTr("The style's selection controls")
                     checked: root.styleControls
                     onToggled: root.styleControls = checked
                 }

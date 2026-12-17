@@ -9,14 +9,25 @@
 # PasswordEntry makes iOS take a password field for one. The outline of an outlined field is the
 # module's Outline. PressOutside has the field give up the focus when something else is pressed.
 # EditorHints adds hints to what an input tells the input method (Theme.selectionControls).
-# TextSelectionHandles is what a finger's gestures do for the style's handles of a selection, and
-# TextSelectionHandle one of them.
+# TextSelectionHandles is what the gestures do for the style's handles and toolbar of a selection,
+# TextSelectionHandle one handle, TextSelectionToolbar the toolbar of a finger,
+# DesktopTextSelectionToolbar the menu of a pointer, and TextSelectionToolbarButton a button of
+# either. ClipboardStatus tells their Paste button whether there is a text to paste.
+#
+# On iOS, ClipboardStatus asks UIKit's pasteboard through the Objective-C runtime, the style's
+# only code that talks to iOS directly: UIKit is linked for iOS only, so that its class is there.
+set(textfield_platform_libraries "")
+if(IOS)
+    set(textfield_platform_libraries "-framework UIKit")
+endif()
 material3_add_part(
     SOURCES passwordentry.h passwordentry.cpp composedtext.h composedtext.cpp
         pressoutside.h pressoutside.cpp linelayout.h linelayout.cpp
         editorlines.h editorlines.cpp editorelement.h editorelement.cpp
-        editorhints.h editorhints.cpp
+        editorhints.h editorhints.cpp clipboardstatus.h clipboardstatus.cpp
+    PRIVATE_LIBRARIES ${textfield_platform_libraries}
     QML_FILES TextField.qml MultilineTextField.qml SelectableText.qml TextFieldDecoration.qml
-        TextSelectionHandles.qml TextSelectionHandle.qml
+        TextSelectionHandles.qml TextSelectionHandle.qml TextSelectionToolbar.qml
+        DesktopTextSelectionToolbar.qml TextSelectionToolbarButton.qml
         TextFieldContainer.qml TextFieldCursor.qml
 )

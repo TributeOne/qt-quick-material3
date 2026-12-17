@@ -136,7 +136,8 @@ Theme::Inputs::Inputs()
 
 bool Theme::Inputs::operator==(const Inputs &other) const
 {
-    return resolvesAs(other) && selectionControls == other.selectionControls;
+    return resolvesAs(other) && selectionControls == other.selectionControls
+            && selectionShare == other.selectionShare;
 }
 
 bool Theme::Inputs::resolvesAs(const Inputs &other) const
@@ -263,6 +264,18 @@ void Theme::resetSelectionControls()
     resetInput(SelectionControlsInput);
 }
 
+void Theme::setSelectionShare(bool selectionShare)
+{
+    Inputs inputs = m_inputs;
+    inputs.selectionShare = selectionShare;
+    setExplicit(SelectionShareInput, inputs);
+}
+
+void Theme::resetSelectionShare()
+{
+    resetInput(SelectionShareInput);
+}
+
 VisualDensity Theme::defaultDensityForPlatform(Platform platform)
 {
     // theme_data.dart:3375-3378
@@ -381,7 +394,7 @@ void Theme::setSource(Theme *source)
     using Signal = void (Theme::*)();
     for (const Signal signal : { &Theme::brightnessChanged, &Theme::platformChanged,
                                  &Theme::fontFamilyChanged, &Theme::colorSchemeSeedChanged,
-                                 &Theme::selectionControlsChanged })
+                                 &Theme::selectionControlsChanged, &Theme::selectionShareChanged })
         m_sourceConnections.append(connect(source, signal, this, &Theme::inheritFromSource));
     // The item or window the source is attached to goes before the source; the popup's
     // parent property is not read again while it goes.
@@ -412,6 +425,8 @@ Theme::Inputs Theme::inheritedInputs(const Theme *parent) const
         inputs.colorSchemeSeed = m_inputs.colorSchemeSeed;
     if (m_explicit & SelectionControlsInput)
         inputs.selectionControls = m_inputs.selectionControls;
+    if (m_explicit & SelectionShareInput)
+        inputs.selectionShare = m_inputs.selectionShare;
     return inputs;
 }
 
@@ -440,7 +455,7 @@ void Theme::setInputs(const Inputs &inputs)
     const Inputs old = std::exchange(m_inputs, inputs);
 
     // first everything derived, so that a binding that runs on any of the signals below
-    // reads values that fit together; the selection controls alone derive nothing
+    // reads values that fit together; the two of the selection derive nothing
     if (!old.resolvesAs(m_inputs))
         resolve();
 
@@ -454,6 +469,8 @@ void Theme::setInputs(const Inputs &inputs)
         emit colorSchemeSeedChanged();
     if (old.selectionControls != m_inputs.selectionControls)
         emit selectionControlsChanged();
+    if (old.selectionShare != m_inputs.selectionShare)
+        emit selectionShareChanged();
 
     const auto children = attachedChildren();
     for (QQuickAttachedPropertyPropagator *child : children) {

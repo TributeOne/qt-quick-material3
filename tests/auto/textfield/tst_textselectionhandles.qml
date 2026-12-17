@@ -478,8 +478,10 @@ TestCase {
             testCase.tap(field, place.x, place.y);
             compare(field.startHandleItem, null);
             wait(600);
+            // a double tap selects the word there too (text_selection.dart:2953-2960), and the
+            // platform's controls draw no handles (desktopTextSelectionHandleControls)
             testCase.doubleTap(field, place.x, place.y);
-            compare(field.selectedText, "");
+            compare(field.selectedText, "beta");
         }
         compare(field.startHandleItem, null);
         compare(field.endHandleItem, null);

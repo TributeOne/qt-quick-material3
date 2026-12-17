@@ -1071,9 +1071,13 @@ Magnifier (`magnifier.dart`): a lens of 77.37 x 37.9 (line 277) with a corner
 radius of 40 (line 286), magnifying 1.25 times (line 287) the point 22 px
 below it (line 284), under a film of ARGB(8, 158, 158, 158) and with a shadow
 of blur 1.5, offset (0, 2), spread 0.75, ARGB(25, 0, 0, 0) (lines 259-267).
-It appears once a drag of a handle has passed 36 px (framework
-`gestures/constants.dart:76`), without a fade; only a jump to another line is
-animated, over 70 ms (line 63). The part `container` is the lens without the
+It appears once the drag of a handle has begun (framework
+`widgets/text_selection.dart:747-753`), without a fade; only a jump to another
+line is animated, over 70 ms (line 63). A drag that is pressed on the painted
+drop, as in this scene, begins after kTouchSlop, 18 px (framework
+`gestures/constants.dart:65`): the handle's tap gives up there and its pan
+wins as the last one in the arena (`gestures/recognizer.dart:651-652,
+726-727`, `gestures/arena.dart:251-255`, `gestures/monodrag.dart:738-745`). The part `container` is the lens without the
 shadow.
 
 Toolbar and handles fade in and out over 150 ms (framework

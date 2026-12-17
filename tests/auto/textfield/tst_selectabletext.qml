@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
 import QtTest
 import Material3
 
@@ -110,6 +112,26 @@ TestCase {
         touch.release(0, page, 50, 30).commit();
     }
 
+    // A page that another owner keeps (a page stack makes it), shown in an item that is deleted
+    // before the page: as the item is deleted, the page hides its header and moves its content
+    // while the items above it are going. A SelectableText with the platform's selection
+    // controls works out nothing of the style's controls then.
+    function test_pageOutlivesItsHolder() {
+        failOnWarning(/TypeError/);
+        const holder = createTemporaryObject(holderComponent, testCase) as Holder;
+        verify(holder);
+        const page = rowsPageComponent.createObject(null) as RowsPage;
+        verify(page);
+        page.parent = holder.inner;
+        const repeater = page.repeater as Repeater;
+        compare(repeater.count, 3);
+        compare(page.Theme.selectionControls, Theme.PlatformControls);
+        holder.destroy();
+        wait(0);
+        page.destroy();
+        wait(0);
+    }
+
     width: 400
     height: 400
     visible: true
@@ -146,5 +168,119 @@ TestCase {
                 text: testCase.words.repeat(10)
             }
         }
+    }
+
+    // A row of a list as an app makes it: a title and a subtitle in layouts in layouts, the
+    // subtitle a SelectableText on every other row and hidden on the rest, and a button at the end
+    component Row: Item {
+        id: row
+
+        property alias text: subtitle
+
+        required property int index
+
+        implicitWidth: content.implicitWidth + 32
+        implicitHeight: content.implicitHeight + 16
+
+        RowLayout {
+            id: content
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 0
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+
+                    Label {
+                        Layout.fillWidth: true
+                        text: "Title " + row.index
+                        wrapMode: Text.Wrap
+                    }
+                    SelectableText {
+                        id: subtitle
+
+                        Layout.fillWidth: true
+                        visible: row.index % 2 === 0
+                        text: "Row " + row.index
+                    }
+                }
+            }
+            RowLayout {
+                Layout.leftMargin: implicitWidth > 0 ? 12 : 0
+                spacing: 4
+
+                TextButton {
+                    text: "More"
+                }
+            }
+        }
+    }
+
+    component Holder: Item {
+        property alias inner: inner
+
+        width: 400
+        height: 400
+
+        Item {
+            id: inner
+
+            anchors.fill: parent
+        }
+    }
+
+    component RowsPage: Page {
+        property alias repeater: rowsRepeater
+
+        Theme.brightness: Theme.Light
+        width: 200
+        height: 400
+        header: Label {
+            text: "Rows"
+        }
+
+        Flickable {
+            id: rowsFlickable
+
+            anchors.fill: parent
+            contentHeight: rowsColumn.implicitHeight
+
+            ColumnLayout {
+                id: rowsColumn
+
+                width: rowsFlickable.width
+                spacing: 0
+
+                Repeater {
+                    id: rowsRepeater
+
+                    model: 3
+                    delegate: Row {
+                        Layout.fillWidth: true
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: holderComponent
+
+        Holder {}
+    }
+
+    Component {
+        id: rowsPageComponent
+
+        RowsPage {}
     }
 }

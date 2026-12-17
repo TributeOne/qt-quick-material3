@@ -233,8 +233,13 @@ QtObject {
         restoreMode: Binding.RestoreNone
     }
 
-    // Read for the bindings: mapToItem() does not tell when an item in between moves or scrolls
+    // Read for the bindings: mapToItem() does not tell when an item in between moves or scrolls.
+    // Worked out only while a handle, the floating cursor or a toolbar of ours shows: an item
+    // above the text that is being deleted moves the items below it (a page that hides its
+    // header), and the items in between are no longer there to be read.
     readonly property real moved: {
+        if (!root.styleControls || !(root.startShown || root.endShown || root.floatingState !== 0 || root.toolbarWanted || root.toolbar !== null))
+            return 0;
         let sum = 0;
         if (root.viewport)
             sum += root.viewport.x + root.viewport.y + root.viewport.width + root.viewport.height;

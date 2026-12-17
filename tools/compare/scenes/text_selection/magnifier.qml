@@ -27,6 +27,7 @@
 // fix it to the iOS value, true. Read, not tried.
 
 import QtQuick
+import Material3
 
 HandlesScene {
     id: scene
@@ -55,7 +56,7 @@ HandlesScene {
     }
 
     parts: ({
-            container: surface(scene.field.selectionHandles.magnifier?.lensItem ?? null),
+            container: surface((scene.field.selectionHandles.magnifier as TextMagnifier)?.lensItem ?? null),
             handle: surface(drop),
             input: text(scene.field.inputItem),
             lens_text: text(scene.field.selectionHandles.magnifier ? lensText : null)

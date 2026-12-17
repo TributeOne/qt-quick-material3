@@ -25,6 +25,10 @@ Scene {
 
     // Whether the word is selected; else the cursor is at its end
     property bool selects: false
+    // Whether the word is selected by a double tap instead of a long press: on iOS a long press in
+    // a field that can be edited puts the cursor, as UITextField does (decision 0024), where the
+    // original selects the word; a double tap selects it there with the same handles
+    property bool doubleTap: false
     readonly property alias field: field
 
     // "ipsum"
@@ -40,10 +44,17 @@ Scene {
             const start = field.positionToRectangle(scene.wordStart).x;
             const end = field.positionToRectangle(scene.wordEnd).x;
             const handles = field.selectionHandles;
-            handles.longPressed(Qt.point(input.x + (start + end) / 2, input.y + input.height / 2));
-            // the finger up: the magnifier of the long press goes, the toolbar comes, and is put
-            // away after it (TextSelectionHandles.qml)
-            handles.released();
+            const middle = Qt.point(input.x + (start + end) / 2, input.y + input.height / 2);
+            if (scene.doubleTap) {
+                // the word and its toolbar after Qt's own release (TextSelectionHandles.qml),
+                // and the toolbar put away after it
+                handles.tapped(middle, 2);
+            } else {
+                handles.longPressed(middle);
+                // the finger up: the magnifier of the long press goes, the toolbar comes, and is
+                // put away after it (TextSelectionHandles.qml)
+                handles.released();
+            }
             Qt.callLater(handles.dismiss);
         } else {
             field.cursorPosition = scene.wordEnd;

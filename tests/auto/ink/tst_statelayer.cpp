@@ -82,6 +82,8 @@ void tst_StateLayer::nothingWhenIdle()
 
 void tst_StateLayer::clipFollowsEachCorner()
 {
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        QSKIP("needs a window that draws with the graphics card: offscreen, the state layer is not drawn");
     // An opaque layer, so that inside is black and outside is white
     SteppedScene scene(sceneWith("color: \"black\"; hoverOpacity: 1; hovered: true\n"
                                  "topLeftRadius: 4; topRightRadius: 12\n"
@@ -138,6 +140,8 @@ void tst_StateLayer::clipFollowsEachCorner()
 
 void tst_StateLayer::fullRadiusIsAStadium()
 {
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        QSKIP("needs a window that draws with the graphics card: offscreen, the state layer is not drawn");
     // Shapes.full is longer than the item: the corners become half of the shorter side, 40
     SteppedScene scene(sceneWith("color: \"black\"; hoverOpacity: 1; hovered: true\n"
                                  "radius: Shapes.full"));
@@ -174,6 +178,8 @@ void tst_StateLayer::overlayColorAndOpacity_data()
 
 void tst_StateLayer::overlayColorAndOpacity()
 {
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        QSKIP("needs a window that draws with the graphics card: offscreen, the state layer is not drawn");
     QFETCH(bool, hovered);
     QFETCH(bool, focused);
     QFETCH(bool, pressed);
@@ -202,6 +208,8 @@ void tst_StateLayer::overlayColorAndOpacity()
 
 void tst_StateLayer::highlightFadesWithTheClock()
 {
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        QSKIP("needs a window that draws with the graphics card: offscreen, the state layer is not drawn");
     SteppedScene scene(sceneWith("color: \"black\""));
     QVERIFY(scene.isValid());
     QQuickItem *layer = scene.find("layer");
@@ -239,6 +247,8 @@ static QPair<qreal, qreal> darkSpan(const QImage &image, qreal y, int level)
 
 void tst_StateLayer::rippleAtAMoment()
 {
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        QSKIP("needs a window that draws with the graphics card: offscreen, the state layer is not drawn");
     // An opaque ripple on a highlight that is half way: inside the circle black, outside
     // grey. pressedOpacity 1 is the alpha 255.
     SteppedScene scene(sceneWith("color: \"black\"; pressedOpacity: 1; pressX: 30; pressY: 40"));
@@ -277,6 +287,8 @@ void tst_StateLayer::rippleAtAMoment()
 
 void tst_StateLayer::rippleAfterTheRelease()
 {
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        QSKIP("needs a window that draws with the graphics card: offscreen, the state layer is not drawn");
     SteppedScene scene(sceneWith("color: \"black\"; pressedOpacity: 1; pressX: 30; pressY: 40"));
     QVERIFY(scene.isValid());
     QQuickItem *layer = scene.find("layer");
@@ -391,6 +403,8 @@ void tst_StateLayer::rippleColorOfTheLayerByDefault()
 
 void tst_StateLayer::sameMomentSamePixels()
 {
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        QSKIP("needs a window that draws with the graphics card: offscreen, the state layer is not drawn");
     // The same moment reached in one step, in many steps and with real time passing in
     // between is the same picture, pixel for pixel.
     const auto capture = [](const QList<int> &steps, int wait) {
@@ -417,6 +431,8 @@ void tst_StateLayer::sameMomentSamePixels()
 
 void tst_StateLayer::nothingWhenDisabled()
 {
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        QSKIP("needs a window that draws with the graphics card: offscreen, the state layer is not drawn");
     SteppedScene scene(sceneWith("color: \"black\"; enabled: false\n"
                                  "hovered: true; focused: true"));
     QVERIFY(scene.isValid());

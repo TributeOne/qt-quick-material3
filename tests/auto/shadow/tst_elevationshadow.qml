@@ -38,6 +38,8 @@ TestCase {
     // The shadow lies around the item, most of it below: the frame around the item is
     // grabbed, which is as large as the shadow may get at this elevation.
     function test_drawsOutsideOfItsBounds() {
+        if (Qt.platform.pluginName === "offscreen")
+            skip("needs a window that draws with the graphics card: offscreen, the shadow is not drawn");
         // in the window itself: a TestCase is not visible, nor is what lies below it
         const frame = createTemporaryObject(frameComponent, testCase.parent) as Item;
         const shadow = frame.children[0] as ElevationShadow;

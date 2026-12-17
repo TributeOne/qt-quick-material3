@@ -319,6 +319,8 @@ TestCase {
     }
 
     function test_mirroring(data) {
+        if (Qt.platform.pluginName === "offscreen")
+            skip("needs a window that draws with the graphics card: offscreen, the mirrored icon is not drawn");
         const directed = createDirected(data.name);
         const leftToRight = grabImage(directed.icon);
         // the test's own premise: the icon is not symmetric, a flip would be seen
@@ -342,6 +344,8 @@ TestCase {
     }
 
     function test_mirroringSetOnTheIconItself() {
+        if (Qt.platform.pluginName === "offscreen")
+            skip("needs a window that draws with the graphics card: offscreen, the mirrored icon is not drawn");
         const icon = createIcon({
             name: "arrow_back",
             size: 48
@@ -352,6 +356,8 @@ TestCase {
     }
 
     function test_mirroringFollowsTheName() {
+        if (Qt.platform.pluginName === "offscreen")
+            skip("needs a window that draws with the graphics card: offscreen, the mirrored icon is not drawn");
         const directed = createDirected("play_arrow");
         directed.LayoutMirroring.childrenInherit = true;
         directed.LayoutMirroring.enabled = true;

@@ -188,6 +188,8 @@ void tst_ProgressAnimation::circularAtTheReferenceTimes_data()
 
 void tst_ProgressAnimation::circularAtTheReferenceTimes()
 {
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        QSKIP("needs a window that draws with the graphics card: offscreen, the edges of the arc are not drawn as by the graphics card");
     QFETCH(int, milliseconds);
     QFETCH(double, start);
     QFETCH(double, sweep);

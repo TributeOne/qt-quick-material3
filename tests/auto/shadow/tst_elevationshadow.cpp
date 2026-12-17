@@ -128,6 +128,8 @@ static void addLevels()
 
 void tst_ElevationShadow::nothingWithoutElevation()
 {
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        QSKIP("needs a window that draws with the graphics card: offscreen, the shadow is not drawn");
     SteppedScene scene(sceneWith("color: \"black\"; elevation: 0"));
     QVERIFY(scene.isValid());
     QVERIFY(isAllWhite(scene.grab()));
@@ -159,6 +161,8 @@ void tst_ElevationShadow::matchesTheModel_data()
 
 void tst_ElevationShadow::matchesTheModel()
 {
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        QSKIP("needs a window that draws with the graphics card: offscreen, the shadow is not drawn");
     QFETCH(double, elevation);
     SteppedScene scene(sceneWith("color: \"black\"; elevation: " + QByteArray::number(elevation)));
     QVERIFY(scene.isValid());
@@ -180,6 +184,8 @@ void tst_ElevationShadow::lightFromAbove_data()
 
 void tst_ElevationShadow::lightFromAbove()
 {
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        QSKIP("needs a window that draws with the graphics card: offscreen, the shadow is not drawn");
     QFETCH(double, elevation);
     SteppedScene scene(sceneWith("color: \"black\"; elevation: " + QByteArray::number(elevation)));
     QVERIFY(scene.isValid());
@@ -217,6 +223,8 @@ void tst_ElevationShadow::staysWithinItsMargins_data()
 
 void tst_ElevationShadow::staysWithinItsMargins()
 {
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        QSKIP("needs a window that draws with the graphics card: offscreen, the shadow is not drawn");
     QFETCH(double, elevation);
     SteppedScene scene(sceneWith("color: \"black\"; elevation: " + QByteArray::number(elevation)));
     QVERIFY(scene.isValid());
@@ -246,6 +254,8 @@ void tst_ElevationShadow::staysWithinItsMargins()
 
 void tst_ElevationShadow::cornersFollowTheRadius()
 {
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        QSKIP("needs a window that draws with the graphics card: offscreen, the shadow is not drawn");
     SteppedScene scene(sceneWith("color: \"black\"; elevation: 6"));
     QVERIFY(scene.isValid());
     const QImage image = scene.grab();
@@ -267,6 +277,8 @@ void tst_ElevationShadow::cornersFollowTheRadius()
 
 void tst_ElevationShadow::tonalColor()
 {
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        QSKIP("needs a window that draws with the graphics card: offscreen, the shadow is not drawn");
     // A shadow color that is not black: the spot shadow has a tone of it, the ambient
     // shadow stays black (SkShadowUtils.cpp:487-540)
     SteppedScene scene(sceneWith("color: \"#6750a4\"; elevation: 8"));

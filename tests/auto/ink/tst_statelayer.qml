@@ -65,6 +65,8 @@ TestCase {
     }
 
     function test_drawsItsStates() {
+        if (Qt.platform.pluginName === "offscreen")
+            skip("needs a window that draws with the graphics card: offscreen, the state layer is not drawn");
         const layer = createLayer({
             color: "#000000"
         });
@@ -89,6 +91,8 @@ TestCase {
     }
 
     function test_cancel() {
+        if (Qt.platform.pluginName === "offscreen")
+            skip("needs a window that draws with the graphics card: offscreen, the state layer is not drawn");
         const layer = createLayer({
             color: "#000000",
             pressed: true
@@ -100,6 +104,8 @@ TestCase {
     }
 
     function test_disabled() {
+        if (Qt.platform.pluginName === "offscreen")
+            skip("needs a window that draws with the graphics card: offscreen, the state layer is not drawn");
         const layer = createLayer({
             color: "#000000",
             hovered: true

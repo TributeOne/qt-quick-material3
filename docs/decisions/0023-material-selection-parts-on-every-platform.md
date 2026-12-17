@@ -9,9 +9,11 @@ parts for a selection: handles, a toolbar with the actions, a magnifier, and wit
 context menu. Which family the source draws depends on the platform
 (`text_field.dart:1618-1702`, `selectable_text.dart:706-745` in `material_ui` 1.13.0):
 
-- Android and Fuchsia: the Material handles, toolbar and magnifier
+- Android: the Material handles, toolbar and magnifier
   (`materialTextSelectionHandleControls`).
-- Linux and Windows: the Material context menu for a mouse
+- Fuchsia: the Material handles and magnifier (`materialTextSelectionHandleControls`), with
+  the Material desktop menu as its toolbar (`adaptive_text_selection_toolbar.dart:329-332`).
+- Linux and Windows: the Material desktop menu, for a pointer and for a touch, and no handles
   (`desktopTextSelectionHandleControls`).
 - iOS: the parts of the iOS look (`cupertinoTextSelectionHandleControls`), from the
   framework's Cupertino library.
@@ -25,9 +27,10 @@ Theme.PlatformControls`, the default).
 ## Decision
 
 - When the style draws the selection parts (`Theme.selectionControls:
-  Theme.StyleControls`), it draws the Material ones on every platform: on Android, Fuchsia
-  and iOS the Material handles, toolbar and magnifier; on Linux, macOS and Windows the
-  Material context menu.
+  Theme.StyleControls`), it draws the Material ones on every platform: on Android and iOS
+  the Material handles, toolbar and magnifier; on Fuchsia the Material handles and magnifier
+  with the Material desktop menu; on Linux, macOS and Windows the Material desktop menu, for a
+  pointer and for a touch, without handles.
 - The parts of the iOS and macOS looks are not ported.
 - The choice of the family goes by `Theme.platform`, like everything else that differs by
   platform; only the iOS and macOS branches of the source are replaced by the Material

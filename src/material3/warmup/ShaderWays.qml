@@ -18,6 +18,8 @@ Item {
 
         // a plain rectangle, opaque: no blending
         Rectangle {
+            id: square
+
             width: 8
             height: 8
             color: ways.Theme.colorScheme.primary
@@ -63,6 +65,13 @@ Item {
         Label {
             text: "a"
             Accessible.ignored: true
+        }
+
+        // the lens of a selection's magnifier: its shader, and the picture of what it shows,
+        // which is a way of its own
+        TextMagnifier {
+            source: square
+            backdrop: ways.Theme.colorScheme.surface
         }
 
         // Another size than its font's, as the label of a text field on its way: drawn by

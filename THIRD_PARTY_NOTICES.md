@@ -80,6 +80,10 @@ carry a header saying so:
   `src/material3/textfield/TextSelectionToolbarButton.qml`
 - `src/material3/textfield/clipboardstatus.h`, `src/material3/textfield/clipboardstatus.cpp`
   (from the framework)
+- `src/material3/textfield/TextMagnifier.qml`, `src/material3/textfield/magnifier.frag` (with
+  the framework and its engine)
+- `src/material3/textfield/longpressdrag.h`, `src/material3/textfield/longpressdrag.cpp` (from
+  the framework)
 - `src/material3/tabs/tabmotion.h`, `src/material3/tabs/tabmotion.cpp`,
   `src/material3/tabs/tabstrip.h`, `src/material3/tabs/tabstrip.cpp`,
   `src/material3/tabs/TabBar.qml`, `src/material3/tabs/TabButton.qml`,

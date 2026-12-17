@@ -119,7 +119,7 @@ What an app sets:
 | `Theme.platform` | Whose conventions the controls follow: `Theme.Android`, `Theme.Fuchsia`, `Theme.IOS`, `Theme.Linux`, `Theme.MacOS`, `Theme.Windows`. Default: the platform the app runs on |
 | `Theme.fontFamily` | The font family. Default empty: the platform's own |
 | `Theme.colorSchemeSeed` | A color to compute the color scheme from. Default unset: the fixed baseline scheme |
-| `Theme.selectionControls` | Whose handles, menu and magnifier a selection in `TextField`, `MultilineTextField` and `SelectableText` has: `Theme.PlatformControls` (the default: the platform's own, as Qt's plugin for iOS shows them) or `Theme.StyleControls` (the style's). With `Theme.StyleControls` the style draws the original's Material parts, chosen by `Theme.platform` as the original chooses them (decision 0023): on Android and iOS the handles and the toolbar with Cut, Copy, Paste, Share and Select all; on Fuchsia the handles and the desktop menu with the same buttons; on Linux, macOS and Windows the desktop menu and no handles. A finger or a stylus shows them with the gestures of the platform (a tap, a double tap, a long press), the menu at the middle of the selection's top; a secondary click of a mouse or a touchpad shows the toolbar or the menu at the pointer. The magnifier is not ported yet. A change takes the style's parts away at once; the platform's own follow from the next focus. With `Theme.StyleControls` the fields' `inputMethodHints` also have `Qt.ImhNoTextHandles` and `Qt.ImhNoEditMenu`, which the platform reads; the app's own hints stay, also from a binding. Not from the original's `ThemeData`, which chooses them per field |
+| `Theme.selectionControls` | Whose handles, menu and magnifier a selection in `TextField`, `MultilineTextField` and `SelectableText` has: `Theme.PlatformControls` (the default: the platform's own, as Qt's plugin for iOS shows them) or `Theme.StyleControls` (the style's). With `Theme.StyleControls` the style draws the original's Material parts, chosen by `Theme.platform` as the original chooses them (decision 0023): on Android and iOS the handles and the toolbar with Cut, Copy, Paste, Share and Select all; on Fuchsia the handles and the desktop menu with the same buttons; on Linux, macOS and Windows the desktop menu and no handles. A finger or a stylus shows them with the gestures of the platform (a tap, a double tap, a long press), the menu at the middle of the selection's top; a secondary click of a mouse or a touchpad shows the toolbar or the menu at the pointer. While a handle is dragged and while a long press is held, the magnifier shows on Android and iOS (not on Fuchsia, as in the original), and a long press that moves selects word by word, or on iOS in a field with the focus moves the cursor. A change takes the style's parts away at once; the platform's own follow from the next focus. With `Theme.StyleControls` the fields' `inputMethodHints` also have `Qt.ImhNoTextHandles` and `Qt.ImhNoEditMenu`, which the platform reads; the app's own hints stay, also from a binding. Not from the original's `ThemeData`, which chooses them per field |
 | `Theme.selectionShare` | Whether the toolbar of `Theme.StyleControls` offers Share, on Android and iOS, where the original does. Default `false`. Qt has no way to share a text: the control (`TextField`, `MultilineTextField`, `SelectableText`) emits its signal `shareRequested(text)` with the selected text, and an app that shares it (with a share sheet of the platform's, through code of its own) sets this to `true`; the toolbar stays. The original always offers it there. Inherited like `Theme.selectionControls` |
 
 What follows from that, read-only:
@@ -1141,14 +1141,21 @@ Each is stated where the code is, with its sources; the file is named here.
   a group out (read, not tried). Qt gives a tap on the chosen button a `clicked()`, where the
   original says nothing. A screen reader hears a radio button and whether it is checked, not
   its place in the group (`src/material3/radio/RadioButton.qml`, `radiochoice.h`).
-- **TextField:** the selection's magnifier, the counter of `maximumLength`
-  and `suffixText` are not ported. The handles, the toolbar and the menu of `Theme.StyleControls`
+- **TextField:** the counter of `maximumLength` and `suffixText` are not ported, nor is the
+  floating cursor of iOS: neither the original's during a long press in a field with the focus,
+  where the cursor itself moves here, nor the keyboard's (a long press on the space bar), which
+  Qt 6.11.3 does not report (its text input for iOS has none of UIKit's methods of a floating
+  cursor, `qiostextresponder.mm`); UIKit moves the cursor then through Qt as with any selection. The handles, the toolbar and the menu of `Theme.StyleControls`
   (also in `MultilineTextField` and `SelectableText`): words end where Qt's do, at punctuation
   too, where the original keeps "don't" one word; a change of the text or the selection that an
-  app makes takes them away, the original keeps them; a long press does not go on into a drag; a
+  app makes takes them away, the original keeps them; a
   drag of a handle begins after 18 pixels along one axis from the drawn handle, 36 beside it and
   2 from iOS's collapsed one, the original's after as many in any direction. Share is offered
-  only with `Theme.selectionShare`, and the app shares; Look Up, Search Web and Live Text, which
+  only with `Theme.selectionShare`, and the app shares. The magnifier shows the picture of the
+  window's top item, or of the open popup, that holds the field, on the window's color: what lies
+  outside of it is not in the lens, and in a popup the handles are in its picture and under it,
+  where the original has them above and outside; the picture is scaled with a linear filter,
+  and the shadow's blur is taken across its outline only. Look Up, Search Web and Live Text, which
   the original offers on iOS, and the buttons of the platform's text processing are not
   ported. Paste is offered when the clipboard has a text, asked at the original's moments:
   after Copy and Cut, when the toolbar shows, when the app is active again, and when Qt tells

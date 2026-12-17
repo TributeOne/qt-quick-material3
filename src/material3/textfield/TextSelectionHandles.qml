@@ -5,7 +5,8 @@
 // (https://github.com/flutter/flutter): the gestures of a text and the drags of its handles
 // (widgets/text_selection.dart), where the handles stand (rendering/editable.dart), when the
 // toolbar shows, its buttons and what they do (widgets/editable_text.dart), and where it stands
-// (widgets/text_selection_toolbar_anchors.dart).
+// (widgets/text_selection_toolbar_anchors.dart); when the magnifier shows (widgets/text_selection.dart,
+// material_ui's magnifier.dart).
 // Copyright 2013 The Flutter Authors (material_ui), Copyright 2014 The Flutter Authors (the
 // framework). Used under the BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt
 // integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
@@ -59,6 +60,23 @@ import Material3
 // Words are Qt's (selectWord()): a word ends at white space and at Qt's separators, punctuation
 // among them, where the source asks ICU, which keeps "don't" and "example.com" one word. A press
 // on white space selects the word before it in Qt.
+//
+// A long press goes on into a drag (onSingleLongTapMoveUpdate, text_selection.dart:2808-2860):
+// every move of its finger, however far, selects the words from the one pressed first to the one
+// under the finger (editable.dart:2158-2184), and on iOS and macOS in a field with the focus that
+// can be edited moves the cursor instead. The finger is the long press's then: no Flickable around
+// takes it (LongPressDrag, longpressdrag.h). The source shows a floating cursor there on iOS
+// (:2768-2780, :2840-2845, :2967-2974; flutter: widgets/editable_text.dart:3798-3861), which is
+// not ported: the cursor itself moves.
+//
+// The magnifier (TextMagnifier.qml) shows while a handle is dragged (text_selection.dart:747-753,
+// :917-923, :1019-1041) and while a long press is held (:2792, :2859, :2962-2966), on Android and
+// on iOS, which has the Material one here (decision 0023); not on Fuchsia, which has no magnifier
+// in the source (material_ui's magnifier.dart:47-57, text_selection.dart:2237-2247). It takes the
+// toolbar away when it comes (:1174-1181). It lies in the window's overlay below the handles,
+// which it does not show, as on Android (shouldDisplayHandlesInMagnifier, magnifier.dart:40;
+// text_selection.dart:1199-1203), also for a text in a popup, where the handles are in the
+// popup's item and so under it and in its picture.
 QtObject {
     id: root
 
@@ -129,6 +147,18 @@ QtObject {
     property bool holding: false
     property int heldStart: 0
     property int heldEnd: 0
+    // Where the long press was, and whether its moves select words, else they move the cursor
+    property int heldOrigin: 0
+    property bool heldWords: true
+
+    // The finger of the long press, while it holds it
+    readonly property LongPressDrag longPressDrag: LongPressDrag {
+        editor: root.editor
+
+        onMoved: position => root.longPressMoved(position)
+        onEnded: root.released()
+    }
+    readonly property bool longPressHeld: root.longPressDrag.holding
 
     // What is shown, from the state after a change of ours
     readonly property bool collapsed: root.input ? root.input.selectionStart === root.input.selectionEnd : root.area ? root.area.selectionStart === root.area.selectionEnd : true
@@ -394,22 +424,66 @@ QtObject {
         const editable = root.editor.activeFocus && !root.readOnly;
         root.focusEditor();
         const at = root.positionAt(position.x, position.y);
-        if ((root.platform() === Theme.IOS || root.platform() === Theme.MacOS) && editable)
-            root.cursorTo(at);
-        else
+        root.heldWords = !((root.platform() === Theme.IOS || root.platform() === Theme.MacOS) && editable);
+        if (root.heldWords)
             root.selectWordAt(at);
+        else
+            root.cursorTo(at);
+        root.heldOrigin = at;
         root.heldStart = root.selectionStart();
         root.heldEnd = root.selectionEnd();
         root.holding = true;
         root.showing = root.shouldShow(true);
         root.steering = false;
+        root.longPressDrag.hold();
+        root.showMagnifier(root.editor.mapToItem(null, position.x, position.y), at);
     }
 
-    // The finger of a long press is up, or was taken from the control
+    // A move of the finger of a long press, to a place of the editor (text_selection.dart:
+    // 2808-2860)
+    function longPressMoved(position: point) {
+        if (!root.holding || !root.gestures)
+            return;
+        root.steering = true;
+        const at = root.positionAt(position.x, position.y);
+        if (root.heldWords)
+            root.selectWordsBetween(root.heldOrigin, at);
+        else
+            root.cursorTo(at);
+        root.heldStart = root.selectionStart();
+        root.heldEnd = root.selectionEnd();
+        root.showing = root.shouldShow(true);
+        root.steering = false;
+        root.showMagnifier(root.editor.mapToItem(null, position.x, position.y), at);
+    }
+
+    // The words from the one at a position to the one at another, from the first word's start
+    // when it comes first, else from its end (editable.dart:2158-2184)
+    function selectWordsBetween(from: int, to: int) {
+        root.selectWordAt(from);
+        const fromStart = root.selectionStart();
+        const fromEnd = root.selectionEnd();
+        let toStart = fromStart;
+        let toEnd = fromEnd;
+        if (to !== from) {
+            root.selectWordAt(to);
+            toStart = root.selectionStart();
+            toEnd = root.selectionEnd();
+        }
+        if (fromStart < toEnd)
+            root.selectRange(fromStart, toEnd);
+        else
+            root.selectRange(fromEnd, toStart);
+    }
+
+    // The finger of a long press is up, or was taken from the control: the magnifier goes
+    // (text_selection.dart:2962-2966)
     function released() {
         if (!root.holding)
             return;
         root.holding = false;
+        root.longPressDrag.stop();
+        root.hideMagnifier();
         root.steering = true;
         Qt.callLater(root.afterRelease);
     }
@@ -438,6 +512,10 @@ QtObject {
         root.dragTarget = root.sceneBottom(place) - root.lineHeight / 2 - scenePosition.y;
         root.dragStartStart = root.selectionStart();
         root.dragStartEnd = root.selectionEnd();
+        // the magnifier at the finger, on the line the handle points to (text_selection.dart:
+        // 720-753, :890-923)
+        const line = root.editor.mapFromItem(null, scenePosition.x, scenePosition.y + root.dragTarget);
+        root.showMagnifier(scenePosition, root.positionAt(line.x, line.y));
     }
 
     // The y of the handle after a drag: it goes by whole lines, when the finger has gone as far
@@ -456,23 +534,37 @@ QtObject {
         const target = root.editor.mapFromItem(null, scenePosition.x, root.dragPosition + root.dragTarget);
         const position = root.positionAt(target.x, target.y);
         root.steering = true;
+        // the position the magnifier follows: the dragged end, or for the start on iOS the
+        // smaller end; none where the drag changes nothing (text_selection.dart:817-880,
+        // :952-1016)
+        let magnified = position;
         if (root.platform() === Theme.IOS) {
             // the dragged handle becomes the extent, also past the other end
-            if (root.dragStartStart === root.dragStartEnd)
+            const anchor = start ? root.dragStartEnd : root.dragStartStart;
+            if (root.dragStartStart === root.dragStartEnd) {
                 root.cursorTo(position);
-            else
-                root.selectRange(start ? root.dragStartEnd : root.dragStartStart, position);
+            } else {
+                root.selectRange(anchor, position);
+                if (start)
+                    magnified = Math.min(position, anchor);
+            }
         } else if (root.collapsed) {
             root.cursorTo(position);
         } else if (start) {
             if (position < root.selectionEnd())
                 root.selectRange(position, root.selectionEnd());
+            else
+                magnified = -1;
         } else if (position > root.selectionStart()) {
             root.selectRange(root.selectionStart(), position);
+        } else {
+            magnified = -1;
         }
         // a drag keeps the handles (cause drag, text_field.dart:1418-1444)
         root.showing = root.shouldShow(false);
         root.steering = false;
+        if (magnified >= 0)
+            root.showMagnifier(scenePosition, magnified);
     }
 
     // The toolbar of the selection (text_selection_toolbar.dart) on Android and iOS, the pointer's
@@ -615,6 +707,7 @@ QtObject {
 
     function dragEnded() {
         root.dragging = 0;
+        root.hideMagnifier();
         if (!root.collapsed)
             root.showToolbar(true, false);
     }
@@ -978,6 +1071,82 @@ QtObject {
         }
     }
 
+    // The magnifier while it is there, on Android and iOS (see above)
+    property TextMagnifier magnifier: null
+    readonly property bool magnifies: {
+        const platform = root.editor?.Theme.platform ?? Theme.Android;
+        return root.styleControls && (platform === Theme.Android || platform === Theme.IOS);
+    }
+
+    onMagnifiesChanged: {
+        if (!root.magnifies)
+            root.hideMagnifier();
+    }
+
+    // Shows the magnifier for a finger at a place of the scene and a position of the text, or
+    // moves it there (SelectionOverlay.showMagnifier() and updateMagnifier(), text_selection.dart:
+    // 1164-1204, :1893-1909), with what the source's MagnifierInfo has (:660-697), in the
+    // overlay: the finger; the middle of the position's line; its first and last letter; the
+    // part of the field the text shows in, as the source's editable has it
+    function showMagnifier(scenePosition: point, position: int) {
+        if (!root.magnifies || !root.viewport)
+            return;
+        const overlay = root.editor.T.Overlay.overlay;
+        if (!overlay)
+            return;
+        if (root.magnifier === null) {
+            root.showToolbar(false, false);
+            root.magnifier = magnifierComponent.createObject(overlay) as TextMagnifier;
+            if (root.magnifier === null)
+                return;
+        }
+        const corner = root.lineCorner(position);
+        const middle = root.viewport.mapToItem(overlay, corner.x, corner.y + root.lineHeight / 2);
+        const ends = root.lineEnds(position);
+        const first = root.viewport.mapToItem(overlay, Math.min(ends.x, ends.y), 0);
+        const last = root.viewport.mapToItem(overlay, Math.max(ends.x, ends.y), 0);
+        const field = root.viewport.mapToItem(overlay, 0, 0);
+        root.magnifier.place(overlay.mapFromItem(null, scenePosition.x, scenePosition.y), middle.y, first.x, last.x, Qt.rect(field.x, field.y, root.viewport.width, root.viewport.height), Qt.rect(0, 0, overlay.width, overlay.height));
+    }
+
+    function hideMagnifier() {
+        root.magnifier?.destroy();
+        root.magnifier = null;
+    }
+
+    // The x of the first and of the last letter of a position's line, in the viewport
+    function lineEnds(position: int): point {
+        if (root.input)
+            return Qt.point(root.lineCorner(0).x, root.lineCorner(root.input.length).x);
+        const box = root.area.positionToRectangle(position);
+        const line = root.lines.lineAt(box);
+        const first = root.area.positionAt(0, box.y + box.height / 2);
+        let last = root.area.positionAt(root.area.width, box.y + box.height / 2);
+        // the end of a line that wraps can be the start of the next one
+        if (last > first && root.lines.lineAt(root.area.positionToRectangle(last)) !== line)
+            last -= 1;
+        return Qt.point(root.lineCorner(first).x, root.lineCorner(last).x);
+    }
+
+    // What the magnifier shows: the item at the top of the window, or the open popup, that holds
+    // the text; neither holds the magnifier, the window's item not the handles either
+    function captured(): Item {
+        const overlay = root.editor.T.Overlay.overlay;
+        let item = root.editor;
+        while (item.parent && item.parent !== overlay && item.parent !== overlay?.parent)
+            item = item.parent;
+        return item;
+    }
+
+    readonly property Component magnifierComponent: Component {
+        TextMagnifier {
+            // below the handles (see above)
+            z: 9999
+            source: root.captured()
+            backdrop: root.editor.Window.window?.color ?? "transparent"
+        }
+    }
+
     // The field's direction (editable's textDirection), and its primary
     readonly property bool mirrored: root.editor?.LayoutMirroring.enabled ?? false
     readonly property color color: root.editor?.Theme.colorScheme.primary ?? "transparent"
@@ -986,5 +1155,7 @@ QtObject {
         root.startHandle?.destroy();
         root.endHandle?.destroy();
         root.toolbar?.destroy();
+        root.magnifier?.destroy();
+        root.longPressDrag.stop();
     }
 }

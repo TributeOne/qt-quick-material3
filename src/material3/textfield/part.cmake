@@ -13,6 +13,8 @@
 # TextSelectionHandle one handle, TextSelectionToolbar the toolbar of a finger,
 # DesktopTextSelectionToolbar the menu of a pointer, and TextSelectionToolbarButton a button of
 # either. ClipboardStatus tells their Paste button whether there is a text to paste.
+# TextMagnifier is the magnifier of a selection, drawn by magnifier.frag, and LongPressDrag the
+# finger of a long press held on a text.
 #
 # On iOS, ClipboardStatus asks UIKit's pasteboard through the Objective-C runtime, the style's
 # only code that talks to iOS directly: UIKit is linked for iOS only, so that its class is there.
@@ -25,9 +27,11 @@ material3_add_part(
         pressoutside.h pressoutside.cpp linelayout.h linelayout.cpp
         editorlines.h editorlines.cpp editorelement.h editorelement.cpp
         editorhints.h editorhints.cpp clipboardstatus.h clipboardstatus.cpp
+        longpressdrag.h longpressdrag.cpp
     PRIVATE_LIBRARIES ${textfield_platform_libraries}
     QML_FILES TextField.qml MultilineTextField.qml SelectableText.qml TextFieldDecoration.qml
         TextSelectionHandles.qml TextSelectionHandle.qml TextSelectionToolbar.qml
         DesktopTextSelectionToolbar.qml TextSelectionToolbarButton.qml
-        TextFieldContainer.qml TextFieldCursor.qml
+        TextFieldContainer.qml TextFieldCursor.qml TextMagnifier.qml
+    SHADERS magnifier.frag
 )

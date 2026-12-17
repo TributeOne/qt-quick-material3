@@ -46,8 +46,7 @@ import Material3
 // Known deviations from the source: the highlight is Qt's, as high as the letters, so that there
 // is a gap between two lines. The arrow keys with Shift change no selection unless the app sets
 // selectByKeyboard. A press beside it on something that takes no focus leaves the selection.
-// Not ported: rich text, maxLines, textAlign (Qt's horizontalAlignment is there), showCursor, the
-// magnifier of a selection.
+// Not ported: rich text, maxLines, textAlign (Qt's horizontalAlignment is there), showCursor.
 T.TextArea {
     id: control
 
@@ -117,7 +116,8 @@ T.TextArea {
         onTapped: handles.tapped(tap.point.position, tap.tapCount)
         onLongPressed: handles.longPressed(tap.point.position)
         onPressedChanged: {
-            if (!tap.pressed)
+            // the finger of a long press that is held is the handles' (LongPressDrag)
+            if (!tap.pressed && !handles.longPressHeld)
                 handles.released();
         }
     }

@@ -85,11 +85,12 @@ import Material3
 // - A delete key that is held on iOS stops at the begin of a paragraph; another press goes on
 //   into the one above. Qt tells iOS the paragraph of the cursor and not the text (Qt 6.11.3:
 //   qquicktextcontrol.cpp:1436, qiostextresponder.mm:724), as of every TextEdit.
-// - With Theme.StyleControls the handles, the toolbar and the menu of a selection are the source's,
+// - With Theme.StyleControls the handles, the toolbar, the menu and the magnifier of a selection
+//   are the source's,
 //   as in TextField; an end that is scrolled out of the field has its handle faded out, and a
 //   scroll puts the toolbar away until it ends.
 // - Not ported: maxLength and its counter, textAlign, textAlignVertical, prefixText, the
-//   magnifier of a selection, a long press that goes on into a drag.
+//   floating cursor of iOS (TextField.qml).
 FocusScope {
     id: root
 
@@ -392,7 +393,8 @@ FocusScope {
                 onTapped: handles.tapped(tap.point.position, tap.tapCount)
                 onLongPressed: handles.longPressed(tap.point.position)
                 onPressedChanged: {
-                    if (!tap.pressed)
+                    // the finger of a long press that is held is the handles' (LongPressDrag)
+                    if (!tap.pressed && !handles.longPressHeld)
                         handles.released();
                 }
             }

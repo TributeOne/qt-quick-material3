@@ -470,7 +470,11 @@ TestCase {
         testCase.selectWord(field, 19);
         compare(field.selectedText, "delta");
         compare(testCase.shownLabels(field.selectionHandles), "Cut, Copy, Paste, Select all");
-        fuzzyCompare(toolbar.x + toolbar.width, stage.width - 8, 0.01);
+        // a new one: the magnifier of the long press took the other away (flutter:
+        // widgets/text_selection.dart:1174-1181)
+        const again = testCase.toolbarOf(field.selectionHandles);
+        verify(again);
+        fuzzyCompare(again.x + again.width, stage.width - 8, 0.01);
     }
 
     // It fades in over 150 ms (flutter: widgets/text_selection.dart:1588)

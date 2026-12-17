@@ -80,13 +80,14 @@ import Material3
 //   engine puts half of the letter spacing before each glyph, Qt all of it after the glyph
 //   (engine behaviour, not read): the source's highlight, and its glyphs, stand 0.25 further
 //   right for bodyLarge, as every text of this module does against the original.
-// - With Theme.StyleControls the field draws the source's handles, toolbar and menu of a
-//   selection, by the platform as the source does (TextSelectionHandles.qml); the gestures that
+// - With Theme.StyleControls the field draws the source's handles, toolbar, menu and magnifier of
+//   a selection, by the platform as the source does (TextSelectionHandles.qml); the gestures that
 //   show them stay the platform's, as in the source. Switching selectionControls takes the style's away at once; the
 //   platform's follow from the next focus (editorhints.h). Share is there only with
 //   Theme.selectionShare, and is the app's: shareRequested().
-// - Not ported: the magnifier of a selection, a long press that goes on into a drag, a triple
-//   tap, the toolbar's Look Up, Search Web and Live Text of iOS, the counter of maximumLength,
+// - Not ported: the floating cursor of iOS (the source's during a long press in a field with the
+//   focus, and the keyboard's, which Qt does not report, qiostextresponder.mm), a triple tap,
+//   the toolbar's Look Up, Search Web and Live Text of iOS, the counter of maximumLength,
 //   suffixText. A field of more than one line (maxLines) is MultilineTextField.
 T.TextField {
     id: control
@@ -288,7 +289,8 @@ T.TextField {
         onTapped: handles.tapped(tap.point.position, tap.tapCount)
         onLongPressed: handles.longPressed(tap.point.position)
         onPressedChanged: {
-            if (!tap.pressed)
+            // the finger of a long press that is held is the handles' (LongPressDrag)
+            if (!tap.pressed && !handles.longPressHeld)
                 handles.released();
         }
     }

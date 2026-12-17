@@ -6,7 +6,8 @@
 // handles_collapsed, a long press on "ipsum" for handles_selection. The scene
 // hands the same gesture to the field's handles when it completes, after the
 // focus and, for the tap, the cursor that Qt's own release would give
-// (TextSelectionHandles.qml): no touch and no wall clock.
+// (TextSelectionHandles.qml): no touch and no wall clock. The long press ends
+// with its release, as the original's does, which takes its magnifier away.
 //
 // The parts handle, handle_start and handle_end are the bounds of the painted
 // drop (DropBounds.qml), selection the painted highlight. input is the field's
@@ -38,7 +39,12 @@ Scene {
         if (scene.selects) {
             const start = field.positionToRectangle(scene.wordStart).x;
             const end = field.positionToRectangle(scene.wordEnd).x;
-            field.selectionHandles.longPressed(Qt.point(input.x + (start + end) / 2, input.y + input.height / 2));
+            const handles = field.selectionHandles;
+            handles.longPressed(Qt.point(input.x + (start + end) / 2, input.y + input.height / 2));
+            // the finger up: the magnifier of the long press goes, the toolbar comes, and is put
+            // away after it (TextSelectionHandles.qml)
+            handles.released();
+            Qt.callLater(handles.dismiss);
         } else {
             field.cursorPosition = scene.wordEnd;
             const place = field.positionToRectangle(scene.wordEnd).x;

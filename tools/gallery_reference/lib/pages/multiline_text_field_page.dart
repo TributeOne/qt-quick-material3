@@ -43,10 +43,12 @@ class _MultilineTextFieldPageState extends State<MultilineTextFieldPage> {
     super.dispose();
   }
 
-  // The style's parts: on iOS the original's own, elsewhere the Material handles; or the
-  // platform's (see text_field_page.dart)
+  // The style's parts: on iOS and macOS the original's own, elsewhere the Material handles;
+  // or the platform's (see text_field_page.dart)
   TextSelectionControls? get _controls =>
-      _styleControls && Theme.of(context).platform != TargetPlatform.iOS
+      _styleControls &&
+          Theme.of(context).platform != TargetPlatform.iOS &&
+          Theme.of(context).platform != TargetPlatform.macOS
       ? materialTextSelectionHandleControls
       : null;
 

@@ -82,6 +82,8 @@ carry a header saying so:
   (from the framework)
 - `src/material3/textfield/TextMagnifier.qml`, `src/material3/textfield/magnifier.frag` (with
   the framework and its engine)
+- `src/material3/textfield/mouseselection.h`, `src/material3/textfield/mouseselection.cpp` (from
+  the framework)
 - `src/material3/textfield/longpressdrag.h`, `src/material3/textfield/longpressdrag.cpp` (from
   the framework)
 - `src/material3/tabs/tabmotion.h`, `src/material3/tabs/tabmotion.cpp`,
@@ -154,7 +156,9 @@ from it are those of `src/material3/scrollbar/` listed above, and on iOS the sel
 (decision 0024): `src/material3/textfield/CupertinoTextMagnifier.qml`,
 `src/material3/textfield/CupertinoTextSelectionToolbar.qml`,
 `src/material3/textfield/CupertinoTextSelectionToolbarButton.qml`,
-`src/material3/textfield/cupertinoshape.frag`, and the handle of iOS in
+`src/material3/textfield/cupertinoshape.frag`, on macOS
+`src/material3/textfield/CupertinoDesktopTextSelectionToolbar.qml` and
+`src/material3/textfield/CupertinoDesktopTextSelectionToolbarButton.qml`, and the handle of iOS in
 `src/material3/textfield/TextSelectionHandle.qml` and its choice in
 `src/material3/textfield/TextSelectionHandles.qml`. Its license, read in the `LICENSE` of
 version 1.1.8, is BSD-3-Clause. The package is distributed under

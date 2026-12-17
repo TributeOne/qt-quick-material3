@@ -656,8 +656,9 @@ void main() {
       expect(find.text('Supporting text'), findsNothing);
     });
 
-    // The second switch of both text field pages: the Material handles, except on iOS, where
-    // the style's parts are the original's own (decision 0024); off, the platform's
+    // The second switch of both text field pages: the Material handles, except on iOS and
+    // macOS, where the style's parts are the original's own (decision 0024); off, the
+    // platform's
     testWidgets(
       "Text fields: the second switch gives the style's selection controls",
       (tester) async {
@@ -666,9 +667,12 @@ void main() {
           'Multiline Text Field',
         ]) {
           await pumpPage(tester, title);
-          final bool iOS =
-              Theme.of(tester.element(find.byType(TextField).first)).platform ==
-              TargetPlatform.iOS;
+          final TargetPlatform platform = Theme.of(
+            tester.element(find.byType(TextField).first),
+          ).platform;
+          final bool cupertino =
+              platform == TargetPlatform.iOS ||
+              platform == TargetPlatform.macOS;
           Iterable<TextSelectionControls?> controls() => tester
               .widgetList<TextField>(find.byType(TextField))
               .map((TextField field) => field.selectionControls);
@@ -678,7 +682,7 @@ void main() {
           expect(
             controls(),
             everyElement(
-              iOS ? isNull : same(materialTextSelectionHandleControls),
+              cupertino ? isNull : same(materialTextSelectionHandleControls),
             ),
             reason: title,
           );
@@ -687,6 +691,7 @@ void main() {
       variant: const TargetPlatformVariant(<TargetPlatform>{
         TargetPlatform.android,
         TargetPlatform.iOS,
+        TargetPlatform.macOS,
       }),
     );
 

@@ -604,7 +604,8 @@ TestCase {
     }
 
     // The menu of a secondary click on the platforms of a pointer, at the pointer, with the
-    // platform's buttons; what the click does to the selection (text_selection.dart:2891-2946)
+    // platform's buttons; what the click does to the selection (text_selection.dart:2891-2946).
+    // macOS has cupertino_ui's menu: tst_macosselection.qml
     function test_menu_data(): list<var> {
         return [
             {
@@ -618,12 +619,6 @@ TestCase {
                 "platform": Theme.Windows,
                 "labels": "Cut, Copy, Paste, Select all",
                 "outside": "beta"
-            },
-            {
-                "tag": "macos",
-                "platform": Theme.MacOS,
-                "labels": "Cut, Copy, Paste",
-                "outside": "gamma"
             }
         ];
     }
@@ -724,7 +719,7 @@ TestCase {
         compare(menu.y + menu.height, stage.height - 8);
     }
 
-    // A finger on Linux, macOS and Windows: a double tap and the end of a long press show the
+    // A finger on Linux and Windows (macOS: tst_macosselection.qml): a double tap and the end of a long press show the
     // pointer's menu at the top of the selection, in its middle, without handles; a tap takes it
     // away (text_selection.dart:2461-2541, :2748-2793, :2871-2876, :2953-2960;
     // desktop_text_selection_toolbar.dart; desktopTextSelectionHandleControls draws no handles)
@@ -739,11 +734,6 @@ TestCase {
                 "tag": "windows",
                 "platform": Theme.Windows,
                 "labels": "Cut, Copy, Paste, Select all"
-            },
-            {
-                "tag": "macos",
-                "platform": Theme.MacOS,
-                "labels": "Cut, Copy, Paste"
             }
         ];
     }

@@ -54,9 +54,25 @@ without lag is still open.
   and for systems that do not have the native part: a port of what the source draws and does,
   without polish beyond it.
 - On macOS (`Theme.MacOS`) the selection gets the source's desktop parts of the Cupertino
-  library (the desktop menu of `cupertino_ui`, the macOS branches of the gestures), with the
-  same kind of hook for a native menu. Until that is ported, macOS keeps the Material desktop
-  menu of 0023.
+  library: the desktop menu of `cupertino_ui` and the macOS branches of the mouse (a drag that
+  goes on from a double click goes word by word). Qt's editor keeps its own click, double
+  click, triple click and drag. Where they differ, the mouse follows NSTextField and
+  NSTextView, measured on macOS: a press with Shift selects from the selection's anchor, also
+  to its other side, from a double click's word its start, and from the start of the text in a
+  field without the focus (the source expands from the farther end); a secondary click in a
+  field of one line selects all of a field without the focus, leaves a cursor as it is and
+  selects the word beside a selection, and elsewhere selects the word unless it is in the
+  selection. The context menu of a secondary click is the system's where a tool shows it
+  through the same `Theme.selectionMenu` as on iOS, for every text, at the pointer (an empty
+  rectangle there), as NSTextView's is; a tool can make it with its PopupMenu, which opens a
+  Menu as NSMenu (0022), and the system's menu (a tool) has the native entries. The style's
+  own menu keeps the source's entries and stands with its top left 1 right of the pointer. A
+  mouse's drag held beyond the edge of a field of one line scrolls the text on steadily, 78 a
+  second, and beyond 22.5 goes to its end or start at once (measured: steps at 5 outside, at
+  once at 40; where the jump begins between them was not measured); in a text of several lines
+  it scrolls with the machinery and values of iOS. What is still to be measured, the double
+  click's interval and slop and with them the drag word by word after it, and the scrolling of
+  several lines, is marked "native; to be measured against NSTextView".
 - Every value of these parts names its source line in one place, so that a value measured on
   the native platform can replace it with a note where the two differ and it is felt.
 

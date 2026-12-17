@@ -5,8 +5,9 @@
 // turns on, one with icons, one with a text before the input, one disabled, and a password
 // field. The field without a label shows a hint. The second switch gives the fields the parts of
 // a selection that the Qt page's Theme.StyleControls stands for (decisions 0023 and 0024): on
-// iOS the original's own, the Cupertino handles and toolbar (cupertinoTextSelectionHandleControls,
-// text_field.dart:1629-1641), which a field has anyway; elsewhere the Material handles
+// iOS and macOS the original's own, which a field has anyway: the Cupertino handles and toolbar
+// (cupertinoTextSelectionHandleControls, text_field.dart:1629-1641) and the Cupertino desktop
+// menu (cupertinoDesktopTextSelectionHandleControls, :1645-1648); elsewhere the Material handles
 // (materialTextSelectionHandleControls, text_selection.dart:317-318), with the toolbar or menu the
 // platform gets (adaptive_text_selection_toolbar.dart:301-339). Off, a field has its platform's
 // (text_field.dart:1618-1702).
@@ -144,12 +145,15 @@ class _DecorationState extends State<_Decoration> {
     );
   }
 
-  // The style's parts: on iOS the original's own, elsewhere the Material handles; or the
-  // platform's
+  // The style's parts: on iOS and macOS the original's own, elsewhere the Material handles;
+  // or the platform's
   TextSelectionControls? get _controls =>
-      widget.styleControls && Theme.of(context).platform != TargetPlatform.iOS
+      widget.styleControls && !_cupertino(Theme.of(context).platform)
       ? materialTextSelectionHandleControls
       : null;
+
+  static bool _cupertino(TargetPlatform platform) =>
+      platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
 
   @override
   Widget build(BuildContext context) {

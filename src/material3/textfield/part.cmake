@@ -17,7 +17,9 @@
 # finger of a long press held on a text. On iOS the selection has cupertino_ui's parts instead
 # (decision 0024): TextSelectionHandle drawn as its handle, CupertinoTextMagnifier and
 # CupertinoTextSelectionToolbar with CupertinoTextSelectionToolbarButton, both drawn with
-# cupertinoshape.frag; or the system's loupe and edit menu that a tool shows (Theme).
+# cupertinoshape.frag; or the system's loupe and edit menu that a tool shows (Theme). On macOS
+# CupertinoDesktopTextSelectionToolbar with its button, and MouseSelection, what the mouse does
+# beyond Qt's own selection.
 #
 # On iOS, ClipboardStatus asks UIKit's pasteboard through the Objective-C runtime, the style's
 # only code that talks to iOS directly: UIKit is linked for iOS only, so that its class is there.
@@ -30,7 +32,7 @@ material3_add_part(
         pressoutside.h pressoutside.cpp linelayout.h linelayout.cpp
         editorlines.h editorlines.cpp editorelement.h editorelement.cpp
         editorhints.h editorhints.cpp clipboardstatus.h clipboardstatus.cpp
-        longpressdrag.h longpressdrag.cpp
+        longpressdrag.h longpressdrag.cpp mouseselection.h mouseselection.cpp
     PRIVATE_LIBRARIES ${textfield_platform_libraries}
     QML_FILES TextField.qml MultilineTextField.qml SelectableText.qml TextFieldDecoration.qml
         TextSelectionHandles.qml TextSelectionHandle.qml TextSelectionToolbar.qml
@@ -38,6 +40,7 @@ material3_add_part(
         TextFieldContainer.qml TextFieldCursor.qml TextMagnifier.qml
         CupertinoTextMagnifier.qml CupertinoTextSelectionToolbar.qml
         CupertinoTextSelectionToolbarButton.qml
+        CupertinoDesktopTextSelectionToolbar.qml CupertinoDesktopTextSelectionToolbarButton.qml
     QML_DEPENDENCIES QtQuick.Shapes
     SHADERS magnifier.frag cupertinoshape.frag
 )

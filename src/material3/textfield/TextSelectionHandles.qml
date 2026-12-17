@@ -205,6 +205,40 @@ QtObject {
     }
     readonly property bool longPressHeld: root.longPressDrag.holding
 
+    // The mouse on macOS (mouseselection.h): Qt's editor selects by itself; Shift goes on from
+    // the anchor, a drag from a double click goes word by word, and a drag scrolls at the edge
+    readonly property MouseSelection mouseSelection: MouseSelection {
+        editor: root.editor
+        enabled: root.styleControls && root.macDesktop
+
+        onShiftPressed: (position, start, end, cursor, focused) => root.shiftPressed(position, start, end, cursor, focused)
+        onDragged: scenePosition => root.trackAutoScroll(4, scenePosition)
+        onDragEnded: root.autoScrollDirection = 0
+    }
+
+    // A press with Shift on macOS selects from the selection's anchor to the press, also to the
+    // other side of it, from a double click's word its start; from the start of the text in a
+    // field without the focus (native, measured on macOS against NSTextField). The source
+    // expands from the end that is farther from the press (text_selection.dart:2311-2331,
+    // :2508-2518). Qt has extended it from its anchor meanwhile; this follows after.
+    property var shiftPress: null
+
+    function shiftPressed(position: point, start: int, end: int, cursor: int, focused: bool) {
+        root.shiftPress = {
+            "position": position,
+            "anchor": focused ? (cursor === start ? end : start) : 0
+        };
+        Qt.callLater(root.expandSelection);
+    }
+
+    function expandSelection() {
+        const press = root.shiftPress;
+        root.shiftPress = null;
+        if (!press || !root.editor)
+            return;
+        root.selectRange(press.anchor, root.positionAt(press.position.x, press.position.y));
+    }
+
     // What is shown, from the state after a change of ours
     readonly property bool collapsed: root.input ? root.input.selectionStart === root.input.selectionEnd : root.area ? root.area.selectionStart === root.area.selectionEnd : true
     readonly property bool readOnly: root.input?.readOnly ?? root.area?.readOnly ?? true
@@ -979,7 +1013,19 @@ QtObject {
     property int autoScrollDirection: 0
     property real autoScrollHeld: 0
     property real autoScrollCarry: 0
-    readonly property bool autoScrolling: root.autoScrollDirection !== 0 && (root.dragging !== 0 || root.holding)
+    readonly property bool autoScrolling: root.autoScrollDirection !== 0 && (root.dragging !== 0 || root.holding || root.mouseSelection.dragging)
+    // A mouse's drag on macOS (kind 4), which the source has not (it scrolls only as far as the
+    // mouse moves): in a field of one line from the edge of its text on, steady at
+    // autoScrollSpeedMouse, and beyond autoScrollJumpMouse to the text's end or start at once
+    // (native, measured on macOS against NSTextField: about 7.8 every 0.1 s at 5 outside, at once
+    // at 40; where the jump begins is not measured: between 5 (steps) and 40 (at once)
+    // measured; 22.5 taken). A text of several lines at the speeds above (native; to be
+    // measured against NSTextView)
+    readonly property real autoScrollMarginMouse: 0
+    readonly property real autoScrollSpeedMouse: 78
+    readonly property real autoScrollJumpMouse: 22.5
+    // The mouse is beyond autoScrollJumpMouse
+    property bool autoScrollFar: false
     // While a finger of iOS drags a handle or holds a long press, the field's own viewport
     // scrolls only as above, not to the cursor (MultilineTextField.qml)
     readonly property bool keepsViewport: root.cupertino && (root.dragging !== 0 || root.holding)
@@ -1014,18 +1060,24 @@ QtObject {
         root.autoScrollKind = kind;
         root.autoScrollFinger = scenePosition;
         const place = root.viewport.mapFromItem(null, scenePosition.x, scenePosition.y);
+        const mouse = kind === 4;
         let direction = 0;
+        root.autoScrollFar = false;
         if (root.input) {
-            // a finger from the field's box
-            const at = root.input.mapFromItem(null, scenePosition.x, scenePosition.y);
-            if (at.x < -root.autoScrollMarginLine)
+            // a finger from the field's box, the mouse from the text's part of it
+            const edge = mouse ? root.viewport : root.input;
+            const at = edge.mapFromItem(null, scenePosition.x, scenePosition.y);
+            const margin = mouse ? root.autoScrollMarginMouse : root.autoScrollMarginLine;
+            if (at.x < -margin)
                 direction = -1;
-            else if (at.x > root.input.width + root.autoScrollMarginLine)
+            else if (at.x > edge.width + margin)
                 direction = 1;
+            root.autoScrollFar = mouse && (at.x < -root.autoScrollJumpMouse || at.x > edge.width + root.autoScrollJumpMouse);
         } else if (root.area && root.viewport instanceof Flickable) {
-            if (place.y < -root.autoScrollMarginLines)
+            const margin = mouse ? root.autoScrollMarginMouse : root.autoScrollMarginLines;
+            if (place.y < -margin)
                 direction = -1;
-            else if (place.y > root.viewport.height + root.autoScrollMarginLines)
+            else if (place.y > root.viewport.height + margin)
                 direction = 1;
         }
         if (direction !== root.autoScrollDirection) {
@@ -1073,7 +1125,14 @@ QtObject {
     // One line: the end the finger drags goes on letter by letter beyond what shows, as fast as
     // the speed; the field scrolls to it (TextInput's autoScroll)
     function autoScrollLine(seconds: real) {
-        root.autoScrollCarry += root.autoScrollSpeedLine * seconds;
+        const mouse = root.autoScrollKind === 4;
+        if (mouse && root.autoScrollFar) {
+            root.steering = true;
+            root.input.moveCursorSelection(root.autoScrollDirection > 0 ? root.length() : 0);
+            root.steering = false;
+            return;
+        }
+        root.autoScrollCarry += (mouse ? root.autoScrollSpeedMouse : root.autoScrollSpeedLine) * seconds;
         let position = root.cursorPosition();
         let moved = false;
         while (true) {
@@ -1094,7 +1153,9 @@ QtObject {
             return;
         }
         root.steering = true;
-        if (root.autoScrollKind === 3 || root.dragStartStart === root.dragStartEnd)
+        if (root.autoScrollKind === 4)
+            root.input.moveCursorSelection(position);
+        else if (root.autoScrollKind === 3 || root.dragStartStart === root.dragStartEnd)
             root.cursorTo(position);
         else
             root.selectRange(root.autoScrollKind === 1 ? root.dragStartEnd : root.dragStartStart, position);
@@ -1123,6 +1184,12 @@ QtObject {
 
     // The finger selects again where it is, after the text has moved under it
     function followFinger() {
+        if (root.autoScrollKind === 4) {
+            // the mouse's selection goes on to where it is, from Qt's own anchor
+            const at = root.area.mapFromItem(null, root.autoScrollFinger.x, root.autoScrollFinger.y);
+            root.area.moveCursorSelection(root.area.positionAt(at.x, at.y), root.area.mouseSelectionMode);
+            return;
+        }
         if (root.autoScrollKind === 3)
             root.longPressMoved(root.editor.mapFromItem(null, root.autoScrollFinger.x, root.autoScrollFinger.y));
         else
@@ -1244,6 +1311,7 @@ QtObject {
     onToolbarWantedChanged: root.renewToolbar()
     onTouchToolbarChanged: root.rebuildToolbar()
     onCupertinoChanged: root.rebuildToolbar()
+    onMacDesktopChanged: root.rebuildToolbar()
 
     function rebuildToolbar() {
         root.toolbar?.destroy();
@@ -1257,6 +1325,10 @@ QtObject {
     // var: the tool is called by name, whatever its type (Theme)
     property var shownMenu: null
     readonly property bool systemMenuOpen: root.shownMenu !== null
+    // macOS, with the source's desktop parts of cupertino_ui and the mouse of NSTextView
+    // (decision 0024); its context menu is the system's of a tool for every text, as
+    // NSTextView's is, at the pointer
+    readonly property bool macDesktop: (root.editor?.Theme.platform ?? Theme.Android) === Theme.MacOS
 
     // The tool that shows the system's edit menu of this text now, or null. Asked as it is
     // now, from the field's theme: a binding may not have heard yet of what changed
@@ -1264,7 +1336,7 @@ QtObject {
         if (!root.styleControls)
             return null;
         const platform = root.editor.Theme.platform;
-        if (platform === Theme.IOS && root.collapsedHandle && !root.readOnly)
+        if ((platform === Theme.IOS && root.collapsedHandle && !root.readOnly) || platform === Theme.MacOS)
             return root.editor.Theme.selectionMenu ?? null;
         return null;
     }
@@ -1286,7 +1358,9 @@ QtObject {
             root.closeSystemMenu();
         const box = root.withKnobs(root.selectionBox());
         const corner = root.viewport.mapToItem(root.editor, box.x, box.y);
-        const shown = menu.show(root.editor, Qt.rect(corner.x, corner.y, box.width, box.height), root.menuActions, root.selectedText) === true;
+        // a secondary click's menu at the pointer, an empty rectangle there
+        const rect = root.atPointer ? Qt.rect(root.pointer.x, root.pointer.y, 0, 0) : Qt.rect(corner.x, corner.y, box.width, box.height);
+        const shown = menu.show(root.editor, rect, root.menuActions, root.selectedText) === true;
         root.shownMenu = shown ? menu : null;
         return shown;
     }
@@ -1375,7 +1449,9 @@ QtObject {
         if (!root.styleControls)
             return [];
         const actions = root.actions.slice();
-        if (root.collapsed || root.obscured || root.selectedText.trim() === "")
+        // iOS only, as lookUpEnabled; on macOS the system's menu (a tool) has the native
+        // entries itself, and the style's the source's
+        if (!root.cupertino || root.collapsed || root.obscured || root.selectedText.trim() === "")
             return actions;
         const share = actions.indexOf("share");
         actions.splice(share < 0 ? actions.length : share, 0, "lookUp");
@@ -1410,7 +1486,7 @@ QtObject {
         } else if (root.toolbar === null && root.toolbarWanted) {
             const host = root.host();
             if (host)
-                root.toolbar = (!root.touchToolbar ? menuComponent : root.cupertino ? cupertinoToolbarComponent : toolbarComponent).createObject(host) as Item;
+                root.toolbar = (!root.touchToolbar ? (root.macDesktop ? cupertinoDesktopComponent : menuComponent) : root.cupertino ? cupertinoToolbarComponent : toolbarComponent).createObject(host) as Item;
         }
     }
 
@@ -1465,7 +1541,17 @@ QtObject {
         const at = root.positionAt(position.x, position.y);
         const platform = root.platform();
         let shown = true;
-        if (platform === Theme.IOS || platform === Theme.MacOS) {
+        if (platform === Theme.MacOS && root.input) {
+            // a field of one line, as NSTextField: without the focus all its text, with the focus
+            // a cursor stays, beside a selection the word there (native, measured on macOS
+            // against NSTextField)
+            if (!focused) {
+                root.focusEditor();
+                root.selectRange(0, root.length());
+            } else if (!root.collapsed && (at < root.selectionStart() || at > root.selectionEnd())) {
+                root.selectWordAt(at);
+            }
+        } else if (platform === Theme.IOS || platform === Theme.MacOS) {
             // the word, unless the place is in the selection of a text with the focus
             // (:2266-2280)
             if (!focused || at < root.selectionStart() || at > root.selectionEnd()) {
@@ -1710,6 +1796,35 @@ QtObject {
                 onActivated: root.dismiss()
             }
         }
+    }
+
+    readonly property Component cupertinoDesktopComponent: Component {
+        CupertinoDesktopTextSelectionToolbar {
+            z: 10001
+            // the field's theme: the overlay has the window's
+            Theme.brightness: root.editor.Theme.brightness
+            Theme.platform: root.editor.Theme.platform
+            Theme.fontFamily: root.editor.Theme.fontFamily
+            Theme.colorSchemeSeed: root.editor.Theme.colorSchemeSeed
+            selectionOf: root.editor
+            bounds: root.windowIn(parent, root.moved)
+            // at a secondary click its top left 1 right of the pointer (native, measured on macOS
+            // against NSTextField)
+            anchor: root.besidePointer(root.anchorIn(parent, false, root.moved, root.input?.displayText ?? root.area?.text ?? "", root.selectionStart(), root.selectionEnd(), root.input?.cursorRectangle ?? root.area?.cursorRectangle ?? Qt.rect(0, 0, 0, 0)))
+            labels: root.labels
+            inView: root.selectionInView(root.moved, root.input?.selectionStart ?? root.area?.selectionStart ?? 0, root.input?.selectionEnd ?? root.area?.selectionEnd ?? 0)
+
+            onTriggered: index => root.trigger(root.actions[index])
+
+            Shortcut {
+                sequence: "Escape"
+                onActivated: root.dismiss()
+            }
+        }
+    }
+
+    function besidePointer(anchor: point): point {
+        return root.atPointer ? Qt.point(anchor.x + 1, anchor.y) : anchor;
     }
 
     readonly property Component menuComponent: Component {

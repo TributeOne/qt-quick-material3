@@ -522,9 +522,10 @@ QtObject {
 
     readonly property bool obscured: root.input ? root.input.echoMode !== TextInput.Normal : false
     // Whether the clipboard has a text, asked at the source's moments (clipboardstatus.h): after
-    // Copy and Cut, when the toolbar shows, when the app is active again
+    // Copy and Cut, when the toolbar shows, when the app is active again. Only for the style's
+    // controls: without an editor it asks nothing, as the platform's controls need no answer.
     readonly property ClipboardStatus clipboardStatus: ClipboardStatus {
-        editor: root.editor
+        editor: root.styleControls ? root.editor : null
     }
     readonly property bool canPaste: root.clipboardStatus.pasteable
     readonly property string selectedText: root.input?.selectedText ?? root.area?.selectedText ?? ""

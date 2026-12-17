@@ -1157,7 +1157,11 @@ Each is stated where the code is, with its sources; the file is named here.
   through the Objective-C runtime): it never brings up iOS's question whether the app may
   paste, which reading the text does, and it works in an app that blocks the clipboard's
   signals, as the gallery does for QTBUG-149610. Elsewhere the field's own rule for Qt's
-  `canPaste` answers, asked again at those moments. The toolbar stands at a secondary click
+  `canPaste` answers, asked again at those moments, but of the clipboard's formats only, never
+  of its content, which macOS asks the user about: Paste is offered for a text format whose text
+  is empty, where Qt's `TextInput` does not offer it (the original asks `hasStrings`, a question
+  for the format too). On Android Qt reads the clipboard's text already when the formats are
+  asked. With `Theme.PlatformControls` nothing is asked. The toolbar stands at a secondary click
   only when that opened it; the original keeps the place of the last one for every later
   toolbar of the field. The labels are the Material ones on iOS too, where the original has the
   Cupertino ones ("Select All", "Share..."). They are in the theme's font family; the original's

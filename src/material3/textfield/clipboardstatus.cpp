@@ -21,8 +21,9 @@ namespace Material3 {
 
 namespace {
 
-// Qt's canPaste of the editor, by Qt's own rule, read anew: the editor can be edited and the
-// clipboard has what it would insert
+// Qt's canPaste of the editor, read anew, by Qt's own rule but for the formats only: the editor
+// can be edited and the clipboard has a format of what it would insert. Only the formats are
+// asked, never the content (text(), html(), data()), see the header.
 bool qtCanPaste(const QQuickItem *editor)
 {
 #if QT_CONFIG(clipboard)
@@ -34,8 +35,9 @@ bool qtCanPaste(const QQuickItem *editor)
     // Only a TextEdit has a text format
     const QVariant format = editor->property("textFormat");
     if (!format.isValid()) {
-        // TextInput: a text that is not empty (Qt 6.11.3: qquicktextinput.cpp:2573-2578)
-        return mimeData->hasText() && !mimeData->text().isEmpty();
+        // TextInput: a text; Qt also asks that it is not empty (Qt 6.11.3:
+        // qquicktextinput.cpp:2573-2578), which reads it
+        return mimeData->hasText();
     }
     // TextEdit: what its text control inserts (qquicktextcontrol.cpp:1638-1648, :1678-1688),
     // rich text unless the format is plain (qquicktextedit.cpp:615, :2800)
@@ -107,15 +109,18 @@ void ClipboardStatus::setEditor(QQuickItem *editor)
 
 void ClipboardStatus::update()
 {
+    // without an editor nothing is asked, the platform's controls need no answer
     bool pasteable = false;
+    if (m_editor) {
 #ifdef Q_OS_IOS
-    bool answered = false;
-    pasteable = pasteboardHasStrings(&answered);
-    if (!answered)
-        pasteable = qtCanPaste(m_editor);
+        bool answered = false;
+        pasteable = pasteboardHasStrings(&answered);
+        if (!answered)
+            pasteable = qtCanPaste(m_editor);
 #else
-    pasteable = qtCanPaste(m_editor);
+        pasteable = qtCanPaste(m_editor);
 #endif
+    }
     if (m_pasteable == pasteable)
         return;
     m_pasteable = pasteable;

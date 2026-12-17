@@ -12,6 +12,8 @@
 #include <QtGui/QGuiApplication>
 #include <QtGui/QInputMethod>
 #include <QtGui/QInputMethodQueryEvent>
+#include <QtCore/QMimeData>
+#include <QtCore/QPointer>
 #include <QtCore/QScopeGuard>
 #include <QtTest/QTest>
 
@@ -35,6 +37,21 @@ static bool ownClipboard()
 static const char notOwnClipboard[] =
         "Writes the clipboard, which is the user's in a window; runs only offscreen.";
 
+// Clipboard data that counts the questions for its content: the formats are its own, so a
+// question for them is not one (Qt 6.11.3: qmimedata.cpp:594-599, :612-620)
+class ContentCountingMimeData : public QMimeData
+{
+public:
+    mutable int contentReads = 0;
+
+protected:
+    QVariant retrieveData(const QString &format, QMetaType type) const override
+    {
+        ++contentReads;
+        return QMimeData::retrieveData(format, type);
+    }
+};
+
 class tst_TextSelectionControls : public QObject
 {
     Q_OBJECT
@@ -48,6 +65,10 @@ private slots:
     void passwordField();
     void toolbarFollowsTheClipboard();
     void pasteWithTheClipboardSignalsBlocked();
+    void platformControlsLeaveTheClipboard_data();
+    void platformControlsLeaveTheClipboard();
+    void pasteAsksOnlyTheFormats_data();
+    void pasteAsksOnlyTheFormats();
 
 private:
     ClipboardKeeper m_clipboard;
@@ -344,6 +365,96 @@ void tst_TextSelectionControls::pasteWithTheClipboardSignalsBlocked()
     QVERIFY(QMetaObject::invokeMethod(handles, "trigger", QStringLiteral("cut")));
     QCOMPARE(clipboard->text(), QStringLiteral("Lorem"));
     QVERIFY(handles->property("canPaste").toBool());
+}
+
+void tst_TextSelectionControls::platformControlsLeaveTheClipboard_data()
+{
+    QTest::addColumn<QByteArray>("control");
+
+    for (const QByteArray control : { "TextField", "MultilineTextField", "SelectableText" })
+        QTest::newRow(control.constData()) << control;
+}
+
+// With the platform's controls the style shows no toolbar, so it does not ask the clipboard: on
+// Android reading it shows the system's notice that the app read the clipboard
+void tst_TextSelectionControls::platformControlsLeaveTheClipboard()
+{
+    QFETCH(QByteArray, control);
+    if (!ownClipboard())
+        QSKIP(notOwnClipboard);
+    QClipboard *clipboard = QGuiApplication::clipboard();
+    clipboard->setText(QStringLiteral("Clipboard text"));
+    const auto clear = qScopeGuard([clipboard] { clipboard->clear(); });
+
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData("import QtQuick\nimport Material3\n"
+                      "Window { width: 320; height: 240\n"
+                      "Theme.platform: Theme.Android\n"
+                              + control + " { objectName: \"field\"; width: 280 } }",
+                      QUrl());
+    std::unique_ptr<QQuickWindow> window(qobject_cast<QQuickWindow *>(component.create()));
+    QVERIFY2(window, qPrintable(component.errorString()));
+    auto *field = window->findChild<QQuickItem *>(QStringLiteral("field"));
+    QVERIFY(field);
+    auto *handles = field->property("selectionHandles").value<QObject *>();
+    QVERIFY(handles);
+    auto *status = handles->property("clipboardStatus").value<QObject *>();
+    QVERIFY(status);
+    QCOMPARE(status->property("editor").value<QObject *>(), nullptr);
+    clipboard->setText(QStringLiteral("Other text"));
+    QCOMPARE(status->property("pasteable").toBool(), false);
+}
+
+void tst_TextSelectionControls::pasteAsksOnlyTheFormats_data()
+{
+    QTest::addColumn<QByteArray>("control");
+
+    for (const QByteArray control : { "TextField", "MultilineTextField" })
+        QTest::newRow(control.constData()) << control;
+}
+
+// Whether Paste is offered is asked of the clipboard's formats only, never of its content: macOS
+// asks the user when an app reads the pasteboard's content (clipboardstatus.h)
+void tst_TextSelectionControls::pasteAsksOnlyTheFormats()
+{
+    QFETCH(QByteArray, control);
+    if (!ownClipboard())
+        QSKIP(notOwnClipboard);
+    QClipboard *clipboard = QGuiApplication::clipboard();
+    clipboard->clear();
+    const auto clear = qScopeGuard([clipboard] { clipboard->clear(); });
+
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData("import QtQuick\nimport Material3\n"
+                      "Window { width: 320; height: 240\n"
+                      "Theme.selectionControls: Theme.StyleControls\n"
+                      "Theme.platform: Theme.Android\n"
+                              + control + " { objectName: \"field\"; width: 280 } }",
+                      QUrl());
+    std::unique_ptr<QQuickWindow> window(qobject_cast<QQuickWindow *>(component.create()));
+    QVERIFY2(window, qPrintable(component.errorString()));
+    auto *field = window->findChild<QQuickItem *>(QStringLiteral("field"));
+    QVERIFY(field);
+    auto *handles = field->property("selectionHandles").value<QObject *>();
+    QVERIFY(handles);
+    auto *status = handles->property("clipboardStatus").value<QObject *>();
+    QVERIFY(status);
+    QVERIFY(status->property("editor").value<QObject *>());
+    QVERIFY(!status->property("pasteable").toBool());
+
+    // Qt's own canPaste of the editor reads the text when the clipboard tells of the change
+    // (Qt 6.11.3: qquicktextinput.cpp:3002-3018), so the count starts after it
+    auto *data = new ContentCountingMimeData;
+    data->setText(QStringLiteral("Clipboard text"));
+    const QPointer<QMimeData> kept(data);
+    clipboard->setMimeData(data);
+    QVERIFY(kept);
+    data->contentReads = 0;
+    QVERIFY(QMetaObject::invokeMethod(status, "update"));
+    QVERIFY(status->property("pasteable").toBool());
+    QCOMPARE(data->contentReads, 0);
 }
 
 int main(int argc, char **argv)

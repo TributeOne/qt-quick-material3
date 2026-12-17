@@ -110,7 +110,8 @@ target_link_libraries(Material3GalleryQml PUBLIC
 # the generated type registration includes galleryscrollers.h by its name
 target_include_directories(Material3GalleryQml PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 if(MATERIAL3_GALLERY_NATIVEEXTRAS)
-    target_link_libraries(Material3GalleryQml PRIVATE NativeExtras::Physics NativeExtras::Navigation)
+    target_link_libraries(Material3GalleryQml PRIVATE NativeExtras::Physics NativeExtras::Navigation
+        NativeExtras::Text)
 endif()
 
 qt_add_executable(Material3Gallery main.cpp)

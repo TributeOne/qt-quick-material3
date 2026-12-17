@@ -6,15 +6,19 @@
 // scrolls as the counter gallery does (tools/gallery_reference). The pages stay as they
 // are: the scrollers are added to them from here, and nothing in the gallery's QML imports
 // the other project. The pages of a TabBarView turn with its PageScroller, and a RefreshIndicator
-// hears from the scroller of its list.
+// hears from the scroller of its list. The window gets the system's edit menu and loupe of a
+// selection (NativeExtras.Text) as the style's Theme.selectionMenu and Theme.selectionLoupe.
 #include "galleryscrollers.h"
 
 #include "pagescroller.h"
 #include "platformscroller.h"
+#include "texteditmenu.h"
+#include "textloupe.h"
 
 #include "refreshindicator/refreshpull.h"
 #include "tabs/tabpages.h"
 #include "tabs/tabstrip.h"
+#include "theme/theme.h"
 
 #include <QtCore/QByteArray>
 #include <QtCore/QDebug>
@@ -226,6 +230,20 @@ void report(int made, const QString &where)
 }
 
 } // namespace
+
+void GalleryScrollers::attachSelectionTools(QQuickWindow *window)
+{
+    if (!window)
+        return;
+    // The window's Theme, which every item in it follows (theme/theme.h). The tools are the
+    // window's children and go with it; the style calls them by name.
+    auto *theme = qobject_cast<Material3::Theme *>(
+            qmlAttachedPropertiesObject<Material3::Theme>(window, true));
+    if (!theme || theme->selectionMenu())
+        return;
+    theme->setSelectionMenu(new NativeExtras::TextEditMenu(window));
+    theme->setSelectionLoupe(new NativeExtras::TextLoupe(window));
+}
 
 GalleryScrollers::GalleryScrollers(QObject *parent) : QObject(parent) { }
 

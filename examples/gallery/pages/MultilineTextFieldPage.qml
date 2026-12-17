@@ -6,15 +6,19 @@ import Material3
 
 // Text fields of several lines: two that grow with their text up to four lines and then scroll
 // it, with an underline and filled, and an outlined one that has a height of its own, with a
-// hint and the error text that the switch at the top turns on.
+// hint and the error text that the switch at the top turns on. The second switch gives the
+// fields the style's parts of a selection (Theme.StyleControls), as on the Text Field page.
 Item {
     id: root
 
     property bool showError: false
+    property bool styleControls: false
     // twelve lines, more than the field with a height of its own shows
     readonly property string longText: Array.from({
         length: 12
     }, (_, i) => qsTr("Line %1").arg(i + 1)).join("\n")
+
+    Theme.selectionControls: root.styleControls ? Theme.StyleControls : Theme.PlatformControls
 
     Flickable {
         anchors.fill: parent
@@ -48,6 +52,28 @@ Item {
                 PageText {
                     Layout.fillWidth: true
                     text: errorSwitch.text
+                    wrapMode: Text.Wrap
+                    // the switch has the text as its name
+                    Accessible.ignored: true
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 16
+
+                Switch {
+                    id: controlsSwitch
+
+                    objectName: "controlsSwitch"
+                    text: qsTr("The style's selection controls")
+                    checked: root.styleControls
+                    onToggled: root.styleControls = checked
+                }
+
+                PageText {
+                    Layout.fillWidth: true
+                    text: controlsSwitch.text
                     wrapMode: Text.Wrap
                     // the switch has the text as its name
                     Accessible.ignored: true

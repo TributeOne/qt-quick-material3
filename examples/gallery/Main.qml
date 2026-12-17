@@ -56,7 +56,10 @@ ApplicationWindow {
     // Gives the popups' Flickables another scroller when the gallery is built for it, and does
     // nothing otherwise (galleryscrollers.h, docs/decisions/0020): the overlay once, where the
     // popups open. Each page does it for its own (GalleryRoute.qml).
-    Component.onCompleted: GalleryScrollers.attach(window.Overlay.overlay)
+    Component.onCompleted: {
+        GalleryScrollers.attach(window.Overlay.overlay);
+        GalleryScrollers.attachSelectionTools(window);
+    }
 
     // Every way of drawing the style has, once in the first picture
     ShaderWarmup {}

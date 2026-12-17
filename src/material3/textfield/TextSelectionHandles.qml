@@ -545,9 +545,13 @@ QtObject {
         floatingMotion.restart();
     }
 
+    // gone at once, as the magnifier (hideMagnifier())
     function floatingDone() {
         root.floatingState = 0;
-        root.floatingCursorItem?.destroy();
+        if (root.floatingCursorItem !== null) {
+            root.floatingCursorItem.visible = false;
+            root.floatingCursorItem.destroy();
+        }
         root.floatingCursorItem = null;
     }
 
@@ -1242,8 +1246,15 @@ QtObject {
         root.magnifier.place(overlay.mapFromItem(null, scenePosition.x, scenePosition.y), middle.y, first.x, last.x, Qt.rect(field.x, field.y, root.viewport.width, root.viewport.height), Qt.rect(0, 0, overlay.width, overlay.height));
     }
 
+    // It goes at once, as the source removes its overlay entry (text_selection.dart:1211-1220):
+    // destroy() deletes the item only when the event loop comes round again, and what draws
+    // the window meanwhile, a picture taken by a program that only processes events among them,
+    // would still show it
     function hideMagnifier() {
-        root.magnifier?.destroy();
+        if (root.magnifier === null)
+            return;
+        root.magnifier.visible = false;
+        root.magnifier.destroy();
         root.magnifier = null;
     }
 

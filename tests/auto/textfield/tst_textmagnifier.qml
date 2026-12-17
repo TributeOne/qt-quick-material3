@@ -303,6 +303,19 @@ TestCase {
         verify(field.selectionHandles.toolbar);
     }
 
+    // The lens goes at once, as the source removes its overlay entry, not when its item is
+    // deleted later: a picture taken before the event loop deletes it must not show it
+    function test_lensGoesAtOnce() {
+        const stage = createStage(Theme.Android, Theme.StyleControls);
+        const field = stage.field;
+        const at = testCase.holdAt(field, 8);
+        const lens = testCase.magnifierOf(field);
+        verify(lens);
+        field.selectionHandles.released();
+        verify(!lens.visible, "hidden in the same turn of the event loop");
+        testCase.lift(at.x, at.y);
+    }
+
     // On iOS a long press in a field with the focus moves the cursor, and without the focus it
     // selects words (text_selection.dart:2822-2846)
     function test_iosLongPressDrag() {

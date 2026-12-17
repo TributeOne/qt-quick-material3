@@ -11,8 +11,9 @@ context menu. Which family the source draws depends on the platform
 
 - Android: the Material handles, toolbar and magnifier
   (`materialTextSelectionHandleControls`).
-- Fuchsia: the Material handles and magnifier (`materialTextSelectionHandleControls`), with
-  the Material desktop menu as its toolbar (`adaptive_text_selection_toolbar.dart:329-332`).
+- Fuchsia: the Material handles (`materialTextSelectionHandleControls`), with the Material
+  desktop menu as its toolbar (`adaptive_text_selection_toolbar.dart:329-332`), and no magnifier
+  (`magnifier.dart:47-57`; framework `widgets/text_selection.dart:2237-2247`).
 - Linux and Windows: the Material desktop menu, for a pointer and for a touch, and no handles
   (`desktopTextSelectionHandleControls`).
 - iOS: the parts of the iOS look (`cupertinoTextSelectionHandleControls`), from the
@@ -28,7 +29,7 @@ Theme.PlatformControls`, the default).
 
 - When the style draws the selection parts (`Theme.selectionControls:
   Theme.StyleControls`), it draws the Material ones on every platform: on Android and iOS
-  the Material handles, toolbar and magnifier; on Fuchsia the Material handles and magnifier
+  the Material handles, toolbar and magnifier; on Fuchsia the Material handles
   with the Material desktop menu; on Linux, macOS and Windows the Material desktop menu, for a
   pointer and for a touch, without handles.
 - The parts of the iOS and macOS looks are not ported.

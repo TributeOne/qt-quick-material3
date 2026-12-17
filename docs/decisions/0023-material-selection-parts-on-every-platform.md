@@ -1,6 +1,7 @@
 # 0023. The selection parts of text are the Material ones on every platform
 
-Status: accepted (2026-12-16)
+Status: accepted (2026-12-16); superseded for iOS and macOS by
+[0024](0024-cupertino-selection-parts-on-ios-and-macos.md)
 
 ## Context
 

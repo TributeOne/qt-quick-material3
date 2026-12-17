@@ -292,6 +292,36 @@ TestCase {
         compare(window.popupContent.Theme.selectionShare, false);
     }
 
+    // The tools that take over the menu and the magnifier of a selection on iOS (decision
+    // 0024): none unless set, inherited as selectionShare is, and reset to the parent's
+    function test_selectionToolsInherited() {
+        const tree = createTree();
+        compare(tree.grandchild.Theme.selectionMenu, null);
+        compare(tree.grandchild.Theme.selectionLoupe, null);
+        const menu = createTemporaryObject(toolComponent, testCase);
+        const loupe = createTemporaryObject(toolComponent, testCase);
+        tree.Theme.selectionMenu = menu;
+        tree.Theme.selectionLoupe = loupe;
+        compare(tree.grandchild.Theme.selectionMenu, menu);
+        compare(tree.grandchild.Theme.selectionLoupe, loupe);
+        tree.child.Theme.selectionMenu = null;
+        compare(tree.grandchild.Theme.selectionMenu, null);
+        compare(tree.grandchild.Theme.selectionLoupe, loupe);
+        tree.child.Theme.selectionMenu = undefined;
+        compare(tree.grandchild.Theme.selectionMenu, menu);
+
+        const window = createTemporaryObject(windowComponent, testCase) as PopupWindow;
+        verify(window);
+        window.Theme.selectionLoupe = loupe;
+        compare(window.popupContent.Theme.selectionLoupe, loupe);
+    }
+
+    Component {
+        id: toolComponent
+
+        QtObject {}
+    }
+
     function test_darkFollowsBrightness() {
         const tree = createTree();
         tree.Theme.brightness = Theme.Light;

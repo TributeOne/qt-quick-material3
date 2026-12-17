@@ -137,7 +137,8 @@ Theme::Inputs::Inputs()
 bool Theme::Inputs::operator==(const Inputs &other) const
 {
     return resolvesAs(other) && selectionControls == other.selectionControls
-            && selectionShare == other.selectionShare;
+            && selectionShare == other.selectionShare && selectionMenu == other.selectionMenu
+            && selectionLoupe == other.selectionLoupe;
 }
 
 bool Theme::Inputs::resolvesAs(const Inputs &other) const
@@ -276,6 +277,30 @@ void Theme::resetSelectionShare()
     resetInput(SelectionShareInput);
 }
 
+void Theme::setSelectionMenu(QObject *selectionMenu)
+{
+    Inputs inputs = m_inputs;
+    inputs.selectionMenu = selectionMenu;
+    setExplicit(SelectionMenuInput, inputs);
+}
+
+void Theme::resetSelectionMenu()
+{
+    resetInput(SelectionMenuInput);
+}
+
+void Theme::setSelectionLoupe(QObject *selectionLoupe)
+{
+    Inputs inputs = m_inputs;
+    inputs.selectionLoupe = selectionLoupe;
+    setExplicit(SelectionLoupeInput, inputs);
+}
+
+void Theme::resetSelectionLoupe()
+{
+    resetInput(SelectionLoupeInput);
+}
+
 VisualDensity Theme::defaultDensityForPlatform(Platform platform)
 {
     // theme_data.dart:3375-3378
@@ -394,7 +419,8 @@ void Theme::setSource(Theme *source)
     using Signal = void (Theme::*)();
     for (const Signal signal : { &Theme::brightnessChanged, &Theme::platformChanged,
                                  &Theme::fontFamilyChanged, &Theme::colorSchemeSeedChanged,
-                                 &Theme::selectionControlsChanged, &Theme::selectionShareChanged })
+                                 &Theme::selectionControlsChanged, &Theme::selectionShareChanged,
+                                 &Theme::selectionMenuChanged, &Theme::selectionLoupeChanged })
         m_sourceConnections.append(connect(source, signal, this, &Theme::inheritFromSource));
     // The item or window the source is attached to goes before the source; the popup's
     // parent property is not read again while it goes.
@@ -427,6 +453,10 @@ Theme::Inputs Theme::inheritedInputs(const Theme *parent) const
         inputs.selectionControls = m_inputs.selectionControls;
     if (m_explicit & SelectionShareInput)
         inputs.selectionShare = m_inputs.selectionShare;
+    if (m_explicit & SelectionMenuInput)
+        inputs.selectionMenu = m_inputs.selectionMenu;
+    if (m_explicit & SelectionLoupeInput)
+        inputs.selectionLoupe = m_inputs.selectionLoupe;
     return inputs;
 }
 
@@ -455,7 +485,7 @@ void Theme::setInputs(const Inputs &inputs)
     const Inputs old = std::exchange(m_inputs, inputs);
 
     // first everything derived, so that a binding that runs on any of the signals below
-    // reads values that fit together; the two of the selection derive nothing
+    // reads values that fit together; the ones of the selection derive nothing
     if (!old.resolvesAs(m_inputs))
         resolve();
 
@@ -471,6 +501,10 @@ void Theme::setInputs(const Inputs &inputs)
         emit selectionControlsChanged();
     if (old.selectionShare != m_inputs.selectionShare)
         emit selectionShareChanged();
+    if (old.selectionMenu != m_inputs.selectionMenu)
+        emit selectionMenuChanged();
+    if (old.selectionLoupe != m_inputs.selectionLoupe)
+        emit selectionLoupeChanged();
 
     const auto children = attachedChildren();
     for (QQuickAttachedPropertyPropagator *child : children) {

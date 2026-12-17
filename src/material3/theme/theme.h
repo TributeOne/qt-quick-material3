@@ -58,6 +58,10 @@ class Theme : public QQuickAttachedPropertyPropagator
                NOTIFY selectionControlsChanged FINAL)
     Q_PROPERTY(bool selectionShare READ selectionShare WRITE setSelectionShare
                RESET resetSelectionShare NOTIFY selectionShareChanged FINAL)
+    Q_PROPERTY(QObject *selectionMenu READ selectionMenu WRITE setSelectionMenu
+               RESET resetSelectionMenu NOTIFY selectionMenuChanged FINAL)
+    Q_PROPERTY(QObject *selectionLoupe READ selectionLoupe WRITE setSelectionLoupe
+               RESET resetSelectionLoupe NOTIFY selectionLoupeChanged FINAL)
     Q_PROPERTY(bool dark READ isDark NOTIFY darkChanged FINAL)
     Q_PROPERTY(Material3::ColorScheme colorScheme READ colorScheme NOTIFY colorSchemeChanged
                FINAL)
@@ -105,8 +109,8 @@ public:
     // TextField and SelectableText).
     enum SelectionControls {
         PlatformControls, // the platform's own, where it has them (Qt's plugin for iOS)
-        StyleControls, // the style's: the handles, the toolbar and the pointer's menu; the
-                       // magnifier not yet
+        StyleControls, // the style's: the handles, the toolbar, the pointer's menu and the
+                       // magnifier, the source's family of the platform (decisions 0023, 0024)
     };
     Q_ENUM(SelectionControls)
 
@@ -152,6 +156,43 @@ public:
     void setSelectionShare(bool selectionShare);
     void resetSelectionShare();
 
+    // A tool from outside that shows the menu of a selection with StyleControls on iOS
+    // instead of the style's toolbar, as the source shows the system's edit menu there
+    // (decision 0024). Default: null, the style's toolbar. The text controls call it, by name:
+    //   bool supported                       read before every opening; false: the toolbar
+    //   bool show(item, rect, actions, text) the selection's rectangle in item's coordinates,
+    //                                        the actions ("cut", "copy", "paste",
+    //                                        "selectAll", "lookUp", "share") in their order
+    //                                        and the selected text, which Look Up looks up;
+    //                                        false: nothing shown, the toolbar
+    //   void hide()                          takes it away; it says closed() then, or not
+    //   signal triggered(action, text)       the choice; for "paste" a text, if not empty,
+    //                                        is pasted instead of the clipboard's
+    //   signal closed()                      gone, with a choice or without
+    // A menu that is shown again while it is open is replaced. Not for a text that cannot be
+    // edited: the toolbar is shown there, as in the source.
+    QObject *selectionMenu() const { return m_inputs.selectionMenu; }
+    void setSelectionMenu(QObject *selectionMenu);
+    void resetSelectionMenu();
+
+    // A tool from outside that shows a loupe of its own for a selection with StyleControls
+    // on iOS instead of the style's magnifier (decision 0024). Default: null, the style's
+    // magnifier. The text controls call it, by name, as the toolkit's TextLoupe takes it, with
+    // places in the editor's own coordinates:
+    //   bool supported                     read when a magnifier would show; false: the
+    //                                      style's
+    //   bool begin(item, point, caretRect, tracksCaret)
+    //                                      it shows for the editor, the finger at point and
+    //                                      the snapped caret, never empty; false: declined,
+    //                                      the style's
+    //   void move(point, caretRect, tracksCaret)
+    //                                      every move of the finger after begin(); tracksCaret
+    //                                      always: it stays on the caret's line
+    //   void end()                         it goes
+    QObject *selectionLoupe() const { return m_inputs.selectionLoupe; }
+    void setSelectionLoupe(QObject *selectionLoupe);
+    void resetSelectionLoupe();
+
     // The brightness in effect: System resolved against the system's color scheme
     bool isDark() const { return m_dark; }
 
@@ -192,6 +233,8 @@ signals:
     void colorSchemeSeedChanged();
     void selectionControlsChanged();
     void selectionShareChanged();
+    void selectionMenuChanged();
+    void selectionLoupeChanged();
     void darkChanged();
     void colorSchemeChanged();
     void textThemeChanged();
@@ -217,6 +260,9 @@ private:
         // no input of resolve()
         SelectionControls selectionControls = PlatformControls;
         bool selectionShare = false;
+        // null again when the tool is destroyed, without a signal
+        QPointer<QObject> selectionMenu;
+        QPointer<QObject> selectionLoupe;
 
         Inputs();
         bool operator==(const Inputs &other) const;
@@ -230,6 +276,8 @@ private:
         ColorSchemeSeedInput = 0x8,
         SelectionControlsInput = 0x10,
         SelectionShareInput = 0x20,
+        SelectionMenuInput = 0x40,
+        SelectionLoupeInput = 0x80,
     };
 
     // the property is named like the constant, which a member function cannot be

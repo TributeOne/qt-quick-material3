@@ -238,6 +238,60 @@ TestCase {
         compare(stage.menu.calls, 0);
     }
 
+    // On iOS the release of a long press that went the cursor's way in a field of several lines
+    // that had the focus shows the menu, resting or moving, as UITextView's: the system's under
+    // the platform look, the Material toolbar under the Material look; a field of one line
+    // shows none, as UITextField's (native, measured on iOS against UITextView and UITextField)
+    function test_iosFocusedLongPressMenu_data(): list<var> {
+        const rows = [];
+        for (const look of [Theme.PlatformLook, Theme.MaterialLook]) {
+            for (const lines of [true, false]) {
+                for (const moving of [false, true]) {
+                    rows.push({
+                        "tag": (look === Theme.PlatformLook ? "platform look" : "Material look") + (lines ? ", several lines" : ", one line") + (moving ? ", moving" : ", resting"),
+                        "look": look,
+                        "lines": lines,
+                        "moving": moving
+                    });
+                }
+            }
+        }
+        return rows;
+    }
+
+    function test_iosFocusedLongPressMenu(row: var) {
+        const stage = createStage(Theme.IOS);
+        stage.Theme.selectionLook = row.look;
+        stage.Theme.selectionMenu = stage.menu;
+        let at = Qt.point(0, 0);
+        let gamma = 0;
+        if (row.lines) {
+            const edit = stage.lines.editor;
+            edit.forceActiveFocus();
+            at = testCase.holdInLines(stage.lines, 8);
+            gamma = edit.mapToItem(null, edit.positionToRectangle(14).x + 1, 0).x;
+        } else {
+            stage.field.forceActiveFocus();
+            at = testCase.holdAt(stage.field, 8);
+            gamma = testCase.sceneOf(stage.field, 14).x + 1;
+        }
+        const end = row.moving ? Qt.point(gamma, at.y) : at;
+        if (row.moving)
+            testCase.moveAlong(at, end);
+        testCase.lift(end.x, end.y);
+        wait(0);
+        const handles = row.lines ? stage.lines.selectionHandles : stage.field.selectionHandles;
+        compare(handles.selectedText, "");
+        compare(handles.cursorPosition(), row.moving ? 14 : 8);
+        compare(handles.toolbarShowing, row.lines);
+        if (row.look === Theme.PlatformLook) {
+            compare(stage.menu.calls, row.lines ? 1 : 0);
+        } else {
+            compare(stage.menu.calls, 0);
+            compare(handles.toolbar !== null && handles.toolbar instanceof TextSelectionToolbar, row.lines);
+        }
+    }
+
     // On iOS the tools of the system's menu and loupe are not asked: the Material parts show
     function test_iosNoSystemParts() {
         const stage = createStage(Theme.IOS);

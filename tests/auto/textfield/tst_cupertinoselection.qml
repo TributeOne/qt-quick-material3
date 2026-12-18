@@ -920,8 +920,10 @@ TestCase {
         testCase.lift(place.x + 1, place.y);
     }
 
-    // The release of a long press that went the cursor's way shows no menu on iOS, whether it
-    // rested or moved, also in a field that had no focus, as UITextField's (native); one that
+    // The release of a long press that went the cursor's way shows no menu on iOS in a field of
+    // one line, whether it rested or moved, also in a field that had no focus, as UITextField's
+    // (native; a text of several lines with the focus shows it, test_iosFocusedLongPressMenu()
+    // in tst_selectionlook.qml); one that
     // selected words (a field that can only be read) shows it, as the source's
     function test_caretWayLongPressShowsNoMenu() {
         const stage = createStage();

@@ -170,6 +170,8 @@ QtObject {
     // Where the long press was, and whether its moves select words, else they move the cursor
     property int heldOrigin: 0
     property bool heldWords: true
+    // Whether the editor had the focus when the long press began
+    property bool heldFocused: false
 
     // The floating cursor of a long press on iOS in a field with the focus that can be edited
     // (text_selection.dart:2763-2780, :2835-2845, :2967-2974; flutter: widgets/editable_text.dart:
@@ -559,7 +561,8 @@ QtObject {
         if (!root.gestures)
             return;
         root.steering = true;
-        const editable = root.editor.activeFocus && !root.readOnly;
+        root.heldFocused = root.editor.activeFocus;
+        const editable = root.heldFocused && !root.readOnly;
         // the keyboard only after the loupe has begun: on iOS its request costs the time of a
         // keyboard that comes, before the loupe shows
         root.takeFocus();
@@ -880,10 +883,11 @@ QtObject {
             return;
         root.selectRange(root.heldStart, root.heldEnd);
         root.steering = false;
-        // onSingleLongTapEnd (text_selection.dart:2871-2876); on iOS not after a long press
-        // that went the cursor's way, whether it rested or moved, as UITextField's (native,
-        // measured on iOS against UITextField)
-        if (root.platform() !== Theme.IOS || root.heldWords)
+        // onSingleLongTapEnd (text_selection.dart:2871-2876); on iOS after a long press that
+        // went the cursor's way, whether it rested or moved, only in a text of several lines
+        // that had the focus when it began, as UITextView's, not in a field of one line, as
+        // UITextField's (native, measured on iOS against UITextView and UITextField)
+        if (root.platform() !== Theme.IOS || root.heldWords || (root.area !== null && root.heldFocused))
             root.showToolbar(true, false);
     }
 

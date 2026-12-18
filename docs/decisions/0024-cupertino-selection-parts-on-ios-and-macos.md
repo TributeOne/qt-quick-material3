@@ -117,8 +117,10 @@ UITextView" (or UITextField). They deviate from the source:
   goes the cursor's way, with the loupe, also where the field had no focus, as UITextField
   and UITextView do: it selects no word, resting or moving. The source selects the word in a
   field without the focus. A field that can only be read selects the word.
-- The release of a long press that went the cursor's way and moved nothing shows no menu;
-  the source shows the toolbar after every long press.
+- The release of a long press that went the cursor's way, resting or moving, shows no menu
+  in a field of one line, as UITextField's, nor in a text of several lines that had no focus
+  when it began; in a text of several lines that had the focus it shows the menu, as
+  UITextView's. The source shows the toolbar after every long press.
 - The long press takes 0.5 s, as in the source, which the native 0.45 to 0.5 s agrees with.
 - While a finger that drags a handle or holds a long press is beyond what shows of the
   text, the text scrolls as long as it is held: a field of one line from 12 beyond its edge

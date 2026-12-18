@@ -60,7 +60,8 @@ import Material3
 // The line that is edited stays in view, inside the field at its edges and in the Flickables
 // around it with scrollPadding (CaretReveal). The text scrolls in 100 ms when the user types,
 // and at once when the cursor moves, also under a mouse that is dragged out of the field; on macOS
-// a mouse's drag scrolls only beyond the edge, by pixels, as NSTextView's (TextSelectionHandles.qml).
+// a mouse's drag scrolls only beyond the container's edge, by pixels, as NSTextView's
+// (TextSelectionHandles.qml).
 //
 // The lines are as high as the style's. A TextEdit has no line height: its document has a layout
 // of this module (LineLayout, linelayout.h). With it editor.contentWidth is the width the text is
@@ -454,6 +455,7 @@ FocusScope {
         area: edit
         lines: lines
         viewport: flick
+        outline: container
         caretReveal: watch.caretReveal
         lineHeight: decoration.inputLineHeight
         leading: (decoration.inputLineHeight - (metrics.ascent + metrics.descent)) / 2

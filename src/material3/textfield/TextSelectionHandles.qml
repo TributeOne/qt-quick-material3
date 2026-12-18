@@ -97,6 +97,9 @@ QtObject {
     property EditorLines lines: null
     // The part of the field the text shows in. Points are counted from its corner.
     property Item viewport: null
+    // The visible edge of a field of several lines, around the viewport and its padding: a
+    // mouse's drag on macOS scrolls beyond it (autoScrollStep()); null for the viewport's
+    property Item outline: null
     // The height of a line, and what it has above its letters
     property real lineHeight: 0
     property real leading: 0
@@ -1073,10 +1076,11 @@ QtObject {
     // autoScrollSpeedMouse, and beyond autoScrollJumpMouse to the text's end or start at once
     // (native, measured on macOS against NSTextField: about 7.8 every 0.1 s at 5 outside, at once
     // at 40; where the jump begins is not measured: between 5 (steps) and 40 (at once)
-    // measured; 22.5 taken). A text of several lines from its edge on, by pixels: at once and
-    // then every autoScrollTickMouse by 1 more than the mouse is beyond the edge, the same at
-    // the top and at the bottom (native, measured on macOS against NSTextView: 5 beyond about
-    // 60 a second, 20 about 205, 60 610, 120 1210)
+    // measured; 22.5 taken). A text of several lines from the field's visible edge on
+    // (outline), not on its padding, by pixels: at once and then every autoScrollTickMouse by 1
+    // more than the mouse is beyond that edge, the same at the top and at the bottom (native,
+    // measured on macOS against NSTextView, from the edge of its scroll view: 5 beyond about 60
+    // a second, 20 about 205, 60 610, 120 1210)
     readonly property real autoScrollMarginMouse: 0
     readonly property real autoScrollSpeedMouse: 78
     readonly property real autoScrollJumpMouse: 22.5
@@ -1119,7 +1123,6 @@ QtObject {
     function trackAutoScroll(kind: int, scenePosition: point) {
         root.autoScrollKind = kind;
         root.autoScrollFinger = scenePosition;
-        const place = root.viewport.mapFromItem(null, scenePosition.x, scenePosition.y);
         const mouse = kind === 4;
         let direction = 0;
         root.autoScrollFar = false;
@@ -1134,12 +1137,16 @@ QtObject {
                 direction = 1;
             root.autoScrollFar = mouse && (at.x < -root.autoScrollJumpMouse || at.x > edge.width + root.autoScrollJumpMouse);
         } else if (root.area && root.viewport instanceof Flickable) {
+            // a finger from what shows of the text, the mouse from the field's visible edge,
+            // as NSTextView's from that of its scroll view
+            const edge = mouse && root.outline !== null ? root.outline : root.viewport;
+            const at = edge.mapFromItem(null, scenePosition.x, scenePosition.y);
             const margin = mouse ? root.autoScrollMarginMouse : root.autoScrollMarginLines;
-            if (place.y < -margin)
+            if (at.y < -margin)
                 direction = -1;
-            else if (place.y > root.viewport.height + margin)
+            else if (at.y > edge.height + margin)
                 direction = 1;
-            root.autoScrollBeyond = direction < 0 ? -place.y : direction > 0 ? place.y - root.viewport.height : 0;
+            root.autoScrollBeyond = direction < 0 ? -at.y : direction > 0 ? at.y - edge.height : 0;
         }
         if (direction !== root.autoScrollDirection) {
             root.autoScrollHeld = 0;

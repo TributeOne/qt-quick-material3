@@ -210,11 +210,13 @@ TestCase {
         mouseRelease(field, right + 40, at.y);
     }
 
-    // A mouse's drag held beyond what shows of a text of several lines scrolls it by pixels, at
-    // once and then every 0.1 s by 1 more than the mouse is beyond the edge, the same at the top
-    // and at the bottom; the moves out of it scroll no lines by themselves, and the selection's
-    // end stays under the mouse (native, measured on macOS against NSTextView). The steps go by
-    // the time given to autoScrollStep(), the frames' clock is held.
+    // A mouse's drag held beyond the visible edge of a field of several lines (its container,
+    // background) scrolls its text by pixels, at once and then every 0.1 s by 1 more than the
+    // mouse is beyond that edge, the same at the top and at the bottom; on the field's padding
+    // between that edge and the text it scrolls nothing. The moves scroll no lines by
+    // themselves, and the selection's end stays under the mouse (native, measured on macOS
+    // against NSTextView, whose edge is that of its scroll view). The steps go by the time
+    // given to autoScrollStep(), the frames' clock is held.
     function test_linesDragScrollByPixels_data(): list<var> {
         let rows = [];
         for (const beyond of [5, 20, 60]) {
@@ -229,6 +231,17 @@ TestCase {
                 "up": true
             });
         }
+        // on the padding, halfway between the text's edge and the field's
+        rows.push({
+            "tag": "bottom padding",
+            "beyond": -0.5,
+            "up": false
+        });
+        rows.push({
+            "tag": "top padding",
+            "beyond": -0.5,
+            "up": true
+        });
         return rows;
     }
 
@@ -237,6 +250,7 @@ TestCase {
         const field = stage.lines;
         const edit = field.editor;
         const flick = field.flickable;
+        const outline = field.background;
         const handles = field.selectionHandles;
         field.forceActiveFocus();
         edit.cursorPosition = row.up ? edit.length : 0;
@@ -246,28 +260,34 @@ TestCase {
         // the end brought into view, which may take a moment
         tryVerify(() => Math.abs(flick.contentY - (row.up ? most : 0)) < 0.5, 1000, "at the start or the end: " + flick.contentY);
         handles.autoScroller.paused = true;
+        // the field's edge in the viewport, and the padding between it and the text
+        const edge = row.up ? flick.mapFromItem(outline, 0, 0).y : flick.mapFromItem(outline, 0, outline.height).y;
+        const padding = row.up ? -edge : edge - flick.height;
+        verify(padding >= 4, "padding between the text and the field's edge: " + padding);
+        const beyond = row.beyond < 0 ? -row.beyond * padding : row.beyond;
+        const y = row.beyond < 0 ? (row.up ? -padding * 0.5 : flick.height + padding * 0.5) : (row.up ? edge - beyond : edge + beyond);
         const from = flick.mapToItem(edit, flick.width / 2, flick.height / 2);
-        const to = flick.mapToItem(edit, flick.width / 2, row.up ? -row.beyond : flick.height + row.beyond);
+        const to = flick.mapToItem(edit, flick.width / 2, y);
         mousePress(edit, from.x, from.y);
         for (let i = 1; i <= 10; ++i)
             mouseMove(edit, from.x, from.y + (to.y - from.y) * i / 10);
         wait(50);
         const start = flick.contentY;
         fuzzyCompare(start, row.up ? most : 0, 0.5, "the moves scroll nothing by themselves");
-        const way = (row.up ? -1 : 1) * (row.beyond + 1);
+        const way = row.beyond < 0 ? 0 : (row.up ? -1 : 1) * (row.beyond + 1);
         // a step at once
         handles.autoScrollStep(0.016);
-        fuzzyCompare(flick.contentY, start + way, 0.01);
+        fuzzyCompare(flick.contentY, start + way, 0.01, "the first step");
         handles.autoScrollStep(0.08);
-        fuzzyCompare(flick.contentY, start + way, 0.01);
+        fuzzyCompare(flick.contentY, start + way, 0.01, "no step before 0.1 s");
         // then one every 0.1 s
         handles.autoScrollStep(0.02);
-        fuzzyCompare(flick.contentY, start + 2 * way, 0.01);
+        fuzzyCompare(flick.contentY, start + 2 * way, 0.01, "the second step");
         for (let i = 0; i < 3; ++i)
             handles.autoScrollStep(0.1);
-        fuzzyCompare(flick.contentY, start + 5 * way, 0.01);
+        fuzzyCompare(flick.contentY, start + 5 * way, 0.01, "five steps");
         // the selection's end under the mouse
-        const under = edit.mapFromItem(flick, flick.width / 2, row.up ? -row.beyond : flick.height + row.beyond);
+        const under = edit.mapFromItem(flick, flick.width / 2, y);
         compare(edit.cursorPosition, edit.positionAt(under.x, under.y));
         mouseRelease(edit, under.x, under.y);
         verify(!handles.autoScrolling);

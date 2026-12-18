@@ -61,7 +61,9 @@ Verdicts:
   not-implemented  the capture program has no such scene yet; fails only with --strict
   failed           the capture program reported a failure or skipped the capture (a scene that
                    needs the clipboard where the program cannot put it back), did not mention
-                   the capture at all ("no result"), or files are missing or unreadable
+                   the capture at all ("no result"), or files are missing or unreadable; with
+                   --capture also a Qt scene in --scenes that index.json does not list ("no
+                   reference"), so that a scene without its original is never left out unseen
 
 Tolerance overrides: a scene's "tolerance" in index.json replaces defaults for that scene:
   rect, baseline, text_width_min, text_width_ratio      measures, logical pixels
@@ -464,15 +466,41 @@ def parse_arguments(arguments=None):
     return parser.parse_args(arguments)
 
 
+def scenes_without_reference(scenes_dir, known):
+    """The ids of the Qt scenes in `scenes_dir` that are not in `known`, sorted.
+
+    A scene is a file <component>/<name>.qml whose name starts with a lower-case letter; files
+    with an upper-case first letter are shared types of the scenes (HandlesScene.qml)."""
+    found = []
+    if not os.path.isdir(scenes_dir):
+        return found
+    for component in sorted(os.listdir(scenes_dir)):
+        folder = os.path.join(scenes_dir, component)
+        if not os.path.isdir(folder):
+            continue
+        for name in sorted(os.listdir(folder)):
+            if name.endswith(".qml") and name[:1].islower():
+                scene_id = f"{component}/{name[:-len('.qml')]}"
+                if scene_id not in known:
+                    found.append(scene_id)
+    return found
+
+
 def run(options):
     index_path = os.path.join(options.reference, "index.json")
     try:
         header, scenes = load_index(index_path)
     except ValueError as error:
         raise UsageError(str(error)) from None
+    # With a capture, the Qt scenes are the ones meant to be compared: one without an entry in
+    # index.json would otherwise never be named
+    unreferenced = (scenes_without_reference(options.scenes, {scene.id for scene in scenes})
+                    if options.capture else [])
     if options.only:
         scenes = [scene for scene in scenes if fnmatch.fnmatchcase(scene.id, options.only)]
-    if not scenes:
+        unreferenced = [scene_id for scene_id in unreferenced
+                        if fnmatch.fnmatchcase(scene_id, options.only)]
+    if not scenes and not unreferenced:
         raise UsageError(f"no scene in {index_path} matches {options.only or '*'}")
     pairs = []  # (platform, theme), in the order of their first occurrence
     for scene in scenes:
@@ -543,6 +571,13 @@ def run(options):
                                     "overrides": dict(scene.tolerances.overrides),
                                     "reason": scene.tolerances.reason})
                     print(f"{scene.id} {state} {platform} {theme}  {verdict}  {worst}".rstrip())
+
+    for scene_id in unreferenced:
+        worst = "no reference: the Qt scene has no entry in index.json"
+        entries.append({"scene": scene_id, "state": "-", "platform": "-", "theme": "-",
+                        "verdict": "failed", "worst": worst, "report": None,
+                        "overrides": {}, "reason": None})
+        print(f"{scene_id} - - -  failed  {worst}")
 
     failing = {"deviation", "failed"} | ({"not-implemented"} if options.strict else set())
     passed = (not any(entry["verdict"] in failing for entry in entries)

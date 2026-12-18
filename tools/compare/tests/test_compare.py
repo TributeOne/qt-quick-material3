@@ -119,6 +119,10 @@ class Tree:
         """Runs compare.main on this tree; returns (exit code, console text)."""
         self.write()
         stdout, stderr = io.StringIO(), io.StringIO()
+        if "--scenes" not in arguments:
+            # never the repository's own scenes: a run with --capture lists every Qt scene that
+            # index.json lacks
+            arguments = ("--scenes", os.path.join(self.root, "scenes"), *arguments)
         with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
             code = compare.main(["--reference", self.reference, "--out", self.out, *arguments])
         return code, stdout.getvalue() + stderr.getvalue()
@@ -730,6 +734,38 @@ class CaptureTest(TreeTest):
         self.assertEqual(code, 1)
         self.assertIn("no result", self.line(text, "ok/plain"))
         self.assertEqual(self.tree.summary()["totals"]["failed"], 6)
+
+    def scene_files(self, *names):
+        folder = os.path.join(self.dir.name, "qt_scenes")
+        for name in names:
+            path = os.path.join(folder, *name.split("/"))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write("import QtQuick\nItem {}\n")
+        return folder
+
+    def test_qt_scene_without_reference_fails(self):
+        scenes = self.scene_files("ok/plain.qml", "ink/well.qml", "todo/later.qml",
+                                  "ok/SharedType.qml", "new/no_original.qml")
+        code, text = self.tree.run("--capture", self.program(), "--scenes", scenes)
+        self.assertEqual(code, 1, text)
+        line = self.line(text, "new/no_original")
+        self.assertIn("failed", line)
+        self.assertIn("no reference", line)
+        self.assertNotIn("ok/SharedType", text)
+        self.assertIn("passed", self.line(text, "ok/plain"))
+        self.assertEqual(self.tree.summary()["totals"]["failed"], 1)
+
+    def test_qt_scene_without_reference_follows_only(self):
+        scenes = self.scene_files("ok/plain.qml", "new/no_original.qml")
+        code, text = self.tree.run("--capture", self.program(), "--scenes", scenes,
+                                   "--only", "ok/*")
+        self.assertEqual(code, 0, text)
+        self.assertNotIn("new/no_original", text)
+        code, text = self.tree.run("--capture", self.program(), "--scenes", scenes,
+                                   "--only", "new/*")
+        self.assertEqual(code, 1, text)
+        self.assertIn("no reference", self.line(text, "new/no_original"))
 
     def test_program_that_cannot_be_started_is_an_error(self):
         code, text = self.tree.run("--capture", os.path.join(self.dir.name, "no_such_program"))

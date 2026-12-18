@@ -313,6 +313,38 @@ void _platformMagnifierConfiguration() {
   );
 }
 
+/// The line of text in the lens of cupertino_ui's magnifier: as wide as the
+/// lens, one line high, its baseline the line's. The lens shows the scene at
+/// the size it has (magnificationScale 1, cupertino_ui magnifier.dart:274),
+/// moved by the focal point's offset (framework widgets/magnifier.dart:632-641),
+/// so the line lies that much above or below its place in the field; the Qt
+/// side declares the same box.
+(Rect, double?)? _cupertinoLensText(Element magnifier, RenderBox scene) {
+  final RawMagnifier raw = magnifier.widget as RawMagnifier;
+  final RenderBox lens = magnifier.renderObject! as RenderBox;
+  final Rect rect = MatrixUtils.transformRect(
+    lens.getTransformTo(scene),
+    Offset.zero & lens.size,
+  );
+  final RenderEditable editable = renderBelow<RenderEditable>(
+    _editable.evaluate().single,
+  )!;
+  // ignore: invalid_use_of_protected_member
+  final double baseline = editable.computeDistanceToActualBaseline(
+    TextBaseline.alphabetic,
+  );
+  final double top =
+      MatrixUtils.transformPoint(
+        editable.getTransformTo(scene),
+        Offset.zero,
+      ).dy -
+      raw.focalPointOffset.dy;
+  return (
+    Rect.fromLTWH(rect.left, top, rect.width, editable.preferredLineHeight),
+    top + baseline,
+  );
+}
+
 Future<void> _collapsedToolbar(SceneDriver driver) async {
   await _tapCollapsed(driver);
   await driver.tester.tap(_handles);
@@ -433,12 +465,19 @@ final List<Scene> textSelectionScenes = <Scene>[
   // magnifier on ios: the collapsed handle, drawn as nothing, pressed in its
   // middle and dragged 48 px to the left in steps of 6, the finger held; the
   // lens comes in 150 ms (cupertino_ui magnifier.dart:329), so the scene
-  // waits past that. `container` is the lens without its shadow.
+  // waits past that. `container` is the lens without its shadow, `lens_text`
+  // the line in it, so that its letters are checked by coverage, not by pixels.
   _scene(
     'cupertino_magnifier',
     ios: true,
     parts: <Part>[
       Part.surface('container', find.byType(RawMagnifier)).orAbsent(),
+      Part.computed(
+        'lens_text',
+        PartKind.text,
+        find.byType(RawMagnifier),
+        _cupertinoLensText,
+      ).orAbsent(),
       Part.text('input', _editable),
     ],
     drive: (SceneDriver driver) async {

@@ -25,6 +25,16 @@
         47.5
       ]
     },
+    "lens_text": {
+      "kind": "text",
+      "rect": [
+        31.164,
+        38.25,
+        80,
+        24
+      ],
+      "baseline": 55.719
+    },
     "input": {
       "kind": "text",
       "rect": [

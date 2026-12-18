@@ -212,6 +212,19 @@ TestCase {
         verify(!handles.autoScrolling);
     }
 
+    // Until the viewport has not moved for a while (a tenth of a second)
+    function waitForRest(flick: Flickable) {
+        let last = flick.contentY;
+        let since = Date.now();
+        tryVerify(() => {
+            if (flick.contentY !== last) {
+                last = flick.contentY;
+                since = Date.now();
+            }
+            return !flick.moving && Date.now() - since >= 100;
+        }, 2000, "the viewport at rest");
+    }
+
     // A drag released beyond the edge leaves no scrolling behind: a long press after it, held
     // still in what shows, scrolls nothing
     function test_iosScrollEndsWithTheDrag() {
@@ -233,6 +246,8 @@ TestCase {
         tryVerify(() => flick.contentY > 0, 1000);
         testCase.lift(from.x, bottom + 20);
         wait(Application.styleHints.mouseDoubleClickInterval + 50);
+        // what the release itself moves (the cursor brought into view) comes to rest first
+        testCase.waitForRest(flick);
         const scrolled = flick.contentY;
         verify(scrolled < Math.max(0, flick.contentHeight - flick.height), "room to scroll on: " + scrolled);
         const middle = flick.mapToItem(null, flick.width / 2, flick.height / 2);

@@ -122,6 +122,17 @@ TestCase {
         return Qt.rect(corner.x, corner.y, magnifier.lensItem.width, magnifier.lensItem.height);
     }
 
+    // Until the lens's middle is on the finger at x, within the line
+    function waitForLensAt(field: TextField, fingerX: real) {
+        const start = testCase.sceneOf(field, 0).x;
+        const end = testCase.sceneOf(field, field.length).x;
+        const middle = Math.max(start, Math.min(fingerX, end));
+        tryVerify(() => {
+            const lens = testCase.lensOf(field);
+            return Math.abs(lens.x + lens.width / 2 - middle) <= 0.5;
+        }, 1000, "the lens on the finger");
+    }
+
     // The point the lens magnifies, in the scene
     function focalOf(field: Item): point {
         const magnifier = testCase.magnifierOf(field);
@@ -196,6 +207,9 @@ TestCase {
         testCase.moveAlong(Qt.point(start.x - 10, start.y), Qt.point(start.x - 30, start.y));
         verify(testCase.magnifierOf(field));
         compare(field.selectionHandles.toolbar, null);
+        // in a window Qt Quick hands a touch's moves on with the next frame: the lens follows
+        // the last one then
+        testCase.waitForLensAt(field, start.x - 30);
         testCase.expectAt(field, start.x - 30, field.selectionEnd);
         testCase.lift(start.x - 30, start.y);
         compare(testCase.magnifierOf(field), null);

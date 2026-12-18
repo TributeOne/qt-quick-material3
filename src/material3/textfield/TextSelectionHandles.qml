@@ -474,6 +474,48 @@ QtObject {
             root.area.selectWord();
     }
 
+    // The text between two positions
+    function textBetween(start: int, end: int): string {
+        return root.input ? root.input.getText(start, end) : root.area.getText(start, end);
+    }
+
+    // Whether a text has a letter or a digit: a character that is neither a space nor a sign
+    // of ASCII, Latin-1, the general punctuation, the arrows and symbols, the CJK signs or their
+    // full-width forms. The engine of QML has no Unicode property escapes (\p{L}), which test
+    // false without an error (Qt 6.11.3).
+    function hasLetterOrDigit(text: string): bool {
+        return /[^\s!-\/:-@\[-`{-~\u00a1-\u00bf\u00d7\u00f7\u2000-\u206f\u2190-\u2bff\u3000-\u303f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]/.test(text);
+    }
+
+    // Selects Qt's word at a position and keeps it where it has a letter or a digit and ends
+    // at an end (or begins at a start, -1 for either); else the cursor goes back to a place
+    function keptWordAt(position: int, start: int, end: int, place: int): bool {
+        root.selectWordAt(position);
+        if ((start < 0 || root.selectionStart() === start) && (end < 0 || root.selectionEnd() === end) && root.hasLetterOrDigit(root.selectedText))
+            return true;
+        root.cursorTo(place);
+        return false;
+    }
+
+    // The word that Select of the system's menu takes at the cursor, as UIKit's: the word that
+    // ends at the cursor ("hello|" and "https|://" take the word before), else the one that
+    // starts there ("hello |world"), else the one before the spaces before it ("music |",
+    // without the spaces: whether UIKit takes them too is not settled), else Qt's word at the
+    // cursor (native, measured on iOS against UITextField, where the source's system menu has
+    // no Select). Qt's word decides where a word begins and ends.
+    function selectWordAtCaret(position: int) {
+        if (position > 0 && root.keptWordAt(position - 1, -1, position, position))
+            return;
+        if (position < root.length() && root.keptWordAt(position, position, -1, position))
+            return;
+        let back = position;
+        while (back > 0 && /\s/.test(root.textBetween(back - 1, back)))
+            --back;
+        if (back > 0 && back < position && root.keptWordAt(back - 1, -1, back, position))
+            return;
+        root.selectWordAt(position);
+    }
+
     // The nearer edge of the word at a position (editable.dart:2189-2202)
     function wordEdgeOf(position: int): int {
         if (position >= root.length())
@@ -1648,12 +1690,10 @@ QtObject {
             if (!root.atPointer)
                 root.showing = root.shouldShow(false);
         } else if (action === "select") {
-            // UIKit's Select of the system's menu (see menuActions): the word at the cursor,
-            // by the source's rule of a word (native, measured on iOS against UITextView and
-            // UITextField; which word UIKit takes at a word's edge is not measured); the
-            // handles as after Select all, and the menu shows again with the selection's
-            // actions
-            root.selectWordAt(root.cursorPosition());
+            // UIKit's Select of the system's menu (see menuActions): the word that ends or
+            // starts at the cursor (selectWordAtCaret()); the handles as after Select all, and
+            // the menu shows again with the selection's actions
+            root.selectWordAtCaret(root.cursorPosition());
             if (!root.atPointer)
                 root.showing = root.shouldShow(false);
         } else if (action === "share") {

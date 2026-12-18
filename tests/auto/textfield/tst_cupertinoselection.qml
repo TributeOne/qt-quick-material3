@@ -769,7 +769,7 @@ TestCase {
 
     // The system's menu of the cursor has UIKit's Select after Paste and before Select All
     // (native, measured on iOS against UITextView and UITextField; the source's has none): it
-    // selects the word at the cursor, and the menu shows again with the selection's actions.
+    // selects the word that ends or starts at the cursor, and the menu shows again with the selection's actions.
     // A field that hides its text and an empty one have none.
     function test_menuSelect() {
         const stage = createStage();
@@ -810,6 +810,56 @@ TestCase {
         field.text = "";
         verify(handles.collapsed);
         compare(handles.menuActions.indexOf("select"), -1, handles.menuActions.join(","));
+    }
+
+    // Select at a word's edge takes the word that ends at the cursor, else the one that
+    // starts there, else the one before the spaces before it, as UIKit's (native, measured on
+    // iOS against UITextField)
+    function test_menuSelectAtTheEdge_data(): list<var> {
+        return [
+            {
+                "tag": "the end of the text",
+                "text": "Hello Qt",
+                "position": 8,
+                "selected": "Qt"
+            },
+            {
+                "tag": "the end of a word before signs",
+                "text": "https://example",
+                "position": 5,
+                "selected": "https"
+            },
+            {
+                "tag": "the start of a word after a space",
+                "text": "hello world",
+                "position": 6,
+                "selected": "world"
+            },
+            {
+                "tag": "the end of a word before a space",
+                "text": "hello world",
+                "position": 5,
+                "selected": "hello"
+            },
+            {
+                "tag": "after a space at the end",
+                "text": "music ",
+                "position": 6,
+                "selected": "music"
+            }
+        ];
+    }
+
+    function test_menuSelectAtTheEdge(row: var) {
+        const stage = createStage();
+        const field = stage.field;
+        field.text = row.text;
+        field.forceActiveFocus();
+        field.cursorPosition = row.position;
+        const handles = field.selectionHandles;
+        compare(handles.menuActions.indexOf("select") >= 0, true, handles.menuActions.join(","));
+        handles.trigger("select");
+        compare(field.selectedText, row.selected);
     }
 
     // Not supported, or a text that cannot be edited: the toolbar

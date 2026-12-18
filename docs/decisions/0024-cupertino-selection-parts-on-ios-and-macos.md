@@ -95,6 +95,9 @@ UITextView" (or UITextField). They deviate from the source:
   as UITextView gives it, so that it stands clear of the knobs and a press on a knob drags
   its handle.
 - The knob is not drawn while its handle is dragged; the bar and the loupe are.
+- The handles, the knob and the bar, have the cursor's color, the field's primary, as UIKit
+  tints the handles and the caret alike. The source's are `CupertinoColors.systemBlue`, which
+  its Material theme leaves `CupertinoTheme`'s handle color at.
 - A long press in a text of several lines with the focus: on its line and while the finger
   goes up the loupe shows, and the cursor is on the finger's line at its x. The first move
   down by more than 30 (measured at a line of 19.1; whether it grows with the line was not
@@ -132,10 +135,10 @@ UITextView" (or UITextField). They deviate from the source:
 
 ## Consequences
 
-- A Material style draws a second family of selection parts. The look of the handles, the
-  magnifier and the toolbar on iOS no longer follows the theme's Material tokens: the
-  handles are the source's `CupertinoColors.systemBlue`, which its Material theme leaves
-  `CupertinoTheme`'s handle color at, and the magnifier's border is the theme's primary.
+- A Material style draws a second family of selection parts. The shapes of the handles, the
+  magnifier and the toolbar on iOS no longer follow the theme's Material tokens; the handles
+  keep the cursor's color, the field's primary, as the native ones do (see above), and the
+  magnifier's border is the theme's primary.
 - The image comparison of these parts runs against the source with its platform set to iOS.
 - The native menu and the native loupe are drawn by the system: they are not in the window's
   picture, are not tested by this project and do not follow `Theme`.

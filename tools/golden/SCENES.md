@@ -1033,8 +1033,9 @@ Cupertino handles and magnifier of `cupertino_ui`, which the port shows on
 
 In `cupertino_handles_selection` the handles are no parts: the port's knobs
 are the native 16.7, not the 12 of `cupertino_ui` (`text_selection.dart:17-19`;
-decision 0024), and the scene's tolerance lets their pixels through with that
-reason (`max_ratio` 0.01). A long press would give a cursor in an editable
+decision 0024), and they have the cursor's color, the field's primary, as
+UIKit tints them, not `CupertinoColors.systemBlue`; the scene's tolerance lets
+their pixels through with that reason (`max_ratio` 0.01). A long press would give a cursor in an editable
 field on ios, so the word is selected by a double tap. The magnifier's
 `container` is the lens of `CupertinoMagnifier`, 80 by 47.5, without its
 shadow (`magnifier.dart:253-330`).

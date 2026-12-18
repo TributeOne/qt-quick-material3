@@ -3250,7 +3250,7 @@
       ],
       "tolerance": {
         "max_ratio": 0.01,
-        "reason": "knob 16.7, native (decision 0024): the handles of the port are larger than the 12 of cupertino_ui (text_selection.dart:17-19), so their pixels differ; they are not compared as parts"
+        "reason": "knob 16.7 and the cursor's color, native (decision 0024): the handles of the port are larger than the 12 of cupertino_ui (text_selection.dart:17-19) and have the field's primary, where cupertino_ui's are systemBlue (theme.dart:23-35, colors.dart:135-141), so their pixels differ; they are not compared as parts"
       },
       "notes": [
         "reference rendered with platform ios, where the package uses the Cupertino handles and magnifier of cupertino_ui (text_field.dart:1630-1650; magnifier.dart:36-58); decision 0024"

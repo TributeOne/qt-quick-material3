@@ -12,8 +12,12 @@
 // ball and the bar, the ball 16.7, native (decision 0024), where the
 // original's is 12 (cupertino_ui: text_selection.dart:75-80), not turned; the
 // original names no handle parts, so they are Qt's alone, and the scene's
-// tolerance carries the larger balls. selection is the painted highlight;
-// input the field's line of text.
+// tolerance carries the larger balls. The handles have the cursor's color, the
+// field's primary, as UIKit tints the handles and the caret alike (native,
+// measured on iOS against UITextView), where the original's are
+// CupertinoColors.systemBlue (cupertino_ui: theme.dart:23-35, colors.dart:
+// 135-141); the same tolerance carries that color. selection is the painted
+// highlight; input the field's line of text.
 
 HandlesScene {
     id: scene

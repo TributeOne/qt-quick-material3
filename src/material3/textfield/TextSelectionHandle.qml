@@ -39,9 +39,10 @@ import QtQuick
 //
 // On iOS (cupertino, decision 0024) it is cupertino_ui's handle instead (short reference
 // cupertino: cupertino_ui's text_selection.dart): a ball on a bar, as wide as the ball and the
-// line, the ball and less 1.5 high (cupertino:17-19, :75-80), in the color of
-// CupertinoColors.systemBlue, which is what the
-// source's Material theme gives CupertinoTheme's selectionHandleColor (material_ui:
+// line, the ball and less 1.5 high (cupertino:17-19, :75-80), in the color of the field's
+// cursor, as UIKit tints the handles and the caret alike (native, measured on iOS against
+// UITextView), where the source's are CupertinoColors.systemBlue, which is what the source's
+// Material theme gives CupertinoTheme's selectionHandleColor (material_ui:
 // theme_data.dart:3098-3111; cupertino_ui: theme.dart:23-35, :271; colors.dart:135-141). The
 // start has the ball above the line, the end below it (turned by a half, cupertino:132-146); a
 // collapsed one is drawn as nothing and still takes a drag (cupertino:147-150). The square that

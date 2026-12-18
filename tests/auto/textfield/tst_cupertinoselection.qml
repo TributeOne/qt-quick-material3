@@ -132,9 +132,11 @@ TestCase {
     }
 
     // cupertino_ui's handles: 12 wide and the line and 10.5 high, the start's ball above its
-    // line's top, the end hanging from its line's top, in systemBlue; the square that takes the
-    // finger 48 wide and at least 48 high around it (text_selection.dart:17-19, :75-80, :132-180;
-    // flutter: widgets/text_selection.dart:2084-2097)
+    // line's top, the end hanging from its line's top; the square that takes the finger 48 wide
+    // and at least 48 high around it (text_selection.dart:17-19, :75-80, :132-180; flutter:
+    // widgets/text_selection.dart:2084-2097). In the cursor's color, the field's primary, in
+    // either brightness and with a cursor of the app's color (native, measured on iOS against
+    // UITextView; the source's are systemBlue)
     function test_handles() {
         const stage = createStage();
         const field = stage.field;
@@ -160,13 +162,17 @@ TestCase {
         fuzzyCompare(endBox.y, endPoint.y - lineHeight - 1, 0.01);
         fuzzyCompare(endBox.y + endBox.height - testCase.knob / 2, endPoint.y + 5.7, 0.01);
 
-        verify(testCase.sameColor(field.selectionHandles.handleColor, Qt.rgba(0, 122 / 255, 1, 1)), field.selectionHandles.handleColor);
+        verify(testCase.sameColor(field.selectionHandles.handleColor, field.Theme.colorScheme.primary), field.selectionHandles.handleColor);
+        verify(testCase.sameColor(field.selectionHandles.startHandle.color, field.Theme.colorScheme.primary), field.selectionHandles.startHandle.color);
         // 26 to either side of the knob's middle (native)
         const square = start.parent;
         fuzzyCompare(square.width, 52, 0.001);
         fuzzyCompare(square.height, Math.max(48, startBox.height), 0.001);
         stage.Theme.brightness = Theme.Dark;
-        verify(testCase.sameColor(field.selectionHandles.handleColor, Qt.rgba(10 / 255, 132 / 255, 1, 1)), field.selectionHandles.handleColor);
+        verify(testCase.sameColor(field.selectionHandles.handleColor, field.Theme.colorScheme.primary), field.selectionHandles.handleColor);
+        field.cursorColor = "#b5651d";
+        verify(testCase.sameColor(field.selectionHandles.handleColor, "#b5651d"), field.selectionHandles.handleColor);
+        verify(testCase.sameColor(field.selectionHandles.endHandle.color, "#b5651d"), field.selectionHandles.endHandle.color);
     }
 
     // A press on a drawn handle begins its drag at once, with the magnifier, and its release

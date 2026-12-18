@@ -197,8 +197,9 @@ QtObject {
     property point floatingFrom
     property point floatingTo
     property real floatingBack: 0
-    // The color and the width of the field's cursor
-    property color cursorColor: "transparent"
+    // The color and the width of the field's cursor; a SelectableText, which has none, the
+    // primary
+    property color cursorColor: root.color
     property real cursorWidth: 2
     property Item floatingCursorItem: null
     // Whether the cursor is drawn: not while the floating one is near or on its way back
@@ -2183,10 +2184,12 @@ QtObject {
     // The field's direction (editable's textDirection), and its primary
     readonly property bool mirrored: root.editor?.LayoutMirroring.enabled ?? false
     readonly property color color: root.editor?.Theme.colorScheme.primary ?? "transparent"
-    // The handles' color: primary, on iOS CupertinoColors.systemBlue by the brightness, which
-    // the source's Material theme leaves CupertinoTheme's selectionHandleColor at (material_ui:
-    // theme_data.dart:3098-3111; cupertino_ui: theme.dart:23-35, :271, colors.dart:135-141)
-    readonly property color handleColor: !root.cupertino ? root.color : (root.editor?.Theme.dark ?? false) ? Qt.rgba(10 / 255, 132 / 255, 1, 1) : Qt.rgba(0, 122 / 255, 1, 1)
+    // The handles' color: primary; on iOS the cursor's, as UIKit tints the handles and the
+    // caret alike (native, measured on iOS against UITextView), where the source's are
+    // CupertinoColors.systemBlue by the brightness, which its Material theme leaves
+    // CupertinoTheme's selectionHandleColor at (material_ui: theme_data.dart:3098-3111;
+    // cupertino_ui: theme.dart:23-35, :271, colors.dart:135-141)
+    readonly property color handleColor: root.cupertino ? root.cursorColor : root.color
 
     Component.onDestruction: {
         root.startHandle?.destroy();

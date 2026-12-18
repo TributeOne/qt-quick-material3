@@ -437,17 +437,21 @@ final List<Scene> textSelectionScenes = <Scene>[
   // handles_selection on ios: a double tap selects the second word, with the
   // Cupertino handles (a long press gives a cursor in an editable field on
   // ios); the toolbar is put away again. The port's knobs are the native
-  // 16.7 pt, not the 12 of cupertino_ui (decision 0024): the handles are no
-  // parts here, and their pixels are let through with a reason.
+  // 16.7 pt, not the 12 of cupertino_ui, and have the cursor's color, not
+  // systemBlue (decision 0024): the handles are no parts here, and their
+  // pixels are let through with a reason.
   _scene(
     'cupertino_handles_selection',
     ios: true,
     tolerance: const <String, Object>{
       'max_ratio': 0.01,
       'reason':
-          'knob 16.7, native (decision 0024): the handles of the port are '
-          'larger than the 12 of cupertino_ui (text_selection.dart:17-19), so '
-          'their pixels differ; they are not compared as parts',
+          'knob 16.7 and the cursor\'s color, native (decision 0024): the '
+          'handles of the port are larger than the 12 of cupertino_ui '
+          '(text_selection.dart:17-19) and have the field\'s primary, where '
+          'cupertino_ui\'s are systemBlue (theme.dart:23-35, '
+          'colors.dart:135-141), so their pixels differ; they are not compared '
+          'as parts',
     },
     parts: <Part>[
       Part.surface('selection', _editable, selectionRect),

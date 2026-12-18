@@ -2,7 +2,9 @@
 //
 // Text fields of several lines: two that grow with their text up to four lines and then
 // scroll it, with an underline and filled, and an outlined one that has a height of its own,
-// with a hint and the error text that the switch at the top turns on.
+// with a hint and the error text that the switch at the top turns on. The second switch gives the
+// fields the parts of a selection that the Qt page's Theme.StyleControls stands for, as on the
+// Text Field page.
 //
 // The Qt side's MultilineTextField is the original's TextField with minLines and maxLines;
 // a height of its own is expands in a SizedBox, with the text at the top.
@@ -21,6 +23,7 @@ class MultilineTextFieldPage extends StatefulWidget {
 class _MultilineTextFieldPageState extends State<MultilineTextFieldPage> {
   // The text beside the switch, which is also the switch's name
   static const String _errorSwitchText = 'Show the error';
+  static const String _controlsSwitchText = "The style's selection controls";
 
   final TextEditingController _filledText = TextEditingController(
     text:
@@ -31,6 +34,7 @@ class _MultilineTextFieldPageState extends State<MultilineTextFieldPage> {
     text: List<String>.generate(12, (int i) => 'Line ${i + 1}').join('\n'),
   );
   bool _showError = false;
+  bool _styleControls = false;
 
   @override
   void dispose() {
@@ -38,6 +42,13 @@ class _MultilineTextFieldPageState extends State<MultilineTextFieldPage> {
     _longText.dispose();
     super.dispose();
   }
+
+  // The style's parts: on iOS the original's own, elsewhere the Material handles; or the
+  // platform's (see text_field_page.dart)
+  TextSelectionControls? get _controls =>
+      _styleControls && Theme.of(context).platform != TargetPlatform.iOS
+      ? materialTextSelectionHandleControls
+      : null;
 
   @override
   Widget build(BuildContext context) {
@@ -60,8 +71,25 @@ class _MultilineTextFieldPageState extends State<MultilineTextFieldPage> {
             ),
           ],
         ),
+        Row(
+          spacing: 16,
+          children: <Widget>[
+            Semantics(
+              label: _controlsSwitchText,
+              child: Switch(
+                value: _styleControls,
+                onChanged: (bool value) =>
+                    setState(() => _styleControls = value),
+              ),
+            ),
+            const Expanded(
+              child: ExcludeSemantics(child: PageText(_controlsSwitchText)),
+            ),
+          ],
+        ),
         const SectionTitle('Up to four lines'),
         TextField(
+          selectionControls: _controls,
           minLines: 1,
           maxLines: 4,
           decoration: InputDecoration(
@@ -73,6 +101,7 @@ class _MultilineTextFieldPageState extends State<MultilineTextFieldPage> {
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: TextField(
+            selectionControls: _controls,
             controller: _filledText,
             minLines: 1,
             maxLines: 4,
@@ -83,6 +112,7 @@ class _MultilineTextFieldPageState extends State<MultilineTextFieldPage> {
         SizedBox(
           height: 200,
           child: TextField(
+            selectionControls: _controls,
             controller: _longText,
             expands: true,
             maxLines: null,

@@ -634,7 +634,8 @@ void main() {
       expect(find.text('Supporting text'), findsNWidgets(6));
       expect(find.text('Error text'), findsNothing);
 
-      await tester.tap(find.byType(Switch));
+      // the first switch: the second gives the style's selection controls
+      await tester.tap(find.byType(Switch).first);
       // the helper text fades out while the error text fades in
       await tester.pumpAndSettle();
       expect(find.text('Error text'), findsNWidgets(3));
@@ -649,11 +650,45 @@ void main() {
       expect(find.text('Supporting text'), findsOneWidget);
       expect(find.text('Error text'), findsNothing);
 
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
       expect(find.text('Error text'), findsNWidgets(2));
       expect(find.text('Supporting text'), findsNothing);
     });
+
+    // The second switch of both text field pages: the Material handles, except on iOS, where
+    // the style's parts are the original's own (decision 0024); off, the platform's
+    testWidgets(
+      "Text fields: the second switch gives the style's selection controls",
+      (tester) async {
+        for (final String title in <String>[
+          'Text Field',
+          'Multiline Text Field',
+        ]) {
+          await pumpPage(tester, title);
+          final bool iOS =
+              Theme.of(tester.element(find.byType(TextField).first)).platform ==
+              TargetPlatform.iOS;
+          Iterable<TextSelectionControls?> controls() => tester
+              .widgetList<TextField>(find.byType(TextField))
+              .map((TextField field) => field.selectionControls);
+          expect(controls(), everyElement(isNull), reason: title);
+          await tester.tap(find.byType(Switch).last);
+          await tester.pumpAndSettle();
+          expect(
+            controls(),
+            everyElement(
+              iOS ? isNull : same(materialTextSelectionHandleControls),
+            ),
+            reason: title,
+          );
+        }
+      },
+      variant: const TargetPlatformVariant(<TargetPlatform>{
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
 
     testWidgets('Theme: the values the app gives the page', (tester) async {
       await pumpPage(tester, 'Theme');

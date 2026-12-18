@@ -3,11 +3,13 @@
 // The text field in its three decorations: the default underline, filled and outlined.
 // Each with a label and a helper text, one with the error text that the switch at the top
 // turns on, one with icons, one with a text before the input, one disabled, and a password
-// field. The field without a label shows a hint. The second switch gives the fields the
-// Material handles of a selection on every platform (materialTextSelectionHandleControls,
-// text_selection.dart:317-318), with the toolbar or menu the platform gets
-// (adaptive_text_selection_toolbar.dart:301-339), which the Qt page's Theme.StyleControls stands
-// for (decision 0023); off, a field has its platform's (text_field.dart:1618-1702).
+// field. The field without a label shows a hint. The second switch gives the fields the parts of
+// a selection that the Qt page's Theme.StyleControls stands for (decisions 0023 and 0024): on
+// iOS the original's own, the Cupertino handles and toolbar (cupertinoTextSelectionHandleControls,
+// text_field.dart:1629-1641), which a field has anyway; elsewhere the Material handles
+// (materialTextSelectionHandleControls, text_selection.dart:317-318), with the toolbar or menu the
+// platform gets (adaptive_text_selection_toolbar.dart:301-339). Off, a field has its platform's
+// (text_field.dart:1618-1702).
 //
 // The Qt side's TextField is the original's TextField with its InputDecoration laid flat
 // on it: filled is InputDecoration.filled, border Underline and Outline are an
@@ -142,9 +144,12 @@ class _DecorationState extends State<_Decoration> {
     );
   }
 
-  // the Material handles, or the platform's
+  // The style's parts: on iOS the original's own, elsewhere the Material handles; or the
+  // platform's
   TextSelectionControls? get _controls =>
-      widget.styleControls ? materialTextSelectionHandleControls : null;
+      widget.styleControls && Theme.of(context).platform != TargetPlatform.iOS
+      ? materialTextSelectionHandleControls
+      : null;
 
   @override
   Widget build(BuildContext context) {

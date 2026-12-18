@@ -70,9 +70,11 @@ without lag is still open.
   mouse's drag held beyond the edge of a field of one line scrolls the text on steadily, 78 a
   second, and beyond 22.5 goes to its end or start at once (measured: steps at 5 outside, at
   once at 40; where the jump begins between them was not measured); in a text of several lines
-  it scrolls with the machinery and values of iOS. What is still to be measured, the double
-  click's interval and slop and with them the drag word by word after it, and the scrolling of
-  several lines, is marked "native; to be measured against NSTextView".
+  it scrolls by pixels as NSTextView's, at once and then every 0.1 s by 1 more than the mouse is
+  beyond the edge, at the top as at the bottom, and the drag scrolls nothing else (no line that
+  shows in part is brought into view). What is still to be measured, the double click's
+  interval and slop and with them the drag word by word after it, is marked "native; to be
+  measured against NSTextView".
 - Every value of these parts names its source line in one place, so that a value measured on
   the native platform can replace it with a note where the two differ and it is felt.
 

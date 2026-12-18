@@ -1073,16 +1073,22 @@ QtObject {
     // autoScrollSpeedMouse, and beyond autoScrollJumpMouse to the text's end or start at once
     // (native, measured on macOS against NSTextField: about 7.8 every 0.1 s at 5 outside, at once
     // at 40; where the jump begins is not measured: between 5 (steps) and 40 (at once)
-    // measured; 22.5 taken). A text of several lines at the speeds above (native; to be
-    // measured against NSTextView)
+    // measured; 22.5 taken). A text of several lines from its edge on, by pixels: at once and
+    // then every autoScrollTickMouse by 1 more than the mouse is beyond the edge, the same at
+    // the top and at the bottom (native, measured on macOS against NSTextView: 5 beyond about
+    // 60 a second, 20 about 205, 60 610, 120 1210)
     readonly property real autoScrollMarginMouse: 0
     readonly property real autoScrollSpeedMouse: 78
     readonly property real autoScrollJumpMouse: 22.5
-    // The mouse is beyond autoScrollJumpMouse
+    readonly property real autoScrollTickMouse: 0.1
+    // The mouse is beyond autoScrollJumpMouse; how far it is beyond what shows of several lines
     property bool autoScrollFar: false
-    // While a finger of iOS drags a handle or holds a long press, the field's own viewport
-    // scrolls only as above, not to the cursor (MultilineTextField.qml)
-    readonly property bool keepsViewport: root.iosTouch && (root.dragging !== 0 || root.holding)
+    property real autoScrollBeyond: 0
+    // While a finger of iOS drags a handle or holds a long press, and while a mouse drags in
+    // several lines on macOS, the field's own viewport scrolls only as above, not to the cursor
+    // (MultilineTextField.qml): NSTextView's drag scrolls nothing else, also not on a line that
+    // shows in part
+    readonly property bool keepsViewport: root.iosTouch && (root.dragging !== 0 || root.holding) || root.area !== null && root.mouseSelection.dragging
 
     // The steps go by the wall clock, in ms: FrameAnimation's frameTime is what the render loop
     // advances its animations by, which with the threaded loop of iOS is the display's refresh
@@ -1133,6 +1139,7 @@ QtObject {
                 direction = -1;
             else if (place.y > root.viewport.height + margin)
                 direction = 1;
+            root.autoScrollBeyond = direction < 0 ? -place.y : direction > 0 ? place.y - root.viewport.height : 0;
         }
         if (direction !== root.autoScrollDirection) {
             root.autoScrollHeld = 0;
@@ -1158,18 +1165,33 @@ QtObject {
             root.autoScrollLine(seconds);
     }
 
-    // Several lines: the viewport scrolls, and the finger, where it is, selects again
+    // Several lines: the viewport scrolls, and the finger, where it is, selects again; the
+    // mouse's steps are due when what is left of the tick (autoScrollCarry) has run out
     function autoScrollLines(seconds: real) {
-        if (root.autoScrollHeld < root.autoScrollDelay)
-            return;
-        let speed = root.autoScrollSpeeds[0];
-        for (let i = 0; i < root.autoScrollTimes.length; ++i) {
-            if (root.autoScrollHeld >= root.autoScrollTimes[i])
-                speed = root.autoScrollSpeeds[i];
+        let way = 0;
+        if (root.autoScrollKind === 4) {
+            root.autoScrollCarry -= seconds;
+            let steps = 0;
+            while (root.autoScrollCarry <= 0) {
+                root.autoScrollCarry += root.autoScrollTickMouse;
+                ++steps;
+            }
+            way = steps * (root.autoScrollBeyond + 1);
+        } else {
+            if (root.autoScrollHeld < root.autoScrollDelay)
+                return;
+            let speed = root.autoScrollSpeeds[0];
+            for (let i = 0; i < root.autoScrollTimes.length; ++i) {
+                if (root.autoScrollHeld >= root.autoScrollTimes[i])
+                    speed = root.autoScrollSpeeds[i];
+            }
+            way = speed * seconds;
         }
+        if (way === 0)
+            return;
         const flick = root.viewport as Flickable;
         const most = Math.max(0, flick.contentHeight - flick.height);
-        const contentY = Math.max(0, Math.min(flick.contentY + root.autoScrollDirection * speed * seconds, most));
+        const contentY = Math.max(0, Math.min(flick.contentY + root.autoScrollDirection * way, most));
         if (contentY === flick.contentY)
             return;
         flick.contentY = contentY;

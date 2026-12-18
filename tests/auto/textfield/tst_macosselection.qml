@@ -210,6 +210,69 @@ TestCase {
         mouseRelease(field, right + 40, at.y);
     }
 
+    // A mouse's drag held beyond what shows of a text of several lines scrolls it by pixels, at
+    // once and then every 0.1 s by 1 more than the mouse is beyond the edge, the same at the top
+    // and at the bottom; the moves out of it scroll no lines by themselves, and the selection's
+    // end stays under the mouse (native, measured on macOS against NSTextView). The steps go by
+    // the time given to autoScrollStep(), the frames' clock is held.
+    function test_linesDragScrollByPixels_data(): list<var> {
+        let rows = [];
+        for (const beyond of [5, 20, 60]) {
+            rows.push({
+                "tag": "bottom " + beyond,
+                "beyond": beyond,
+                "up": false
+            });
+            rows.push({
+                "tag": "top " + beyond,
+                "beyond": beyond,
+                "up": true
+            });
+        }
+        return rows;
+    }
+
+    function test_linesDragScrollByPixels(row: var) {
+        const stage = createStage();
+        const field = stage.lines;
+        const edit = field.editor;
+        const flick = field.flickable;
+        const handles = field.selectionHandles;
+        field.forceActiveFocus();
+        edit.cursorPosition = row.up ? edit.length : 0;
+        wait(50);
+        const most = flick.contentHeight - flick.height;
+        verify(most > 5 * 61 + 100, "room to scroll: " + most);
+        // the end brought into view, which may take a moment
+        tryVerify(() => Math.abs(flick.contentY - (row.up ? most : 0)) < 0.5, 1000, "at the start or the end: " + flick.contentY);
+        handles.autoScroller.paused = true;
+        const from = flick.mapToItem(edit, flick.width / 2, flick.height / 2);
+        const to = flick.mapToItem(edit, flick.width / 2, row.up ? -row.beyond : flick.height + row.beyond);
+        mousePress(edit, from.x, from.y);
+        for (let i = 1; i <= 10; ++i)
+            mouseMove(edit, from.x, from.y + (to.y - from.y) * i / 10);
+        wait(50);
+        const start = flick.contentY;
+        fuzzyCompare(start, row.up ? most : 0, 0.5, "the moves scroll nothing by themselves");
+        const way = (row.up ? -1 : 1) * (row.beyond + 1);
+        // a step at once
+        handles.autoScrollStep(0.016);
+        fuzzyCompare(flick.contentY, start + way, 0.01);
+        handles.autoScrollStep(0.08);
+        fuzzyCompare(flick.contentY, start + way, 0.01);
+        // then one every 0.1 s
+        handles.autoScrollStep(0.02);
+        fuzzyCompare(flick.contentY, start + 2 * way, 0.01);
+        for (let i = 0; i < 3; ++i)
+            handles.autoScrollStep(0.1);
+        fuzzyCompare(flick.contentY, start + 5 * way, 0.01);
+        // the selection's end under the mouse
+        const under = edit.mapFromItem(flick, flick.width / 2, row.up ? -row.beyond : flick.height + row.beyond);
+        compare(edit.cursorPosition, edit.positionAt(under.x, under.y));
+        mouseRelease(edit, under.x, under.y);
+        verify(!handles.autoScrolling);
+    }
+
     TextMetrics {
         id: metrics
     }
@@ -244,6 +307,7 @@ TestCase {
         property alias narrow: narrow
         property alias long: long
         property alias menu: menu
+        property alias lines: lines
 
         anchors.fill: parent
 
@@ -294,6 +358,19 @@ TestCase {
             y: 340
             width: 150
             text: "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega"
+        }
+
+        // above the fields of one line, with room above and below it in the window
+        MultilineTextField {
+            id: lines
+
+            x: 200
+            y: 120
+            width: 180
+            maxLines: 4
+            text: Array.from({
+                length: 40
+            }, (_, i) => "line " + (i + 1)).join("\n")
         }
     }
 

@@ -137,6 +137,7 @@ Theme::Inputs::Inputs()
 bool Theme::Inputs::operator==(const Inputs &other) const
 {
     return resolvesAs(other) && selectionControls == other.selectionControls
+            && selectionLook == other.selectionLook
             && selectionShare == other.selectionShare && selectionMenu == other.selectionMenu
             && selectionLoupe == other.selectionLoupe;
 }
@@ -263,6 +264,18 @@ void Theme::setSelectionControls(SelectionControls selectionControls)
 void Theme::resetSelectionControls()
 {
     resetInput(SelectionControlsInput);
+}
+
+void Theme::setSelectionLook(SelectionLook selectionLook)
+{
+    Inputs inputs = m_inputs;
+    inputs.selectionLook = selectionLook;
+    setExplicit(SelectionLookInput, inputs);
+}
+
+void Theme::resetSelectionLook()
+{
+    resetInput(SelectionLookInput);
 }
 
 void Theme::setSelectionShare(bool selectionShare)
@@ -419,7 +432,8 @@ void Theme::setSource(Theme *source)
     using Signal = void (Theme::*)();
     for (const Signal signal : { &Theme::brightnessChanged, &Theme::platformChanged,
                                  &Theme::fontFamilyChanged, &Theme::colorSchemeSeedChanged,
-                                 &Theme::selectionControlsChanged, &Theme::selectionShareChanged,
+                                 &Theme::selectionControlsChanged, &Theme::selectionLookChanged,
+                                 &Theme::selectionShareChanged,
                                  &Theme::selectionMenuChanged, &Theme::selectionLoupeChanged })
         m_sourceConnections.append(connect(source, signal, this, &Theme::inheritFromSource));
     // The item or window the source is attached to goes before the source; the popup's
@@ -451,6 +465,8 @@ Theme::Inputs Theme::inheritedInputs(const Theme *parent) const
         inputs.colorSchemeSeed = m_inputs.colorSchemeSeed;
     if (m_explicit & SelectionControlsInput)
         inputs.selectionControls = m_inputs.selectionControls;
+    if (m_explicit & SelectionLookInput)
+        inputs.selectionLook = m_inputs.selectionLook;
     if (m_explicit & SelectionShareInput)
         inputs.selectionShare = m_inputs.selectionShare;
     if (m_explicit & SelectionMenuInput)
@@ -499,6 +515,8 @@ void Theme::setInputs(const Inputs &inputs)
         emit colorSchemeSeedChanged();
     if (old.selectionControls != m_inputs.selectionControls)
         emit selectionControlsChanged();
+    if (old.selectionLook != m_inputs.selectionLook)
+        emit selectionLookChanged();
     if (old.selectionShare != m_inputs.selectionShare)
         emit selectionShareChanged();
     if (old.selectionMenu != m_inputs.selectionMenu)

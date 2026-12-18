@@ -128,8 +128,15 @@ QtObject {
         return platform === Theme.Android || platform === Theme.IOS;
     }
 
-    // cupertino_ui's parts, on iOS (decision 0024)
-    readonly property bool cupertino: (root.editor?.Theme.platform ?? Theme.Android) === Theme.IOS
+    // The Material parts on every platform (Theme.selectionLook): the look of the parts only,
+    // what a touch or a mouse does on the text follows the platform
+    readonly property bool materialLook: (root.editor?.Theme.selectionLook ?? Theme.PlatformLook) === Theme.MaterialLook
+    // What a finger does on the text and how the text scrolls meanwhile, on iOS (decision 0024),
+    // whatever the parts look like
+    readonly property bool iosTouch: (root.editor?.Theme.platform ?? Theme.Android) === Theme.IOS
+    // cupertino_ui's parts, on iOS (decision 0024): their drawing, the handles' hit area and
+    // drag, the toolbar and its labels, the magnifier, the system's menu and loupe
+    readonly property bool cupertino: root.iosTouch && !root.materialLook
 
     // Sharing the selected text, which Qt cannot do: the control hands it on with its own signal
     signal shareRequested(string text)
@@ -587,7 +594,7 @@ QtObject {
         if (!root.holding || !root.gestures)
             return;
         root.lastFinger = position;
-        if (root.cupertino)
+        if (root.iosTouch)
             root.trackAutoScroll(3, root.editor.mapToItem(null, position.x, position.y));
         root.steering = true;
         const at = root.positionAt(position.x, position.y);
@@ -738,7 +745,7 @@ QtObject {
     // the cursor or the selection there, as the native one does after it (native, measured
     // on iOS against UITextView); the long press goes on with its finger
     function otherFingerTapped() {
-        if (root.holding && root.cupertino)
+        if (root.holding && root.iosTouch)
             root.showToolbar(true, false);
     }
 
@@ -753,7 +760,7 @@ QtObject {
         // the field: a TextField's whole box, the part of a text of several lines that shows
         const field = root.input ?? root.viewport;
         const outside = field !== null && !field.contains(root.editor.mapToItem(field, root.lastFinger.x, root.lastFinger.y));
-        if (root.cupertino && outside) {
+        if (root.iosTouch && outside) {
             if (root.floatingState === 1)
                 root.floatingDone();
         } else {
@@ -854,7 +861,7 @@ QtObject {
             readonly property rect place: root.floatingPlace(root.floatingState, root.floatingOffset, root.floatingFrom, root.floatingTo, root.floatingBack, root.moved)
             // the cursor's color at 0.75 in the source (editable.dart:3078), on iOS at 1, as
             // opaque as the cursor itself: native, measured on iOS against UITextView
-            readonly property real tintOpacity: root.cupertino ? 1 : 0.75
+            readonly property real tintOpacity: root.iosTouch ? 1 : 0.75
 
             // above the text and the cursor
             z: 2
@@ -923,7 +930,7 @@ QtObject {
             return;
         root.dragPosition = root.handleY(scenePosition.y, root.dragPosition);
         let target = root.editor.mapFromItem(null, scenePosition.x, root.dragPosition + root.dragTarget);
-        if (root.cupertino) {
+        if (root.iosTouch) {
             // what shows of the text only: beyond it the text scrolls (autoScrollStep())
             root.trackAutoScroll(start ? 1 : 2, scenePosition);
             const inside = root.clampedToView(root.editor.mapToItem(root.viewport, target.x, target.y));
@@ -937,7 +944,7 @@ QtObject {
         let magnified = position;
         const oldStart = root.selectionStart();
         const oldEnd = root.selectionEnd();
-        if (root.platform() === Theme.IOS) {
+        if (root.cupertino) {
             // the dragged handle becomes the extent, also past the other end
             const anchor = start ? root.dragStartEnd : root.dragStartStart;
             if (root.dragStartStart === root.dragStartEnd) {
@@ -985,7 +992,7 @@ QtObject {
     function revealCursor() {
         // on iOS not in the field's own viewport, which scrolls as the native one does only
         // while the finger is held beyond it (autoScrollStep())
-        root.caretReveal?.showCaretOnScreen(!root.cupertino);
+        root.caretReveal?.showCaretOnScreen(!root.iosTouch);
     }
 
     // The scrolling of iOS while a finger that drags a handle or holds a long press is beyond
@@ -1028,7 +1035,7 @@ QtObject {
     property bool autoScrollFar: false
     // While a finger of iOS drags a handle or holds a long press, the field's own viewport
     // scrolls only as above, not to the cursor (MultilineTextField.qml)
-    readonly property bool keepsViewport: root.cupertino && (root.dragging !== 0 || root.holding)
+    readonly property bool keepsViewport: root.iosTouch && (root.dragging !== 0 || root.holding)
 
     // The steps go by the wall clock, in ms: FrameAnimation's frameTime is what the render loop
     // advances its animations by, which with the threaded loop of iOS is the display's refresh
@@ -1311,7 +1318,7 @@ QtObject {
     onToolbarWantedChanged: root.renewToolbar()
     onTouchToolbarChanged: root.rebuildToolbar()
     onCupertinoChanged: root.rebuildToolbar()
-    onMacDesktopChanged: root.rebuildToolbar()
+    onCupertinoDesktopChanged: root.rebuildToolbar()
 
     function rebuildToolbar() {
         root.toolbar?.destroy();
@@ -1329,11 +1336,14 @@ QtObject {
     // (decision 0024); its context menu is the system's of a tool for every text, as
     // NSTextView's is, at the pointer
     readonly property bool macDesktop: (root.editor?.Theme.platform ?? Theme.Android) === Theme.MacOS
+    // Its menu drawn by cupertino_ui, or the Material one (Theme.selectionLook)
+    readonly property bool cupertinoDesktop: root.macDesktop && !root.materialLook
 
     // The tool that shows the system's edit menu of this text now, or null. Asked as it is
     // now, from the field's theme: a binding may not have heard yet of what changed
     function systemMenu(): var {
-        if (!root.styleControls)
+        // the system's parts are not the Material ones
+        if (!root.styleControls || root.materialLook)
             return null;
         const platform = root.editor.Theme.platform;
         if ((platform === Theme.IOS && root.collapsedHandle && !root.readOnly) || platform === Theme.MacOS)
@@ -1486,7 +1496,7 @@ QtObject {
         } else if (root.toolbar === null && root.toolbarWanted) {
             const host = root.host();
             if (host)
-                root.toolbar = (!root.touchToolbar ? (root.macDesktop ? cupertinoDesktopComponent : menuComponent) : root.cupertino ? cupertinoToolbarComponent : toolbarComponent).createObject(host) as Item;
+                root.toolbar = (!root.touchToolbar ? (root.cupertinoDesktop ? cupertinoDesktopComponent : menuComponent) : root.cupertino ? cupertinoToolbarComponent : toolbarComponent).createObject(host) as Item;
         }
     }
 
@@ -1931,7 +1941,7 @@ QtObject {
             point: root.pointIn(parent, root.startPlace, root.moved)
             inView: root.startPlace.width > 0
             // iOS's collapsed handle (flutter: widgets/text_selection.dart:2103-2108)
-            eagerDrag: root.collapsed && root.editor.Theme.platform === Theme.IOS
+            eagerDrag: root.collapsed && root.cupertino
 
             onDragStarted: scenePosition => root.dragStarted(true, scenePosition)
             onDragMoved: scenePosition => root.dragMoved(true, scenePosition)
@@ -1951,7 +1961,7 @@ QtObject {
             hitBottom: root.fieldBottomIn(parent, root.moved)
             point: root.pointIn(parent, root.endPlace, root.moved)
             inView: root.endPlace.width > 0
-            eagerDrag: root.collapsed && root.editor.Theme.platform === Theme.IOS
+            eagerDrag: root.collapsed && root.cupertino
 
             onDragStarted: scenePosition => root.dragStarted(false, scenePosition)
             onDragMoved: scenePosition => root.dragMoved(false, scenePosition)
@@ -2069,7 +2079,7 @@ QtObject {
     // The tool that shows the loupe of this text now, or null, asked as it is now (see
     // systemMenu())
     function loupe(): var {
-        if (!root.styleControls)
+        if (!root.styleControls || root.materialLook)
             return null;
         return root.editor.Theme.platform === Theme.IOS ? root.editor.Theme.selectionLoupe ?? null : null;
     }

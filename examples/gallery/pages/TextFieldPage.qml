@@ -10,13 +10,17 @@ import Material3
 // field. The field without a label shows a hint. The second switch gives the fields the style's
 // parts of a selection (Theme.StyleControls): the handles on Android, Fuchsia and iOS, the
 // toolbar on Android and iOS, and the menu elsewhere, which a finger and a secondary click show.
+// The third gives those parts the Material look on every platform (Theme.selectionLook).
 Item {
     id: root
 
     property bool showError: false
     property bool styleControls: false
+    // the style's parts in the Material look on every platform (Theme.selectionLook)
+    property bool materialLook: false
 
     Theme.selectionControls: root.styleControls ? Theme.StyleControls : Theme.PlatformControls
+    Theme.selectionLook: root.materialLook ? Theme.MaterialLook : Theme.PlatformLook
 
     // One decoration: a column of fields that differ in what they show
     component Decoration: ColumnLayout {
@@ -146,6 +150,30 @@ Item {
                 PageText {
                     Layout.fillWidth: true
                     text: controlsSwitch.text
+                    wrapMode: Text.Wrap
+                    // the switch has the text as its name
+                    Accessible.ignored: true
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 16
+
+                Switch {
+                    id: lookSwitch
+
+                    objectName: "lookSwitch"
+                    text: qsTr("Material look")
+                    // only the style's controls have a look to choose
+                    enabled: root.styleControls
+                    checked: root.materialLook
+                    onToggled: root.materialLook = checked
+                }
+
+                PageText {
+                    Layout.fillWidth: true
+                    text: lookSwitch.text
                     wrapMode: Text.Wrap
                     // the switch has the text as its name
                     Accessible.ignored: true

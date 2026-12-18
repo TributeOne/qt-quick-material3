@@ -1,0 +1,281 @@
+// SPDX-License-Identifier: BSD-3-Clause
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtTest
+import Material3
+
+// Theme.selectionLook: MaterialLook gives a selection with Theme.StyleControls the Material
+// parts on every platform (the drop handles, the toolbar, the magnifier, the desktop menu),
+// while what a touch or a mouse does on the text follows Theme.platform as before.
+TestCase {
+    id: testCase
+
+    readonly property string words: "alpha beta gamma delta"
+
+    property bool activationLost: false
+
+    name: "SelectionLook"
+
+    // room for the fields and the toolbar above them
+    width: 400
+    height: 400
+
+    function init() {
+        // a tap of the test before is no first tap of a double one
+        wait(Application.styleHints.mouseDoubleClickInterval + 50);
+        testCase.activationLost = Application.state !== Qt.ApplicationActive;
+    }
+
+    function skipIfActivationLost() {
+        if (testCase.activationLost)
+            skip("The application lost the activation during the press; rerun.");
+    }
+
+    function createStage(platform: int): Stage {
+        const stage = createTemporaryObject(stageComponent, testCase.parent) as Stage;
+        verify(stage);
+        stage.Theme.platform = platform;
+        stage.Theme.selectionControls = Theme.StyleControls;
+        stage.Theme.selectionLook = Theme.MaterialLook;
+        stage.Theme.brightness = Theme.Light;
+        return stage;
+    }
+
+    function sceneOf(field: TextField, position: int): point {
+        const input = field.inputItem;
+        return input.mapToItem(null, field.positionToRectangle(position).x, input.height / 2);
+    }
+
+    function middleOf(field: TextField, position: int): point {
+        const input = field.inputItem;
+        return Qt.point(input.x + field.positionToRectangle(position).x + 1, input.y + input.height / 2);
+    }
+
+    function tap(item: Item, x: real, y: real) {
+        const touch = touchEvent(item);
+        touch.press(0, item, x, y).commit();
+        touch.release(0, item, x, y).commit();
+        testCase.skipIfActivationLost();
+        wait(0);
+    }
+
+    function doubleTap(item: Item, x: real, y: real) {
+        testCase.tap(item, x, y);
+        wait(50);
+        testCase.tap(item, x, y);
+    }
+
+    function press(x: real, y: real) {
+        const root = testCase.Window.window.contentItem;
+        touchEvent(root).press(0, root, x, y).commit();
+        wait(0);
+    }
+
+    function moveTo(x: real, y: real) {
+        const root = testCase.Window.window.contentItem;
+        touchEvent(root).move(0, root, x, y).commit();
+        wait(10);
+    }
+
+    function moveAlong(from: point, to: point) {
+        for (let i = 1; i <= 10; ++i)
+            testCase.moveTo(from.x + (to.x - from.x) * i / 10, from.y + (to.y - from.y) * i / 10);
+    }
+
+    function lift(x: real, y: real) {
+        const root = testCase.Window.window.contentItem;
+        touchEvent(root).release(0, root, x, y).commit();
+        testCase.skipIfActivationLost();
+        wait(0);
+    }
+
+    // A long press at a position of a field, held: kLongPressTimeout is 500 ms
+    function holdAt(field: TextField, position: int): point {
+        const place = testCase.sceneOf(field, position);
+        const at = Qt.point(place.x + 1, place.y);
+        testCase.press(at.x, at.y);
+        wait(700);
+        return at;
+    }
+
+    function selectBeta(field: TextField) {
+        const word = testCase.middleOf(field, 8);
+        testCase.doubleTap(field, word.x, word.y);
+        compare(field.selectedText, "beta");
+    }
+
+    // On iOS a double tap selects the word with the Material drop handles and the Material
+    // toolbar, and a tap on the cursor shows that toolbar with the Material labels
+    function test_iosDoubleTap() {
+        const stage = createStage(Theme.IOS);
+        const field = stage.field;
+        testCase.selectBeta(field);
+        const handles = field.selectionHandles;
+        verify(handles.startHandle && handles.endHandle);
+        compare(handles.startHandle.cupertino, false);
+        compare(handles.endHandle.cupertino, false);
+        verify(handles.toolbar as TextSelectionToolbar, "the Material toolbar");
+        verify(!(handles.toolbar instanceof CupertinoTextSelectionToolbar));
+        // a tap on the cursor turns the toolbar of the cursor on, as on iOS
+        wait(Application.styleHints.mouseDoubleClickInterval + 50);
+        const end = testCase.middleOf(field, 10);
+        testCase.tap(field, end.x, end.y);
+        wait(Application.styleHints.mouseDoubleClickInterval + 50);
+        compare(field.cursorPosition, 10);
+        testCase.tap(field, end.x, end.y);
+        verify(handles.toolbar as TextSelectionToolbar);
+        verify(handles.labels.indexOf("Select all") >= 0, handles.labels.join(", "));
+    }
+
+    // On iOS the drag of a handle shows the Material magnifier
+    function test_iosHandleDragMagnifier() {
+        const stage = createStage(Theme.IOS);
+        const field = stage.field;
+        testCase.selectBeta(field);
+        const handle = field.endHandleItem;
+        const from = handle.mapToItem(null, handle.width / 2, handle.height / 2);
+        testCase.press(from.x, from.y);
+        testCase.moveAlong(from, Qt.point(from.x + 40, from.y));
+        verify(field.selectionHandles.magnifier as TextMagnifier, "the Material magnifier");
+        verify(!(field.selectionHandles.magnifier instanceof CupertinoTextMagnifier));
+        testCase.lift(from.x + 40, from.y);
+    }
+
+    // On iOS a long press in a field that can be edited goes the cursor's way, with the focus
+    // and from another field that had it: no word is selected, so a letter typed after it
+    // replaces nothing
+    function test_iosLongPressKeepsTheCursorWay_data(): list<var> {
+        return [
+            {
+                "tag": "with the focus",
+                "focused": true
+            },
+            {
+                "tag": "another field with the focus",
+                "focused": false
+            }
+        ];
+    }
+
+    function test_iosLongPressKeepsTheCursorWay(row: var) {
+        const stage = createStage(Theme.IOS);
+        const field = stage.field;
+        if (row.focused)
+            field.forceActiveFocus();
+        else
+            stage.other.forceActiveFocus();
+        const at = testCase.holdAt(field, 8);
+        verify(field.activeFocus);
+        compare(field.selectedText, "");
+        testCase.lift(at.x, at.y);
+        wait(0);
+        compare(field.selectedText, "");
+        compare(field.cursorPosition, 8);
+        keyClick(Qt.Key_X);
+        compare(field.text, testCase.words.slice(0, 8) + "x" + testCase.words.slice(8));
+    }
+
+    // On iOS the tools of the system's menu and loupe are not asked: the Material parts show
+    function test_iosNoSystemParts() {
+        const stage = createStage(Theme.IOS);
+        stage.Theme.selectionMenu = stage.menu;
+        stage.Theme.selectionLoupe = stage.loupe;
+        const field = stage.field;
+        testCase.selectBeta(field);
+        verify(field.selectionHandles.toolbar as TextSelectionToolbar);
+        wait(Application.styleHints.mouseDoubleClickInterval + 50);
+        field.forceActiveFocus();
+        const at = testCase.holdAt(field, 14);
+        verify(field.selectionHandles.magnifier as TextMagnifier);
+        testCase.lift(at.x, at.y);
+        compare(stage.menu.calls, 0);
+        compare(stage.loupe.calls, 0);
+    }
+
+    // On macOS a secondary click shows the Material desktop menu; the mouse's rules stay: one
+    // beside a selection selects the word there
+    function test_macDesktopMenu() {
+        const stage = createStage(Theme.MacOS);
+        const field = stage.field;
+        field.forceActiveFocus();
+        field.select(6, 10);
+        const at = testCase.middleOf(field, 13);
+        mouseClick(field, at.x, at.y, Qt.RightButton);
+        wait(0);
+        compare(field.selectedText, "gamma");
+        const menu = field.selectionHandles.toolbar;
+        verify(menu as DesktopTextSelectionToolbar, "the Material desktop menu");
+        verify(!(menu instanceof CupertinoDesktopTextSelectionToolbar));
+    }
+
+    // The tools of the system's parts, as their headers have them, counting the calls
+    component Tool: QtObject {
+        property bool supported: true
+        property int calls: 0
+
+        signal triggered(string action, string text)
+        signal closed
+
+        function show(item: Item, rect: rect, actions: list<string>, text: string): bool {
+            calls += 1;
+            return true;
+        }
+
+        function hide() {
+            calls += 1;
+        }
+
+        function begin(item: Item, point: point, caret: rect, tracksCaret: bool): bool {
+            calls += 1;
+            return true;
+        }
+
+        function move(point: point, caret: rect, tracksCaret: bool) {
+            calls += 1;
+        }
+
+        function end() {
+            calls += 1;
+        }
+    }
+
+    component Stage: Item {
+        property alias field: field
+        property alias other: other
+        property alias menu: menu
+        property alias loupe: loupe
+
+        anchors.fill: parent
+
+        Tool {
+            id: menu
+        }
+
+        Tool {
+            id: loupe
+        }
+
+        TextField {
+            id: field
+
+            x: 40
+            y: 150
+            width: 300
+            text: testCase.words
+        }
+
+        TextField {
+            id: other
+
+            x: 40
+            y: 220
+            width: 300
+        }
+    }
+
+    Component {
+        id: stageComponent
+
+        Stage {}
+    }
+}

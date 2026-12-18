@@ -22,6 +22,7 @@ private slots:
     void darkOfExplicitBrightness();
     void systemChangesItsScheme();
     void selectionControlsChangeNothingElse();
+    void selectionLookChangesNothingElse();
 };
 
 static Theme::Platform hostPlatform()
@@ -167,6 +168,33 @@ void tst_Theme::selectionControlsChangeNothingElse()
     QCOMPARE(theme->selectionControls(), Theme::PlatformControls);
     QCOMPARE(selectionSpy.count(), 2);
 
+    QCOMPARE(colorSchemeSpy.count(), 0);
+    QCOMPARE(textThemeSpy.count(), 0);
+    QCOMPARE(platformSpy.count(), 0);
+}
+
+// The look of the selection's parts is no input of the colors, the text styles, the platform
+// or the selection controls: default PlatformLook, set, reset
+void tst_Theme::selectionLookChangesNothingElse()
+{
+    QObject object;
+    Theme *theme = Theme::qmlAttachedProperties(&object);
+    QCOMPARE(theme->selectionLook(), Theme::PlatformLook);
+    QSignalSpy lookSpy(theme, &Theme::selectionLookChanged);
+    QSignalSpy controlsSpy(theme, &Theme::selectionControlsChanged);
+    QSignalSpy colorSchemeSpy(theme, &Theme::colorSchemeChanged);
+    QSignalSpy textThemeSpy(theme, &Theme::textThemeChanged);
+    QSignalSpy platformSpy(theme, &Theme::platformChanged);
+
+    theme->setSelectionLook(Theme::MaterialLook);
+    theme->setSelectionLook(Theme::MaterialLook);
+    QCOMPARE(theme->selectionLook(), Theme::MaterialLook);
+    QCOMPARE(lookSpy.count(), 1);
+    theme->resetSelectionLook();
+    QCOMPARE(theme->selectionLook(), Theme::PlatformLook);
+    QCOMPARE(lookSpy.count(), 2);
+
+    QCOMPARE(controlsSpy.count(), 0);
     QCOMPARE(colorSchemeSpy.count(), 0);
     QCOMPARE(textThemeSpy.count(), 0);
     QCOMPARE(platformSpy.count(), 0);

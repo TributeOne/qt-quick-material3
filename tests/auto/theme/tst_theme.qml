@@ -272,6 +272,29 @@ TestCase {
         compare(tree.grandchild.Theme.selectionControls, Theme.PlatformControls);
     }
 
+    // Whose look the style's parts of a selection have: the platform's family unless set,
+    // inherited as selectionControls is, also by a popup from its parent item, and reset to the
+    // parent's
+    function test_selectionLookInherited() {
+        const tree = createTree();
+        compare(tree.grandchild.Theme.selectionLook, Theme.PlatformLook);
+        tree.Theme.selectionLook = Theme.MaterialLook;
+        compare(tree.grandchild.Theme.selectionLook, Theme.MaterialLook);
+        tree.child.Theme.selectionLook = Theme.PlatformLook;
+        compare(tree.grandchild.Theme.selectionLook, Theme.PlatformLook);
+        tree.child.Theme.selectionLook = undefined;
+        compare(tree.grandchild.Theme.selectionLook, Theme.MaterialLook);
+
+        const window = createTemporaryObject(windowComponent, testCase) as PopupWindow;
+        verify(window);
+        window.Theme.selectionLook = Theme.MaterialLook;
+        compare(window.popupContent.Theme.selectionLook, Theme.MaterialLook);
+        window.pane.Theme.selectionLook = Theme.PlatformLook;
+        compare(window.popupContent.Theme.selectionLook, Theme.PlatformLook);
+        compare(Theme.PlatformLook, 0);
+        compare(Theme.MaterialLook, 1);
+    }
+
     // Whether the toolbar of a selection offers Share: off unless set, inherited as
     // selectionControls is, also by a popup from its parent item, and reset to the parent's
     function test_selectionShareInherited() {

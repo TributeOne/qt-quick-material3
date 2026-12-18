@@ -56,6 +56,8 @@ class Theme : public QQuickAttachedPropertyPropagator
     Q_PROPERTY(SelectionControls selectionControls READ selectionControls
                WRITE setSelectionControls RESET resetSelectionControls
                NOTIFY selectionControlsChanged FINAL)
+    Q_PROPERTY(SelectionLook selectionLook READ selectionLook WRITE setSelectionLook
+               RESET resetSelectionLook NOTIFY selectionLookChanged FINAL)
     Q_PROPERTY(bool selectionShare READ selectionShare WRITE setSelectionShare
                RESET resetSelectionShare NOTIFY selectionShareChanged FINAL)
     Q_PROPERTY(QObject *selectionMenu READ selectionMenu WRITE setSelectionMenu
@@ -114,6 +116,17 @@ public:
     };
     Q_ENUM(SelectionControls)
 
+    // Which family the style's parts of a selection (StyleControls) are drawn in. Not from the
+    // source's ThemeData: the source chooses them by the platform, as PlatformLook does.
+    enum SelectionLook {
+        PlatformLook, // the source's family of the platform: cupertino_ui's on iOS and macOS
+                      // (decision 0024), the Material ones elsewhere (decision 0023)
+        MaterialLook, // the Material ones on every platform: the drop handles, the toolbar, the
+                      // magnifier and the desktop menu; what a touch or a mouse does on the text
+                      // still follows the platform
+    };
+    Q_ENUM(SelectionLook)
+
     // The smallest width and height of what takes taps when tapTargetSize is Padded:
     // kMinInteractiveDimension (constants.dart:27)
     static constexpr qreal minInteractiveDimension = 48.0;
@@ -147,6 +160,12 @@ public:
     SelectionControls selectionControls() const { return m_inputs.selectionControls; }
     void setSelectionControls(SelectionControls selectionControls);
     void resetSelectionControls();
+
+    // Default: PlatformLook. Only with StyleControls; a tool's menu and loupe
+    // (selectionMenu, selectionLoupe) are not asked with MaterialLook.
+    SelectionLook selectionLook() const { return m_inputs.selectionLook; }
+    void setSelectionLook(SelectionLook selectionLook);
+    void resetSelectionLook();
 
     // Whether the toolbar of a selection with StyleControls offers Share where the source does
     // (Android and iOS). Default: false. Qt has no way to share a text: the text controls ask
@@ -232,6 +251,7 @@ signals:
     void fontFamilyChanged();
     void colorSchemeSeedChanged();
     void selectionControlsChanged();
+    void selectionLookChanged();
     void selectionShareChanged();
     void selectionMenuChanged();
     void selectionLoupeChanged();
@@ -259,6 +279,7 @@ private:
         QColor colorSchemeSeed;
         // no input of resolve()
         SelectionControls selectionControls = PlatformControls;
+        SelectionLook selectionLook = PlatformLook;
         bool selectionShare = false;
         // null again when the tool is destroyed, without a signal
         QPointer<QObject> selectionMenu;
@@ -278,6 +299,7 @@ private:
         SelectionShareInput = 0x20,
         SelectionMenuInput = 0x40,
         SelectionLoupeInput = 0x80,
+        SelectionLookInput = 0x100,
     };
 
     // the property is named like the constant, which a member function cannot be

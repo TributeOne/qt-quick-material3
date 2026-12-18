@@ -258,10 +258,7 @@ TestCase {
         if (row.multiline) {
             const edit = stage.lines.editor;
             const box = edit.positionToRectangle(8);
-            const word = edit.mapToItem(null, box.x + 1, box.y + box.height / 2);
-            testCase.press(word.x, word.y);
-            wait(700);
-            testCase.lift(word.x, word.y);
+            testCase.doubleTap(edit, box.x + 1, box.y + box.height / 2);
             compare(edit.selectedText, "beta");
         } else {
             if (row.helper ?? false)

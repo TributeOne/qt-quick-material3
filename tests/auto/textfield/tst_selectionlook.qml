@@ -175,6 +175,69 @@ TestCase {
         compare(field.text, testCase.words.slice(0, 8) + "x" + testCase.words.slice(8));
     }
 
+    // A long press at a position of a field of several lines, held
+    function holdInLines(field: MultilineTextField, position: int): point {
+        const edit = field.editor;
+        const box = edit.positionToRectangle(position);
+        const at = edit.mapToItem(null, box.x + 1, box.y + box.height / 2);
+        testCase.press(at.x, at.y);
+        wait(700);
+        return at;
+    }
+
+    // On iOS a long press in a field of several lines that can be edited goes the cursor's way
+    // also without the focus, in either look, as UITextView's (native, measured on iOS against
+    // UITextView): resting or moving, it selects no word and shows no menu after the release
+    function test_iosUnfocusedLinesLongPress_data(): list<var> {
+        return [
+            {
+                "tag": "platform look, resting",
+                "look": Theme.PlatformLook,
+                "moving": false
+            },
+            {
+                "tag": "platform look, moving",
+                "look": Theme.PlatformLook,
+                "moving": true
+            },
+            {
+                "tag": "Material look, resting",
+                "look": Theme.MaterialLook,
+                "moving": false
+            },
+            {
+                "tag": "Material look, moving",
+                "look": Theme.MaterialLook,
+                "moving": true
+            }
+        ];
+    }
+
+    function test_iosUnfocusedLinesLongPress(row: var) {
+        const stage = createStage(Theme.IOS);
+        stage.Theme.selectionLook = row.look;
+        stage.Theme.selectionMenu = stage.menu;
+        const field = stage.lines;
+        const edit = field.editor;
+        stage.other.forceActiveFocus();
+        const at = testCase.holdInLines(field, 8);
+        verify(edit.activeFocus);
+        compare(edit.selectedText, "");
+        compare(edit.cursorPosition, 8);
+        let end = at;
+        if (row.moving) {
+            const box = edit.positionToRectangle(14);
+            end = Qt.point(edit.mapToItem(null, box.x + 1, 0).x, at.y);
+            testCase.moveAlong(at, end);
+        }
+        testCase.lift(end.x, end.y);
+        wait(0);
+        compare(edit.selectedText, "");
+        compare(edit.cursorPosition, row.moving ? 14 : 8);
+        compare(field.selectionHandles.toolbarShowing, false);
+        compare(stage.menu.calls, 0);
+    }
+
     // On iOS the tools of the system's menu and loupe are not asked: the Material parts show
     function test_iosNoSystemParts() {
         const stage = createStage(Theme.IOS);
@@ -242,6 +305,7 @@ TestCase {
     component Stage: Item {
         property alias field: field
         property alias other: other
+        property alias lines: lines
         property alias menu: menu
         property alias loupe: loupe
 
@@ -270,6 +334,15 @@ TestCase {
             x: 40
             y: 220
             width: 300
+        }
+
+        MultilineTextField {
+            id: lines
+
+            x: 40
+            y: 20
+            width: 300
+            text: "alpha beta gamma\nTwo\nThree words"
         }
     }
 

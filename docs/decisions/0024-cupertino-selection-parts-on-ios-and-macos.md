@@ -113,10 +113,10 @@ UITextView" (or UITextField). They deviate from the source:
   finger's tap, UIKit's own responder, is not ported. A lift outside the field ends a long
   press, its loupe and its floating cursor at once, where the source's floating cursor goes
   back in 125 ms.
-- A long press in a field of one line that can be edited takes the focus and goes the
-  cursor's way, with the loupe, also where the field had no focus, as UITextField does: it
-  selects no word. The source selects the word in a field without the focus. A field that can
-  only be read selects the word.
+- A long press in a field that can be edited, of one line or of several, takes the focus and
+  goes the cursor's way, with the loupe, also where the field had no focus, as UITextField
+  and UITextView do: it selects no word, resting or moving. The source selects the word in a
+  field without the focus. A field that can only be read selects the word.
 - The release of a long press that went the cursor's way and moved nothing shows no menu;
   the source shows the toolbar after every long press.
 - The long press takes 0.5 s, as in the source, which the native 0.45 to 0.5 s agrees with.

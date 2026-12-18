@@ -564,10 +564,10 @@ QtObject {
         // keyboard that comes, before the loupe shows
         root.takeFocus();
         const at = root.positionAt(position.x, position.y);
-        // on iOS a field of one line that can be edited goes the cursor's way also without the
-        // focus, as UITextField does (native, measured on iOS against UITextField; decision
-        // 0024), where the source selects the word
-        const caretWay = editable || (root.platform() === Theme.IOS && root.input !== null && !root.readOnly);
+        // on iOS a field that can be edited, of one line or of several, goes the cursor's way
+        // also without the focus, as UITextField and UITextView do (native, measured on iOS
+        // against UITextField and UITextView; decision 0024), where the source selects the word
+        const caretWay = editable || (root.platform() === Theme.IOS && !root.readOnly);
         root.heldWords = !((root.platform() === Theme.IOS || root.platform() === Theme.MacOS) && caretWay);
         if (root.heldWords)
             root.selectWordAt(at);

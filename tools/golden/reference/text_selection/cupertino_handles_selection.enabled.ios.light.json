@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "scene": "text_selection/cupertino_handles_selection",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    320,
+    200
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "selection": {
+      "kind": "surface",
+      "rect": [
+        72.711,
+        90.625,
+        46.453,
+        21.375
+      ]
+    },
+    "input": {
+      "kind": "text",
+      "rect": [
+        20,
+        88,
+        280,
+        24
+      ],
+      "baseline": 105.469
+    }
+  }
+}

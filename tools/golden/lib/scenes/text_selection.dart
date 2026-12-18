@@ -3,7 +3,8 @@
 // a TextField gets on android (lib/src/text_field.dart:1668-1671 for the
 // handles, lib/src/adaptive_text_selection_toolbar.dart:321-322 for the
 // toolbar, lib/src/magnifier.dart:50-51 for the magnifier); ios and macos
-// get the Cupertino ones, which this port does not follow.
+// get the Cupertino ones (decision 0024). Two scenes take those on ios:
+// `cupertino_handles_selection` and `cupertino_magnifier`.
 //
 // Every state is reached the way a user reaches it, with a touch pointer:
 //   - collapsed cursor: a tap at the end of the second word;
@@ -39,6 +40,12 @@ const String _androidNote =
     '(text_field.dart:1630-1633, 1668-1671; '
     'adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)';
 
+/// What index.json says about the scenes with the Cupertino selection parts.
+const String _iosNote =
+    'reference rendered with platform ios, where the package uses the '
+    'Cupertino handles and magnifier of cupertino_ui '
+    '(text_field.dart:1630-1650; magnifier.dart:36-58); decision 0024';
+
 /// What index.json says about the desktop toolbar scene.
 const String _linuxNote =
     'reference rendered with platform linux, where the package uses its '
@@ -57,6 +64,20 @@ final Finder _handles = find.byWidgetPredicate(
   (Widget widget) =>
       widget is CustomPaint &&
       widget.painter.runtimeType.toString() == '_TextSelectionHandlePainter',
+);
+
+/// The box of the collapsed Cupertino handle: drawn as nothing on ios, but
+/// there to take the drag (cupertino_ui text_selection.dart:147-150), a
+/// SizedBox without a child inside the overlay's handle.
+final Finder _cupertinoCollapsedHandle = find.descendant(
+  of: find.byWidgetPredicate(
+    (Widget widget) =>
+        widget.runtimeType.toString() == '_SelectionHandleOverlay',
+  ),
+  matching: find.byWidgetPredicate(
+    (Widget widget) =>
+        widget is SizedBox && widget.child == null && widget.width == 12,
+  ),
 );
 
 RenderEditable _renderEditable(WidgetTester tester) =>
@@ -220,13 +241,16 @@ Scene _scene(
   Size size = const Size(320, 200),
   List<String> themes = const <String>['light'],
   String? clipboard = 'Clipboard text',
+  bool ios = false,
+  Map<String, Object>? tolerance,
 }) {
   return Scene(
     id: 'text_selection/$name',
     size: size,
-    platforms: const <String>['android'],
+    platforms: ios ? const <String>['ios'] : const <String>['android'],
     platformBound: true,
-    notes: const <String>[_androidNote],
+    notes: ios ? const <String>[_iosNote] : const <String>[_androidNote],
+    tolerance: tolerance,
     themes: themes,
     clipboard: clipboard,
     parts: parts,
@@ -376,6 +400,58 @@ final List<Scene> textSelectionScenes = <Scene>[
         await drag.moveBy(const Offset(-6, 0));
         await driver.tester.pump();
       }
+    },
+  ),
+  // handles_selection on ios: a double tap selects the second word, with the
+  // Cupertino handles (a long press gives a cursor in an editable field on
+  // ios); the toolbar is put away again. The port's knobs are the native
+  // 16.7 pt, not the 12 of cupertino_ui (decision 0024): the handles are no
+  // parts here, and their pixels are let through with a reason.
+  _scene(
+    'cupertino_handles_selection',
+    ios: true,
+    tolerance: const <String, Object>{
+      'max_ratio': 0.01,
+      'reason':
+          'knob 16.7, native (decision 0024): the handles of the port are '
+          'larger than the 12 of cupertino_ui (text_selection.dart:17-19), so '
+          'their pixels differ; they are not compared as parts',
+    },
+    parts: <Part>[
+      Part.surface('selection', _editable, selectionRect),
+      Part.text('input', _editable),
+    ],
+    drive: (SceneDriver driver) async {
+      final Offset word = _wordCenter(driver.tester);
+      await driver.tester.tapAt(word);
+      await driver.tester.pump(const Duration(milliseconds: 50));
+      await driver.tester.tapAt(word);
+      await driver.settle();
+      driver.tester.state<EditableTextState>(_editable).hideToolbar(false);
+    },
+  ),
+  // magnifier on ios: the collapsed handle, drawn as nothing, pressed in its
+  // middle and dragged 48 px to the left in steps of 6, the finger held; the
+  // lens comes in 150 ms (cupertino_ui magnifier.dart:329), so the scene
+  // waits past that. `container` is the lens without its shadow.
+  _scene(
+    'cupertino_magnifier',
+    ios: true,
+    parts: <Part>[
+      Part.surface('container', find.byType(RawMagnifier)).orAbsent(),
+      Part.text('input', _editable),
+    ],
+    drive: (SceneDriver driver) async {
+      await _tapCollapsed(driver);
+      final TestGesture drag = await driver.press(
+        driver.tester.getCenter(_cupertinoCollapsedHandle),
+      );
+      await driver.tester.pump();
+      for (var step = 0; step < 8; step++) {
+        await drag.moveBy(const Offset(-6, 0));
+        await driver.tester.pump();
+      }
+      await driver.tester.pump(const Duration(milliseconds: 200));
     },
   ),
 ];

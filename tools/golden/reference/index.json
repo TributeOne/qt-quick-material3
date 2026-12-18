@@ -3234,6 +3234,48 @@
       ]
     },
     {
+      "id": "text_selection/cupertino_handles_selection",
+      "size": [
+        320,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "tolerance": {
+        "max_ratio": 0.01,
+        "reason": "knob 16.7, native (decision 0024): the handles of the port are larger than the 12 of cupertino_ui (text_selection.dart:17-19), so their pixels differ; they are not compared as parts"
+      },
+      "notes": [
+        "reference rendered with platform ios, where the package uses the Cupertino handles and magnifier of cupertino_ui (text_field.dart:1630-1650; magnifier.dart:36-58); decision 0024"
+      ]
+    },
+    {
+      "id": "text_selection/cupertino_magnifier",
+      "size": [
+        320,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "reference rendered with platform ios, where the package uses the Cupertino handles and magnifier of cupertino_ui (text_field.dart:1630-1650; magnifier.dart:36-58); decision 0024"
+      ]
+    },
+    {
       "id": "text_selection/desktop_toolbar",
       "size": [
         320,

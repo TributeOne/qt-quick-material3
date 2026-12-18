@@ -1013,7 +1013,10 @@ selection controls; the port shows them on `ios` as well
 `desktop_toolbar` is rendered with the platform `linux`, where the package
 uses its Material desktop toolbar; the port shows this menu on `macos`,
 because the package gives `macos` only its Cupertino toolbar
-(`adaptive_text_selection_toolbar.dart:329-334`).
+(`adaptive_text_selection_toolbar.dart:329-334`). The two `cupertino_*`
+scenes are rendered with the platform `ios`, where the package takes the
+Cupertino handles and magnifier of `cupertino_ui`, which the port shows on
+`ios` (decision 0024).
 
 | Scene | Reached by | Parts |
 |---|---|---|
@@ -1025,6 +1028,16 @@ because the package gives `macos` only its Cupertino toolbar
 | `handles_selection` (light, dark) | a long press on "ipsum"; the toolbar it shows is put away | `handle_start`, `handle_end`, `selection`, `input` |
 | `magnifier` | the cursor's handle dragged 48 px to the left, pointer down | `container`, `lens_text`, `handle` |
 | `desktop_toolbar` (light, dark) | a double click on "ipsum", then a secondary click | `container`, `button_0..3`, `label_0..3`, `selection` |
+| `cupertino_handles_selection` (ios) | a double tap on "ipsum"; the toolbar it shows is put away | `selection`, `input` |
+| `cupertino_magnifier` (ios) | the cursor's handle, drawn as nothing on ios, dragged 48 px to the left, pointer down, 200 ms after the last step | `container`, `input` |
+
+In `cupertino_handles_selection` the handles are no parts: the port's knobs
+are the native 16.7, not the 12 of `cupertino_ui` (`text_selection.dart:17-19`;
+decision 0024), and the scene's tolerance lets their pixels through with that
+reason (`max_ratio` 0.01). A long press would give a cursor in an editable
+field on ios, so the word is selected by a double tap. The magnifier's
+`container` is the lens of `CupertinoMagnifier`, 80 by 47.5, without its
+shadow (`magnifier.dart:253-330`).
 
 Which buttons appear is decided by the framework
 (`widgets/editable_text.dart`): the order is cut, copy, paste, share, select

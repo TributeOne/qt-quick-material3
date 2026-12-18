@@ -1459,6 +1459,12 @@ QtObject {
     // after Select all and before Share (flutter: widgets/editable_text.dart:2140-2197,
     // lookUpEnabled at :2700-2708; widgets/system_context_menu.dart:158-190). The system
     // looks it up itself. The style's toolbar has no Look Up, which it cannot do.
+    // For the cursor of a text that is not empty and not hidden, Select after Paste and
+    // before Select all, where Select all is or would be, as UIKit's (native, measured on iOS
+    // against UITextView and UITextField, where the source's system menu has no Select:
+    // system_context_menu.dart:159-192 maps the toolbar's buttons only, services/
+    // text_input.dart:3135-3353 has no such item); the tool gets the name "select". The
+    // style's toolbars have no Select, as the source's.
     // Worked out only with the style's controls, the only ones it is for.
     readonly property list<string> menuActions: {
         if (!root.styleControls)
@@ -1466,7 +1472,17 @@ QtObject {
         const actions = root.actions.slice();
         // iOS only, as lookUpEnabled; on macOS the system's menu (a tool) has the native
         // entries itself, and the style's the source's
-        if (!root.cupertino || root.collapsed || root.obscured || root.selectedText.trim() === "")
+        if (!root.cupertino)
+            return actions;
+        if (root.collapsed) {
+            if (!root.obscured && (root.input?.length ?? root.area?.length ?? 0) > 0) {
+                const all = actions.indexOf("selectAll");
+                const share = actions.indexOf("share");
+                actions.splice(all >= 0 ? all : share >= 0 ? share : actions.length, 0, "select");
+            }
+            return actions;
+        }
+        if (root.obscured || root.selectedText.trim() === "")
             return actions;
         const share = actions.indexOf("share");
         actions.splice(share < 0 ? actions.length : share, 0, "lookUp");
@@ -1629,6 +1645,15 @@ QtObject {
                 root.showToolbar(false, false);
             else
             // handles where the toolbar was a finger's (text_field.dart:1418-1424)
+            if (!root.atPointer)
+                root.showing = root.shouldShow(false);
+        } else if (action === "select") {
+            // UIKit's Select of the system's menu (see menuActions): the word at the cursor,
+            // by the source's rule of a word (native, measured on iOS against UITextView and
+            // UITextField; which word UIKit takes at a word's edge is not measured); the
+            // handles as after Select all, and the menu shows again with the selection's
+            // actions
+            root.selectWordAt(root.cursorPosition());
             if (!root.atPointer)
                 root.showing = root.shouldShow(false);
         } else if (action === "share") {

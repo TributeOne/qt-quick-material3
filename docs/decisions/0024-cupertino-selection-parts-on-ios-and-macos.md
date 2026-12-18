@@ -91,6 +91,10 @@ UITextView" (or UITextField). They deviate from the source:
   does not; the middle taken), and not below the box of a field of one line, a
   supporting text below it not counted (but for the knob itself where it reaches below the
   box).
+- The system's edit menu of the cursor, in a text that is not empty and not hidden, has
+  Select after Paste and before Select All, as UIKit's; it selects the word at the cursor
+  and the menu shows again with the selection's actions. The source's system menu has no
+  Select, and the style's toolbars have none either.
 - The system's edit menu is given the selection's box with the handles' knobs as its target,
   as UITextView gives it, so that it stands clear of the knobs and a press on a knob drags
   its handle.

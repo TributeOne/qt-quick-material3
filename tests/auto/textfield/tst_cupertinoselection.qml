@@ -756,6 +756,62 @@ TestCase {
         testCase.focusBefore(row.tag);
     }
 
+    // The menu of the cursor, shown by a tap on the cursor of a field with the focus
+    function showCaretMenu(field: TextField) {
+        field.forceActiveFocus();
+        const end = testCase.middleOf(field, 10);
+        testCase.tap(field, end.x, end.y);
+        wait(Application.styleHints.mouseDoubleClickInterval + 50);
+        compare(field.cursorPosition, 10);
+        testCase.tap(field, end.x, end.y);
+        wait(0);
+    }
+
+    // The system's menu of the cursor has UIKit's Select after Paste and before Select All
+    // (native, measured on iOS against UITextView and UITextField; the source's has none): it
+    // selects the word at the cursor, and the menu shows again with the selection's actions.
+    // A field that hides its text and an empty one have none.
+    function test_menuSelect() {
+        const stage = createStage();
+        const field = stage.field;
+        stage.Theme.selectionMenu = stage.menu;
+        // text on the clipboard where it is the process's own, so that Paste is there
+        const ownClipboard = Qt.platform.pluginName === "offscreen";
+        if (ownClipboard) {
+            stage.source.selectAll();
+            stage.source.copy();
+        }
+        testCase.showCaretMenu(field);
+        const handles = field.selectionHandles;
+        compare(stage.menu.calls.join(" "), "show");
+        let actions = stage.menu.lastActions;
+        const select = actions.indexOf("select");
+        verify(select >= 0, actions.join(","));
+        compare(actions[select + 1], "selectAll", actions.join(","));
+        if (ownClipboard)
+            compare(actions[select - 1], "paste", actions.join(","));
+        compare(handles.actions.indexOf("select"), -1);
+        stage.menu.triggered("select", "");
+        wait(0);
+        compare(field.selectedText, "beta");
+        compare(stage.menu.calls.join(" "), "show show");
+        actions = stage.menu.lastActions;
+        verify(actions.indexOf("copy") >= 0, actions.join(","));
+        compare(actions.indexOf("select"), -1, actions.join(","));
+        verify(field.endHandleItem);
+        // hidden, and empty: no Select. The list the system's menu gets for the cursor, read
+        // directly, so that neither the clipboard nor a menu of before can decide it
+        field.echoMode = TextInput.Password;
+        field.cursorPosition = 10;
+        verify(handles.collapsed);
+        verify(handles.menuActions.indexOf("selectAll") >= 0, handles.menuActions.join(","));
+        compare(handles.menuActions.indexOf("select"), -1, handles.menuActions.join(","));
+        field.echoMode = TextInput.Normal;
+        field.text = "";
+        verify(handles.collapsed);
+        compare(handles.menuActions.indexOf("select"), -1, handles.menuActions.join(","));
+    }
+
     // Not supported, or a text that cannot be edited: the toolbar
     function test_menuFallback() {
         const stage = createStage();
@@ -1052,6 +1108,7 @@ TestCase {
         property alias lines: lines
         property alias loupe: loupe
         property alias menu: menu
+        property alias source: source
 
         anchors.fill: parent
 
@@ -1097,6 +1154,13 @@ TestCase {
             width: 300
             readOnly: true
             text: testCase.words
+        }
+
+        TextInput {
+            id: source
+
+            visible: false
+            text: "Clipboard text"
         }
     }
 

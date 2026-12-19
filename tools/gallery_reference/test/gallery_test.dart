@@ -29,6 +29,10 @@ void main() {
       find.text('Not mirrored yet'),
       findsNWidgets(galleryPages.where((page) => page.pending).length),
     );
+    expect(
+      find.text('Not in the original'),
+      findsNWidgets(galleryPages.where((page) => page.absent).length),
+    );
 
     await tester.tap(find.text('Buttons'));
     await tester.pumpAndSettle();

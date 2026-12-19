@@ -34,6 +34,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Shapes`, `Elevations`, `StateLayers` |
+| Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, from Material's Android library: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
 
@@ -62,7 +63,7 @@ target_link_libraries(myapp PRIVATE Material3::Material3)
 
 `add_subdirectory(qt-quick-material3)` works the same way. Inside another project the
 tests, the gallery and the comparison tool are not built. The build needs Qt Quick
-Controls and, as a tool only, Qt Shader Tools.
+Controls, Qt Quick Shapes, Qt Quick Layouts and, as a tool only, Qt Shader Tools.
 
 Select the style before the app loads its QML:
 
@@ -1108,6 +1109,164 @@ QQuickStyle::setFallbackStyle("Material");
 - With a static Qt (iOS), the app's QML has to import `QtQuick.Controls.Material`
   somewhere, so that the plugin of Qt's Material style is linked.
 
+### Components from another origin
+
+A component of Material 3 that Flutter's Material library does not have comes from
+Material's library for Android views, material-components-android, or, where that has none
+either, from the specification's own numbers
+([decision 0025](docs/decisions/0025-parts-the-source-lacks.md)). It is tested against the
+numbers of its origin, which its files name with file and line; it has no picture of an
+original to be compared with, so a wrong reading of the origin shows only in those tests and
+in use. Its page in the gallery has no counterpart in the counter gallery, which lists it
+as not in the original.
+
+| Component | Origin |
+|---|---|
+| `SwipeableListItem`, `ListItemRevealLayout` | material-components-android (its `ListItemLayout`, `ListItemCardView` and `ListItemRevealLayout`), with AndroidX customview (`ViewDragHelper`) and numbers of the Android framework; versions in `cmake/SourcePin.cmake` |
+
+#### Swipeable list item
+
+A row whose content is swiped sideways to reveal buttons
+(`src/material3/swipeablelistitem/SwipeableListItem.qml`). The app gives the content, any item
+(a `ListTile` here), and the buttons of each side in a `ListItemRevealLayout`; the row moves
+the content, lays out and scales the buttons, fades the content toward a full swipe and slides
+to the state at the release. The buttons are the style's own, an `IconButton` here. The sizes
+below, 64 wide, as high as the row, 2 at each side, are those of the original's catalog
+sample, not of the component.
+
+```qml
+import QtQuick
+import QtQuick.Layouts
+import Material3
+
+ListView {
+    model: tracks
+    delegate: SwipeableListItem {
+        id: row
+
+        required property string title
+
+        width: ListView.view.width
+        onSwipeStateChanged: {
+            if (row.swipeState === SwipeableListItem.SwipePrimaryAction) {
+                playNext(row.title)
+                // never leave a row fully swiped: close it, or remove it from the model
+                row.setSwipeState(SwipeableListItem.Closed, null, true)
+            }
+        }
+
+        swipeableItem: ListTile { title: row.title; onClicked: play(row.title) }
+        // each button with a text: its name for assistive technology
+        // revealed by a swipe toward the end, to the right without LayoutMirroring
+        startRevealLayout: ListItemRevealLayout {
+            primaryActionSwipeMode: ListItemRevealLayout.Indirect
+
+            // the primary action: the first button of the start side
+            IconButton {
+                implicitWidth: 64; height: parent.height
+                Layout.leftMargin: 2; Layout.rightMargin: 2
+                variant: IconButton.Filled; icon.name: "playlist_play"
+                text: qsTr("Play next")
+                onClicked: playNext(row.title)
+            }
+            IconButton {
+                implicitWidth: 64; height: parent.height
+                Layout.leftMargin: 2; Layout.rightMargin: 2
+                variant: IconButton.FilledTonal; icon.name: "queue_music"
+                text: qsTr("Add to queue")
+                onClicked: addToQueue(row.title)
+            }
+        }
+        endRevealLayout: ListItemRevealLayout {
+            // the default: no full swipe on this side
+            primaryActionSwipeMode: ListItemRevealLayout.Disabled
+
+            IconButton {
+                implicitWidth: 64; height: parent.height
+                Layout.leftMargin: 2; Layout.rightMargin: 2
+                variant: IconButton.FilledTonal; icon.name: "playlist_add"
+                text: qsTr("Add to playlist")
+                onClicked: addToPlaylist(row.title)
+            }
+        }
+    }
+}
+```
+
+- `primaryActionSwipeMode`: `Disabled` stops the content 16 past the buttons; `Indirect` stops
+  it at the buttons first, and a second swipe, or a slow one past the middle toward the full
+  width, is the primary action; `Direct` goes to the primary action with a fast swipe at once,
+  for a side with one button. The primary button is the first of the start side and the last
+  of the end side.
+- `swipeState` is `Closed`, `Dragging`, `Settling`, `Open` or `SwipePrimaryAction`;
+  `swipeStateChanged()` comes with each change, `activeRevealLayout` says which side is
+  revealed. A handler of `swipeStateChanged()` may call `setSwipeState()`, as the example does:
+  the call waits until every handler has been told of the change and runs right after it (of
+  several such calls in one handler round, the last one). A row that goes from `Open` on one
+  side to `Open` on the other tells no change of the state, only of `activeRevealLayout`.
+- A side that is gone while it is open closes the row at once, to `Closed`: its layout
+  removed, its last button hidden, or the other side's in its place after a change of
+  `LayoutMirroring`. After a slide, and when the row's width or the side's buttons change, an
+  open row rests at the side's width as it is then.
+- A side that is not revealed is invisible: its buttons are not drawn, take no press, and are
+  not in the Tab chain; Qt tells assistive technology that their elements are invisible, which
+  Qt's bridges for macOS and iOS leave out (other platforms are not tested). The app sets
+  nothing on its buttons for that. When a side closes while one of its buttons has the keyboard
+  focus, the focus goes to the content; opening a side moves no focus.
+- At the full swipe (`SwipePrimaryAction`) the content, faded out, is disabled: it takes no
+  press, is not in the Tab chain, and assistive technology finds it invisible.
+- The row clips what is in it: the content moved out of it is neither drawn nor pressed there,
+  as Android's views clip their children by default.
+- `setSwipeState(state, layout, animate)` goes to a state. It is also the way to reveal a side
+  from the keyboard or for an assistive tool: an action of the app calls it. The row has no
+  keys of its own, as the original has none.
+- A mouse swipes once it went more than 8 pixels sideways, the original's touch slop, and more
+  sideways than up or down by then: a click with a little jitter stays a click, and a mouse's
+  drag of a list stays the list's. A wheel or a touchpad's sideways scroll does not swipe: the
+  original has no such input, and nothing is ported for it.
+- A `Switch` or a `Slider` in the content keeps its sideways drag, with a finger and with a
+  mouse: it keeps the press before the row's distance is reached. A drag beside it swipes the
+  row.
+- A finger keeps the row only once it went 18 pixels sideways; a slanted move, or one that
+  turns up or down before that, is the list's, which then scrolls. From the start of the swipe
+  on, the row keeps the touch (`keepTouchGrab`). Inside a list scrolled by a scroller that
+  holds presses before it lets an item have them, the app marks the row so that its press goes
+  through at once (in the native toolkit qt-native-extras: `PlatformScroller.pressAtOnce`); the
+  style needs no type of a toolkit for it. A swipe that begins inside a page navigator's back
+  strip at the window's edge is the back swipe, not the row's.
+
+Known differences from the original:
+
+- **Slop:** a finger's swipe begins after the style's 18 pixels, the distance after which
+  `Switch` and `Slider` begin their drags and which agrees with the scrollers around the row,
+  not after the Android framework's touch slop of 8 dp, which only a mouse has here
+  (`swipearea.h`).
+- **Velocity:** the velocity at the release is Qt's estimate of the pointer's velocity, not
+  Android's `VelocityTracker`; below 50 it counts as 0 and it is at most 8000 a second, the
+  framework's fling limits. The library's threshold of 500 is pixels a second on Android,
+  not scaled by the density; it is taken here as 500 logical pixels a second (`swipemotion.h`).
+- **No margins:** Qt's items have none, so the content's and the reveal layouts' own margins
+  of the original are 0. A button's `Layout.leftMargin` and `Layout.rightMargin` stand for the
+  margins of a child of the original's reveal layout (`ListItemRevealLayout.qml`).
+- **Hidden buttons:** which buttons count is said by their `visible` while their side is
+  revealed. A closed side is invisible, which makes its buttons invisible too, so a button that
+  an app hides or shows while its side is closed counts as it did until the side is revealed
+  again, and before a side was ever revealed all its buttons count
+  (`ListItemRevealLayout.qml`).
+- **Icons that fade** are those of `IconButton` children; the original fades the icons of
+  every `MaterialButton`.
+- **A drag that is taken away** (a popup, the window) is released here without a velocity,
+  this project's choice: the original's source says nothing of where the content goes then.
+- **Assistive technology:** the original makes each enabled, visible button with a content
+  description a custom action of the content, labelled with it. Qt Quick's `Accessible` has no
+  custom actions, only its fixed ones (press, toggle, increase, ...), so the buttons are
+  reachable only while their side is revealed, as buttons of their own. The specification
+  says: "Swipeable list items should include alternative ways to access hidden actions, such
+  as a more icon." (m3.material.io/components/lists, the guidelines tab, read 2026-12-19). An
+  app must offer the actions in another way too, a menu of the row for example.
+- Not ported: the card's segmented shapes (Material 3 Expressive; the content's container is
+  square) and its checked and selected color, secondaryContainer: the row is not checkable.
+
 ## Known differences from the original
 
 Each is stated where the code is, with its sources; the file is named here.
@@ -1397,10 +1556,10 @@ Each is stated where the code is, with its sources; the file is named here.
 
 ## Build and test
 
-Requirements: Qt 6.9 or later with Qt Quick Controls and Qt Shader Tools, CMake 3.21 or
-later, Ninja; for iOS, Xcode. Tested with Qt 6.11.3 only, on macOS and in the iOS
-Simulator; 6.9, which brought `SafeArea`, is the minimum the build declares and is not
-tested. The paths below assume Qt in `~/Qt/6.11.3`.
+Requirements: Qt 6.9 or later with Qt Quick Controls, Qt Quick Shapes, Qt Quick Layouts and
+Qt Shader Tools, CMake 3.21 or later, Ninja; for iOS, Xcode. Tested with Qt 6.11.3 only, on
+macOS and in the iOS Simulator; 6.9, which brought `SafeArea`, is the minimum the build
+declares and is not tested. The paths below assume Qt in `~/Qt/6.11.3`.
 
 ### macOS
 

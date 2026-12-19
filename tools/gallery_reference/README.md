@@ -68,11 +68,18 @@ is enough to check that it builds: `flutter build ios --release --no-codesign`.
 - A new or changed page of the gallery gets its counterpart here in the same commit
   (CONTRIBUTING.md, "Gallery"). A page without one yet is listed as
   `GalleryPage.pending('<Title>')` in `lib/pages.dart` and opens a placeholder.
+- The page of a component that the original does not have, one from Material's Android
+  library or the specification
+  ([decision 0025](../../docs/decisions/0025-parts-the-source-lacks.md)), has no counterpart
+  and never gets one. It is listed as `GalleryPage.absent('<Title>')` in its place in
+  `lib/pages.dart`, is marked "Not in the original" on the start page and opens a
+  placeholder that says so. `check_pages.py` compares its title and its place and nothing
+  else, also with `--strict`. Such pages: Swipeable List Item.
 - A page here starts with the header comment of its QML page, and has its controls, texts
   and states in the same order. A control of the original stands for the port's control of
   the same name.
 - `check_pages.py` (the CTest entry `gallery/pages`) fails when the titles or their order
-  differ, when the file of a page that is not pending is missing, or when the fixed texts
+  differ, when the file of a page that is neither pending nor absent is missing, or when the fixed texts
   of such a page differ: in QML each `PageText` and each section heading whose text is a
   string literal, in Dart each `PageText('...')` and `SectionTitle('...')` with one. A text
   with a value filled in is not compared. `--strict` also fails while a page is pending.

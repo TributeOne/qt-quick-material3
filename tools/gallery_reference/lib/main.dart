@@ -91,7 +91,9 @@ class StartPage extends StatelessWidget {
       MaterialPageRoute<void>(
         builder: (BuildContext context) => Scaffold(
           appBar: AppBar(title: Text(page.title)),
-          body: page.builder?.call(context) ?? const _PendingPage(),
+          body:
+              page.builder?.call(context) ??
+              (page.absent ? const _AbsentPage() : const _PendingPage()),
         ),
       ),
     );
@@ -120,7 +122,11 @@ class StartPage extends StatelessWidget {
           for (final GalleryPage page in galleryPages)
             ListTile(
               title: Text(page.title),
-              subtitle: page.pending ? const Text('Not mirrored yet') : null,
+              subtitle: page.pending
+                  ? const Text('Not mirrored yet')
+                  : page.absent
+                  ? const Text('Not in the original')
+                  : null,
               onTap: () => _open(context, page),
             ),
         ],
@@ -176,6 +182,25 @@ class _Choice<T> extends StatelessWidget {
 }
 
 /// What a page without a counterpart yet shows.
+/// The placeholder of a page whose component the original lacks: it comes
+/// from another origin (docs/decisions/0025).
+class _AbsentPage extends StatelessWidget {
+  const _AbsentPage();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Padding(
+        padding: EdgeInsets.all(16),
+        child: PageText(
+          'The original has no such component. The page in the Qt gallery '
+          'shows one from another origin.',
+        ),
+      ),
+    );
+  }
+}
+
 class _PendingPage extends StatelessWidget {
   const _PendingPage();
 

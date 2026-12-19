@@ -1,0 +1,1330 @@
+// SPDX-License-Identifier: BSD-3-Clause
+#include "../ink/steppedscene.h"
+
+#include <QtQuick/QQuickWindow>
+#include <QtQml/QQmlContext>
+#include <QtQml/QQmlExpression>
+#include <QtQml/QQmlProperty>
+#include <QtCore/QRegularExpression>
+#include <QtGui/QPointingDevice>
+#include <QtTest/QSignalSpy>
+#include <QtCore/QFile>
+
+#include <cmath>
+
+// SwipeableListItem on the test's own clock (ink/steppedscene.h): its layout, its slides, the
+// reveal of its buttons, the fade of its content, and its presses under a mouse and a finger,
+// alone and in a Flickable. The numbers are those of material-components-android 1.14.0 and
+// what it inherits (src/material3/swipeablelistitem/swipemotion.h has the references); the
+// functions themselves are tested in tst_swipemotion.cpp.
+//
+// The row is 400 wide. Its start side has two buttons 64 wide with 2 at each side, Indirect:
+// open at 136, the full swipe at 400, the drag stops at 416. Its end side has one such button,
+// Disabled: open at 68, the drag stops at 84. The drag range of a slide is 136 + 16 + 68 + 16 =
+// 236. The expected values of the curves were computed outside of this project's code: the
+// open slide by solving the cubic Bezier curve (0.42, 1.67, 0.21, 0.9) for x = t / 350, the
+// other slides as (t - 1)^5 + 1 of t / duration.
+class tst_SwipeableListItem : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void init();
+    void closedAtFirst();
+    void openAtOnce();
+    void openAtOnceMirrored();
+    void openSlide_data();
+    void openSlide();
+    void closeSlide_data();
+    void closeSlide();
+    void primarySlide_data();
+    void primarySlide();
+    void keepsItsPlaceWhenTheWidthChanges();
+    void dragBeginsAfterTheSlop();
+    void dragStopsPastTheFullSwipe();
+    void dragStopsPastOpenWhenDisabled();
+    void buttonsTakeTheirShare();
+    void contentFades();
+    void slowRelease_data();
+    void slowRelease();
+    void flingFromClosed_data();
+    void flingFromClosed();
+    void flingFromOpenIsThePrimaryAction();
+    void flingBackFromThePrimaryActionOnAButton();
+    void dragTakenAwayIsReleased();
+    void swipeDisabled();
+    void tapReachesTheContent();
+    void tapReachesARevealedButton();
+    void dragCancelsTheContentsPress();
+    void verticalMoveScrollsTheList();
+    void slantedMoveScrollsTheList();
+    void turnedMoveScrollsTheList();
+    void sidewaysMoveKeepsTheRow();
+    void fastSwipeReachesTheRow();
+    void listFlingsFromARow();
+    void rowsOfAListView();
+    void readmeExampleClosesFromTheStateHandler();
+    void closeAskedDuringAStateChangeSlides();
+    void noStateChangeAtCreation();
+    void hiddenButtonsDoNotCount();
+    void secondFingerLeavesTheDrag();
+    void otherPointerAfterAStolenPress();
+    void openSlideRestsAtTheRealWidth();
+    void resizeDuringASlide();
+    void removedLayoutCloses();
+    void emptiedLayoutCloses();
+    void mirroringFlipCloses();
+    void closingSideGivesTheFocusToTheContent();
+    void mouseClickWithJitterClicks();
+    void mouseInAFlickable();
+    void rowClipsItsContent();
+    void fingerFlingFromOpen();
+    void flingInARotatedParent();
+    void unanimatedCallFromTheSettlingHandler();
+    void controlInTheContent_data();
+    void controlInTheContent();
+    void primaryActionDisablesTheContent();
+
+private:
+    QPointingDevice *m_touch = nullptr;
+};
+
+static QByteArray rowQml(const QByteArray &startMode = "Indirect", const QByteArray &extra = {})
+{
+    const QByteArray button = "implicitWidth: 64; height: parent.height\n"
+                              "Layout.leftMargin: 2; Layout.rightMargin: 2\n";
+    return "SwipeableListItem { id: row; objectName: \"row\"; width: 400; y: 100\n"
+           "property string told: \"\"\n"
+           // the states from the row's creation on
+           "property bool made: false\n"
+           "Component.onCompleted: made = true\n"
+           "onSwipeStateChanged: if (made) told += swipeState\n"
+           "readonly property color surface: Theme.colorScheme.surface\n"
+           "function go(state, side, animate) { row.setSwipeState(state, side > 0 ? startLayout"
+           " : side < 0 ? endLayout : null, animate) }\n"
+            + extra
+            + "swipeableItem: ListTile { objectName: \"tile\"; title: \"Track\" }\n"
+              "startRevealLayout: ListItemRevealLayout { id: startLayout; objectName: \"start\"\n"
+              "primaryActionSwipeMode: ListItemRevealLayout."
+            + startMode
+            + "\n"
+              "IconButton { objectName: \"play\"; variant: IconButton.Filled\n"
+              "icon.name: \"play_arrow\"\n"
+            + button
+            + "}\n"
+              "IconButton { objectName: \"queue\"; variant: IconButton.FilledTonal\n"
+              "icon.name: \"queue_music\"\n"
+            + button
+            + "} }\n"
+              "endRevealLayout: ListItemRevealLayout { id: endLayout; objectName: \"end\"\n"
+              "IconButton { objectName: \"playlist\"; variant: IconButton.FilledTonal\n"
+              "icon.name: \"playlist_add\"\n"
+            + button + "} } }";
+}
+
+static QByteArray inWindow(const QByteArray &qml)
+{
+    return "import QtQuick.Layouts\n"
+           "Item { width: 400; height: 300; Theme.platform: Theme.MacOS\n"
+           "Theme.brightness: Theme.Light\n"
+            + qml + "\n}";
+}
+
+static QByteArray inList(const QByteArray &qml)
+{
+    return "Flickable { objectName: \"list\"; anchors.fill: parent; contentHeight: 1000\n" + qml
+            + "}";
+}
+
+// A mouse or a finger
+struct Pointer
+{
+    Pointer(QQuickWindow *w, QPointingDevice *touch) : window(w), device(touch) { }
+    void press(QPoint to)
+    {
+        at = to;
+        if (device)
+            QTest::touchEvent(window, device).press(0, at, window);
+        else
+            QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, at);
+    }
+    // A mouse's events have the given milliseconds between them on their clock, which the
+    // velocity is computed from; a finger's are a frame apart
+    void move(QPoint by, int milliseconds = 10)
+    {
+        at += by;
+        if (device) {
+            QTest::qWait(milliseconds);
+            QTest::touchEvent(window, device).move(0, at, window);
+            waitForFrame(window);
+        } else {
+            QTest::mouseMove(window, at, milliseconds);
+        }
+    }
+    static void waitForFrame(QQuickWindow *window)
+    {
+        QSignalSpy frames(window, &QQuickWindow::afterAnimating);
+        window->update();
+        (void)frames.wait(1000);
+    }
+    void release(int milliseconds = 10)
+    {
+        if (device)
+            QTest::touchEvent(window, device).release(0, at, window);
+        else
+            QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, at, milliseconds);
+    }
+
+    QQuickWindow *window;
+    QPointingDevice *device;
+    QPoint at;
+};
+
+struct Row
+{
+    explicit Row(const SteppedScene &scene)
+        : item(scene.find(QStringLiteral("row"))),
+          tile(scene.find(QStringLiteral("tile"))),
+          start(scene.find(QStringLiteral("start"))),
+          end(scene.find(QStringLiteral("end"))),
+          play(scene.find(QStringLiteral("play"))),
+          queue(scene.find(QStringLiteral("queue"))),
+          playlist(scene.find(QStringLiteral("playlist")))
+    {
+    }
+
+    qreal offset() const { return item->property("swipeOffset").toReal(); }
+    int state() const { return item->property("swipeState").toInt(); }
+    QString told() const { return item->property("told").toString(); }
+    QQuickItem *background() const
+    {
+        return item->property("background").value<QQuickItem *>();
+    }
+    void go(int state, int side, bool animate) const
+    {
+        QVERIFY(QMetaObject::invokeMethod(item, "go", Q_ARG(QVariant, state),
+                                          Q_ARG(QVariant, side), Q_ARG(QVariant, animate)));
+    }
+    // The middle of the row in the window
+    QPoint center() const { return item->mapToScene({ 200, item->height() / 2 }).toPoint(); }
+    static qreal iconOpacity(QQuickItem *button)
+    {
+        return button->property("iconItem").value<QQuickItem *>()->opacity();
+    }
+
+    QQuickItem *item;
+    QQuickItem *tile;
+    QQuickItem *start;
+    QQuickItem *end;
+    QQuickItem *play;
+    QQuickItem *queue;
+    QQuickItem *playlist;
+};
+
+enum { Dragging = 1, Settling = 2, Closed = 3, Open = 4, Primary = 5 };
+
+#define NEAR(actual, expected, tolerance)                                                     \
+    QVERIFY2(std::abs((actual) - (expected)) <= (tolerance),                                  \
+             qPrintable(QStringLiteral("%1, expected %2").arg(actual).arg(expected)))
+
+#define SCENE(qml)                                                                            \
+    SteppedScene scene(inWindow(qml));                                                        \
+    QVERIFY(scene.isValid());                                                                 \
+    Row row(scene);                                                                           \
+    QVERIFY(row.item && row.tile && row.start && row.end && row.play && row.queue            \
+            && row.playlist)
+
+void tst_SwipeableListItem::initTestCase()
+{
+    m_touch = QTest::createTouchDevice();
+    SteppedScene scene("Item { width: 10; height: 10 }");
+    QVERIFY(scene.isValid());
+    (void)QTest::qWaitFor([] {
+        return QGuiApplication::applicationState() == Qt::ApplicationActive;
+    }, 1000);
+}
+
+// A binding loop or a script error of the row fails any test
+void tst_SwipeableListItem::init()
+{
+    QTest::failOnWarning(
+            QRegularExpression(QStringLiteral("Binding loop|TypeError|ReferenceError")));
+}
+
+void tst_SwipeableListItem::closedAtFirst()
+{
+    SCENE(rowQml());
+    QCOMPARE(row.state(), int(Closed));
+    QCOMPARE(row.offset(), 0.0);
+    QCOMPARE(row.item->height(), row.tile->implicitHeight());
+    QCOMPARE(row.tile->x(), 0.0);
+    QCOMPARE(row.tile->width(), 400.0);
+    QCOMPARE(row.tile->opacity(), 1.0);
+    for (QQuickItem *layout : { row.start, row.end }) {
+        QCOMPARE(layout->width(), 0.0);
+        QVERIFY(!layout->isVisible());
+    }
+    QCOMPARE(row.start->property("intrinsicWidth").toReal(), 136.0);
+    QCOMPARE(row.end->property("intrinsicWidth").toReal(), 68.0);
+    // transparent while closed (m3_list_item_background_color_selector.xml:21)
+    QCOMPARE(row.background()->property("color").value<QColor>().alpha(), 0);
+    QCOMPARE(row.told(), QString());
+}
+
+void tst_SwipeableListItem::openAtOnce()
+{
+    SCENE(rowQml());
+    row.go(Open, 1, false);
+    QCOMPARE(row.offset(), 136.0);
+    QCOMPARE(row.state(), int(Open));
+    QCOMPARE(row.told(), QStringLiteral("4"));
+    QCOMPARE(row.tile->x(), 136.0);
+    QCOMPARE(row.background()->x(), 136.0);
+    QCOMPARE(row.item->property("activeRevealLayout").value<QQuickItem *>(), row.start);
+    QCOMPARE(row.start->x(), 0.0);
+    QCOMPARE(row.start->width(), 136.0);
+    QVERIFY(row.start->isVisible());
+    QVERIFY(!row.end->isVisible());
+    QCOMPARE(row.play->x(), 2.0);
+    QCOMPARE(row.play->width(), 64.0);
+    QCOMPARE(row.queue->x(), 70.0);
+    QCOMPARE(row.queue->width(), 64.0);
+    QCOMPARE(Row::iconOpacity(row.play), 1.0);
+    // colorSurface while swiped (tokens.xml:24)
+    QCOMPARE(row.background()->property("color").value<QColor>(),
+             row.item->property("surface").value<QColor>());
+    QCOMPARE(row.end->width(), 0.0);
+
+    row.go(Open, -1, false);
+    QCOMPARE(row.offset(), -68.0);
+    QCOMPARE(row.end->x(), 332.0);
+    QCOMPARE(row.end->width(), 68.0);
+    QCOMPARE(row.playlist->x(), 2.0);
+    QCOMPARE(row.start->width(), 0.0);
+    // the state stays Open: activeRevealLayout tells the side
+    QCOMPARE(row.item->property("activeRevealLayout").value<QQuickItem *>(), row.end);
+    row.go(Closed, 0, false);
+    QCOMPARE(row.offset(), 0.0);
+    QCOMPARE(row.told(), QStringLiteral("43"));
+}
+
+// The start side is the right one with LayoutMirroring, and its first button, the primary one,
+// lies at the outer edge
+void tst_SwipeableListItem::openAtOnceMirrored()
+{
+    SCENE(rowQml("Indirect", "LayoutMirroring.enabled: true\n"));
+    row.go(Open, 1, false);
+    QCOMPARE(row.offset(), -136.0);
+    QCOMPARE(row.start->x(), 264.0);
+    QCOMPARE(row.start->width(), 136.0);
+    QCOMPARE(row.play->x(), 70.0);
+    QCOMPARE(row.queue->x(), 2.0);
+    row.go(Open, -1, false);
+    QCOMPARE(row.offset(), 68.0);
+    QCOMPARE(row.end->x(), 0.0);
+}
+
+void tst_SwipeableListItem::openSlide_data()
+{
+    QTest::addColumn<int>("milliseconds");
+    QTest::addColumn<qreal>("value");
+    QTest::newRow("35") << 35 << 0.396854817;
+    QTest::newRow("70") << 70 << 0.772594689;
+    QTest::newRow("105") << 105 << 1.035918427;
+    QTest::newRow("175") << 175 << 1.061086481;
+    QTest::newRow("245") << 245 << 1.003646703;
+    QTest::newRow("315") << 315 << 0.991513087;
+    QTest::newRow("350") << 350 << 1.0;
+}
+
+void tst_SwipeableListItem::openSlide()
+{
+    QFETCH(int, milliseconds);
+    QFETCH(qreal, value);
+    SCENE(rowQml());
+    row.go(Open, 1, true);
+    scene.step(0);
+    QCOMPARE(row.state(), int(Settling));
+    QCOMPARE(row.offset(), 0.0);
+    scene.step(milliseconds);
+    NEAR(row.offset(), 136.0 * value, 0.3);
+    QCOMPARE(row.state(), milliseconds >= 350 ? int(Open) : int(Settling));
+    QCOMPARE(row.told(), milliseconds >= 350 ? QStringLiteral("24") : QStringLiteral("2"));
+}
+
+void tst_SwipeableListItem::closeSlide_data()
+{
+    // floor((136 / 236 + 1) * 256) = 403
+    QTest::addColumn<int>("milliseconds");
+    QTest::addColumn<qreal>("value");
+    QTest::newRow("40") << 40 << 0.407063897;
+    QTest::newRow("100") << 100 << 0.759736438;
+    QTest::newRow("200") << 200 << 0.967569402;
+    QTest::newRow("402") << 402 << -1.0;
+    QTest::newRow("403") << 403 << 1.0;
+}
+
+void tst_SwipeableListItem::closeSlide()
+{
+    QFETCH(int, milliseconds);
+    QFETCH(qreal, value);
+    SCENE(rowQml());
+    row.go(Open, 1, false);
+    row.go(Closed, 0, true);
+    scene.step(0);
+    scene.step(milliseconds);
+    if (value < 0) {
+        // a moment before the end it still slides
+        QVERIFY(row.offset() > 0.0);
+        QCOMPARE(row.state(), int(Settling));
+        return;
+    }
+    NEAR(row.offset(), 136.0 * (1.0 - value), 0.3);
+    QCOMPARE(row.state(), milliseconds >= 403 ? int(Closed) : int(Settling));
+    if (milliseconds >= 403) {
+        QCOMPARE(row.told(), QStringLiteral("423"));
+        QCOMPARE(row.background()->property("color").value<QColor>().alpha(), 0);
+        QVERIFY(!row.start->isVisible());
+    }
+}
+
+void tst_SwipeableListItem::primarySlide_data()
+{
+    // (400 / 236 + 1) * 256 = 689.9: at most 600
+    QTest::addColumn<int>("milliseconds");
+    QTest::addColumn<qreal>("value");
+    QTest::newRow("50") << 50 << 0.352772151;
+    QTest::newRow("150") << 150 << 0.762695312;
+    QTest::newRow("300") << 300 << 0.968750000;
+    QTest::newRow("600") << 600 << 1.0;
+}
+
+void tst_SwipeableListItem::primarySlide()
+{
+    QFETCH(int, milliseconds);
+    QFETCH(qreal, value);
+    SCENE(rowQml());
+    row.go(Primary, 1, true);
+    scene.step(0);
+    scene.step(milliseconds);
+    NEAR(row.offset(), 400.0 * value, 0.3);
+    QCOMPARE(row.state(), milliseconds >= 600 ? int(Primary) : int(Settling));
+    if (milliseconds >= 600) {
+        // the full swipe: the content has faded out, the primary button fills the row
+        QCOMPARE(row.tile->opacity(), 0.0);
+        QCOMPARE(row.background()->opacity(), 0.0);
+        QCOMPARE(row.play->width(), 386.0);
+        QCOMPARE(row.queue->width(), 6.0);
+        QCOMPARE(Row::iconOpacity(row.queue), 0.0);
+        QCOMPARE(row.told(), QStringLiteral("25"));
+    }
+}
+
+void tst_SwipeableListItem::keepsItsPlaceWhenTheWidthChanges()
+{
+    SCENE(rowQml());
+    row.go(Primary, 1, false);
+    row.item->setWidth(300);
+    QCOMPARE(row.offset(), 300.0);
+    row.go(Open, -1, false);
+    row.item->setWidth(400);
+    QCOMPARE(row.offset(), -68.0);
+    QCOMPARE(row.end->x(), 332.0);
+}
+
+// The way up to the slop does not count: with a finger the drag begins after 18 pixels, here
+// at the move to 21
+void tst_SwipeableListItem::dragBeginsAfterTheSlop()
+{
+    SCENE(rowQml());
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    for (int i = 0; i < 6; ++i)
+        pointer.move({ 3, 0 });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.offset(), 0.0);
+    QCOMPARE(row.state(), int(Closed));
+    // nothing kept before the slop (SwipeArea: no early keep)
+    QQuickItem *area = row.item->property("contentItem").value<QQuickItem *>();
+    QVERIFY(!area->keepTouchGrab());
+    QVERIFY(!row.tile->keepTouchGrab());
+    pointer.move({ 3, 0 });
+    QCOMPARE(row.state(), int(Dragging));
+    QCOMPARE(row.offset(), 0.0);
+    for (int i = 0; i < 3; ++i)
+        pointer.move({ 3, 0 });
+    QCOMPARE(row.offset(), 9.0);
+    QVERIFY(row.item->property("contentItem").value<QQuickItem *>()->keepTouchGrab());
+    pointer.release();
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), int(Closed));
+}
+
+void tst_SwipeableListItem::dragStopsPastTheFullSwipe()
+{
+    SCENE(rowQml());
+    Pointer pointer(scene.root()->window(), nullptr);
+    pointer.press(row.center() - QPoint(190, 0));
+    pointer.move({ 9, 0 });
+    for (int i = 0; i < 10; ++i)
+        pointer.move({ 50, 0 });
+    QCOMPARE(row.offset(), 416.0);
+    pointer.release();
+}
+
+void tst_SwipeableListItem::dragStopsPastOpenWhenDisabled()
+{
+    SCENE(rowQml());
+    Pointer pointer(scene.root()->window(), nullptr);
+    pointer.press(row.center() + QPoint(150, 0));
+    pointer.move({ -9, 0 });
+    for (int i = 0; i < 10; ++i)
+        pointer.move({ -30, 0 });
+    QCOMPARE(row.offset(), -84.0);
+    // 84 / 68 of the button's width
+    QCOMPARE(row.playlist->width(), 79.0);
+    pointer.release();
+}
+
+void tst_SwipeableListItem::buttonsTakeTheirShare()
+{
+    SCENE(rowQml());
+    Pointer pointer(scene.root()->window(), nullptr);
+    pointer.press(row.center());
+    pointer.move({ 9, 0 });
+    pointer.move({ 51, 0 });
+    QCOMPARE(row.offset(), 51.0);
+    QCOMPARE(row.start->width(), 51.0);
+    QCOMPARE(Row::iconOpacity(row.play), 0.5);
+    QCOMPARE(Row::iconOpacity(row.queue), 0.5);
+    pointer.move({ 17, 0 });
+    QCOMPARE(row.play->x(), 1.0);
+    QCOMPARE(row.play->width(), 32.0);
+    QCOMPARE(row.queue->x(), 35.0);
+    QCOMPARE(row.queue->width(), 32.0);
+    QCOMPARE(Row::iconOpacity(row.play), 1.0);
+    // beyond 136 + 16 the primary button grows: progress (268 - 136) / 264
+    pointer.move({ 200, 0 });
+    QCOMPARE(row.offset(), 268.0);
+    QCOMPARE(row.play->width(), 225.0);
+    QCOMPARE(row.queue->x(), 231.0);
+    QCOMPARE(row.queue->width(), 35.0);
+    QCOMPARE(Row::iconOpacity(row.queue), 0.5);
+    pointer.release();
+}
+
+// From the middle between open and the full swipe, 268, to the full swipe at 400
+void tst_SwipeableListItem::contentFades()
+{
+    SCENE(rowQml());
+    Pointer pointer(scene.root()->window(), nullptr);
+    pointer.press(row.center() - QPoint(150, 0));
+    pointer.move({ 9, 0 });
+    pointer.move({ 268, 0 });
+    QCOMPARE(row.tile->opacity(), 1.0);
+    pointer.move({ 66, 0 });
+    QCOMPARE(row.tile->opacity(), 0.5);
+    QCOMPARE(row.background()->opacity(), 0.5);
+    pointer.move({ 66, 0 });
+    QCOMPARE(row.tile->opacity(), 0.0);
+    pointer.release();
+}
+
+// A slow mouse, 4 pixels each 40 ms of the events' clock (100 px/s): the place decides
+void tst_SwipeableListItem::slowRelease_data()
+{
+    QTest::addColumn<int>("offset");
+    QTest::addColumn<int>("state");
+    QTest::newRow("nearer to closed") << 64 << int(Closed);
+    QTest::newRow("nearer to open") << 72 << int(Open);
+    QTest::newRow("nearer to open than to the full swipe") << 264 << int(Open);
+    QTest::newRow("nearer to the full swipe") << 272 << int(Primary);
+}
+
+void tst_SwipeableListItem::slowRelease()
+{
+    QFETCH(int, offset);
+    QFETCH(int, state);
+    SCENE(rowQml());
+    Pointer pointer(scene.root()->window(), nullptr);
+    pointer.press(row.center() - QPoint(150, 0));
+    pointer.move({ 9, 0 }, 40);
+    while (row.offset() < offset)
+        pointer.move({ 4, 0 }, 40);
+    QCOMPARE(row.offset(), qreal(offset));
+    pointer.release(40);
+    QCOMPARE(row.state(), int(Settling));
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), state);
+    QCOMPARE(row.offset(), state == Closed ? 0.0 : state == Open ? 136.0 : 400.0);
+}
+
+// A fast mouse, 40 pixels each 8 ms (5000 px/s), from closed
+void tst_SwipeableListItem::flingFromClosed_data()
+{
+    QTest::addColumn<QByteArray>("mode");
+    QTest::addColumn<int>("state");
+    QTest::newRow("Indirect") << QByteArray("Indirect") << int(Open);
+    QTest::newRow("Direct") << QByteArray("Direct") << int(Primary);
+    QTest::newRow("Disabled") << QByteArray("Disabled") << int(Open);
+}
+
+void tst_SwipeableListItem::flingFromClosed()
+{
+    QFETCH(QByteArray, mode);
+    QFETCH(int, state);
+    SCENE(rowQml(mode));
+    Pointer pointer(scene.root()->window(), nullptr);
+    pointer.press(row.center() - QPoint(150, 0));
+    pointer.move({ 9, 0 }, 8);
+    pointer.move({ 40, 0 }, 8);
+    pointer.release(8);
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), state);
+}
+
+void tst_SwipeableListItem::flingFromOpenIsThePrimaryAction()
+{
+    SCENE(rowQml());
+    row.go(Open, 1, false);
+    Pointer pointer(scene.root()->window(), nullptr);
+    pointer.press(row.center());
+    pointer.move({ 9, 0 }, 8);
+    pointer.move({ 40, 0 }, 8);
+    pointer.release(8);
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), int(Primary));
+    QCOMPARE(row.told(), QStringLiteral("4125"));
+}
+
+// A drag that begins on a revealed button moves the row too; a fast one back from the full
+// swipe stops at open with Indirect
+void tst_SwipeableListItem::flingBackFromThePrimaryActionOnAButton()
+{
+    SCENE(rowQml());
+    row.go(Primary, 1, false);
+    QSignalSpy clicked(row.play, SIGNAL(clicked()));
+    Pointer pointer(scene.root()->window(), nullptr);
+    pointer.press(row.center());
+    pointer.move({ -9, 0 }, 8);
+    pointer.move({ -40, 0 }, 8);
+    QCOMPARE(row.state(), int(Dragging));
+    pointer.release(8);
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), int(Open));
+    QCOMPARE(clicked.count(), 0);
+}
+
+void tst_SwipeableListItem::dragTakenAwayIsReleased()
+{
+    SCENE(rowQml());
+    Pointer pointer(scene.root()->window(), nullptr);
+    pointer.press(row.center());
+    pointer.move({ 9, 0 }, 40);
+    pointer.move({ 100, 0 }, 40);
+    QCOMPARE(row.state(), int(Dragging));
+    // something else takes the mouse: a release without a velocity, nearer to open
+    row.item->property("contentItem").value<QQuickItem *>()->ungrabMouse();
+    QCOMPARE(row.state(), int(Settling));
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), int(Open));
+    pointer.release();
+}
+
+void tst_SwipeableListItem::swipeDisabled()
+{
+    SCENE(rowQml("Indirect", "swipeEnabled: false\n"));
+    QSignalSpy clicked(row.tile, SIGNAL(clicked()));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    for (int i = 0; i < 10; ++i)
+        pointer.move({ 5, 0 });
+    QCOMPARE(row.offset(), 0.0);
+    pointer.release();
+    clicked.clear();
+    pointer.press(row.center());
+    pointer.release();
+    QCOMPARE(clicked.count(), 1);
+}
+
+void tst_SwipeableListItem::tapReachesTheContent()
+{
+    SCENE(inList(rowQml()));
+    QSignalSpy clicked(row.tile, SIGNAL(clicked()));
+    for (QPointingDevice *device : { m_touch, static_cast<QPointingDevice *>(nullptr) }) {
+        Pointer pointer(scene.root()->window(), device);
+        pointer.press(row.center());
+        pointer.release();
+    }
+    QCOMPARE(clicked.count(), 2);
+    QCOMPARE(row.state(), int(Closed));
+}
+
+void tst_SwipeableListItem::tapReachesARevealedButton()
+{
+    SCENE(inList(rowQml()));
+    row.go(Open, 1, false);
+    QSignalSpy clicked(row.play, SIGNAL(clicked()));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.play->mapToScene({ 32, 20 }).toPoint());
+    pointer.release();
+    QCOMPARE(clicked.count(), 1);
+}
+
+void tst_SwipeableListItem::dragCancelsTheContentsPress()
+{
+    SCENE(inList(rowQml()));
+    QSignalSpy clicked(row.tile, SIGNAL(clicked()));
+    QSignalSpy canceled(row.tile, SIGNAL(canceled()));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    QVERIFY(row.tile->property("pressed").toBool());
+    for (int i = 0; i < 10; ++i)
+        pointer.move({ 3, 0 });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(!row.tile->property("pressed").toBool());
+    QCOMPARE(canceled.count(), 1);
+    pointer.release();
+    QCOMPARE(clicked.count(), 0);
+}
+
+void tst_SwipeableListItem::verticalMoveScrollsTheList()
+{
+    SCENE(inList(rowQml()));
+    QQuickItem *list = scene.find(QStringLiteral("list"));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    for (int i = 0; i < 20; ++i)
+        pointer.move({ i % 4 == 0 ? 1 : 0, -4 });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(list->property("contentY").toReal() > 20);
+    QCOMPARE(row.offset(), 0.0);
+    // sideways now: the finger is the list's
+    for (int i = 0; i < 10; ++i)
+        pointer.move({ 5, 0 });
+    QCOMPARE(row.offset(), 0.0);
+    pointer.release();
+    QCOMPARE(row.told(), QString());
+}
+
+// At 45 degrees the list's 10 pixels come before the row's 18
+void tst_SwipeableListItem::slantedMoveScrollsTheList()
+{
+    SCENE(inList(rowQml()));
+    QQuickItem *list = scene.find(QStringLiteral("list"));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    for (int i = 0; i < 15; ++i)
+        pointer.move({ 3, -3 });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(list->property("contentY").toReal() > 10);
+    QCOMPARE(row.offset(), 0.0);
+    pointer.release();
+    QCOMPARE(row.told(), QString());
+}
+
+// Sideways first, less than the 18 pixels, then up: the list's
+void tst_SwipeableListItem::turnedMoveScrollsTheList()
+{
+    SCENE(inList(rowQml()));
+    QQuickItem *list = scene.find(QStringLiteral("list"));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    for (int i = 0; i < 4; ++i)
+        pointer.move({ 4, 0 });
+    for (int i = 0; i < 10; ++i)
+        pointer.move({ 0, -4 });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(list->property("contentY").toReal() > 10);
+    QCOMPARE(row.offset(), 0.0);
+    pointer.release();
+    QCOMPARE(row.told(), QString());
+}
+
+// Past the 18 pixels sideways the touch is the row's for good
+void tst_SwipeableListItem::sidewaysMoveKeepsTheRow()
+{
+    SCENE(inList(rowQml()));
+    QQuickItem *list = scene.find(QStringLiteral("list"));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    for (int i = 0; i < 24; ++i)
+        pointer.move({ 4, 1 });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    // 96 less the 20 of the slop: nearer to open than to closed
+    QCOMPARE(row.offset(), 76.0);
+    for (int i = 0; i < 10; ++i)
+        pointer.move({ 0, -5 });
+    QCOMPARE(list->property("contentY").toReal(), 0.0);
+    QVERIFY(!list->property("dragging").toBool());
+    pointer.release();
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), int(Open));
+}
+
+// Three moves of 40 pixels in about 24 ms: whether Qt's estimate of the velocity finds the
+// fling or not, the row opens
+void tst_SwipeableListItem::fastSwipeReachesTheRow()
+{
+    SCENE(inList(rowQml()));
+    QQuickItem *list = scene.find(QStringLiteral("list"));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center() - QPoint(150, 0));
+    for (int i = 0; i < 3; ++i)
+        pointer.move({ 40, 3 }, 8);
+    pointer.release();
+    SKIP_IF_ACTIVATION_LOST(scene);
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), int(Open));
+    QCOMPARE(list->property("contentY").toReal(), 0.0);
+}
+
+void tst_SwipeableListItem::listFlingsFromARow()
+{
+    SCENE(inList(rowQml()));
+    QQuickItem *list = scene.find(QStringLiteral("list"));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    for (int i = 0; i < 4; ++i)
+        pointer.move({ 0, -25 }, 8);
+    pointer.release();
+    SKIP_IF_ACTIVATION_LOST(scene);
+    const qreal released = list->property("contentY").toReal();
+    QVERIFY2(released > 20, qPrintable(QString::number(released)));
+    scene.step(0);
+    scene.step(100);
+    QVERIFY(list->property("contentY").toReal() > released);
+    QCOMPARE(row.offset(), 0.0);
+    QCOMPARE(row.told(), QString());
+}
+
+// Rows as the delegates of a ListView: a finger up scrolls it, one sideways swipes the row
+// under it and no other
+void tst_SwipeableListItem::rowsOfAListView()
+{
+    SteppedScene scene(inWindow(
+            "ListView { objectName: \"list\"; anchors.fill: parent; model: 20\n"
+            "delegate: SwipeableListItem { required property int index\n"
+            "objectName: \"row\" + index; width: ListView.view.width\n"
+            "swipeableItem: ListTile { title: \"Track\" }\n"
+            "startRevealLayout: ListItemRevealLayout { IconButton { implicitWidth: 64\n"
+            "height: parent.height; icon.name: \"play_arrow\" } } } }"));
+    QVERIFY(scene.isValid());
+    QQuickItem *list = scene.find(QStringLiteral("list"));
+    QVERIFY(list);
+    QQuickItem *second = nullptr;
+    QQuickItem *third = nullptr;
+    QVERIFY(QMetaObject::invokeMethod(list, "itemAtIndex", Q_RETURN_ARG(QQuickItem *, second),
+                                      Q_ARG(int, 1)));
+    QVERIFY(QMetaObject::invokeMethod(list, "itemAtIndex", Q_RETURN_ARG(QQuickItem *, third),
+                                      Q_ARG(int, 2)));
+    QVERIFY(second && third);
+    const QPoint onSecond = second->mapToScene({ 100, second->height() / 2 }).toPoint();
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(onSecond);
+    for (int i = 0; i < 10; ++i)
+        pointer.move({ 0, -4 });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(list->property("contentY").toReal() > 10);
+    pointer.release();
+    scene.step(0);
+    scene.step(1000);
+    const qreal scrolled = list->property("contentY").toReal();
+
+    pointer.press(third->mapToScene({ 100, third->height() / 2 }).toPoint());
+    for (int i = 0; i < 20; ++i)
+        pointer.move({ 4, 0 });
+    QCOMPARE(third->property("swipeOffset").toReal(), 60.0);
+    QCOMPARE(second->property("swipeOffset").toReal(), 0.0);
+    QCOMPARE(list->property("contentY").toReal(), scrolled);
+    pointer.release();
+}
+
+// The usage of the README's section "Swipeable list item", as it is written there: the ListView
+// whose rows close from their state handler after the primary action
+static QByteArray readmeExample()
+{
+    QFile file(QFINDTESTDATA("../../../README.md"));
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    const QByteArray readme = file.readAll();
+    const qsizetype section = readme.indexOf("#### Swipeable list item");
+    const qsizetype begin = readme.indexOf("```qml\n", section);
+    const qsizetype end = readme.indexOf("```\n", begin + 7);
+    if (section < 0 || begin < 0 || end < 0)
+        return {};
+    QByteArray qml = readme.mid(begin + 7, end - begin - 7);
+    // the scene has its imports
+    for (const char *line :
+         { "import QtQuick\n", "import QtQuick.Layouts\n", "import Material3\n" })
+        qml.replace(line, "");
+    return qml;
+}
+
+void tst_SwipeableListItem::readmeExampleClosesFromTheStateHandler()
+{
+    const QByteArray example = readmeExample();
+    QVERIFY(example.contains("row.setSwipeState(SwipeableListItem.Closed, null, true)"));
+    SteppedScene scene(inWindow("property string told: \"\"\n"
+                                "ListModel { id: tracks; ListElement { title: \"One\" }\n"
+                                "ListElement { title: \"Two\" } }\n"
+                                "function play(title) { told += \"play \" + title + \";\" }\n"
+                                "function playNext(title) { told += \"next \" + title + \";\" }\n"
+                                "function addToQueue(title) { }\n"
+                                "function addToPlaylist(title) { }\n"
+                                + example));
+    QVERIFY(scene.isValid());
+    QQuickItem *list = nullptr;
+    for (QQuickItem *child : scene.root()->childItems()) {
+        if (child->property("model").isValid())
+            list = child;
+    }
+    QVERIFY(list);
+    list->setSize({ 400, 300 });
+    list->ensurePolished();
+    QQuickItem *row = nullptr;
+    QVERIFY(QMetaObject::invokeMethod(list, "itemAtIndex", Q_RETURN_ARG(QQuickItem *, row),
+                                      Q_ARG(int, 0)));
+    QVERIFY(row);
+    // whatever is warned from here on fails the test: a binding loop above all
+    QTest::failOnWarning();
+    QQmlExpression primary(qmlContext(row), row,
+                           "setSwipeState(SwipeableListItem.SwipePrimaryAction, "
+                           "startRevealLayout, false)");
+    primary.evaluate();
+    QVERIFY2(!primary.hasError(), qPrintable(primary.error().toString()));
+    QCOMPARE(scene.root()->property("told").toString(), QStringLiteral("next One;"));
+    // the close the handler asked for slides: from 400 in 600 ms
+    QCOMPARE(row->property("swipeState").toInt(), int(Settling));
+    scene.step(0);
+    scene.step(300);
+    NEAR(row->property("swipeOffset").toReal(), 400.0 * (1.0 - 0.96875), 0.3);
+    scene.step(300);
+    QCOMPARE(row->property("swipeOffset").toReal(), 0.0);
+    QCOMPARE(row->property("swipeState").toInt(), int(Closed));
+}
+
+// setSwipeState() from a handler of swipeStateChanged() runs right after the change has been
+// told to everyone: every handler sees the state it was told of
+void tst_SwipeableListItem::closeAskedDuringAStateChangeSlides()
+{
+    SCENE(rowQml("Indirect",
+                 "property string seen: \"\"\n"
+                 "Connections { target: row; function onSwipeStateChanged() {"
+                 " if (row.swipeState === SwipeableListItem.Open)"
+                 " row.setSwipeState(SwipeableListItem.Closed, null, true) } }\n"
+                 "Connections { target: row; function onSwipeStateChanged() {"
+                 " row.seen += row.swipeState } }\n"));
+    QTest::failOnWarning();
+    row.go(Open, 1, false);
+    QCOMPARE(row.told(), QStringLiteral("42"));
+    QCOMPARE(row.item->property("seen").toString(), QStringLiteral("42"));
+    QCOMPARE(row.state(), int(Settling));
+    QCOMPARE(row.offset(), 136.0);
+    scene.step(0);
+    // floor((136 / 236 + 1) * 256) = 403
+    scene.step(100);
+    NEAR(row.offset(), 136.0 * (1.0 - 0.759736438), 0.3);
+    scene.step(303);
+    QCOMPARE(row.state(), int(Closed));
+    QCOMPARE(row.told(), QStringLiteral("423"));
+}
+
+// The state is told when it changes, not when the row is made
+void tst_SwipeableListItem::noStateChangeAtCreation()
+{
+    SCENE(rowQml("Indirect", "property int changes: 0\nConnections { target: row\n"
+                             "function onSwipeStateChanged() { row.changes++ } }\n"));
+    QCOMPARE(row.item->property("changes").toInt(), 0);
+}
+
+// A button hidden while its side is revealed does not count, also after the side closed; the
+// open state follows the new width
+void tst_SwipeableListItem::hiddenButtonsDoNotCount()
+{
+    SCENE(rowQml());
+    QCOMPARE(row.start->property("intrinsicWidth").toReal(), 136.0);
+    row.go(Open, 1, false);
+    row.queue->setVisible(false);
+    QCOMPARE(row.start->property("intrinsicWidth").toReal(), 68.0);
+    QCOMPARE(row.offset(), 68.0);
+    QCOMPARE(row.play->width(), 64.0);
+    row.go(Closed, 0, false);
+    QVERIFY(!row.start->isVisible());
+    QCOMPARE(row.start->property("intrinsicWidth").toReal(), 68.0);
+    row.go(Open, 1, false);
+    QCOMPARE(row.offset(), 68.0);
+    row.queue->setVisible(true);
+    QCOMPARE(row.start->property("intrinsicWidth").toReal(), 136.0);
+    QCOMPARE(row.offset(), 136.0);
+}
+
+// Finger presses of their own, with their ids
+static void touch(QQuickWindow *window, QPointingDevice *device, int id, QPoint at,
+                  QEventPoint::State state, bool otherHeld)
+{
+    auto sequence = QTest::touchEvent(window, device);
+    if (otherHeld)
+        sequence.stationary(id == 0 ? 1 : 0);
+    switch (state) {
+    case QEventPoint::Pressed:
+        sequence.press(id, at, window);
+        break;
+    case QEventPoint::Released:
+        sequence.release(id, at, window);
+        break;
+    default:
+        sequence.move(id, at, window);
+        break;
+    }
+    sequence.commit();
+    Pointer::waitForFrame(window);
+}
+
+// A second finger on the row while the first one drags it is no new press of the row: the drag
+// goes on with the first finger and ends with its release
+void tst_SwipeableListItem::secondFingerLeavesTheDrag()
+{
+    SCENE(rowQml());
+    QQuickWindow *window = scene.root()->window();
+    QPoint first = row.center() - QPoint(150, 0);
+    touch(window, m_touch, 0, first, QEventPoint::Pressed, false);
+    for (int i = 0; i < 10; ++i) {
+        QTest::qWait(10);
+        first += QPoint(4, 0);
+        touch(window, m_touch, 0, first, QEventPoint::Updated, false);
+    }
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.state(), int(Dragging));
+    QCOMPARE(row.offset(), 20.0);
+    const QPoint second = row.center() + QPoint(100, 0);
+    touch(window, m_touch, 1, second, QEventPoint::Pressed, true);
+    touch(window, m_touch, 1, second, QEventPoint::Released, true);
+    QCOMPARE(row.state(), int(Dragging));
+    for (int i = 0; i < 15; ++i) {
+        QTest::qWait(10);
+        first += QPoint(4, 0);
+        touch(window, m_touch, 0, first, QEventPoint::Updated, false);
+    }
+    QCOMPARE(row.offset(), 80.0);
+    touch(window, m_touch, 0, first, QEventPoint::Released, false);
+    QVERIFY(!row.item->property("contentItem").value<QQuickItem *>()->property("dragging")
+                     .toBool());
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), int(Open));
+}
+
+// A finger that a Flickable took from the content leaves the row free for a mouse
+void tst_SwipeableListItem::otherPointerAfterAStolenPress()
+{
+    SCENE(inList(rowQml()));
+    QQuickItem *list = scene.find(QStringLiteral("list"));
+    Pointer finger(scene.root()->window(), m_touch);
+    finger.press(row.center());
+    for (int i = 0; i < 10; ++i)
+        finger.move({ 0, -4 });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(list->property("contentY").toReal() > 10);
+    finger.release();
+    scene.step(0);
+    scene.step(2000);
+    Pointer mouse(scene.root()->window(), nullptr);
+    mouse.press(row.center() - QPoint(150, 0));
+    mouse.move({ 9, 0 }, 40);
+    mouse.move({ 60, 0 }, 40);
+    QCOMPARE(row.state(), int(Dragging));
+    QCOMPARE(row.offset(), 60.0);
+    mouse.release(40);
+}
+
+// A button that the app hid while its side was closed counts again from the moment the side is
+// revealed: the slide to Open rests at the side's real width
+void tst_SwipeableListItem::openSlideRestsAtTheRealWidth()
+{
+    SCENE(rowQml());
+    row.queue->setVisible(false);
+    row.go(Open, 1, true);
+    scene.step(0);
+    scene.step(350);
+    QCOMPARE(row.state(), int(Open));
+    QCOMPARE(row.start->property("intrinsicWidth").toReal(), 68.0);
+    QCOMPARE(row.offset(), 68.0);
+    QCOMPARE(row.play->width(), 64.0);
+}
+
+void tst_SwipeableListItem::resizeDuringASlide()
+{
+    SCENE(rowQml());
+    row.go(Primary, 1, true);
+    scene.step(0);
+    scene.step(100);
+    row.item->setWidth(300);
+    scene.step(600);
+    QCOMPARE(row.state(), int(Primary));
+    QCOMPARE(row.offset(), 300.0);
+}
+
+// A fast fling of a closed Indirect side opens it: the state before was Closed
+static void flingOpens(SteppedScene &scene, const Row &row)
+{
+    Pointer pointer(scene.root()->window(), nullptr);
+    pointer.press(row.center() - QPoint(150, 0));
+    pointer.move({ 9, 0 }, 8);
+    pointer.move({ 40, 0 }, 8);
+    pointer.release(8);
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), int(Open));
+}
+
+void tst_SwipeableListItem::removedLayoutCloses()
+{
+    SCENE(rowQml());
+    QQuickItem *start = row.start;
+    row.go(Open, 1, false);
+    QVERIFY(QQmlProperty(row.item, QStringLiteral("startRevealLayout"))
+                    .write(QVariant::fromValue<QObject *>(nullptr)));
+    QCOMPARE(row.state(), int(Closed));
+    QCOMPARE(row.offset(), 0.0);
+    QVERIFY(QQmlProperty(row.item, QStringLiteral("startRevealLayout"))
+                    .write(QVariant::fromValue<QObject *>(start)));
+    flingOpens(scene, row);
+}
+
+void tst_SwipeableListItem::emptiedLayoutCloses()
+{
+    SCENE(rowQml());
+    row.go(Open, 1, false);
+    row.play->setVisible(false);
+    row.queue->setVisible(false);
+    // the row closes right after the change that emptied the side has been told
+    scene.step(0);
+    QCOMPARE(row.state(), int(Closed));
+    QCOMPARE(row.offset(), 0.0);
+}
+
+void tst_SwipeableListItem::mirroringFlipCloses()
+{
+    SCENE(rowQml("Indirect", "property bool flip: false\nLayoutMirroring.enabled: flip\n"));
+    row.go(Open, 1, false);
+    row.item->setProperty("flip", true);
+    QCOMPARE(row.state(), int(Closed));
+    QCOMPARE(row.offset(), 0.0);
+    flingOpens(scene, row);
+    // the fling to the right reveals the end side now
+    QCOMPARE(row.offset(), 68.0);
+}
+
+// A side that closes while one of its buttons has the focus gives the focus to the content
+void tst_SwipeableListItem::closingSideGivesTheFocusToTheContent()
+{
+    SCENE(rowQml());
+    QQuickWindow *window = scene.root()->window();
+    window->requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(window));
+    row.go(Open, 1, false);
+    // opening moves no focus by itself
+    QVERIFY(!row.play->hasActiveFocus());
+    row.play->forceActiveFocus(Qt::TabFocusReason);
+    QVERIFY(row.play->hasActiveFocus());
+    row.go(Closed, 0, true);
+    scene.step(0);
+    scene.step(600);
+    QVERIFY(!row.play->hasActiveFocus());
+    QVERIFY(window->activeFocusItem());
+    QVERIFY(window->activeFocusItem() == row.tile
+            || row.tile->isAncestorOf(window->activeFocusItem()));
+}
+
+// A click with the mouse that wobbles a few pixels is a click: the mouse's slop is 8 here
+void tst_SwipeableListItem::mouseClickWithJitterClicks()
+{
+    SCENE(rowQml());
+    QSignalSpy clicked(row.tile, SIGNAL(clicked()));
+    Pointer pointer(scene.root()->window(), nullptr);
+    pointer.press(row.center());
+    pointer.move({ 2, 1 });
+    pointer.move({ 1, -1 });
+    pointer.release();
+    QCOMPARE(clicked.count(), 1);
+    QCOMPARE(row.state(), int(Closed));
+}
+
+void tst_SwipeableListItem::mouseInAFlickable()
+{
+    SCENE(inList(rowQml()));
+    QQuickItem *list = scene.find(QStringLiteral("list"));
+    Pointer pointer(scene.root()->window(), nullptr);
+    // a vertical drag that wobbles sideways scrolls the list
+    pointer.press(row.center());
+    for (int i = 0; i < 10; ++i)
+        pointer.move({ i % 2 == 0 ? 2 : -1, -4 });
+    QVERIFY(list->property("contentY").toReal() > 10);
+    QCOMPARE(row.offset(), 0.0);
+    pointer.release();
+    scene.step(0);
+    scene.step(2000);
+    const qreal scrolled = list->property("contentY").toReal();
+    // sideways past 8 swipes the row, and the list stays
+    pointer.press(row.center() - QPoint(150, 0));
+    for (int i = 0; i < 4; ++i)
+        pointer.move({ 3, 0 });
+    QCOMPARE(row.state(), int(Dragging));
+    QCOMPARE(row.offset(), 3.0);
+    for (int i = 0; i < 10; ++i)
+        pointer.move({ 0, -5 });
+    QCOMPARE(list->property("contentY").toReal(), scrolled);
+    pointer.release();
+}
+
+// The content moved out of the row is neither drawn nor pressed there
+void tst_SwipeableListItem::rowClipsItsContent()
+{
+    SCENE(rowQml());
+    row.item->setWidth(300);
+    QVERIFY(row.item->clip());
+    row.go(Primary, 1, false);
+    QSignalSpy clicked(row.tile, SIGNAL(clicked()));
+    Pointer pointer(scene.root()->window(), nullptr);
+    pointer.press(row.item->mapToScene({ 350, row.item->height() / 2 }).toPoint());
+    pointer.release();
+    QCOMPARE(clicked.count(), 0);
+}
+
+// A finger's fast fling from Open is the primary action; by its place alone, 216, it would be
+// Open again
+void tst_SwipeableListItem::fingerFlingFromOpen()
+{
+    SCENE(rowQml());
+    row.go(Open, 1, false);
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    for (int i = 0; i < 3; ++i)
+        pointer.move({ 40, 0 }, 8);
+    pointer.release();
+    SKIP_IF_ACTIVATION_LOST(scene);
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), int(Primary));
+}
+
+// The velocity counts along the row, not along the screen: in a parent turned by 180 degrees a
+// fling to the left of the screen goes toward the row's right
+void tst_SwipeableListItem::flingInARotatedParent()
+{
+    SteppedScene scene(inWindow("Item { width: 400; height: 300; rotation: 180\n" + rowQml()
+                                + "}"));
+    QVERIFY(scene.isValid());
+    Row row(scene);
+    row.go(Open, 1, false);
+    Pointer pointer(scene.root()->window(), nullptr);
+    pointer.press(row.center());
+    pointer.move({ -9, 0 }, 8);
+    pointer.move({ -40, 0 }, 8);
+    pointer.move({ -40, 0 }, 8);
+    QCOMPARE(row.offset(), 216.0);
+    pointer.release(8);
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), int(Primary));
+}
+
+// A call without a slide, held while Settling is told, is where the row ends
+void tst_SwipeableListItem::unanimatedCallFromTheSettlingHandler()
+{
+    SCENE(rowQml("Indirect",
+                 "Connections { target: row; function onSwipeStateChanged() {"
+                 " if (row.swipeState === SwipeableListItem.Settling)"
+                 " row.setSwipeState(SwipeableListItem.Closed, null, false) } }\n"));
+    row.go(Open, 1, true);
+    QCOMPARE(row.state(), int(Closed));
+    QCOMPARE(row.offset(), 0.0);
+    scene.step(0);
+    scene.step(400);
+    QCOMPARE(row.state(), int(Closed));
+    QCOMPARE(row.offset(), 0.0);
+    QCOMPARE(row.told(), QStringLiteral("23"));
+}
+
+void tst_SwipeableListItem::controlInTheContent_data()
+{
+    QTest::addColumn<bool>("slider");
+    QTest::addColumn<bool>("finger");
+    for (bool slider : { false, true }) {
+        for (bool finger : { true, false }) {
+            QTest::addRow("%s, %s", slider ? "Slider" : "Switch", finger ? "finger" : "mouse")
+                    << slider << finger;
+        }
+    }
+}
+
+// A Switch or a Slider in the content keeps its sideways drag, with a finger and with a mouse;
+// a drag beside it swipes the row
+void tst_SwipeableListItem::controlInTheContent()
+{
+    QFETCH(bool, slider);
+    QFETCH(bool, finger);
+    const QByteArray content = slider
+            ? "Item { objectName: \"tile\"; implicitHeight: 56\n"
+              "Slider { objectName: \"control\"; x: 150; y: 8; width: 200 } }"
+            : "SwitchListTile { objectName: \"tile\"; title: \"Wi-Fi\" }";
+    SteppedScene scene(inWindow(
+            "SwipeableListItem { objectName: \"row\"; width: 400; y: 100\n"
+            "swipeableItem: " + content + "\n"
+            "startRevealLayout: ListItemRevealLayout { IconButton { implicitWidth: 64\n"
+            "height: parent.height; icon.name: \"delete\" } } }"));
+    QVERIFY(scene.isValid());
+    QQuickItem *row = scene.find(QStringLiteral("row"));
+    QQuickItem *tile = scene.find(QStringLiteral("tile"));
+    QVERIFY(row && tile);
+    QQuickItem *control = slider ? scene.find(QStringLiteral("control"))
+                                 : tile->property("indicator").value<QQuickItem *>();
+    QVERIFY(control);
+    const QPoint start = slider ? control->mapToScene({ 100, control->height() / 2 }).toPoint()
+                                : control->mapToScene({ 30, 20 }).toPoint();
+    Pointer pointer(scene.root()->window(), finger ? m_touch : nullptr);
+    pointer.press(start);
+    for (int i = 0; i < 12; ++i)
+        pointer.move({ 3, 0 });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row->property("swipeOffset").toReal(), 0.0);
+    QCOMPARE(row->property("swipeState").toInt(), int(Closed));
+    pointer.release();
+    if (slider)
+        QVERIFY(control->property("value").toReal() > 0.6);
+    else
+        QVERIFY(tile->property("checked").toBool());
+
+    pointer.press(tile->mapToScene({ 50, tile->height() / 2 }).toPoint());
+    for (int i = 0; i < 12; ++i)
+        pointer.move({ 3, 0 });
+    QCOMPARE(row->property("swipeState").toInt(), int(Dragging));
+    pointer.release();
+}
+
+// At the primary action the content, faded out, takes no press and no focus
+void tst_SwipeableListItem::primaryActionDisablesTheContent()
+{
+    SCENE(rowQml());
+    row.go(Primary, 1, false);
+    QVERIFY(!row.tile->isEnabled());
+    row.go(Closed, 0, false);
+    QVERIFY(row.tile->isEnabled());
+}
+
+int main(int argc, char *argv[])
+{
+    return steppedSceneMain<tst_SwipeableListItem>(argc, argv);
+}
+
+#include "tst_swipeablelistitem.moc"

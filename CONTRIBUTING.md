@@ -250,7 +250,7 @@ The existing parts:
 | `typography` | The value types of `Theme.textTheme`, the singleton `TextLeading` |
 | `density` | The value type of `Theme.visualDensity` |
 | `motion` | The singletons `Durations` and `Easings`. Not for apps: `AnimationController`, the source's controller on the clock of a control, and `MotionClock`, the one animation that moves the toggles, the expansion tiles and the colors of the list tiles, and whether somebody sees a change that would move (`itemseen.h`) |
-| `gesture` | Not for apps: `DragFilter`, a press that may become a tap or a sideways drag as the source's recognizers see it, an event filter on a control, and `PressTimer`, its press timeout; `Switch` and `Slider` use them; `NoPointer`, the `containmentMask` of an item that the pointer does not find |
+| `gesture` | Not for apps: `DragFilter`, a press that may become a tap or a sideways drag as the source's recognizers see it, an event filter on a control, and `PressTimer`, its press timeout; `Switch`, `Slider` and `SwipeableListItem` use them; `NoPointer`, the `containmentMask` of an item that the pointer does not find |
 | `shape` | The singleton `Shapes` |
 | `elevation` | The singleton `Elevations` |
 | `state` | The singleton `StateLayers` |
@@ -287,6 +287,7 @@ The existing parts:
 | `scrollbar` | The style's `ScrollBar` and `ScrollIndicator`. Parts: `thumbItem` and the `ScrollBar`'s `trackItem` (null until they are first seen). Not for apps: `ScrollbarLook` (`scrollbarlook.h`), what a bar shows and when, `ScrollbarInput` (`scrollbarinput.h`), its presses, with `ScrollbarFinger`, the arithmetic as functions (`scrollbargeometry.h`), `ScrollbarThumb`, `ScrollbarTrack` |
 | `wrap` | The extra type `Wrap`. Not for apps: `WrapLayout`, its layout, and `ChildLayout` (`childlayout.h`), an item that places its children and watches them, and the source's `OverflowBar`: `OverflowRow` (`overflowrow.h`), the places as a function, also for the buttons of a dialog, and `OverflowBarLayout`, an item with it |
 | `tooltip` | The extra type `Tooltip` on `T.Popup`. Parts: `background` (the box), `labelItem` (the lines of the message). Not for apps: `TooltipMotion` (the times, the fade and the place as functions), `TooltipCoordinator` (what all tooltips share: one at a time, a press anywhere, Escape, the long press that takes the press) |
+| `swipeablelistitem` | From Material's Android library (decision 0025): the extra type `SwipeableListItem` on `T.Control`, a row whose content (`swipeableItem`) is swiped sideways to reveal the buttons of a side, and `ListItemRevealLayout`, the buttons of one side (`startRevealLayout`, `endRevealLayout`). Part: `background` (the content's container where it is). Not for apps: `SwipeMotion` (`swipemotion.h`), the thresholds, the slides and the reveal as functions, and `SwipeArea` (`swipearea.h`), the item that follows the presses on the row, on `DragFilter` |
 | `warmup` | `ShaderWarmup`, which draws once in every way of the style with the first picture of a window. Not for apps: `ShaderWays`, one item for each way |
 | `viewinsets` | The singleton `ViewInsets`: `bottom`, the part of the window that the on-screen keyboard covers, measured from Qt's report unless an app assigns it (reset with `undefined`), with the measure as a function (`ViewInsets::keyboardInset()`). Not for apps: `KeyboardRoom`, the attached mark of a `Dialog` that moves out of the keyboard's way by itself |
 
@@ -309,6 +310,16 @@ The existing parts:
   `cmake/SourcePin.cmake`: `SkShadowUtils.cpp:493`. A file with many such references may
   say once, at its top, which files its short references mean
   (`src/material3/shadow/physicalshadow.h`).
+- A value of a component from Material's Android library (decision 0025) is written as that
+  record says, `mdc-android: <path>:<line>` below the library's root at the version in
+  `cmake/SourcePin.cmake`. What the library inherits is written in the same way with the
+  project's name and version: a value of AndroidX customview, at the version pinned there,
+  `androidx customview 1.2.0: androidx/customview/widget/ViewDragHelper.java:<line>` below the
+  root of its sources; a value of the Android framework, which is no pin, with the commit of
+  frameworks/base it was read at, `android frameworks/base 1cdfff555f4a:
+  core/java/android/view/ViewConfiguration.java:<line>`. A file with many such references says
+  once, at its top, which files its short references mean
+  (`src/material3/swipeablelistitem/swipemotion.h`).
 - A code point of an icon font is written with the list of that font and its line, at the
   commit in `cmake/SourcePin.cmake`: `MaterialIcons-Regular.codepoints:1509`. The lists lie
   beside the fonts in `src/material3/icons/`.

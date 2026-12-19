@@ -9,10 +9,12 @@ examples/gallery/pages/<Name>Page.qml, sorted, the title of each the name with a
 before each further capital letter, as examples/gallery/CMakeLists.txt derives them.
 The counter gallery's list is lib/pages.dart beside this script: an entry
 GalleryPage('<Title>', ...) is a page with its counterpart lib/pages/<name>_page.dart
-(the name in snake case), GalleryPage.pending('<Title>') a page without one yet.
+(the name in snake case), GalleryPage.pending('<Title>') a page without one yet, and
+GalleryPage.absent('<Title>') the page of a component that the original does not have
+(docs/decisions/0025): of such a page only the title and the place are compared, for good.
 
-It fails when the titles or their order differ, when the file of a page that is not
-pending is missing, or when such a page's fixed texts differ from the QML page's. The
+It fails when the titles or their order differ, when the file of a page that is neither
+pending nor absent is missing, or when such a page's fixed texts differ from the QML page's. The
 fixed texts are the texts that lie on the page as they are written in its source, in
 their order: in QML each PageText whose text is a string literal (qsTr("...") or
 "..."), and each section heading with one; in Dart each PageText('...') and
@@ -28,7 +30,7 @@ SectionTitle, a QML PageText a Dart PageText, and both kinds together keep their
 On the other pages the headings are PageTexts in QML, so there the kinds are not
 told apart: a Dart SectionTitle or PageText stands for a QML PageText.
 
---strict also fails while a page is pending. See README.md.
+--strict also fails while a page is pending; an absent page never fails it. See README.md.
 """
 
 import argparse
@@ -49,7 +51,7 @@ CAPITAL = re.compile(r"([a-z0-9])([A-Z])")
 # A string literal: in QML double-quoted, in Dart single- or double-quoted on one line
 QML_STRING = r'"(?:[^"\\]|\\.)*"'
 DART_STRING = r"""('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")"""
-DART_ENTRY = re.compile(r"\bGalleryPage(\.pending)?\(\s*" + DART_STRING)
+DART_ENTRY = re.compile(r"\bGalleryPage(?:\.(pending|absent))?\(\s*" + DART_STRING)
 DART_TEXT = re.compile(r"\b(PageText|SectionTitle)\(\s*" + DART_STRING + r"\s*[,)]")
 # The names of the types that mark a QML page's section headings: a file of the gallery
 # (examples/gallery/<name>.qml) or an inline component of the page
@@ -75,14 +77,17 @@ def qml_pages():
 
 
 def dart_pages():
-    """The (title, pending) of every entry of lib/pages.dart, in its order."""
+    """The (title, kind) of every entry of lib/pages.dart, in its order.
+
+    The kind is "pending", "absent" or None for a page with its counterpart.
+    """
     source = DART_LIST.read_text(encoding="utf-8")
     entries = []
     for match in DART_ENTRY.finditer(source):
         literal = match.group(2)
         if "$" in literal.replace("\\$", ""):
             raise SystemExit(f"{DART_LIST}: a title with a value filled in: {literal}")
-        entries.append((unquote(literal), match.group(1) is not None))
+        entries.append((unquote(literal), match.group(1)))
     return entries
 
 
@@ -179,12 +184,14 @@ def main():
             )
         )
 
-    pending = dict(dart)
+    kinds = dict(dart)
     mirrored = 0
     for page_type, title in qml:
-        if title not in pending:
+        if title not in kinds:
             continue
-        if pending[title]:
+        if kinds[title] == "absent":
+            continue
+        if kinds[title] == "pending":
             if args.strict:
                 failures.append(f"{title}: pending, no counterpart yet")
             continue
@@ -207,12 +214,16 @@ def main():
                 )
             )
 
-    count_pending = sum(1 for _, is_pending in dart if is_pending)
+    count_pending = sum(1 for _, kind in dart if kind == "pending")
+    count_absent = sum(1 for _, kind in dart if kind == "absent")
     if failures:
         print("\n\n".join(failures))
         print(f"\ncheck_pages.py: {len(failures)} difference(s)")
         return 1
-    print(f"check_pages.py: {len(qml)} pages in sync, {mirrored} mirrored, {count_pending} pending")
+    print(
+        f"check_pages.py: {len(qml)} pages in sync, {mirrored} mirrored, {count_pending} pending,"
+        f" {count_absent} not in the original"
+    )
     return 0
 
 

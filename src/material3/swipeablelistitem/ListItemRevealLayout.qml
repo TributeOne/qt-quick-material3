@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from Material's library for Android views, material-components-android 1.14.0
+// (https://github.com/material-components/material-components-android): its
+// ListItemRevealLayout and RevealableListItem (lib/java/com/google/android/material/
+// listitem/ListItemRevealLayout.java, RevealableListItem.java).
+// The copyright lines of the files it is derived from:
+// Copyright 2025 The Android Open Source Project (mdc-android: listitem/ListItemRevealLayout.java,
+//     RevealableListItem.java)
+// Used under the Apache License 2.0, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes
+// are part of this project (BSD-3-Clause, see LICENSE).
+
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import Material3
+
+// The buttons of one side of a SwipeableListItem, revealed when its content is swiped away
+// from that side: the original's ListItemRevealLayout. Its children are the buttons, from
+// left to right (from right to left with LayoutMirroring); the row lays it out, as wide as the
+// content has moved.
+//
+//     startRevealLayout: ListItemRevealLayout {
+//         primaryActionSwipeMode: ListItemRevealLayout.Indirect
+//
+//         IconButton {
+//             implicitWidth: 64
+//             height: parent.height
+//             Layout.leftMargin: 2
+//             Layout.rightMargin: 2
+//             variant: IconButton.Filled
+//             icon.name: "play_arrow"
+//         }
+//     }
+//
+// - primaryActionSwipeMode: whether the content can be swiped all the way, which is the
+//   primary action (SwipeableListItem.SwipePrimaryAction), and how (RevealableListItem.java:
+//   42-53, default Disabled, ListItemRevealLayout.java:92-94):
+//   - Disabled: the content goes no farther than the buttons' width, plus 16.
+//   - Indirect: from closed the content stops at the buttons' width first; another swipe,
+//     or one past the middle between that and the full width, is the primary action.
+//   - Direct: a swipe goes straight to the primary action. For a side with one button, the
+//     primary one (docs/components/List.md:299-304 of the original).
+//   The primary action's button is the first child of the start side's layout and the last
+//   of the end side's (ListItemRevealLayout.java:246-249).
+// - leftPadding, rightPadding: room at the layout's edges, which counts for its width.
+//
+// The layout's width at rest is its intrinsicWidth: its visible children's implicitWidths,
+// their Layout.leftMargin and Layout.rightMargin (of QtQuick.Layouts) and the paddings
+// (ListItemRevealLayout.java:197-243). The layout sets the x and the width of each child as
+// it is revealed (SwipeMotion.childPlaces), not its y or its height: the app gives those. The
+// icon of an IconButton child fades in as the original's MaterialButton icons do.
+//
+// A layout that is not revealed is invisible, as the original's is INVISIBLE
+// (ListItemRevealLayout.java:120-125): the row sets its visible to false. It is not drawn, takes
+// no press, and its buttons are out of the Tab chain and out of what assistive technology finds,
+// as nothing that is invisible is there (Qt 6.11.3: the state invisible, which macOS and iOS
+// leave out). Accessible.ignored would not do: it leaves out the item itself and not what is in
+// it, whose children take its place (qaccessiblequickitem.cpp, unignoredChildren()). An app sets
+// nothing on its buttons for it.
+//
+// Which children count is said by their visible while the layout is revealed. An invisible
+// layout makes its children invisible too, so while it is hidden the children count that were
+// visible when it was last revealed, and any added since; before it was ever revealed, all of
+// them. A button that an app hides or shows while its side is closed counts as it did until the
+// side is revealed again.
+Item {
+    id: layout
+
+    // RevealableListItem.java:42-53
+    enum PrimaryActionSwipeMode {
+        Disabled = 0,
+        Indirect = 1,
+        Direct = 2
+    }
+
+    property int primaryActionSwipeMode: ListItemRevealLayout.Disabled
+    property real leftPadding: 0
+    property real rightPadding: 0
+
+    // The width of the layout at rest (ListItemRevealLayout.java:197-243)
+    readonly property real intrinsicWidth: SwipeMotion.intrinsicWidth(arrangement.widths, arrangement.leftMargins, arrangement.rightMargins, layout.leftPadding, layout.rightPadding)
+
+    // What the row sets, not for apps: the content's width, whether this is the layout of
+    // the start side, and the direction
+    property real fullWidth: 0
+    property bool primaryFirst: true
+    property bool mirrored: false
+
+    // Puts the children where the original's onMeasure and onLayout put them
+    function arrange() {
+        const places = arrangement.places;
+        const shown = arrangement.shown;
+        for (let i = 0; i < shown.length && 3 * i + 2 < places.length; ++i) {
+            const child = shown[i] as Item;
+            const x = places[3 * i];
+            const width = places[3 * i + 1];
+            child.x = layout.mirrored ? layout.width - x - width : x;
+            child.width = width;
+            const button = child as IconButton;
+            if (button && button.iconItem)
+                button.iconItem.opacity = places[3 * i + 2];
+        }
+    }
+
+    onWidthChanged: layout.arrange()
+    onMirroredChanged: layout.arrange()
+
+    QtObject {
+        id: arrangement
+
+        // The children that were hidden when the layout was last revealed
+        property list<Item> hidden: []
+        // The children that count, in their order (see above)
+        readonly property list<Item> shown: layout.visible ? layout.children.filter(child => child.visible) : layout.children.filter(child => arrangement.hidden.indexOf(child) < 0)
+        readonly property list<real> widths: arrangement.shown.map(child => child.implicitWidth)
+        readonly property list<real> leftMargins: arrangement.shown.map(child => child.Layout.leftMargin)
+        readonly property list<real> rightMargins: arrangement.shown.map(child => child.Layout.rightMargin)
+        readonly property int primaryIndex: layout.primaryFirst ? 0 : arrangement.shown.length - 1
+        readonly property list<real> places: SwipeMotion.childPlaces(arrangement.widths, arrangement.leftMargins, arrangement.rightMargins, layout.leftPadding, layout.rightPadding, arrangement.primaryIndex, layout.width, layout.fullWidth, layout.primaryActionSwipeMode)
+
+        onPlacesChanged: layout.arrange()
+        onShownChanged: {
+            if (layout.visible)
+                arrangement.hidden = layout.children.filter(child => !child.visible);
+        }
+    }
+}

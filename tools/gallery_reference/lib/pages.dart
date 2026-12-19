@@ -4,7 +4,10 @@
 // The page of <Name>Page.qml is lib/pages/<name>_page.dart, the name in snake case.
 //
 // GalleryPage.pending marks a page that has no counterpart here yet; it opens
-// a placeholder. check_pages.py compares this list with the QML files.
+// a placeholder. GalleryPage.absent marks a page of a component that the
+// original does not have, one from another origin (docs/decisions/0025); it
+// opens a placeholder too, for good. check_pages.py compares this list with the
+// QML files.
 
 import 'package:material_ui/material_ui.dart';
 
@@ -51,16 +54,21 @@ import 'pages/typography_page.dart';
 import 'pages/wrap_page.dart';
 
 class GalleryPage {
-  const GalleryPage(this.title, this.builder);
+  const GalleryPage(this.title, this.builder) : absent = false;
 
-  const GalleryPage.pending(this.title) : builder = null;
+  const GalleryPage.pending(this.title) : builder = null, absent = false;
+
+  const GalleryPage.absent(this.title) : builder = null, absent = true;
 
   final String title;
 
-  /// Null while the page is pending.
+  /// Null while the page is pending, and for a page that the original lacks.
   final WidgetBuilder? builder;
 
-  bool get pending => builder == null;
+  /// The original has no such component.
+  final bool absent;
+
+  bool get pending => builder == null && !absent;
 }
 
 final List<GalleryPage> galleryPages = <GalleryPage>[
@@ -100,6 +108,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Snack Bar Messenger', (_) => const SnackBarMessengerPage()),
   GalleryPage('Snack Bar', (_) => const SnackBarPage()),
   GalleryPage('State Layer', (_) => const StateLayerPage()),
+  GalleryPage.absent('Swipeable List Item'),
   GalleryPage('Tab Bar View', (_) => const TabBarViewPage()),
   GalleryPage('Tabs', (_) => const TabsPage()),
   GalleryPage('Text Field', (_) => const TextFieldPage()),

@@ -34,6 +34,19 @@ set(MATERIAL3_PIN_MDC_ANDROID_VERSION "1.14.0")
 set(MATERIAL3_PIN_MDC_ANDROID_URL
     "https://github.com/material-components/material-components-android")
 
+# AndroidX customview, the version that material-components-android above pins (its
+# gradle/libs.versions.toml): the class ViewDragHelper, with which the library's swipeable list
+# item is dragged and settles. References name it ("androidx customview 1.2.0:
+# androidx/customview/widget/ViewDragHelper.java:112", below the root of its sources jar). The
+# numbers of the Android framework that the library inherits (the touch slop, the fling
+# velocities) are no pin: their references name the commit of frameworks/base they were read
+# at.
+set(MATERIAL3_PIN_ANDROIDX_CUSTOMVIEW_VERSION "1.2.0")
+set(MATERIAL3_PIN_ANDROIDX_CUSTOMVIEW_URL
+    "https://maven.google.com/androidx/customview/customview/${MATERIAL3_PIN_ANDROIDX_CUSTOMVIEW_VERSION}/customview-${MATERIAL3_PIN_ANDROIDX_CUSTOMVIEW_VERSION}-sources.jar")
+set(MATERIAL3_PIN_ANDROIDX_CUSTOMVIEW_SOURCES_SHA256
+    "65f38717b13796fd8e9069cd95c5895c083c30c14204b00bccc586c0a35bc5db")
+
 # Skia, the graphics library the Flutter engine draws with when it makes the reference
 # images: the revision named in the DEPS file of the Flutter version above. The shadow of
 # an elevated surface is ported from it (src/material3/shadow/). References name its files

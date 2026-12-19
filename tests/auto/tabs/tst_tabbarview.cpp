@@ -34,6 +34,9 @@ private slots:
     void way();
     void wayToATabNotBeside();
     void fingerOnTheWay();
+    void tapOnThePageTheyGoTo();
+    void tapOnThePageTheyLeave();
+    void mouseOnTheWay();
     void chosenWhileTheyMove();
     void chosenAtTheStart();
 
@@ -49,7 +52,7 @@ static bool near(double a, double b, double tolerance = 0.01)
     return std::abs(a - b) <= tolerance;
 }
 
-// Four pages of 300 by 200, a TextInput in each
+// Four pages of 300 by 200, a TextInput in each, on a row that counts its clicks
 static QByteArray viewQml(const QByteArray &view = {}, const QByteArray &bar = {},
                           const QByteArray &more = {})
 {
@@ -68,6 +71,8 @@ static QByteArray viewQml(const QByteArray &view = {}, const QByteArray &bar = {
             + "\nRepeater { model: tabs; Item { id: page; required property string name\n"
               "property bool needed: TabPage.needed\n"
               "objectName: name\n"
+              "MouseArea { objectName: page.name + \"Row\"; property int clicks: 0\n"
+              "anchors.fill: parent; onClicked: clicks++ }\n"
               "TextInput { objectName: page.name + \"Input\"; width: 100; height: 20 } } } } }";
 }
 
@@ -112,6 +117,13 @@ struct View
                 names.insert(item->x() - contentX(), item->objectName());
         }
         return names.values();
+    }
+    // The clicks the row of a page has heard
+    int clicks(const char *name) const
+    {
+        const QString row = QLatin1String(name) + QLatin1String("Row");
+        QQuickItem *item = page(name)->findChild<QQuickItem *>(row);
+        return item ? item->property("clicks").toInt() : -1;
     }
     QQuickItem *page(const char *name) const
     {
@@ -290,6 +302,8 @@ void tst_TabBarView::wayToATabNotBeside()
     QCOMPARE(view.page("Tracks")->x(), 600.0);
 }
 
+// A finger on the page the pages leave holds them, as it holds the source's PageView, and what
+// is there hears nothing of it
 void tst_TabBarView::fingerOnTheWay()
 {
     SteppedScene scene(viewQml());
@@ -299,22 +313,98 @@ void tst_TabBarView::fingerOnTheWay()
     scene.step(0);
     scene.step(100);
     const qreal held = view.contentX();
-    QVERIFY(held > 150 && held < 300);
+    // x 10 lies on Artists, the page they leave
+    QVERIFY(held > 150 && held < 290);
     // not in the corner of the screen, where a place in the window is one on the screen
     QQuickWindow *window = scene.root()->window();
     window->setPosition(window->position() + QPoint(310, 260));
-    QTest::touchEvent(window, touchDevice()).press(0, QPoint(150, 150), window);
+    QTest::touchEvent(window, touchDevice()).press(0, QPoint(10, 150), window);
     scene.step(100);
     QCOMPARE(view.contentX(), held);
     QVERIFY(!view.strip->isAnimating());
     QVERIFY(near(view.strip->position().value, held / 300));
     // it leaves without a drag: on to the nearest page
-    QTest::touchEvent(window, touchDevice()).release(0, QPoint(150, 150), window);
+    QTest::touchEvent(window, touchDevice()).release(0, QPoint(10, 150), window);
     SKIP_IF_ACTIVATION_LOST(scene);
     for (int i = 0; i < 40 && view.contentX() != 300; ++i)
         scene.step(16);
     QCOMPARE(view.contentX(), 300.0);
     QCOMPARE(view.index(), 1);
+}
+
+// On the way to a tab that was chosen, the page they go to hears a finger at once, and the
+// pages go on; the source's ignore every pointer until they rest (deliberate deviation,
+// TabBarView.qml)
+void tst_TabBarView::tapOnThePageTheyGoTo()
+{
+    SteppedScene scene(viewQml());
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    view.choose(1);
+    scene.step(0);
+    scene.step(100);
+    const qreal before = view.contentX();
+    // x 290 lies on Albums, the page they go to
+    QVERIFY(before > 150 && before < 290);
+    QQuickWindow *window = scene.root()->window();
+    window->setPosition(window->position() + QPoint(310, 260));
+    QTest::touchEvent(window, touchDevice()).press(0, QPoint(290, 150), window);
+    scene.step(16);
+    QTest::touchEvent(window, touchDevice()).release(0, QPoint(290, 150), window);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(view.clicks("Albums"), 1);
+    QCOMPARE(view.clicks("Artists"), 0);
+    QVERIFY(view.strip->isAnimating());
+    QVERIFY(view.contentX() > before);
+    scene.step(200);
+    QCOMPARE(view.contentX(), 300.0);
+    QCOMPARE(view.index(), 1);
+}
+
+// A tap on the page they leave reaches nothing there
+void tst_TabBarView::tapOnThePageTheyLeave()
+{
+    SteppedScene scene(viewQml());
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    view.choose(1);
+    scene.step(0);
+    scene.step(100);
+    QVERIFY(view.contentX() < 290);
+    QQuickWindow *window = scene.root()->window();
+    window->setPosition(window->position() + QPoint(310, 260));
+    QTest::touchEvent(window, touchDevice()).press(0, QPoint(10, 150), window);
+    scene.step(16);
+    QTest::touchEvent(window, touchDevice()).release(0, QPoint(10, 150), window);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    for (int i = 0; i < 40 && view.contentX() != 300; ++i)
+        scene.step(16);
+    QCOMPARE(view.contentX(), 300.0);
+    QCOMPARE(view.clicks("Artists"), 0);
+    QCOMPARE(view.clicks("Albums"), 0);
+}
+
+// A mouse holds nothing: its click on the page they go to reaches it, on the page they leave
+// nothing, and the pages go on
+void tst_TabBarView::mouseOnTheWay()
+{
+    SteppedScene scene(viewQml());
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    view.choose(1);
+    scene.step(0);
+    scene.step(100);
+    const qreal before = view.contentX();
+    QVERIFY(before > 150 && before < 290);
+    QQuickWindow *window = scene.root()->window();
+    QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(10, 150));
+    QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(290, 150));
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(view.clicks("Artists"), 0);
+    QCOMPARE(view.clicks("Albums"), 1);
+    QVERIFY(view.strip->isAnimating());
+    scene.step(200);
+    QCOMPARE(view.contentX(), 300.0);
 }
 
 // A tab is chosen while the app's scroller still brings the pages to rest. The scroller goes on

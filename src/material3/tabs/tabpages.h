@@ -74,6 +74,12 @@ private:
 // - What brings them to rest on a whole page after that: moving. The app's scroller, or, where the
 //   pages are in a plain Flickable, this one.
 // Unless one of the two is set they are read from the Flickable.
+//
+// On the bar's way the page the pages go to hears a finger and a mouse at once, as resting pages
+// do, and the pages go on; a finger on the page they leave holds them, and what is there hears
+// nothing of it, nor of a mouse (guardLeaving()). The source's pages ignore every pointer on
+// that way (flutter: widgets/scroll_activity.dart, DrivenScrollActivity.shouldIgnorePointer),
+// and a finger holds them; a deliberate deviation, as qt-native-extras' PageScroller has it.
 class TabPages : public QQuickItem
 {
     Q_OBJECT
@@ -138,6 +144,8 @@ private:
     bool isBusy() const;
     void hold();
     void letGo();
+    void guardLeaving();
+    bool onPageTheyGoTo(QPointF scenePos) const;
     void settle();
     void rested();
     void watchWindow(bool watch);
@@ -180,6 +188,9 @@ private:
 
     // A finger that has come down on pages that were on their way
     bool m_held = false;
+    // Over the pages but the one they go to, while they are on their way or held: made when first
+    // needed, next to the row
+    QPointer<QQuickItem> m_guard;
     QPointer<QQuickWindow> m_watched;
 
     // The pages beside are made ready

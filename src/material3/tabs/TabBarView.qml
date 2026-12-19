@@ -47,7 +47,8 @@ import Material3
 // A finger (TB:2551-2594): while it drags the pages the bar shows the place between two tabs,
 // with its indicator, the colors of its labels and, where it scrolls, its row. currentIndex is
 // another one as the pages have gone further than one tab, and as they rest. On pages that are on
-// their way a finger holds pages and bar where they are.
+// their way a finger holds pages and bar where they are, but on the way to a chosen tab one on
+// the page they go to, which hears it as resting pages do.
 //
 // A new currentIndex (TB:2476-2549), by a tap on a tab or from the app, takes the pages there in
 // 300 ms along Curves.ease, with the bar and on its clock. To a tab that is not beside, only one
@@ -66,12 +67,16 @@ import Material3
 // README.md has the example for a scroller that is known. A mouse drags nothing, as in the source;
 // a trackpad does.
 //
-// Known deviations from the source: what is in pages on their way hears a tap. A finger that
-// takes them on the way to a tab not beside takes the bar along at once, and its indicator
-// jumps to the place of the pages; the source's goes on to its end first. An index the app sets
-// while a finger drags is given up. In a plain Flickable the pages come to rest along
-// Curves.easeOutCubic in 300 ms and not with a spring. A page's role for assistive technology,
-// tabPanel in the source (TB:2471), is one Qt does not have.
+// Known deviations from the source: on the way to a chosen tab the page the pages go to hears a
+// finger and a mouse at once, and they go on; what is on the page they leave hears neither, and a
+// finger there holds them. The source's pages ignore every pointer on that way
+// (DrivenScrollActivity.shouldIgnorePointer, flutter: widgets/scroll_activity.dart), so a tap right
+// after a tap on a tab is lost; qt-native-extras' PageScroller has the same rule. A finger that
+// takes them on the way to a tab not beside takes the bar along at once, and its indicator jumps to
+// the place of the pages; the source's goes on to its end first. An index the app sets while a
+// finger drags is given up. In a plain Flickable the pages come to rest along Curves.easeOutCubic
+// in 300 ms and not with a spring. A page's role for assistive technology, tabPanel in the source
+// (TB:2471), is one Qt does not have.
 //
 // Not ported: viewportFraction, physics, dragStartBehavior, clipBehavior (the pages are clipped),
 // TabController, TabPageSelector.

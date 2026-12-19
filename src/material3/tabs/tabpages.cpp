@@ -12,6 +12,7 @@
 #include <QtQuick/QQuickWindow>
 #include <QtCore/QScopedValueRollback>
 #include <QtGui/QEventPoint>
+#include <QtGui/QMouseEvent>
 #include <QtGui/QPointerEvent>
 #include <QtGui/QTouchEvent>
 
@@ -45,6 +46,32 @@ static TabPage *attachedTo(QQuickItem *page)
 {
     return qobject_cast<TabPage *>(qmlAttachedPropertiesObject<TabPage>(page, false));
 }
+
+// What lies on the page the pages leave on the bar's way hears no press of a finger or a mouse:
+// this takes them, but on the page they go to (open). The Flickable around still filters them,
+// so a finger that holds the pages drags them on.
+class LeavingGuard : public QQuickItem
+{
+public:
+    explicit LeavingGuard(QObject *owner)
+    {
+        setParent(owner);
+        setAcceptedMouseButtons(Qt::AllButtons);
+        setAcceptTouchEvents(true);
+        setVisible(false);
+    }
+
+    QRectF open;
+
+    bool contains(const QPointF &point) const override
+    {
+        return QQuickItem::contains(point) && !open.contains(point);
+    }
+
+protected:
+    void mousePressEvent(QMouseEvent *event) override { event->accept(); }
+    void touchEvent(QTouchEvent *event) override { event->accept(); }
+};
 
 TabPages::TabPages(QQuickItem *parent) : QQuickItem(parent) { }
 
@@ -343,6 +370,7 @@ void TabPages::hold()
     if (m_strip)
         m_strip->follow(page());
     showSeen();
+    guardLeaving();
 }
 
 void TabPages::letGo()
@@ -350,7 +378,39 @@ void TabPages::letGo()
     m_held = false;
     if (!isOnItsWay())
         watchWindow(false);
+    guardLeaving();
     settle();
+}
+
+// Over the pages while the bar moves them or a finger holds them: open on the page they go to
+// while they are on their way
+void TabPages::guardLeaving()
+{
+    const bool needed = (isOnItsWay() || m_held) && m_row && m_row->parentItem() && width() > 0.0;
+    if (!needed) {
+        if (m_guard)
+            m_guard->setVisible(false);
+        return;
+    }
+    if (!m_guard)
+        m_guard = new LeavingGuard(this);
+    m_guard->setParentItem(m_row->parentItem());
+    m_guard->setZ(m_row->z() + 1);
+    m_guard->setPosition(m_row->position());
+    m_guard->setSize(QSizeF(count() * width(), height()));
+    static_cast<LeavingGuard *>(m_guard.data())->open = isOnItsWay()
+            ? QRectF(placeOf(index()), 0.0, width(), height())
+            : QRectF();
+    m_guard->setVisible(true);
+}
+
+// Whether a place in the window lies on the page the bar takes the pages to
+bool TabPages::onPageTheyGoTo(QPointF scenePos) const
+{
+    if (!isOnItsWay() || !m_row || width() <= 0.0)
+        return false;
+    const qreal x = m_row->mapFromScene(scenePos).x() - placeOf(index());
+    return x >= 0.0 && x < width();
 }
 
 // Nobody moves the pages any more: to a whole page, and then they rest there
@@ -450,6 +510,7 @@ void TabPages::wayBegan()
             attached->need();
     }
     watchWindow(true);
+    guardLeaving();
 }
 
 void TabPages::barMoved()
@@ -465,6 +526,7 @@ void TabPages::barMoved()
         return;
     }
     watchWindow(false);
+    guardLeaving();
     swap(-1, -1);
     // arrived, or at an index at once since the tabs are others, and the pages may be soon
     if (!m_moving && m_goal < 0)
@@ -495,7 +557,9 @@ bool TabPages::eventFilter(QObject *watched, QEvent *event)
         const QEventPoint &point = static_cast<QPointerEvent *>(event)->points().first();
         // its place in the window; scenePosition() is that on the screen still, before the window
         // has handled it (Qt 6.11.3: qguiapplication.cpp, processTouchEvent())
-        if (isOnItsWay() && contains(mapFromScene(point.position()))) {
+        // but on the page they go to, which a finger has as resting pages (guardLeaving())
+        if (isOnItsWay() && contains(mapFromScene(point.position()))
+            && !onPageTheyGoTo(point.position())) {
             m_held = true;
             hold();
         }

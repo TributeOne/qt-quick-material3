@@ -81,6 +81,12 @@ specification's measurements are the only numbers there are.
     lists the page as one the original does not have and shows a placeholder for it; the
     check `gallery/pages` compares its title and its place and nothing else.
   - The README lists these components apart from the ported ones, each with its origin.
+- **Drag thresholds.** Where a part's drag has to agree with the style's other drags and
+  with the scroller around it, its touch slop may be the style's own (18 logical pixels for a
+  finger or a pen, 1 for a mouse, from the framework's `gestures/constants.dart`) instead of
+  the origin's. The part says so at the line and in the README's known differences, and keeps
+  the origin's number where nothing around it competes (the swipeable list item's mouse slop
+  is the origin's 8).
 - **Notices.** The Android library gets its section in `THIRD_PARTY_NOTICES.md`, with the full
   text of the Apache License 2.0 and the list of the derived files, in the change that brings
   the first of them. The specification's text and pictures are not copied; its numbers are

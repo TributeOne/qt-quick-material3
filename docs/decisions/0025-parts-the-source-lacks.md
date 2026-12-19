@@ -32,9 +32,10 @@ There were three ways to go on:
 
 Material's library for Android views (material-components-android, Apache License 2.0) is such
 an implementation. It has the swipeable list item since 1.14.0, with its thresholds, its
-motion and its sizes in the source. It has no side sheet that fits a window of a desktop
-either, so for side sheets the specification's tokens and measurements are the only numbers
-there are, and Flutter's `Drawer` gives what the specification leaves out.
+motion and its sizes in the source. It has side sheets too (`sidesheet/`: the standard one,
+the one beside which the content shrinks, and the modal one), with their width, colors,
+shapes, scrim and motion; it leaves the layout inside the sheet to the app, and for that the
+specification's measurements are the only numbers there are.
 
 ## Decision
 
@@ -43,16 +44,18 @@ there are, and Flutter's `Drawer` gives what the specification leaves out.
   1. **Material's Android library**, material-components-android, at the version pinned in
      `cmake/SourcePin.cmake`. It is ported as Flutter's library is: behavior, thresholds,
      motion and sizes come from its source, each with file and line.
-  2. **The Material 3 specification** (m3.material.io), for a component neither library has.
+  2. **The Material 3 specification** (m3.material.io), for a component neither library has
+     and for what the Android library leaves to its apps (the layout inside a side sheet).
      Only what the specification states as a token or a measurement is taken from it. What it
      leaves open is taken from the nearest part of the pinned source and named as that
-     (`drawer.dart:65`), never chosen by eye. What neither gives is not built.
+     (`drawer.dart:65`), never chosen by eye. What none of them gives is not built.
 - A component that `material_ui` has is never taken from these origins, not in part either:
   0001 holds, and a value of the Android library or the specification does not replace a
   value of the source.
 - **Names.** Such a component is an extra type named after its origin: the class of the
-  Android library (`SwipeableListItem`) or the component's name in the specification
-  (`SideSheet`). The rest of 0015 holds: built on the Qt template that gives the behavior,
+  Android library (`SwipeableListItem`), or the component's name in the specification where
+  the library has no class of the component itself but a behavior or a dialog for it
+  (`SideSheet`, the library's `SideSheetBehavior` and `SideSheetDialog`). The rest of 0015 holds: built on the Qt template that gives the behavior,
   Qt's names for what the template has, parts as `<part>Item` properties. A file named like a
   type of `QtQuick.Templates` is not used for it: that would style a control of Qt that has
   no counterpart in any of the origins.

@@ -15,9 +15,8 @@
 
 namespace Material3 {
 
-// kTouchSlop and kPrecisePointerHitSlop (flutter: gestures/constants.dart:65, 103)
+// kTouchSlop (flutter: gestures/constants.dart:65)
 static constexpr double touchSlop = 18.0;
-static constexpr double preciseSlop = 1.0;
 
 bool PressTimer::advance(double milliseconds, double *excess)
 {
@@ -102,32 +101,35 @@ bool DragFilter::filterTouch(QPointerEvent *event)
     return false;
 }
 
-void DragFilter::press(const QPointerEvent *event, const QEventPoint &point, bool touch)
+void DragFilter::press(const QPointerEvent *event, const QEventPoint &point, bool touch,
+                       const QPointF &place)
 {
     keepGrab(false);
     m_touch = touch;
     const QPointingDevice::PointerType pointer = event->pointerType();
     // computeHitSlop (flutter: gestures/events.dart:2552-2562)
-    m_dragSlop = !m_touch && pointer != QPointingDevice::PointerType::Pen ? preciseSlop
-                                                                         : touchSlop;
+    const bool precise = !m_touch && pointer != QPointingDevice::PointerType::Pen;
+    m_dragSlop = precise ? m_preciseSlop : touchSlop;
+    m_sideways = precise && m_preciseSideways;
     m_state = Pressed;
     m_pointId = point.id();
-    m_start = point.position();
+    m_start = place;
     m_draggable = pressBegan(m_start);
 }
 
-bool DragFilter::move(const QEventPoint &point)
+bool DragFilter::moveTo(const QPointF &place)
 {
     if (m_state == Over)
         return true;
-    const QPointF way = point.position() - m_start;
+    const QPointF way = place - m_start;
     if (m_state == Dragging)
-        return !dragMoved(point.position());
-    if (m_draggable && std::abs(way.x()) > m_dragSlop) {
+        return !dragMoved(place);
+    if (m_draggable && std::abs(way.x()) > m_dragSlop
+        && (!m_sideways || std::abs(way.x()) > std::abs(way.y()))) {
         m_state = Dragging;
         // before the template sees the move: it looks at the grab for its own drag
         keepGrab(true);
-        return !dragBegan(point.position());
+        return !dragBegan(place);
     }
     if (m_state == Pressed && std::hypot(way.x(), way.y()) > touchSlop) {
         m_state = Strayed;
@@ -135,12 +137,13 @@ bool DragFilter::move(const QEventPoint &point)
     }
     // At 45 degrees the source's sideways drag wins: both recognizers have their distance with
     // the same event, and that of the inner widget hears of it first
-    keepGrab(m_draggable && std::abs(way.x()) >= std::abs(way.y())
-             && std::abs(way.x()) > QGuiApplication::styleHints()->startDragDistance());
+    if (m_keepsEarly)
+        keepGrab(m_draggable && std::abs(way.x()) >= std::abs(way.y())
+                 && std::abs(way.x()) > QGuiApplication::styleHints()->startDragDistance());
     return true;
 }
 
-bool DragFilter::release(const QEventPoint &point)
+bool DragFilter::releaseAt(const QPointF &place)
 {
     const State ended = m_state;
     m_state = Idle;
@@ -148,9 +151,9 @@ bool DragFilter::release(const QEventPoint &point)
     keepGrab(false);
     switch (ended) {
     case Pressed:
-        return !tapEnded(point.position());
+        return !tapEnded(place);
     case Dragging:
-        return !dragEnded(point.position());
+        return !dragEnded(place);
     case Strayed:
         return !strayEnded();
     default:
@@ -165,6 +168,8 @@ void DragFilter::keepGrab(bool keep)
     m_kept = keep;
     if (!m_control)
         return;
+    if (keep)
+        grabKept();
     if (m_touch)
         m_control->setKeepTouchGrab(keep);
     else

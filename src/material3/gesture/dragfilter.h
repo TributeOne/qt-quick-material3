@@ -9,12 +9,12 @@
 #pragma once
 
 #include <QtQuick/QQuickItem>
+#include <QtGui/QEventPoint>
 #include <QtCore/QObject>
 #include <QtCore/QPointF>
 #include <QtCore/QPointer>
 
 QT_BEGIN_NAMESPACE
-class QEventPoint;
 class QPointerEvent;
 QT_END_NAMESPACE
 
@@ -54,6 +54,9 @@ struct PressTimer
 //   control keeps the grab from there on while the finger does not go more up or down
 //   than sideways, as Qt's own controls do. A scroller that takes the grab itself has to ask
 //   QQuickItem::keepTouchGrab().
+//   A control that is no part of the source's arena, as the swipeable list item of Material's
+//   Android library, turns this off (setKeepsEarly()): it keeps the grab only from the start
+//   of its drag on.
 //
 // The base follows fingers. What a mouse does is up to the control, which can hand it to
 // press(), move() and release() too.
@@ -100,13 +103,39 @@ protected:
     // and one that was neither
     virtual bool strayEnded() { return false; }
 
+    // Whether the grab is kept before the drag begins, while the press goes more sideways than
+    // up or down (see above); true unless a control says otherwise
+    void setKeepsEarly(bool keeps) { m_keepsEarly = keeps; }
+    // The distance after which a press of a mouse or a touchpad becomes a drag, and whether
+    // it also has to have gone more sideways than up or down by then; 1 and no unless a
+    // control says otherwise (a finger's and a pen's stay those above)
+    void setPreciseDrag(double slop, bool sideways)
+    {
+        m_preciseSlop = slop;
+        m_preciseSideways = sideways;
+    }
+
     State state() const { return m_state; }
     bool isTouch() const { return m_touch; }
+    // The point being followed
+    int pointId() const { return m_pointId; }
 
-    void press(const QPointerEvent *event, const QEventPoint &point, bool touch);
+    void press(const QPointerEvent *event, const QEventPoint &point, bool touch)
+    {
+        press(event, point, touch, point.position());
+    }
     // Whether the move or the release is kept from the control
-    bool move(const QEventPoint &point);
-    bool release(const QEventPoint &point);
+    bool move(const QEventPoint &point) { return moveTo(point.position()); }
+    bool release(const QEventPoint &point) { return releaseAt(point.position()); }
+    // The same with the place in the control's coordinates given, for a point of an event
+    // that is delivered to another item, one inside the control
+    void press(const QPointerEvent *event, const QEventPoint &point, bool touch,
+               const QPointF &place);
+    bool moveTo(const QPointF &place);
+    bool releaseAt(const QPointF &place);
+    // The control is about to keep the grab, before it tells Qt so: a control that filters
+    // the events of the items inside it takes the grab from the one that has it here
+    virtual void grabKept() { }
 
 private:
     bool filterTouch(QPointerEvent *event);
@@ -118,7 +147,13 @@ private:
     int m_pointId = -1;
     bool m_draggable = false;
     bool m_kept = false;
+    bool m_keepsEarly = true;
     double m_dragSlop = 0.0;
+    // kPrecisePointerHitSlop (flutter: gestures/constants.dart:103)
+    double m_preciseSlop = 1.0;
+    bool m_preciseSideways = false;
+    // The drag needs more sideways than up or down travel
+    bool m_sideways = false;
     QPointF m_start;
 };
 

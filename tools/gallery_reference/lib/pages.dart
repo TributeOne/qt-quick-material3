@@ -103,6 +103,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Segmented Button', (_) => const SegmentedButtonPage()),
   GalleryPage('Selectable Text', (_) => const SelectableTextPage()),
   GalleryPage('Shapes', (_) => const ShapesPage()),
+  GalleryPage.absent('Side Sheet'),
   GalleryPage('Simple Dialog', (_) => const SimpleDialogPage()),
   GalleryPage('Slider', (_) => const SliderPage()),
   GalleryPage('Snack Bar Messenger', (_) => const SnackBarMessengerPage()),

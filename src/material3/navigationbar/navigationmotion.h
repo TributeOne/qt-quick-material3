@@ -2,8 +2,8 @@
 // Derived from Flutter's Material library (the package material_ui 1.13.0,
 // https://github.com/flutter/packages): the motion of a destination of its NavigationBar
 // (navigation_bar.dart), and from the Flutter framework 3.47.9
-// (https://github.com/flutter/flutter): its curve ThreePointCubic with the constant
-// Curves.easeInOutCubicEmphasized and its FlippedCurve (animation/curves.dart).
+// (https://github.com/flutter/flutter): its FlippedCurve (animation/curves.dart) of the
+// curve Curves.easeInOutCubicEmphasized (motion/curves.h).
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
 // BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
 // part of this project (BSD-3-Clause, see LICENSE).
@@ -14,30 +14,14 @@
 #pragma once
 
 #include "motion/animationcontroller.h"
-#include "motion/easings.h"
+#include "motion/curves.h"
 #include "motion/motionclock.h"
 
 #include <QtQml/qqmlparserstatus.h>
 #include <QtQml/qqmlregistration.h>
 #include <QtCore/QObject>
-#include <QtCore/QPointF>
 
 namespace Material3 {
-
-// Two cubic curves that meet in a point: the framework's ThreePointCubic (CV:453-528). Each
-// half is a Cubic of its own, scaled into its part of the square, and evaluated as the
-// source evaluates it.
-struct ThreePointCubic
-{
-    QPointF a1;
-    QPointF b1;
-    QPointF midpoint;
-    QPointF a2;
-    QPointF b2;
-
-    // The value at t; 0 and 1 are themselves (CV:93-95)
-    double transform(double t) const;
-};
 
 // What moves in one destination of a NavigationBar, and nothing an app uses:
 // NavigationDestination.qml gives it whether the destination is selected and the bar's label
@@ -95,11 +79,6 @@ public:
     static constexpr double fadeDuration = 100.0; // NB:894
     static constexpr qreal indicatorWidth = 64.0; // _kIndicatorWidth (NB:32)
     static constexpr qreal indicatorHeight = 32.0; // _kIndicatorHeight (NB:31)
-
-    // Curves.easeInOutCubicEmphasized (CV:1781-1787)
-    static constexpr ThreePointCubic easeInOutCubicEmphasized {
-        { 0.05, 0.0 }, { 0.133333, 0.06 }, { 0.166666, 0.4 }, { 0.208333, 0.82 }, { 0.25, 1.0 }
-    };
 
     explicit NavigationMotion(QObject *parent = nullptr);
     ~NavigationMotion() override;

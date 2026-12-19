@@ -11,7 +11,9 @@ The counter gallery's list is lib/pages.dart beside this script: an entry
 GalleryPage('<Title>', ...) is a page with its counterpart lib/pages/<name>_page.dart
 (the name in snake case), GalleryPage.pending('<Title>') a page without one yet, and
 GalleryPage.absent('<Title>') the page of a component that the original does not have
-(docs/decisions/0025): of such a page only the title and the place are compared, for good.
+(docs/decisions/0025): of such a page only the title and the place are compared, for good,
+and it fails when lib/pages/<name>_page.dart exists for it or when the comment at the top of
+its QML page does not name docs/decisions/0025.
 
 It fails when the titles or their order differ, when the file of a page that is neither
 pending nor absent is missing, or when such a page's fixed texts differ from the QML page's. The
@@ -89,6 +91,19 @@ def dart_pages():
             raise SystemExit(f"{DART_LIST}: a title with a value filled in: {literal}")
         entries.append((unquote(literal), match.group(1)))
     return entries
+
+
+def qml_header(path):
+    """The comment at the top of a QML page: its lines that begin with //, up to the first
+    line that is neither such a comment, a pragma, an import nor empty."""
+    header = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("//"):
+            header.append(stripped)
+        elif stripped and not stripped.startswith(("pragma ", "import ")):
+            break
+    return "\n".join(header)
 
 
 def snake_case(page_type):
@@ -190,6 +205,17 @@ def main():
         if title not in kinds:
             continue
         if kinds[title] == "absent":
+            dart_file = DART_PAGES / f"{snake_case(page_type)}.dart"
+            if dart_file.is_file():
+                failures.append(
+                    f"{title}: absent, but {dart_file.relative_to(ROOT)} exists: a page with a"
+                    " counterpart is GalleryPage('<Title>', ...)"
+                )
+            if "docs/decisions/0025" not in qml_header(QML_PAGES / f"{page_type}.qml"):
+                failures.append(
+                    f"{title}: absent, but the comment at the top of its QML page does not name"
+                    " docs/decisions/0025, the origin of a component the original does not have"
+                )
             continue
         if kinds[title] == "pending":
             if args.strict:

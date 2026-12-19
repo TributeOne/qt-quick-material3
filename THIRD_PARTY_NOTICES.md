@@ -18,7 +18,8 @@ carry a header saying so:
 - `src/material3/theme/theme.h`, `src/material3/theme/theme.cpp`
 - `src/material3/controls/ApplicationWindow.qml`, `src/material3/controls/Page.qml`
 - `src/material3/motion/durations.h`, `src/material3/motion/easings.h`,
-  `src/material3/motion/easings.cpp`
+  `src/material3/motion/easings.cpp`, `src/material3/motion/curves.h`,
+  `src/material3/motion/curves.cpp` (from the framework)
 - `src/material3/motion/animationcontroller.h`, `src/material3/motion/animationcontroller.cpp`,
   `src/material3/gesture/dragfilter.h`, `src/material3/gesture/dragfilter.cpp` (from the
   framework), `src/material3/color/colormath.h`, `src/material3/color/colormath.cpp` (from
@@ -61,6 +62,9 @@ carry a header saying so:
   `src/material3/navigationbar/NavigationDestination.qml`,
   `src/material3/navigationbar/navigationmotion.h`,
   `src/material3/navigationbar/navigationmotion.cpp` (with the framework)
+- `src/material3/sidesheet/SideSheet.qml` (the slops of its drag, from the framework) and
+  `src/material3/sidesheet/sidesheetmotion.h` (the space between the actions, from
+  `dialog.dart`); the rest of them comes from material-components-android, below
 - `src/material3/buttons/FloatingActionButton.qml`
 - `src/material3/card/Card.qml`
 - `src/material3/dialog/SimpleDialog.qml`, `src/material3/dialog/SimpleDialogOption.qml`
@@ -287,8 +291,8 @@ A component of Material 3 that the Material library of Flutter does not have is 
 Material's library for Android views, material-components-android
 (https://github.com/material-components/material-components-android), at the version written
 down in `cmake/SourcePin.cmake`
-([decision 0025](docs/decisions/0025-parts-the-source-lacks.md)). Its thresholds, sizes and
-motion are re-implemented in C++ and QML. The following files are derived from it and carry
+([decision 0025](docs/decisions/0025-parts-the-source-lacks.md)). Its thresholds, sizes, colors,
+shapes and motion are re-implemented in C++ and QML. The following files are derived from it and carry
 a header saying so, with the copyright lines of the library's files they come from:
 
 - `src/material3/swipeablelistitem/swipemotion.h`,
@@ -305,6 +309,20 @@ a header saying so, with the copyright lines of the library's files they come fr
     `listitem/res/color/m3_list_item_background_color_selector.xml`
   - "Copyright (C) 2026 The Android Open Source Project": `listitem/res/values/tokens.xml`
   - "Copyright (C) 2015 The Android Open Source Project": `animation/AnimationUtils.java`
+- `src/material3/sidesheet/SideSheet.qml`, `src/material3/sidesheet/sidesheetmotion.h`,
+  `src/material3/sidesheet/sidesheetmotion.cpp`: the side sheet, from the files below
+  `lib/java/com/google/android/material/`
+  - "Copyright (C) 2022 The Android Open Source Project": `sidesheet/SideSheetBehavior.java`,
+    `sidesheet/SideSheetDialog.java`, `sidesheet/SheetDialog.java`,
+    `sidesheet/RightSheetDelegate.java`, `sidesheet/SheetUtils.java`,
+    `sidesheet/res/values/tokens.xml`, `sidesheet/res/values/dimens.xml`,
+    `sidesheet/res/values/styles.xml`, `sidesheet/res/values/themes_base.xml`,
+    `sidesheet/res/anim/m3_side_sheet_enter_from_right.xml`,
+    `sidesheet/res/anim/m3_side_sheet_exit_to_right.xml`, `motion/res/values/tokens.xml`,
+    `dialog/res/values/tokens.xml`, `dialog/res/values/themes_overlay.xml`
+  - "Copyright (C) 2023 The Android Open Source Project":
+    `sidesheet/res/anim/m3_side_sheet_enter_from_left.xml`,
+    `sidesheet/res/anim/m3_side_sheet_exit_to_left.xml`
 
 The gallery's `examples/gallery/pages/SwipeableListItemPage.qml` takes sample values, no
 code, from the library's catalog, which its comment names.
@@ -521,7 +539,7 @@ below share it:
 
 ## AndroidX customview
 
-The swipeable list item of the library above settles with the class `ViewDragHelper` of
+The swipeable list item and the side sheet of the library above drag and settle with the class `ViewDragHelper` of
 AndroidX customview (androidx.customview:customview, from Google's Maven repository,
 https://maven.google.com), at the version the library pins, written down in
 `cmake/SourcePin.cmake`. Its slide and its release velocity are re-implemented in
@@ -529,7 +547,10 @@ https://maven.google.com), at the version the library pins, written down in
 `src/material3/swipeablelistitem/swipemotion.cpp`,
 `src/material3/swipeablelistitem/swipearea.h`,
 `src/material3/swipeablelistitem/swipearea.cpp` and
-`src/material3/swipeablelistitem/SwipeableListItem.qml`, which carry a header saying so.
+`src/material3/swipeablelistitem/SwipeableListItem.qml`, and the side sheet's drag, slides and
+settling in `src/material3/sidesheet/SideSheet.qml`,
+`src/material3/sidesheet/sidesheetmotion.h` and `src/material3/sidesheet/sidesheetmotion.cpp`,
+which carry a header saying so.
 `androidx/customview/widget/ViewDragHelper.java`: "Copyright 2018 The Android Open Source
 Project". Distributed under the Apache License, Version 2.0 (the text above). AndroidX
 customview has no NOTICE file: its sources jar carries only the Apache License 2.0.
@@ -543,9 +564,13 @@ What the library inherits from the Android framework
 `src/material3/swipeablelistitem/swipemotion.h`,
 `src/material3/swipeablelistitem/swipemotion.cpp`,
 `src/material3/swipeablelistitem/swipearea.h` and
-`src/material3/swipeablelistitem/swipearea.cpp`, which carry a header saying so.
-`core/java/android/view/ViewConfiguration.java`: "Copyright (C) 2006 The Android Open
-Source Project". Distributed under the Apache License, Version 2.0 (the text above).
+`src/material3/swipeablelistitem/swipearea.cpp`, and its fling velocities and touch slop in
+`src/material3/sidesheet/sidesheetmotion.h`, `src/material3/sidesheet/sidesheetmotion.cpp`
+and `src/material3/sidesheet/SideSheet.qml`, which carry a header saying so.
+`core/java/android/view/ViewConfiguration.java`: "Copyright (C) 2006 The Android Open Source
+Project"; `core/res/res/values/config.xml`, where the side sheet's files read the same
+defaults: "Copyright 2009, The Android Open Source Project". Distributed under the Apache
+License, Version 2.0 (the text above).
 
 The framework has a NOTICE file (section 4(d) of the Apache License 2.0). Its first section,
 for the Android-specific code, reads:

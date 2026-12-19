@@ -10,18 +10,13 @@ using Material3::NavigationMotion;
 // animation/curves.dart:93-95, 453-528, 1239-1250, 1781-1787).
 //
 // The expected numbers of the curve were computed outside of this project's code, by the
-// framework's rules: ThreePointCubic splits the square at its midpoint (0.166666, 0.4) and
-// evaluates each half as a Cubic, by bisection until x is closer to the time than 0.001.
-// Curves.easeInOutCubicEmphasized is ThreePointCubic((0.05, 0), (0.133333, 0.06),
-// (0.166666, 0.4), (0.208333, 0.82), (0.25, 1)).
+// framework's rules (motion/tst_curves.cpp, which tests the curve itself).
 class tst_NavigationMotion : public QObject
 {
     Q_OBJECT
 
 private slots:
     void constants();
-    void curve_data();
-    void curve();
     void indicatorScale_data();
     void indicatorScale();
     void layoutValue_data();
@@ -38,29 +33,6 @@ void tst_NavigationMotion::constants()
     QCOMPARE(NavigationMotion::fadeDuration, 100.0); // navigation_bar.dart:894
     QCOMPARE(NavigationMotion::indicatorWidth, 64.0); // navigation_bar.dart:32
     QCOMPARE(NavigationMotion::indicatorHeight, 32.0); // navigation_bar.dart:31
-}
-
-void tst_NavigationMotion::curve_data()
-{
-    QTest::addColumn<qreal>("t");
-    QTest::addColumn<qreal>("expected");
-    QTest::newRow("0") << 0.0 << 0.0;
-    QTest::newRow("0.02") << 0.02 << 0.003242187;
-    QTest::newRow("0.1") << 0.1 << 0.093717154;
-    // on both sides of the midpoint
-    QTest::newRow("0.16") << 0.16 << 0.339477539;
-    QTest::newRow("0.2") << 0.2 << 0.634308252;
-    QTest::newRow("0.5") << 0.5 << 0.950837326;
-    QTest::newRow("0.9") << 0.9 << 0.998832078;
-    QTest::newRow("1") << 1.0 << 1.0;
-}
-
-void tst_NavigationMotion::curve()
-{
-    QFETCH(qreal, t);
-    QFETCH(qreal, expected);
-    const double value = NavigationMotion::easeInOutCubicEmphasized.transform(t);
-    QVERIFY2(qAbs(value - expected) < computedTolerance, qPrintable(QString::number(value, 'g', 12)));
 }
 
 void tst_NavigationMotion::indicatorScale_data()

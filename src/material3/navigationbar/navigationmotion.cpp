@@ -11,29 +11,10 @@
 
 namespace Material3 {
 
-// ThreePointCubic.transformInternal (flutter: animation/curves.dart:503-528), behind
-// Curve.transform, which gives 0 and 1 as they are (curves.dart:93-95)
-double ThreePointCubic::transform(double t) const
-{
-    if (t == 0.0 || t == 1.0)
-        return t;
-    const bool firstCurve = t < midpoint.x();
-    const double scaleX = firstCurve ? midpoint.x() : 1.0 - midpoint.x();
-    const double scaleY = firstCurve ? midpoint.y() : 1.0 - midpoint.y();
-    const double scaledT = (t - (firstCurve ? 0.0 : midpoint.x())) / scaleX;
-    if (firstCurve) {
-        const Cubic curve { a1.x() / scaleX, a1.y() / scaleY, b1.x() / scaleX, b1.y() / scaleY };
-        return curve.transform(scaledT) * scaleY;
-    }
-    const Cubic curve { (a2.x() - midpoint.x()) / scaleX, (a2.y() - midpoint.y()) / scaleY,
-                        (b2.x() - midpoint.x()) / scaleX, (b2.y() - midpoint.y()) / scaleY };
-    return curve.transform(scaledT) * scaleY + midpoint.y();
-}
-
 // Tween(begin: .4, end: 1.0) of the curve (navigation_bar.dart:866-870)
 double NavigationMotion::indicatorScaleAt(double value)
 {
-    return 0.4 + (1.0 - 0.4) * easeInOutCubicEmphasized.transform(value);
+    return 0.4 + (1.0 - 0.4) * Curves::easeInOutCubicEmphasized.transform(value);
 }
 
 // _DestinationLayoutAnimationBuilder (navigation_bar.dart:995-1007): FlippedCurve is
@@ -44,8 +25,8 @@ double NavigationMotion::layoutValueAt(int labelBehavior, double value, bool rev
     case AlwaysHide:
         return 0.0;
     case OnlyShowSelected:
-        return reverseCurve ? 1.0 - easeInOutCubicEmphasized.transform(1.0 - value)
-                            : easeInOutCubicEmphasized.transform(value);
+        return reverseCurve ? 1.0 - Curves::easeInOutCubicEmphasized.transform(1.0 - value)
+                            : Curves::easeInOutCubicEmphasized.transform(value);
     default:
         return 1.0;
     }

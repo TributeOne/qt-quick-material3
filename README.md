@@ -34,7 +34,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Shapes`, `Elevations`, `StateLayers` |
-| Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, from Material's Android library: see [Components from another origin](#components-from-another-origin) |
+| Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
 
@@ -1123,6 +1123,7 @@ as not in the original.
 | Component | Origin |
 |---|---|
 | `SwipeableListItem`, `ListItemRevealLayout` | material-components-android (its `ListItemLayout`, `ListItemCardView` and `ListItemRevealLayout`), with AndroidX customview (`ViewDragHelper`) and numbers of the Android framework; versions in `cmake/SourcePin.cmake` |
+| `SideSheet` | material-components-android (its `SideSheetBehavior`, `SideSheetDialog` and their resources), with AndroidX customview (`ViewDragHelper`) and the fling velocities of the Android framework; the slops of the drag and the space between the actions from Flutter's framework and Material library; the layout inside the sheet from m3.material.io/components/side-sheets (read 2026-12-19); versions in `cmake/SourcePin.cmake` |
 
 #### Swipeable list item
 
@@ -1266,6 +1267,77 @@ Known differences from the original:
   app must offer the actions in another way too, a menu of the row for example.
 - Not ported: the card's segmented shapes (Material 3 Expressive; the content's container is
   square) and its checked and selected color, secondaryContainer: the row is not checkable.
+
+#### Side sheet
+
+A surface at a side edge, 256 wide (`width`, at most 400), in one of the
+library's forms. The standard sheet (`modal: false`, the default) is an item of the page at
+the side edge of its parent, as high as the parent, in `surface` without elevation; it
+starts hidden. With `coplanar` the page shrinks beside it: the sheet gives the room it
+takes as `coplanarMargin`, frame by frame, and the body binds its margin at the sheet's side
+to it. `modal: true` shows it over the window, above a 32 % scrim, in
+`surfaceContainerLow` at the elevation 1 with the corners 16 on its inner side; a tap
+outside and Escape close it (`closePolicy`), it has the focus while it is open and gives
+it back when it closes. `detached` keeps it 16 from every side with all corners 16.
+`sheetEdge` is `SideSheet.EndEdge` (the default: right, and left in a mirrored layout),
+`StartEdge`, `LeftEdge` or `RightEdge`. `open()` and `close()` move it, `opened()` and
+`closed()` say when it got there, `sheetState` is `SideSheet.Hidden`, `Expanded`,
+`Dragging` or `Settling` and `progress` its share of the way. The modal sheet slides in
+and out in 275 ms along the emphasized curve, the standard one as Android's drag helper
+slides (512 ms for the whole way, along a quintic ease-out). It can be dragged toward its
+edge (`draggable`) and goes on to the nearer state, or away with a fast swipe. The scrim
+follows the sheet. `headline` gives it a header with the headline and a close button
+(`showBackButton` adds a back button that emits `backClicked()`), `actions` a bar of
+buttons at its bottom; the content is its children, `width: sheet.availableWidth`:
+
+```qml
+SideSheet {
+    id: filters
+
+    headline: qsTr("Filters")
+    modal: true
+    actions: [
+        FilledButton { text: qsTr("Apply"); onClicked: filters.close() }
+    ]
+
+    ColumnLayout {
+        width: filters.availableWidth
+
+        CheckboxListTile { Layout.fillWidth: true; title: qsTr("Downloaded") }
+    }
+}
+```
+
+With `modal: false` the sheet is an item at the edge of its parent, over what else is in
+the parent. A body that shrinks beside it lies in the same parent and binds its margin at
+the sheet's side to `coplanarMargin`, which grows and shrinks with the sheet frame by frame:
+
+```qml
+Item {
+    anchors.fill: parent
+
+    ListView {
+        anchors.fill: parent
+        anchors.rightMargin: details.coplanarMargin   // the sheet's side; mirrored layouts
+                                                      // mirror the anchors as well
+    }
+
+    SideSheet {
+        id: details
+
+        coplanar: true
+        headline: qsTr("Details")
+    }
+}
+```
+
+The component has no window size classes: the app decides from which window width it
+shows a standard sheet beside the body, when it shows a modal one instead, and whether it
+shows a sheet at all. `modal` may change while the sheet is shown (`modal: window.width <
+840`, say): the sheet stays where it is in the other kind, without a slide, and emits no
+`opened()` or `closed()` for it. A standard sheet takes every press, the wheel and the hover
+on its surface, so that nothing under it reacts; a modal one is `Settling` while it slides in
+and out.
 
 ## Known differences from the original
 
@@ -1534,6 +1606,19 @@ Each is stated where the code is, with its sources; the file is named here.
 - **BottomSheet:** as wide as the room whatever its content; the velocity at the end of a
   drag is Qt's estimate; it closes where material_ui asks a `PopScope` first; no
   `DraggableScrollableSheet`, shape, elevation or animation style (`BottomSheet.qml`).
+- **SideSheet** (against mdc-android, its origin): the scrim follows the sheet's progress,
+  since neither origin says how it fades (Android's window manager dims the window); the
+  modal sheet slides its whole way, its width and its margin, where Android translates the
+  window by its width, so that a detached sheet leaves nothing showing; the drag begins
+  after the style's slops, more than 1 px with a mouse and 18 px with a finger, as the
+  bottom sheet's, where the library's drag helper takes Android's 8 dp for every pointer;
+  the velocity threshold 500 is
+  taken as logical pixels a second; a press on a sliding sheet stops it only once it
+  becomes a drag; the site gives no place above or below the header's elements, so the
+  header begins at the top; the site's actions do not add up (16 above, a 40 high button
+  and 24 below are 80, not their 72), so the bar keeps 72 with 16 above the buttons and the
+  24 is not used; no divider, no callbacks beyond
+  `sheetState` and `progress`, no predictive back (`src/material3/sidesheet/SideSheet.qml`).
 - **Tooltip:** not moved while shown when an ancestor of the target moves; a finger on a
   disabled target is also seen where another item covers the target, and is watched by an
   item without an area in an ancestor: Qt's layouts, positioners and containers are passed

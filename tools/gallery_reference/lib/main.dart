@@ -181,7 +181,6 @@ class _Choice<T> extends StatelessWidget {
   }
 }
 
-/// What a page without a counterpart yet shows.
 /// The placeholder of a page whose component the original lacks: it comes
 /// from another origin (docs/decisions/0025).
 class _AbsentPage extends StatelessWidget {
@@ -201,6 +200,7 @@ class _AbsentPage extends StatelessWidget {
   }
 }
 
+/// What a page without a counterpart yet shows.
 class _PendingPage extends StatelessWidget {
   const _PendingPage();
 

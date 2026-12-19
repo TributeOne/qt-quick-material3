@@ -36,7 +36,7 @@ set(MATERIAL3_PIN_MDC_ANDROID_URL
 
 # AndroidX customview, the version that material-components-android above pins (its
 # gradle/libs.versions.toml): the class ViewDragHelper, with which the library's swipeable list
-# item is dragged and settles. References name it ("androidx customview 1.2.0:
+# item and its side sheet are dragged and settle. References name it ("androidx customview 1.2.0:
 # androidx/customview/widget/ViewDragHelper.java:112", below the root of its sources jar). The
 # numbers of the Android framework that the library inherits (the touch slop, the fling
 # velocities) are no pin: their references name the commit of frameworks/base they were read

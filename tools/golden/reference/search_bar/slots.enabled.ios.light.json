@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "scene": "search_bar/slots",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    400,
+    96
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        20,
+        400,
+        56
+      ]
+    },
+    "input": {
+      "kind": "text",
+      "rect": [
+        64,
+        36,
+        224,
+        24
+      ],
+      "baseline": 53.469
+    },
+    "leading": {
+      "kind": "icon",
+      "rect": [
+        20,
+        36,
+        24,
+        24
+      ]
+    },
+    "trailing_0": {
+      "kind": "icon",
+      "rect": [
+        308,
+        36,
+        24,
+        24
+      ]
+    },
+    "trailing_1": {
+      "kind": "icon",
+      "rect": [
+        356,
+        36,
+        24,
+        24
+      ]
+    }
+  }
+}

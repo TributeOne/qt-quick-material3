@@ -2385,6 +2385,80 @@
       ]
     },
     {
+      "id": "search_bar/hint",
+      "size": [
+        400,
+        96
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "search_bar/edge_press",
+      "size": [
+        400,
+        96
+      ],
+      "states": [
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "search_bar/plain",
+      "size": [
+        400,
+        96
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "search_bar/slots",
+      "size": [
+        400,
+        96
+      ],
+      "states": [
+        "enabled",
+        "focused"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
       "id": "alert_dialog/actions",
       "size": [
         360,

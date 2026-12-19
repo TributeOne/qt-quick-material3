@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -755,6 +755,39 @@ Column {
       lineHeight: Theme.textTheme.bodyLarge.lineHeight
   }
   ```
+- **SearchBar:** the original's search bar, the pill alone, without the search view: a
+  stadium in `surfaceContainerHigh` with a shadow at the elevation 6, a `leading` item before
+  the text and `trailing` items after it, 56 high. It is a text field itself, so `text`,
+  `placeholderText` (the hint), `accepted()`, `textEdited()`, `inputMethodHints` and the
+  attached `EnterKey.type` work on the bar as on a `TextField`, with the style's cursor,
+  selection and handles. A mouse over the bar shows the ink of the whole bar, and so does a
+  press beside the text's line; a press on the text is the text's. A tap anywhere on the bar
+  but on a button in a slot gives it the focus and is `tapped()`. An `Icon`
+  or `IconButton` in `leading` is `onSurface`, in `trailing` `onSurfaceVariant`, unless it has
+  a color of its own. It asks for the width 800 and takes the width it is given. For assistive
+  technology it is the editable text of a search, named by its hint while the hint shows.
+
+  ```qml
+  SearchBar {
+      id: searchBar
+
+      width: parent.width
+      placeholderText: qsTr("Search")
+      EnterKey.type: Qt.EnterKeySearch
+      onAccepted: songs.search(searchBar.text)
+
+      leading: Icon {
+          name: "search"
+      }
+      trailing: [
+          IconButton {
+              icon.name: "close"
+              tooltip: qsTr("Clear")
+              onClicked: searchBar.clear()
+          }
+      ]
+  }
+  ```
 - **ItemDelegate:** list rows can be Qt's own `ItemDelegate`: in the style `Material3` it
   is the row of a one-line `ListTile`, 56 high on touch platforms and 48 on the desktop.
   `text` and `icon.name` become the title and the leading icon, and `highlighted` shows the
@@ -1224,6 +1257,15 @@ Each is stated where the code is, with its sources; the file is named here.
 - **SelectableText:** the highlight is as high as the letters and has gaps between the lines. The
   arrow keys with Shift select only with `selectByKeyboard: true`. A press beside it on something
   that takes no focus leaves the selection.
+- **SearchBar:** a press beside the text, on a leading `Icon` or in the padding, places the
+  cursor at the nearest end of the text, where the original's tap only gives the focus. While
+  it is disabled the surface and its shadow fade as one picture and the text and the slots
+  each over it, where the original fades the whole bar as one; a letter is mixed with the
+  faded surface by about a quarter of the difference to what lies behind. A finger's press on
+  the text gives the focus at its release, as in the style's `TextField`; on macOS the original
+  gives it at once and shows the cursor while the finger is down. It keeps no width
+  between 360 and 800 of its own. No search view, suggestions, `SearchBarTheme`, shape, side
+  or padding as properties (`src/material3/searchbar/SearchBar.qml`).
 - **Switch:** an app that handles `onPressAndHold` gets no toggle from a press that was held
   that long, also when the thumb is dragged afterwards: the thumb goes back (Qt 6.11.3:
   `qquickabstractbutton.cpp:189`). A mouse's hover and the keyboard focus show the circle on

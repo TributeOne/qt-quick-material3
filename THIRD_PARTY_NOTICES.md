@@ -75,6 +75,7 @@ carry a header saying so:
   `src/material3/expansiontile/expansionframe.h`,
   `src/material3/expansiontile/expansionframe.cpp` (with the framework)
 - `src/material3/textfield/SelectableText.qml`
+- `src/material3/searchbar/SearchBar.qml` (with the framework)
 - `src/material3/textfield/MultilineTextField.qml` (with the framework),
   `src/material3/textfield/TextFieldContainer.qml`
 - `src/material3/textfield/TextSelectionHandles.qml`,

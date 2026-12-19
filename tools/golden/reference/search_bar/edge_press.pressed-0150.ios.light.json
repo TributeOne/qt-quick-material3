@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "scene": "search_bar/edge_press",
+  "state": "pressed-0150",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    400,
+    96
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        20,
+        400,
+        56
+      ]
+    },
+    "input": {
+      "kind": "text",
+      "rect": [
+        40,
+        36,
+        344,
+        24
+      ],
+      "baseline": 53.469
+    },
+    "hint": {
+      "kind": "text",
+      "rect": [
+        40,
+        36,
+        344,
+        24
+      ],
+      "baseline": 53.469
+    },
+    "leading": {
+      "kind": "icon",
+      "rect": [
+        8,
+        36,
+        24,
+        24
+      ]
+    }
+  }
+}

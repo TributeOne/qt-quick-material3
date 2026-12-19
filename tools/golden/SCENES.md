@@ -641,6 +641,50 @@ first line. `hint` is the hint's text.
 with the height 1.4, so that a line is 34 high (33.6 rounded); light and
 dark; `ios` and `macos`. Part `text`, the editable.
 
+## search_bar
+
+`SearchBar`, the pill bar alone, in a scene of 400 x 96; `ios` and `macos`.
+`hint` (the hint "Search" with `Icons.search` as leading; states `enabled`,
+`hovered`, `focused`, `pressed-0150`, `disabled`; light and dark),
+`edge_press` (the same bar pressed in the padding above the text's line,
+`pressAt` 200, 6; `pressed-0150`; light), `plain`
+(the hint alone; `enabled`; light), `slots` (the text "Input text", an
+`IconButton` with `menu` as leading and two with `close` and `more_vert` as
+trailing; `enabled`, `focused`; light). Parts `container` (the bar's
+`Material`), `input` (the editable line), `hint`, `leading`, `trailing_0`,
+`trailing_1` (the icons), and `selection` where a selection is painted.
+
+- The bar is as wide as the scene: its row takes the width up to the
+  constraints' 800 (`generated/search_bar_defaults_m3.g.dart:67-68`; framework
+  `widgets/basic.dart:5311`), and 56 high (line 68).
+- `surfaceContainerHigh` (line 19), elevation 6 with the scheme's `shadow`
+  (lines 22, 25), no tint (line 29), a stadium (line 50).
+- 8 from the bar's start, the leading item, 8, the text, 8, the trailing
+  items, 8 from the end: the padding of 8 (line 54) is given around the row
+  and around the text (`search_anchor.dart:1922`, `:1929`). Without leading
+  the text begins at 16.
+- The text and the hint are `bodyLarge`, in `onSurface` and
+  `onSurfaceVariant` (lines 56-64), one line of 24 in the vertical middle:
+  the field is dense without a border or a content padding
+  (`search_anchor.dart:1949-1955`), so it is as high as its line at either
+  density (`input_decorator.dart:1137-1149`, `:1163-1170`), and the row
+  centers it (framework `widgets/basic.dart:5312`).
+- Leading icons are `onSurface`, trailing ones `onSurfaceVariant`
+  (`search_anchor.dart:1878-1891`).
+- `hovered`: `onSurface` at 8 % over the surface, also with the mouse on the
+  text (lines 37-38). A press on the text's line is the `TextField`'s, which
+  takes it from the InkWell around it: `hint` at `pressed-0150` shows no ink,
+  on `ios` the same picture as `enabled`, on `macos` with the field focused
+  and its cursor at the start. A press beside the line is the InkWell's:
+  `edge_press` shows `onSurface` at 10 % with the ripple (lines 34-35),
+  clipped to the stadium (`search_anchor.dart:1919`). `focused` shows no highlight (line 41): the
+  InkWell takes no focus (`search_anchor.dart:1910`), the tab key reaches
+  the `TextField` inside (`focusTarget`), and only its cursor shows. With
+  text, macos selects it all and has the part `selection`, as in
+  `text_field`.
+- `disabled`: the whole bar at 38 % (`search_anchor.dart:51`, `:1896-1897`),
+  the text colors unchanged.
+
 ## alert_dialog
 
 Opened with `showDialog`, captured settled, in a scene of 360 x 320.

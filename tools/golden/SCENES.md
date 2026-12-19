@@ -908,6 +908,59 @@ at the left; 360 x 114; light); `ios` and `macos`. Parts `container`, `icon_0`,
 - The text of `column` is `bodyMedium`, which the bar's `Material` hands on
   (`material.dart:471-472`).
 
+## navigation_bar
+
+`NavigationBar` with three destinations ("Songs", "Search", "Queue", icons
+`library_music`, `search`, `queue_music`), the first one chosen, as the
+`bottomNavigationBar` of a `Scaffold`, at the bottom of the scene; `ios` and
+`macos`. `destinations` (360 x 160, room above the bar for the tooltip; light
+and dark): states `enabled`, `hovered`, `focused`, `pressed-0150`,
+`released-0050`, `released-0120` and `released-0250` on the last destination,
+which is not chosen. `only_selected` (`labelBehavior: onlyShowSelected`;
+360 x 80; light): `enabled`, `released-0100`, `released-0250` on the last one.
+`no_labels` (`alwaysHide`; light), `disabled` (the second destination
+disabled; light and dark) and `inset` (the window's insets 34 at the bottom and
+20 at the left; 360 x 114; light): `enabled`.
+
+Parts: `container` (the bar's box), `destination_<i>` (the box of a
+destination, its tap target), `icon_<i>`, `label_<i>` (not in `no_labels`),
+and `indicator`, the `Ink` of the chosen destination's indicator, in the
+settled states (in `only_selected` in `enabled` only).
+
+- 80 high (`generated/navigation_bar_defaults_m3.g.dart:13`), fill
+  `surfaceContainer` (line 23), neither a shadow nor a tint at the elevation
+  3 (lines 14, 26, 29). The destinations are `Expanded` in a `Row`
+  (`navigation_bar.dart:320-352`): 120 wide each.
+- In a destination the icon box is the indicator's 64 x 32
+  (`navigation_bar.dart:31-32, 480-501`) with the icon of 24 in its middle,
+  the label in `labelMedium` 4 below it (lines 54, 66 of the defaults); with
+  the labels shown both together are in the middle of the 80, without them the
+  icon box alone (`navigation_bar.dart:1125-1160`).
+- Colors: indicator `secondaryContainer`, icon `onSecondaryContainer` while
+  chosen, else `onSurfaceVariant`; label `onSurface` while chosen, else
+  `onSurfaceVariant`; disabled `onSurfaceVariant` at 0.38 (defaults, lines
+  32-63).
+- The ink is in the icon box, clipped to the stadium
+  (`navigation_bar.dart:645-666`), with the theme's hover and focus colors and
+  `splashColor` (`ink_well.dart:1076-1078, 1130-1133`,
+  `theme_data.dart:561-562, 596`); no highlight while pressed (line 653).
+  The splash of the touch begins 100 ms after it went down (`pressDelay`):
+  the tap competes with the tooltip's long press until the deadline
+  `kPressTimeout` (framework: `widgets/raw_tooltip.dart:632-650`,
+  `gestures/constants.dart:14`), so `pressed-0150` shows a ripple 50 ms old.
+- `hovered` shows the tooltip "Queue" 42 above the destination's middle
+  (`navigation_bar.dart:1076-1082`).
+- `released-<ms>`: the tap chooses the last destination; both selections run
+  500 ms (`navigation_bar.dart:329`). The new indicator is 0.4 of its width
+  at the start and grows along `Curves.easeInOutCubicEmphasized` (lines
+  863-870); the old one shrinks the same way and is drawn only for the 100 ms
+  of its fade (lines 887-906: the fade's opacity does not reach the `Ink`,
+  which paints on the bar's `Material`; it only decides whether it is
+  painted). In `only_selected` the labels fade and move with the selection,
+  the old one along the flipped curve (lines 995-1007).
+- `inset`: the `SafeArea` lies around the 80 (`navigation_bar.dart:312`), the
+  fill reaches to the edge, the destinations share the 340 beside the inset.
+
 ## tooltip
 
 `Tooltip` with the message "Settings" around a box of 40 x 40 (the size of an

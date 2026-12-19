@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -182,8 +182,8 @@ ApplicationWindow {
 `AppBar` (while `primary`), `Dialog`, `Menu` and `SnackBar` keep their content out of the
 insets themselves, `BottomSheet` with `useSafeArea` those at the top and the sides; its
 content minds the one at the bottom. An `AppBar` takes the window's insets wherever it is:
-a bar that is not at the window's top has `primary: false`. A `BottomAppBar` does the same
-at the lower edge.
+a bar that is not at the window's top has `primary: false`. A `BottomAppBar` and a
+`NavigationBar` do the same at the lower edge.
 
 A bar takes the insets at the sides too. One that lies in the window's content and not in its
 `header` or `footer`, in a page of a stack for example, needs a window without paddings: else
@@ -1000,6 +1000,28 @@ Column {
   }
   ```
 
+- **NavigationBar:** the bar of an app's main destinations at the bottom, for
+  `ApplicationWindow.footer` or `Page.footer`, a `TabBar` of `NavigationDestination`s: 80 high
+  (`barHeight`), in `surfaceContainer` (`backgroundColor`), every destination as wide as the
+  others with its icon (`icon.name`, `selectedIcon` while chosen) in the middle of a stadium
+  indicator (`indicatorColor`) and its label (`text`) below it. `currentIndex` is the chosen
+  one; a tap, Space, Return or Enter chooses, the arrow keys move the focus. The indicator
+  grows in from the middle in 500 ms. `labelBehavior` shows all labels
+  (`NavigationBar.AlwaysShow`), none (`NavigationBar.AlwaysHide`) or the chosen one's
+  (`NavigationBar.OnlyShowSelected`). Each destination has the label as its `tooltip`. While
+  `primary` the window's insets at the bottom and the sides are added around the bar, as with
+  `BottomAppBar`:
+
+  ```qml
+  footer: NavigationBar {
+      id: bar
+
+      NavigationDestination { text: qsTr("Songs"); icon.name: "library_music" }
+      NavigationDestination { text: qsTr("Search"); icon.name: "search" }
+      NavigationDestination { text: qsTr("Queue"); icon.name: "queue_music" }
+  }
+  ```
+
 - **Tooltip:** declared in the item it explains (its `target`), with a `message`. A mouse
   shows it at once while it rests on the target and hides it 100 ms after it left
   (`waitDuration`, `exitDuration`); a finger shows it by a long press of 500 ms that does
@@ -1012,8 +1034,9 @@ Column {
   is the target's `Accessible.description` unless `excludeFromSemantics`. Qt's attached
   `ToolTip` is not styled and stays Qt's. `IconButton`, `FloatingActionButton`,
   `PopupMenuButton` ("Show menu"
-  by default), `BackButton` ("Back"), `CloseButton` ("Close") and `ButtonSegment` have a
-  `tooltip` property that shows one.
+  by default), `BackButton` ("Back"), `CloseButton` ("Close"), `ButtonSegment` and
+  `NavigationDestination` (its label by default, 42 above it) have a `tooltip` property that
+  shows one.
 - Popups (dialogs, menus, snack bars, tooltips) take the theme of the item they are
   declared in, see [Theme](#theme).
 - Accessibility comes from Qt's templates: a button has the role of a button and its
@@ -1021,8 +1044,9 @@ Column {
   is the name, and a tooltip beside a text is the description), a
   checkable `IconButton` is a button that is selected while checked, a segment of a
   `SegmentedButton` a button that is selected while its segment is (and, except on iOS,
-  checked, since Qt tells the other platforms only that), a `TabButton` the role of a tab
-  that is selected in the same way and can be pressed, a `RadioButton` and a `RadioListTile`
+  checked, since Qt tells the other platforms only that), a `TabButton` and a
+  `NavigationDestination` the role of a tab that is selected in the same way and can be
+  pressed, with "Tab 1 of 3" as the description, a `RadioButton` and a `RadioListTile`
   the role of a radio button that is checked or not, also where the app's model chooses, the
   header of an `ExpansionTile` a button whose description says "Expanded" or "Collapsed", any
   other tile has the role
@@ -1290,6 +1314,12 @@ Each is stated where the code is, with its sources; the file is named here.
 - **BottomAppBar:** no notch, floating action button, elevation, shadow, tint or clip. It
   takes every press that its items do not. Behind the on-screen keyboard it keeps the
   lower inset, which the source's bar loses there (`BottomAppBar.qml`).
+- **NavigationBar:** destinations are icons by name and a text, not any widget; no
+  `animationDuration`, elevation, shadow, tint, indicator shape, overlay color, label style
+  or padding, and no theme. Behind the on-screen keyboard the bar keeps the lower inset, which
+  is the source's `maintainBottomViewPadding: true`, not its default. The label's text scale
+  is not capped at 1.3, since the style has no text scale (`NavigationBar.qml`,
+  `NavigationDestination.qml`).
 - **The on-screen keyboard:** by default `ViewInsets.bottom` takes the keyboard's height
   from Qt and assumes it docked at the screen's lower edge; it changes when Qt reports
   the keyboard, not frame by frame with the keyboard's animation as in the source, so what

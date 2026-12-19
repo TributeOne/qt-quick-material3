@@ -57,6 +57,10 @@ carry a header saying so:
   `src/material3/slider/Slider.qml`, `src/material3/slider/SliderThumb.qml`,
   `src/material3/slider/SliderTrack.qml`, `src/material3/slider/SliderValueIndicator.qml`
 - `src/material3/bottomappbar/BottomAppBar.qml`
+- `src/material3/navigationbar/NavigationBar.qml`,
+  `src/material3/navigationbar/NavigationDestination.qml`,
+  `src/material3/navigationbar/navigationmotion.h`,
+  `src/material3/navigationbar/navigationmotion.cpp` (with the framework)
 - `src/material3/buttons/FloatingActionButton.qml`
 - `src/material3/card/Card.qml`
 - `src/material3/dialog/SimpleDialog.qml`, `src/material3/dialog/SimpleDialogOption.qml`

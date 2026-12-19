@@ -64,26 +64,29 @@ class SectionTitle extends StatelessWidget {
 /// inside, [margin] (16) from the edges, its items [spacing] (8) apart and at
 /// its start: the column's `anchors.margins` and `spacing` where a page has
 /// others. [sideMargin] replaces [margin] at the left and the right where the
-/// QML column only has a top margin.
+/// QML column only has a top margin. [bottomExtra] is room below the column
+/// that the page scrolls into view, the QML Flickable's `bottomMargin`.
 class PageColumn extends StatelessWidget {
   const PageColumn({
     super.key,
     this.margin = 16,
     this.sideMargin,
     this.spacing = 8,
+    this.bottomExtra = 0,
     required this.children,
   });
 
   final double margin;
   final double? sideMargin;
   final double spacing;
+  final double bottomExtra;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     final double side = sideMargin ?? margin;
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(side, margin, side, margin),
+      padding: EdgeInsets.fromLTRB(side, margin, side, margin + bottomExtra),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: spacing,

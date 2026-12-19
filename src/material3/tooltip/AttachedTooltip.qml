@@ -23,6 +23,9 @@ QtObject {
     required property Item target
     property string message
     property bool excludeFromSemantics: false
+    // Where the tooltip lies (Tooltip.qml); a NavigationDestination's has other values
+    property real verticalOffset: TooltipMotion.verticalOffset
+    property bool preferBelow: true
 
     // null until it was needed
     property Tooltip tooltip: null
@@ -43,6 +46,8 @@ QtObject {
             target: root.target
             message: root.message
             excludeFromSemantics: root.excludeFromSemantics
+            verticalOffset: root.verticalOffset
+            preferBelow: root.preferBelow
             watchers: root.watchers
         }
     }

@@ -2846,6 +2846,101 @@
       ]
     },
     {
+      "id": "navigation_bar/destinations",
+      "size": [
+        360,
+        160
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "released-0050",
+        "released-0120",
+        "released-0250"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "navigation_bar/only_selected",
+      "size": [
+        360,
+        80
+      ],
+      "states": [
+        "enabled",
+        "released-0100",
+        "released-0250"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "navigation_bar/no_labels",
+      "size": [
+        360,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "navigation_bar/disabled",
+      "size": [
+        360,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "navigation_bar/inset",
+      "size": [
+        360,
+        114
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
       "id": "tooltip/below",
       "size": [
         240,

@@ -30,6 +30,7 @@ before changing it.
 | [0022](0022-a-tool-may-make-a-menu-native.md) | A tool from outside may show a menu of this style as a native menu |
 | [0023](0023-material-selection-parts-on-every-platform.md) | The selection parts of text are the Material ones on every platform | (superseded for iOS and macOS by 0024)
 | [0024](0024-cupertino-selection-parts-on-ios-and-macos.md) | The selection parts of text on iOS and macOS are the source's Cupertino ones |
+| [0025](0025-parts-the-source-lacks.md) | A part the source lacks comes from Material's Android library or its specification, with its origin named |
 
 ## Adding a record
 

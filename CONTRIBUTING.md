@@ -14,11 +14,16 @@ messages, issues and pull requests.
 ## Scope
 
 - A component (a control, a token set, an extra type) enters the repo when a real app
-  needs it. Nothing in advance.
+  needs it. Nothing in advance; the one exception is written down in
+  [decision 0025](docs/decisions/0025-parts-the-source-lacks.md).
 - Material 3, not Material 3 Expressive.
 - A port, not a design: looks and behavior come from the source at the pinned version
   ([decision 0001](docs/decisions/0001-port-from-flutter-pinned.md)), not from the
-  Material specification and not from taste.
+  Material specification and not from taste. A component of Material 3 that the source does
+  not have comes from Material's Android library or, where that has none either, from the
+  specification's own numbers, with its origin named, its own way of writing references
+  and tests against the origin's values in the place of the image comparison and the
+  counter gallery ([decision 0025](docs/decisions/0025-parts-the-source-lacks.md)).
 - No imitation of a platform's own look. `Theme.platform` selects what the source itself
   does differently per platform, nothing more.
 

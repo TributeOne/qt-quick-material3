@@ -26,6 +26,14 @@ set(MATERIAL3_PIN_CUPERTINO_UI_VERSION "1.1.8")
 set(MATERIAL3_PIN_CUPERTINO_UI_URL
     "https://pub.dev/api/archives/cupertino_ui-${MATERIAL3_PIN_CUPERTINO_UI_VERSION}.tar.gz")
 
+# Material's library for Android views, material-components-android: the origin of components
+# that material_ui does not have (docs/decisions/0025). References name it
+# ("mdc-android: lib/java/com/google/android/material/listitem/ListItemLayout.java:212",
+# below the repository's root at the tag of this version).
+set(MATERIAL3_PIN_MDC_ANDROID_VERSION "1.14.0")
+set(MATERIAL3_PIN_MDC_ANDROID_URL
+    "https://github.com/material-components/material-components-android")
+
 # Skia, the graphics library the Flutter engine draws with when it makes the reference
 # images: the revision named in the DEPS file of the Flutter version above. The shadow of
 # an elevated surface is ported from it (src/material3/shadow/). References name its files

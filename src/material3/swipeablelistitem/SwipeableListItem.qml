@@ -103,8 +103,16 @@ import Material3
 //   full swipe (LIL:757-782).
 // - The content's container is the color scheme's surface while it is not closed, transparent
 //   when closed (mdc-android: lib/java/com/google/android/material/listitem/res/values/
-//   tokens.xml:24, res/color/m3_list_item_background_color_selector.xml:20-21), and square:
-//   the original card's segmented shapes are Material 3 Expressive.
+//   tokens.xml:24, res/color/m3_list_item_background_color_selector.xml:20-21), and square.
+//   The original card's shapes by its place in a group (single, first, middle, last; 16 when
+//   pressed, focused or checked) are not ported yet. They are those of the plain Material 3
+//   theme, not of Material 3 Expressive: mdc-android: lib/java/com/google/android/material/
+//   theme/res/values/themes_base.xml:461-468 (Base.V14.Theme.Material3.Light) and :791-798
+//   (Base.V14.Theme.Material3.Dark) set listItemShapeAppearance*, to
+//   ShapeAppearance.Material3.ListItem.* (listitem/res/values/styles.xml:118-147) and the
+//   token shapes of listitem/res/values/tokens.xml:106-109; the card takes them by
+//   listitem/res/xml/m3_list_item_shape_state_list.xml (listitem/res/values/styles.xml:28).
+//   Large is 16 (shape/res/values/tokens.xml:100).
 //
 // For measuring and tests, read-only: containerItem is the content's container where it is at
 // the moment. It is not the control's background, which lies below the reveal layouts: the

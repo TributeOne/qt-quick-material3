@@ -9,18 +9,18 @@ import Material3
 // material-components-android 1.14.0). A swipe to the right reveals one filled "delete"
 // button, Direct: a full swipe is its action at once. A swipe to the left reveals a tonal
 // "add" and a filled "star", the primary one, Indirect: the row stops at the buttons first.
-// The buttons are 64 wide, as high as the row, with 2 at each side, the catalog's values
-// (cat_list_item_swipeable_viewholder.xml:81-112). After a full swipe the row closes again
+// The buttons are 64 wide with 2 at each side, the catalog's values
+// (cat_list_item_swipeable_viewholder.xml:81-112); the layout gives them their height, 4 from
+// the row's top and bottom. After a full swipe the row closes again
 // after 500 ms, as the catalog does on its end side (SwipeableListDemoFragment.java:216-218);
 // the catalog removes the row on its start side, which a gallery page does not. A tap on a
 // button closes the row. The original has no counterpart in the counter gallery.
 Item {
     id: root
 
-    // The catalog's button: 64 wide, as high as the row, 2 at each side
+    // The catalog's button: 64 wide, 2 at each side
     component RevealButton: IconButton {
         implicitWidth: 64
-        height: parent ? parent.height : 0
         Layout.leftMargin: 2
         Layout.rightMargin: 2
     }

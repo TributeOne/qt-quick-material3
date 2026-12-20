@@ -1132,8 +1132,11 @@ A row whose content is swiped sideways to reveal buttons
 (a `ListTile` here), and the buttons of each side in a `ListItemRevealLayout`; the row moves
 the content, lays out and scales the buttons, fades the content toward a full swipe and slides
 to the state at the release. The buttons are the style's own, an `IconButton` here. The sizes
-below, 64 wide, as high as the row, 2 at each side, are those of the original's catalog
-sample, not of the component.
+below, 64 wide, 2 at each side, are those of the original's catalog sample, not of the
+component. The layout gives each button its height and place: 4 from the row's top and
+bottom, as the original's icon buttons keep those insets (60 high in a row 68 high); a height
+an app gives is replaced. An `IconButton` takes the icon size 20 of the original's icon
+buttons, unless the app gave it a size other than its default of 24.
 
 ```qml
 import QtQuick
@@ -1164,14 +1167,14 @@ ListView {
 
             // the primary action: the first button of the start side
             IconButton {
-                implicitWidth: 64; height: parent.height
+                implicitWidth: 64
                 Layout.leftMargin: 2; Layout.rightMargin: 2
                 variant: IconButton.Filled; icon.name: "playlist_play"
                 text: qsTr("Play next")
                 onClicked: playNext(row.title)
             }
             IconButton {
-                implicitWidth: 64; height: parent.height
+                implicitWidth: 64
                 Layout.leftMargin: 2; Layout.rightMargin: 2
                 variant: IconButton.FilledTonal; icon.name: "queue_music"
                 text: qsTr("Add to queue")
@@ -1183,7 +1186,7 @@ ListView {
             primaryActionSwipeMode: ListItemRevealLayout.Disabled
 
             IconButton {
-                implicitWidth: 64; height: parent.height
+                implicitWidth: 64
                 Layout.leftMargin: 2; Layout.rightMargin: 2
                 variant: IconButton.FilledTonal; icon.name: "playlist_add"
                 text: qsTr("Add to playlist")
@@ -1287,8 +1290,10 @@ Known differences from the original:
   says: "Swipeable list items should include alternative ways to access hidden actions, such
   as a more icon." (m3.material.io/components/lists, the guidelines tab, read 2026-12-19). An
   app must offer the actions in another way too, a menu of the row for example.
-- Not ported: the card's segmented shapes (Material 3 Expressive; the content's container is
-  square) and its checked and selected color, secondaryContainer: the row is not checkable.
+- Not ported yet: the card's shapes by its place in a group (single, first, middle, last;
+  16 when pressed, focused or checked), which the plain Material 3 theme of the original
+  gives; the content's container is square. Not ported: the card's checked and selected
+  color, secondaryContainer: the row is not checkable.
 
 #### Side sheet
 

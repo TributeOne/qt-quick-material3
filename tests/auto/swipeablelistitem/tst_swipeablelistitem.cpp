@@ -45,6 +45,9 @@ private slots:
     void slideIsStableInTheFrameItArrives();
     void tapAfterTheArrivalReachesTheContent();
     void closeAskedWhenTheFullSwipeArrives();
+    void revealChildrenAreInset();
+    void explicitChildHeightIsOverridden();
+    void iconButtonChildrenTakeTheirIconSize();
     void primarySlide_data();
     void primarySlide();
     void keepsItsPlaceWhenTheWidthChanges();
@@ -101,7 +104,7 @@ static QByteArray rowQml(const QByteArray &startMode = "Indirect", const QByteAr
                          const QByteArray &content =
                                  "ListTile { objectName: \"tile\"; title: \"Track\" }")
 {
-    const QByteArray button = "implicitWidth: 64; height: parent.height\n"
+    const QByteArray button = "implicitWidth: 64\n"
                               "Layout.leftMargin: 2; Layout.rightMargin: 2\n";
     return "SwipeableListItem { id: row; objectName: \"row\"; width: 400; y: 100\n"
            "property string told: \"\"\n"
@@ -621,6 +624,84 @@ void tst_SwipeableListItem::closeAskedWhenTheFullSwipeArrives()
     QCOMPARE(row.offset(), 0.0);
     QCOMPARE(row.state(), int(Closed));
     QCOMPARE(row.told(), QStringLiteral("2523"));
+}
+
+// The layout places its children 4 below its top and 4 above its bottom: the original's icon
+// buttons of a reveal layout keep the insets 4 at the top and the bottom (m3_btn_inset), only
+// those at the sides are 0. In a row 68 high they are 60 high
+void tst_SwipeableListItem::revealChildrenAreInset()
+{
+    SCENE(rowQml("Indirect", {}, "Item { objectName: \"tile\"; implicitHeight: 68 }"));
+    QCOMPARE(row.item->height(), 68.0);
+    row.go(Open, 1, false);
+    for (QQuickItem *child : { row.play, row.queue }) {
+        QCOMPARE(child->y(), 4.0);
+        QCOMPARE(child->height(), 60.0);
+    }
+    row.go(Open, -1, false);
+    QCOMPARE(row.playlist->y(), 4.0);
+    QCOMPARE(row.playlist->height(), 60.0);
+    // the row's height changes: the children follow
+    row.tile->setProperty("implicitHeight", 56);
+    QCOMPARE(row.item->height(), 56.0);
+    QCOMPARE(row.playlist->y(), 4.0);
+    QCOMPARE(row.playlist->height(), 48.0);
+}
+
+// The layout decides the children's height as it decides their width: an app's own height
+// is replaced
+void tst_SwipeableListItem::explicitChildHeightIsOverridden()
+{
+    SteppedScene scene(inWindow(
+            "SwipeableListItem { objectName: \"row\"; width: 400\n"
+            "function openStart() {"
+            " setSwipeState(SwipeableListItem.Open, startLayout, false) }\n"
+            "swipeableItem: Item { implicitHeight: 68 }\n"
+            "startRevealLayout: ListItemRevealLayout { id: startLayout\n"
+            "IconButton { objectName: \"fixed\"; implicitWidth: 64; height: 30; y: 20\n"
+            "icon.name: \"delete\" }\n"
+            "IconButton { objectName: \"bound\"; implicitWidth: 64\n"
+            "height: parent ? parent.height : 0; icon.name: \"add\" } } }"));
+    QVERIFY(scene.isValid());
+    QQuickItem *row = scene.find(QStringLiteral("row"));
+    QQuickItem *fixed = scene.find(QStringLiteral("fixed"));
+    QQuickItem *bound = scene.find(QStringLiteral("bound"));
+    QVERIFY(row && fixed && bound);
+    QVERIFY(QMetaObject::invokeMethod(row, "openStart"));
+    QCOMPARE(row->property("swipeOffset").toReal(), 128.0);
+    for (QQuickItem *child : { fixed, bound }) {
+        QCOMPARE(child->y(), 4.0);
+        QCOMPARE(child->height(), 60.0);
+    }
+}
+
+// An IconButton child takes the original's icon size of an icon button, 20, unless the app
+// gave it a size of its own; also one added later
+void tst_SwipeableListItem::iconButtonChildrenTakeTheirIconSize()
+{
+    SteppedScene scene(inWindow(
+            "SwipeableListItem { objectName: \"row\"; width: 400\n"
+            "function addButton() { return Qt.createQmlObject("
+            "'import Material3; IconButton { objectName: \"added\"; implicitWidth: 64 }',"
+            " startLayout) }\n"
+            "swipeableItem: Item { implicitHeight: 68 }\n"
+            "startRevealLayout: ListItemRevealLayout { id: startLayout\n"
+            "IconButton { objectName: \"plain\"; implicitWidth: 64; icon.name: \"delete\" }\n"
+            "IconButton { objectName: \"own\"; implicitWidth: 64; iconSize: 28\n"
+            "icon.name: \"add\" }\n"
+            "IconButton { objectName: \"ownBound\"; implicitWidth: 64; iconSize: 2 * 9\n"
+            "icon.name: \"star\" } } }"));
+    QVERIFY(scene.isValid());
+    QQuickItem *row = scene.find(QStringLiteral("row"));
+    QVERIFY(row);
+    QCOMPARE(scene.find(QStringLiteral("plain"))->property("iconSize").toReal(), 20.0);
+    QCOMPARE(scene.find(QStringLiteral("own"))->property("iconSize").toReal(), 28.0);
+    QCOMPARE(scene.find(QStringLiteral("ownBound"))->property("iconSize").toReal(), 18.0);
+    QVariant added;
+    QVERIFY(QMetaObject::invokeMethod(row, "addButton", Q_RETURN_ARG(QVariant, added)));
+    QQuickItem *button = added.value<QQuickItem *>();
+    QVERIFY(button);
+    QCOMPARE(button->property("iconSize").toReal(), 20.0);
 }
 
 void tst_SwipeableListItem::primarySlide_data()

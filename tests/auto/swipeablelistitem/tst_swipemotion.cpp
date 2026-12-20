@@ -40,6 +40,8 @@ void tst_SwipeMotion::constants()
     QCOMPARE(SwipeMotion::settlingCurve(), (QList<qreal> { 0.42, 1.67, 0.21, 0.9, 1.0, 1.0 }));
     QCOMPARE(SwipeMotion::maxSwipeOvershoot, 16.0);
     QCOMPARE(SwipeMotion::minChildWidth, 6.0);
+    QCOMPARE(SwipeMotion::childInset, 4.0);
+    QCOMPARE(SwipeMotion::childIconSize, 20.0);
     QCOMPARE(SwipeMotion::significantVelocity, 500.0);
     QCOMPARE(SwipeMotion::baseSettleDuration, 256);
     QCOMPARE(SwipeMotion::maxSettleDuration, 600);

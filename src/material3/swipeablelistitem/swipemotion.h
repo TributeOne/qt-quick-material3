@@ -9,6 +9,9 @@
 // Copyright 2025 The Android Open Source Project (mdc-android: listitem/ListItemLayout.java,
 //     ListItemRevealLayout.java, ListItemCardView.java, SwipeableListItem.java,
 //     RevealableListItem.java, res/values/dimens.xml)
+// Copyright (C) 2025 The Android Open Source Project (mdc-android: listitem/res/values/styles.xml)
+// Copyright 2017 The Android Open Source Project (mdc-android: button/res/values/styles.xml,
+//     button/res/values/dimens.xml)
 // Copyright (C) 2015 The Android Open Source Project (mdc-android: animation/AnimationUtils.java)
 // Copyright 2018 The Android Open Source Project (androidx customview: ViewDragHelper.java)
 // Copyright (C) 2006 The Android Open Source Project (android frameworks/base:
@@ -46,6 +49,8 @@ class SwipeMotion : public QObject
     Q_PROPERTY(QList<qreal> settlingCurve READ settlingCurve CONSTANT FINAL)
     Q_PROPERTY(qreal maxSwipeOvershoot MEMBER maxSwipeOvershoot CONSTANT FINAL)
     Q_PROPERTY(qreal minChildWidth MEMBER minChildWidth CONSTANT FINAL)
+    Q_PROPERTY(qreal childInset MEMBER childInset CONSTANT FINAL)
+    Q_PROPERTY(qreal childIconSize MEMBER childIconSize CONSTANT FINAL)
     QML_ELEMENT
     QML_SINGLETON
 
@@ -80,6 +85,17 @@ public:
     static constexpr double maxSwipeOvershoot = 16.0;
     // m3_list_reveal_min_child_width (the same dimens.xml:20, RL:88-91)
     static constexpr double minChildWidth = 6.0;
+    // The insets of a reveal layout's icon buttons at the top and the bottom: its theme overlay
+    // gives them styles that zero only the insets at the sides (mdc-android: lib/java/com/
+    // google/android/material/listitem/res/values/styles.xml:56-60, 70-91), so they keep
+    // those of Widget.Material3.Button.TextButton, m3_btn_inset (lib/java/com/google/android/
+    // material/button/res/values/styles.xml:694-695, the parent of
+    // Widget.Material3.Button.IconButton at :785; Widget.Material3.Button has the same at
+    // :642-643), 4 (button/res/values/dimens.xml:57)
+    static constexpr double childInset = 4.0;
+    // The icon size of Widget.Material3.Button.IconButton (button/res/values/styles.xml:793),
+    // m3_btn_icon_only_default_size (button/res/values/dimens.xml:79)
+    static constexpr double childIconSize = 20.0;
     // DEFAULT_SIGNIFICANT_VEL_THRESHOLD (LIL:91). The library compares it with
     // ViewDragHelper's velocity in pixels a second (VDH:1557), not scaled by the density;
     // taken here as 500 logical pixels a second (docs/decisions/0025).

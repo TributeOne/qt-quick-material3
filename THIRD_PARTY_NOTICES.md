@@ -308,6 +308,9 @@ a header saying so, with the copyright lines of the library's files they come fr
     `listitem/res/values/dimens.xml`,
     `listitem/res/color/m3_list_item_background_color_selector.xml`
   - "Copyright (C) 2026 The Android Open Source Project": `listitem/res/values/tokens.xml`
+  - "Copyright (C) 2025 The Android Open Source Project": `listitem/res/values/styles.xml`
+  - "Copyright 2017 The Android Open Source Project": `button/res/values/styles.xml`,
+    `button/res/values/dimens.xml`
   - "Copyright (C) 2015 The Android Open Source Project": `animation/AnimationUtils.java`
 - `src/material3/sidesheet/SideSheet.qml`, `src/material3/sidesheet/sidesheetmotion.h`,
   `src/material3/sidesheet/sidesheetmotion.cpp`: the side sheet, from the files below

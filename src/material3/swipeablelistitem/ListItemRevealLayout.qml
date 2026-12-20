@@ -6,6 +6,9 @@
 // The copyright lines of the files it is derived from:
 // Copyright 2025 The Android Open Source Project (mdc-android: listitem/ListItemRevealLayout.java,
 //     RevealableListItem.java)
+// Copyright (C) 2025 The Android Open Source Project (mdc-android: listitem/res/values/styles.xml)
+// Copyright 2017 The Android Open Source Project (mdc-android: button/res/values/styles.xml,
+//     button/res/values/dimens.xml)
 // Used under the Apache License 2.0, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes
 // are part of this project (BSD-3-Clause, see LICENSE).
 
@@ -24,7 +27,6 @@ import Material3
 //
 //         IconButton {
 //             implicitWidth: 64
-//             height: parent.height
 //             Layout.leftMargin: 2
 //             Layout.rightMargin: 2
 //             variant: IconButton.Filled
@@ -47,8 +49,17 @@ import Material3
 // The layout's width at rest is its intrinsicWidth: its visible children's implicitWidths,
 // their Layout.leftMargin and Layout.rightMargin (of QtQuick.Layouts) and the paddings
 // (ListItemRevealLayout.java:197-243). The layout sets the x and the width of each child as
-// it is revealed (SwipeMotion.childPlaces), not its y or its height: the app gives those. The
-// icon of an IconButton child fades in as the original's MaterialButton icons do.
+// it is revealed (SwipeMotion.childPlaces), and its y and height: 4 from the layout's top and
+// bottom, the insets the original's icon buttons keep there (SwipeMotion.childInset); in a row
+// 68 high a button is 60 high. A size or a place that an app gives a child is replaced, as
+// for the width. The icon of an IconButton child fades in as the original's MaterialButton
+// icons do.
+//
+// An IconButton child takes the original's icon size of an icon button, 20
+// (SwipeMotion.childIconSize), when the layout is completed or the button is added later,
+// unless its iconSize is no longer IconButton's default of 24 by then: an app that gives a
+// size of its own keeps it. As with IconButton's colors, the app's size is seen by its
+// difference from the default, so an app that wants 24 itself gets 20.
 //
 // A layout that is not revealed is invisible, as the original's is INVISIBLE
 // (ListItemRevealLayout.java:120-125): the row sets its visible to false. It is not drawn, takes
@@ -96,17 +107,43 @@ Item {
             const width = places[3 * i + 1];
             child.x = layout.mirrored ? layout.width - x - width : x;
             child.width = width;
+            child.y = SwipeMotion.childInset;
+            child.height = Math.max(0, layout.height - 2 * SwipeMotion.childInset);
             const button = child as IconButton;
             if (button && button.iconItem)
                 button.iconItem.opacity = places[3 * i + 2];
         }
     }
 
+    // The icon size of the IconButton children whose iconSize is still IconButton's default
+    // (IconButton.qml); bindings of the app have their values only once the layout is
+    // completed
+    function sizeIcons() {
+        if (!arrangement.completed)
+            return;
+        const children = layout.children;
+        for (let i = 0; i < children.length; ++i) {
+            const button = children[i] as IconButton;
+            if (button && button.iconSize === arrangement.iconButtonDefault)
+                button.iconSize = SwipeMotion.childIconSize;
+        }
+    }
+
     onWidthChanged: layout.arrange()
+    onHeightChanged: layout.arrange()
     onMirroredChanged: layout.arrange()
+    onChildrenChanged: layout.sizeIcons()
+    Component.onCompleted: {
+        arrangement.completed = true;
+        layout.sizeIcons();
+    }
 
     QtObject {
         id: arrangement
+
+        property bool completed: false
+        // IconButton.iconSize's default (IconButton.qml, icon_button_defaults_m3.g.dart:91)
+        readonly property real iconButtonDefault: 24
 
         // The children that were hidden when the layout was last revealed
         property list<Item> hidden: []

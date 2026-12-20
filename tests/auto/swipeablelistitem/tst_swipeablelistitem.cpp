@@ -10,10 +10,12 @@
 #include <QtGui/QVector4D>
 #include <QtGui/qpa/qwindowsysteminterface.h>
 #include <QtTest/QSignalSpy>
+#include <QtCore/QEasingCurve>
 #include <QtCore/QFile>
 
 #include <cmath>
 #include <functional>
+#include <utility>
 
 // SwipeableListItem on the test's own clock (ink/steppedscene.h): its layout, its slides, the
 // reveal of its buttons, the fade of its content, and its presses under a mouse and a finger,
@@ -46,6 +48,10 @@ private slots:
     void closeSlideCoversTheWiderSide();
     void slideIsStableInTheFrameItArrives_data();
     void slideIsStableInTheFrameItArrives();
+    void openSlideOfTheDefaultPassesTheOpenPlace();
+    void openSlideWithoutOvershoot_data();
+    void openSlideWithoutOvershoot();
+    void openOvershootLeavesTheOtherSlides();
     void tapAfterTheArrivalReachesTheContent();
     void closeAskedWhenTheFullSwipeArrives();
     void revealChildrenAreInset();
@@ -615,6 +621,135 @@ void tst_SwipeableListItem::slideIsStableInTheFrameItArrives()
     scene.step(duration);
     QCOMPARE(row.offset(), target);
     QCOMPARE(row.told(), told);
+}
+
+// The default slide to Open is the original's: its curve (0.42, 1.67, 0.21, 0.9) passes the
+// open place by 9.2 % of the way, 148.5 for 136, and the row is Settling for the full 350 ms
+void tst_SwipeableListItem::openSlideOfTheDefaultPassesTheOpenPlace()
+{
+    SCENE(rowQml());
+    QCOMPARE(row.item->property("openOvershoot").toBool(), true);
+    row.go(Open, 1, true);
+    scene.step(0);
+    qreal peak = 0;
+    QString frames = QStringLiteral("0");
+    for (int t = 1; t < 350; ++t) {
+        scene.step(1);
+        frames += QLatin1Char(' ') + QString::number(row.offset());
+        peak = std::max(peak, row.offset());
+        QCOMPARE(row.state(), int(Settling));
+    }
+    qInfo("frames: %s", qPrintable(frames));
+    QVERIFY2(std::abs(peak - 136.0 * 1.0920938) <= 0.5 + 1e-9, qPrintable(QString::number(peak)));
+    scene.step(1);
+    QCOMPARE(row.offset(), 136.0);
+    QCOMPARE(row.state(), int(Open));
+    QCOMPARE(row.told(), QStringLiteral("24"));
+}
+
+void tst_SwipeableListItem::openSlideWithoutOvershoot_data()
+{
+    // the side, and where a slow drag is released (0: setSwipeState() from Closed). The start
+    // side opens at 136 and is Indirect: a release at 200, nearer to open than to the full
+    // swipe, opens it. The end side opens at 68 and is Disabled: the drag stops at 84
+    QTest::addColumn<int>("side");
+    QTest::addColumn<int>("released");
+    QTest::newRow("start, from closed") << 1 << 0;
+    QTest::newRow("end, from closed") << -1 << 0;
+    QTest::newRow("start, below the open place") << 1 << 72;
+    QTest::newRow("start, beyond the open place") << 1 << 200;
+    QTest::newRow("end, at the drag's stop beyond the open place") << -1 << -84;
+}
+
+// With openOvershoot false the slide to Open takes 350 ms along M3's legacy decelerate curve
+// (0, 0, 0.2, 1): the content moves toward the open place in every frame and never passes it,
+// and the slide ends, Open, in the frame the content arrives on the open place's pixel, as
+// ViewDragHelper's settle ends
+void tst_SwipeableListItem::openSlideWithoutOvershoot()
+{
+    QFETCH(int, side);
+    QFETCH(int, released);
+    SCENE(rowQml("Indirect", "openOvershoot: false\n"));
+    const qreal open = side > 0 ? 136.0 : -68.0;
+    if (released == 0) {
+        row.go(Open, side, true);
+    } else {
+        Pointer pointer(scene.root()->window(), nullptr);
+        pointer.press(row.center() - QPoint(150 * side, 0));
+        pointer.move({ 9 * side, 0 }, 40);
+        while (side * row.offset() < side * released)
+            pointer.move({ 4 * side, 0 }, 40);
+        pointer.release(40);
+    }
+    QCOMPARE(row.state(), int(Settling));
+    scene.step(0);
+    const qreal from = row.offset();
+    QCOMPARE(row.state(), int(Settling));
+    QVERIFY(from != open);
+    QEasingCurve curve(QEasingCurve::BezierSpline);
+    curve.addCubicBezierSegment({ 0.0, 0.0 }, { 0.2, 1.0 }, { 1.0, 1.0 });
+    QString frames = QString::number(from);
+    qreal before = from;
+    int arrived = 0;
+    for (int t = 1; t <= 350 && arrived == 0; ++t) {
+        scene.step(1);
+        const qreal offset = row.offset();
+        frames += QLatin1Char(' ') + QString::number(offset);
+        // on the way in, never past the open place
+        QVERIFY2((offset - open) * (from - open) >= 0.0,
+                 qPrintable(QStringLiteral("at %1 ms: %2").arg(t).arg(offset)));
+        QVERIFY2(std::abs(offset - open) <= std::abs(before - open),
+                 qPrintable(QStringLiteral("at %1 ms: %2 after %3").arg(t).arg(offset).arg(before)));
+        ON_PIXEL(row.item, offset, from + (open - from) * curve.valueForProgress(t / 350.0));
+        before = offset;
+        if (offset == open)
+            arrived = t;
+        else
+            QCOMPARE(row.state(), int(Settling));
+    }
+    qInfo("from %g, frames: %s", from, qPrintable(frames));
+    QVERIFY(arrived > 0);
+    qInfo("arrived and Open at %d ms of 350", arrived);
+    QVERIFY(arrived < 350);
+    QCOMPARE(row.state(), int(Open));
+    QCOMPARE(row.offset(), open);
+    QCOMPARE(row.offset(), std::round(row.offset()));
+    QVERIFY(row.told().endsWith(QStringLiteral("24")));
+    const QString told = row.told();
+    // the rest of the nominal slide changes nothing
+    scene.step(350);
+    QCOMPARE(row.offset(), open);
+    QCOMPARE(row.told(), told);
+}
+
+// openOvershoot is of the slide to Open only: the slides to Closed and to SwipePrimaryAction
+// are the same, frame by frame
+void tst_SwipeableListItem::openOvershootLeavesTheOtherSlides()
+{
+    const auto series = [](const QByteArray &extra, int from, int to) {
+        QStringList frames;
+        SteppedScene scene(inWindow(rowQml("Indirect", extra)));
+        if (!scene.isValid())
+            return frames;
+        Row row(scene);
+        if (from != Closed)
+            row.go(from, 1, false);
+        row.go(to, to == Closed ? 0 : 1, true);
+        scene.step(0);
+        for (int t = 0; t <= 600; ++t) {
+            frames << QStringLiteral("%1/%2").arg(row.offset()).arg(row.state());
+            scene.step(1);
+        }
+        frames << row.told();
+        return frames;
+    };
+    for (const auto &[from, to] : { std::pair { int(Open), int(Closed) },
+                                    std::pair { int(Primary), int(Closed) },
+                                    std::pair { int(Closed), int(Primary) } }) {
+        const QStringList original = series({}, from, to);
+        QVERIFY(!original.isEmpty());
+        QCOMPARE(series("openOvershoot: false\n", from, to), original);
+    }
 }
 
 // A tap in the frame after the content arrived from Open reaches the content, which sees the

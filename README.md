@@ -1248,6 +1248,12 @@ ListView {
   for 400 at 1 (443 of 600 ms) and about 0.74 T for 136 at 3. A tap then reaches the content of
   a closed row. The slide to `Open` goes beyond the open position before it rests and keeps its
   full 350 ms: the row is `Settling` until then.
+- `openOvershoot`, true by default, is the slide to `Open` along the original's curve
+  (LIL:130-132), which passes the open position by 9.2 % of the way. False slides to `Open`
+  over the same 350 ms with Material 3's legacy decelerate easing (Android's LinearOutSlowIn),
+  without passing the open position, and ends, `Open`, in the frame the content arrives on its
+  last pixel, as the slides to `Closed` do. The slides to `Closed` and to `SwipePrimaryAction`
+  stay as they are.
 - `setSwipeState(state, layout, animate)` goes to a state. It is also the way to reveal a side
   from the keyboard or for an assistive tool: an action of the app calls it. The row has no
   keys of its own, as the original has none.

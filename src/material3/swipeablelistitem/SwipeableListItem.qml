@@ -97,7 +97,9 @@ import Material3
 //   (way / drag range + 1) * 256 ms, at most 600, decelerating along a quintic curve
 //   (SwipeMotion.settleDuration()). Both slides move the content by whole device pixels. The
 //   slides to Closed and to SwipePrimaryAction end, and the state is stable, in the frame the
-//   content arrives on its last pixel; the slide to Open keeps its full 350 ms.
+//   content arrives on its last pixel; the slide to Open keeps its full 350 ms. With
+//   openOvershoot false the slide to Open takes the same 350 ms along Easings.legacyDecelerate,
+//   never passes the open place, and ends in the frame the content arrives as the others do.
 // - The buttons take their share of the revealed width, and the primary one the full width
 //   beyond the open position (SwipeMotion.childPlaces()); the content fades out toward the
 //   full swipe (LIL:757-782).
@@ -140,6 +142,11 @@ T.Control {
     // How long a finger's press waits before the content has it, in milliseconds: the
     // original's tap timeout of 100 ms by default (SwipeArea)
     property alias tapTimeout: area.tapTimeout
+    // The slide to Open goes beyond the open place and back, along the original's curve
+    // (LIL:130-132). False: it takes the same 350 ms along Material 3's legacy decelerate curve,
+    // Android's LinearOutSlowIn, never passes the open place, and ends in the frame the content
+    // arrives there, as the slides to Closed and to SwipePrimaryAction do
+    property bool openOvershoot: true
 
     // An alias and not a binding: a handler of swipeStateChanged() may call setSwipeState(),
     // which changes the state again, and a binding would take that for a loop
@@ -229,10 +236,11 @@ T.Control {
             // x == mScroller.getFinalX(), then abortAnimation() and the idle state), and the
             // state is stable in that run (LIL:139-146). Ported for the slides to Closed and to
             // SwipePrimaryAction, whose quintic curve only approaches its end. Not for the slide
-            // to Open: its curve goes beyond the open position and passes through it before it
-            // rests there, so it would end on its way out in some frames and not in others; it
-            // keeps its nominal 350 ms
-            if (slide.running && motion.target !== SwipeableListItem.Open && motion.offset === motion.onPixel(slide.to)) {
+            // to Open with the overshoot: its curve goes beyond the open position and passes
+            // through it before it rests there, so it would end on its way out in some frames
+            // and not in others; it keeps its nominal 350 ms. The slide to Open without the
+            // overshoot only approaches its end, and ends as the others do
+            if (slide.running && motion.endsOnArrival && motion.offset === motion.onPixel(slide.to)) {
                 slide.stop();
                 motion.arrive();
             }
@@ -255,6 +263,9 @@ T.Control {
         property int side: 0
         // Where the slide goes
         property int target: SwipeableListItem.Closed
+        // Whether the slide ends in the frame the content arrives on its last pixel: all but
+        // the slide to Open along the original's curve
+        property bool endsOnArrival: true
         // The layout the open or primary state is of, to see that it is still the one there
         property ListItemRevealLayout sideLayout: null
         // Counts the calls of settleTo()
@@ -312,11 +323,13 @@ T.Control {
                 return;
             }
             motion.target = state;
+            motion.endsOnArrival = state !== SwipeableListItem.Open || !control.openOvershoot;
             if (state === SwipeableListItem.Open) {
-                // LIL:90, 130-132
+                // LIL:90, 130-132; without the overshoot M3's legacy decelerate curve, whose
+                // start speed is the closest to the original's
                 slide.duration = SwipeMotion.settlingDuration;
                 slide.easing.type = Easing.BezierSpline;
-                slide.easing.bezierCurve = SwipeMotion.settlingCurve;
+                slide.easing.bezierCurve = control.openOvershoot ? SwipeMotion.settlingCurve : Easings.legacyDecelerate;
             } else {
                 // smoothSlideViewTo (LIL:800)
                 slide.duration = SwipeMotion.settleDuration(to - motion.offset, sides.dragRange);

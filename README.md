@@ -765,8 +765,12 @@ Column {
   press beside the text's line; a press on the text is the text's. A tap anywhere on the bar
   but on a button in a slot gives it the focus and is `tapped()`. An `Icon`
   or `IconButton` in `leading` is `onSurface`, in `trailing` `onSurfaceVariant`, unless it has
-  a color of its own. It asks for the width 800 and takes the width it is given. For assistive
-  technology it is the editable text of a search, named by its hint while the hint shows.
+  a color of its own. `constraints` holds the original's limits of its size, by default at
+  least 360 and at most 800 wide and at least 56 high (`constraints.minWidth`, `maxWidth`,
+  `minHeight`, `maxHeight`): it asks for `maxWidth`, takes the width it is given, and is as
+  high as its line and its slots within `minHeight` and `maxHeight`, everything in the
+  vertical middle (`constraints.minHeight: 48` makes a bar of 48). For assistive technology it
+  is the editable text of a search, named by its hint while the hint shows.
 
   ```qml
   SearchBar {
@@ -1570,8 +1574,12 @@ Each is stated where the code is, with its sources; the file is named here.
   faded surface by about a quarter of the difference to what lies behind. A finger's press on
   the text gives the focus at its release, as in the style's `TextField`; on macOS the original
   gives it at once and shows the cursor while the finger is down. It keeps no width
-  between 360 and 800 of its own. No search view, suggestions, `SearchBarTheme`, shape, side
-  or padding as properties (`src/material3/searchbar/SearchBar.qml`).
+  between `constraints.minWidth` and `maxWidth` of its own, and asks for `minWidth` where
+  `maxWidth` is `Infinity`; an item in a slot higher than `maxHeight` keeps its height. A
+  minimum above its maximum is taken as the original's release build takes it (its debug build
+  asserts): the bar is `minHeight` high where its content is lower and `maxHeight` high
+  otherwise, and asks for `minWidth`. No search view, suggestions, `SearchBarTheme`, shape,
+  side or padding as properties (`src/material3/searchbar/SearchBar.qml`).
 - **Switch:** an app that handles `onPressAndHold` gets no toggle from a press that was held
   that long, also when the thumb is dragged afterwards: the thumb goes back (Qt 6.11.3:
   `qquickabstractbutton.cpp:189`). A mouse's hover and the keyboard focus show the circle on

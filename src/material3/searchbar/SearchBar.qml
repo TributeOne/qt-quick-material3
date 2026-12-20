@@ -62,9 +62,17 @@ import Material3
 // exactly as high as its line at every density (input_decorator.dart:1137-1149, :1163-1170), and
 // the row centers it. The hint lies where the text is.
 //
-// Its size follows the constraints (generated/search_bar_defaults_m3.g.dart:67-68): the bar asks
-// for the width 800, the most they allow, which its row takes where there is room (flutter:
-// widgets/basic.dart:5311); it is at least 56 high, higher where an item in a slot is higher.
+// Its size follows constraints, the source's BoxConstraints around the bar (a ConstrainedBox,
+// search_anchor.dart:1616-1623, :1894-1895), by default at least 360 and at most 800 wide and at
+// least 56 high (generated/search_bar_defaults_m3.g.dart:67-68), set as constraints.minWidth,
+// constraints.maxWidth, constraints.minHeight and constraints.maxHeight. The bar asks for
+// maxWidth, the most they allow, which its row takes where there is room (flutter:
+// widgets/basic.dart:5311). It is as high as the highest of the text's line and the items in
+// the slots, but at least minHeight and at most maxHeight (flutter: rendering/flex.dart:45), and
+// the row keeps everything in its vertical middle: with constraints.minHeight: 48 the line of 24
+// begins at 12. A minHeight above maxHeight is taken as the source's release build takes it
+// (SearchBarConstraints.qml): the bar is minHeight high where its content is lower, else
+// maxHeight, and a minWidth above maxWidth is the width it asks for.
 //
 // The surface is surfaceContainerHigh (backgroundColor, :18-19) in the shape of a stadium
 // (:48-50), at the elevation 6 (:22) with a shadow in the scheme's shadow (shadowColor, :25) and
@@ -106,13 +114,17 @@ import Material3
 //   picture of its own background. Where a letter lies over the surface it is mixed with the
 //   faded surface instead of with what is behind the bar: at 38 % a quarter of the difference
 //   between the two.
-// - The bar does not keep the width between 360 and 800 that the source's constraints allow:
-//   it takes the width it is given, as every item in Qt Quick does.
+// - The bar does not keep the width between constraints.minWidth and constraints.maxWidth: it
+//   takes the width it is given, as every item in Qt Quick does, and only asks for maxWidth.
+//   Where maxWidth has no end, it asks for minWidth: the source's row takes the width of its
+//   parent there, which an item in Qt Quick does not know. An item in a slot that is higher
+//   than maxHeight keeps its height and stands out of the bar in the middle, where the source
+//   gives it at most maxHeight.
 // - Those of the style's TextField (TextField.qml) that concern its text.
 //
 // Not ported: SearchAnchor, the search view and the suggestions; the controller and the focus
 // node (Qt's text and focus are the bar's own); onTapOutside (releaseFocusOnPressOutside, as in
-// TextField), constraints, surfaceTintColor, overlayColor, side, shape, padding, textStyle and
+// TextField), surfaceTintColor, overlayColor, side, shape, padding, textStyle and
 // hintStyle as properties (the font and the colors are Qt's font, color and
 // placeholderTextColor), textCapitalization, contextMenuBuilder, smartDashesType,
 // smartQuotesType, SearchBarTheme, an icon theme that an app sets around the bar
@@ -127,6 +139,10 @@ T.TextField {
     property list<Item> trailing
     // generated/search_bar_defaults_m3.g.dart:22
     property real elevation: 6
+    // The limits of the bar's size, the source's BoxConstraints (search_anchor.dart:1623), by
+    // default generated/search_bar_defaults_m3.g.dart:67-68. Set as constraints.minHeight and
+    // the like.
+    readonly property SearchBarConstraints constraints: SearchBarConstraints {}
     // generated/search_bar_defaults_m3.g.dart:18-19
     property color backgroundColor: control.Theme.colorScheme.surfaceContainerHigh
     // generated/search_bar_defaults_m3.g.dart:25
@@ -210,10 +226,10 @@ T.TextField {
         trailingRow.forceLayout();
     }
 
-    // As wide as the constraints allow, at least 56 high (generated/search_bar_defaults_m3.g.dart:
-    // 67-68), see above
-    implicitWidth: 800
-    implicitHeight: Math.max(56, leadingSlot.height, trailingRow.height, geometry.lineHeight)
+    // As wide as the constraints allow, as high as the row within them (the row's size within
+    // its constraints, flutter: rendering/flex.dart:45, :1298-1306), see above
+    implicitWidth: control.constraints.constrainWidth(Number.isFinite(control.constraints.maxWidth) ? control.constraints.maxWidth : control.constraints.minWidth)
+    implicitHeight: control.constraints.constrainHeight(Math.max(leadingSlot.height, trailingRow.height, geometry.lineHeight))
 
     leftPadding: geometry.mirrored ? geometry.endInset : geometry.startInset
     // In a mirrored layout the text ends before the room the source keeps for the cursor at the

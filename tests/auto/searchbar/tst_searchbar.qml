@@ -155,6 +155,100 @@ TestCase {
         compareRect(rectOf(bar.inputItem, bar), 16, 20, 360 - 16 - 8 - 30 - 8, 24, "input of the high bar");
     }
 
+    // constraints, the source's BoxConstraints (search_anchor.dart:1616-1623), around the bar in
+    // a ConstrainedBox (:1894-1895): the defaults (generated/search_bar_defaults_m3.g.dart:67-68,
+    // an unbounded maxHeight), a smaller minHeight that the row fills with its items in the
+    // vertical middle (flutter: widgets/basic.dart:5312), a maxHeight below a high item, and the
+    // width the bar asks for: maxWidth, or minWidth where maxWidth has no end
+    function test_constraints() {
+        const stage = createStage(Theme.Android, false);
+        const bar = createBar(stage, {
+            placeholderText: "Search",
+            leading: createIcon("search")
+        });
+        compare(bar.constraints.minWidth, 360);
+        compare(bar.constraints.maxWidth, 800);
+        compare(bar.constraints.minHeight, 56);
+        compare(bar.constraints.maxHeight, Infinity);
+        compare(bar.implicitHeight, 56);
+
+        bar.constraints.minHeight = 48;
+        compare(bar.implicitHeight, 48);
+        compare(bar.height, 48);
+        compareRect(rectOf(bar.background, bar), 0, 0, 360, 48, "container at 48");
+        compareRect(rectOf(bar.leadingItem, bar), 8, 12, 24, 24, "leading at 48");
+        compareRect(rectOf(bar.inputItem, bar), 40, 12, 304, 24, "input at 48");
+        compareRect(rectOf(bar.hintItem, bar), 40, 12, 304, 24, "hint at 48");
+
+        // an item higher than the minimum still makes the bar higher, up to maxHeight
+        const high = createTemporaryObject(boxComponent, testCase, {
+            implicitWidth: 30,
+            implicitHeight: 64
+        }) as Item;
+        verify(high);
+        bar.trailing = [high];
+        compare(bar.implicitHeight, 64);
+        bar.constraints.maxHeight = 60;
+        compare(bar.implicitHeight, 60);
+        compareRect(rectOf(bar.inputItem, bar), 40, 18, 360 - 40 - 8 - 30 - 8, 24, "input at 60");
+
+        bar.constraints.maxWidth = 500;
+        compare(bar.implicitWidth, 500);
+        bar.constraints.maxWidth = Infinity;
+        compare(bar.implicitWidth, 360);
+        bar.constraints.minWidth = 200;
+        compare(bar.implicitWidth, 200);
+        // the bar takes the width it is given
+        compare(bar.width, 360);
+    }
+
+    // Limits that contradict each other, a minimum above the maximum: the source asserts in a
+    // debug build (the ConstrainedBox's constraints must be normalized, flutter:
+    // rendering/proxy_box.dart:219-220, rendering/box.dart:538-541, :617) and otherwise lays the
+    // row out within them as they are: its size is clampDouble(size, min, max)
+    // (rendering/flex.dart:45, rendering/box.dart:263-273, dart:ui math.dart:13-24), which is
+    // the minimum for a size below it and the maximum for every other. The row asks for
+    // maxWidth, which is below minWidth, so the bar is minWidth wide; its line of 24 is below
+    // minHeight, so the bar is minHeight high, and a slot item of 64 is not, so it is maxHeight.
+    function test_constraintsMinAboveMax() {
+        const stage = createStage(Theme.Android, false);
+        const bar = createBar(stage, {
+            placeholderText: "Search"
+        });
+        bar.constraints.minWidth = 500;
+        bar.constraints.maxWidth = 400;
+        compare(bar.implicitWidth, 500);
+        bar.constraints.maxHeight = 50;
+        bar.constraints.minHeight = 60;
+        compare(bar.implicitHeight, 60);
+        const high = createTemporaryObject(boxComponent, testCase, {
+            implicitWidth: 30,
+            implicitHeight: 64
+        }) as Item;
+        verify(high);
+        bar.trailing = [high];
+        compare(bar.implicitHeight, 50);
+    }
+
+    // The constraints set as an app writes them, in the declaration and in a binding: a bar of
+    // 48 with an IconButton of 48 x 48 in leading, which fills the height (slot y 0), and with
+    // a minHeight below 48, where the button keeps the bar at 48 (the row's height is its
+    // highest child's, flutter: rendering/flex.dart:45)
+    function test_constraintsDeclared() {
+        const stage = createStage(Theme.Android, false);
+        const bar = createTemporaryObject(declaredConstraintsComponent, stage) as SearchBar;
+        verify(bar);
+        compare(bar.constraints.minHeight, 48);
+        compare(bar.implicitHeight, 48);
+        compare(bar.height, 48);
+        compareRect(rectOf(bar.leadingItem, bar), 8, 0, 48, 48, "leading button at 48");
+        compareRect(rectOf(bar.inputItem, bar), 64, 12, 360 - 64 - 16, 24, "input at 48");
+        bar.compact = true;
+        compare(bar.constraints.minHeight, 40);
+        compare(bar.implicitHeight, 48);
+        compareRect(rectOf(bar.leadingItem, bar), 8, 0, 48, 48, "leading button at a minimum of 40");
+    }
+
     // padding: 8 horizontally (generated/search_bar_defaults_m3.g.dart:53-54), around the row
     // (search_anchor.dart:1922) and again around the text (:1928-1929). The text is bodyLarge's
     // line of 24 in the vertical middle (the Row, :1923, centers it, flutter:
@@ -809,6 +903,22 @@ TestCase {
         id: spyComponent
 
         SignalSpy {}
+    }
+
+    // A bar with its constraints in the declaration, as README.md shows them, and in a binding
+    Component {
+        id: declaredConstraintsComponent
+
+        SearchBar {
+            property bool compact: false
+
+            x: 20
+            width: 360
+            constraints.minHeight: compact ? 40 : 48
+            leading: IconButton {
+                icon.name: "menu"
+            }
+        }
     }
 
     Component {

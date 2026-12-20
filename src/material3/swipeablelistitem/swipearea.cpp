@@ -5,19 +5,97 @@
 // Copyright 2025 The Android Open Source Project (mdc-android: listitem/ListItemLayout.java)
 // Copyright 2018 The Android Open Source Project (androidx customview: ViewDragHelper.java)
 // Copyright (C) 2006 The Android Open Source Project (android frameworks/base:
-//     ViewConfiguration.java)
+//     ViewConfiguration.java, View.java, ViewGroup.java, FrameLayout.java)
 // Used under the Apache License 2.0, see THIRD_PARTY_NOTICES.md. Copyright 2014 The Flutter
 // Authors. Used under the BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and
 // all changes are part of this project (BSD-3-Clause, see LICENSE).
 
 #include "swipearea.h"
 #include "swipemotion.h"
+#include "gesture/pressreplay.h"
 
+#include <QtQuick/QQuickWindow>
 #include <QtGui/QMouseEvent>
 #include <QtGui/QPointingDevice>
 #include <QtGui/QPointerEvent>
+#include <QtCore/QCoreApplication>
 
 namespace Material3 {
+
+// The last finger's press and lift a window was given, as the window had them, before its
+// items did: a held press goes to the window again as it came (SwipeInput::replay()). An item
+// has its events in its own coordinates and the window takes the position of a touch point as
+// the place in the scene; Qt has no public way to give a point another position, and a copy
+// (QEvent::clone()) of the window's own event keeps the one it needs. One for each window, as
+// long as the window exists, made by its first row.
+//
+// A press that is itself given again (not spontaneous: sent by a program, as an outer
+// scroller's held press or this row's own) is not held: a second 100 ms would add up with the
+// first, and the content would show pressed only after both.
+class TouchRecord : public QObject
+{
+public:
+    static TouchRecord *of(QQuickWindow *window, bool make)
+    {
+        if (!window)
+            return nullptr;
+        for (QObject *child : window->children()) {
+            if (auto *record = dynamic_cast<TouchRecord *>(child))
+                return record;
+        }
+        if (!make)
+            return nullptr;
+        auto *record = new TouchRecord(window);
+        window->installEventFilter(record);
+        return record;
+    }
+
+    // The window's press of one finger alone that began the given one, once
+    std::unique_ptr<QTouchEvent> takePress(int pointId, quint64 timestamp)
+    {
+        if (!m_press || !m_pressSpontaneous || m_press->pointCount() != 1
+            || m_press->point(0).id() != pointId || m_press->timestamp() != timestamp)
+            return {};
+        return std::move(m_press);
+    }
+    // The window's event that lifted the given finger, once
+    std::unique_ptr<QTouchEvent> takeLift(int pointId)
+    {
+        const QEventPoint *point = m_lift ? m_lift->pointById(pointId) : nullptr;
+        if (!point || point->state() != QEventPoint::Released)
+            return {};
+        return std::move(m_lift);
+    }
+
+protected:
+    bool eventFilter(QObject *, QEvent *event) override
+    {
+        switch (event->type()) {
+        case QEvent::TouchBegin:
+        case QEvent::TouchUpdate:
+        case QEvent::TouchEnd: {
+            const auto *touch = static_cast<const QTouchEvent *>(event);
+            if (event->type() == QEvent::TouchBegin) {
+                m_press.reset(touch->clone());
+                m_pressSpontaneous = event->spontaneous();
+            }
+            if (touch->touchPointStates().testFlag(QEventPoint::Released))
+                m_lift.reset(touch->clone());
+            break;
+        }
+        default:
+            break;
+        }
+        return false;
+    }
+
+private:
+    using QObject::QObject;
+
+    std::unique_ptr<QTouchEvent> m_press;
+    bool m_pressSpontaneous = false;
+    std::unique_ptr<QTouchEvent> m_lift;
+};
 
 static bool isTouchEvent(const QEvent *event)
 {
@@ -61,6 +139,8 @@ SwipeInput::SwipeInput(SwipeArea *area) : m_area(area)
     setPreciseDrag(8.0, true);
 }
 
+SwipeInput::~SwipeInput() = default;
+
 bool SwipeInput::eventFilter(QObject *, QEvent *)
 {
     // DragFilter watches its control with an event filter. The area has its own events in its
@@ -69,8 +149,17 @@ bool SwipeInput::eventFilter(QObject *, QEvent *)
     return false;
 }
 
-bool SwipeInput::filterChild(QPointerEvent *event)
+bool SwipeInput::filterChild(QQuickItem *item, QPointerEvent *event)
 {
+    // the held press and its lift go to the item now; a press handed on goes past the items in
+    // the row (handOn()): kept from them, not taken, so that Qt goes on to what lies behind
+    if (m_replaying) {
+        if (m_handingOn && event->type() == QEvent::TouchBegin) {
+            event->setAccepted(false);
+            return true;
+        }
+        return false;
+    }
     if (event->type() == QEvent::TouchCancel) {
         lose();
         return false;
@@ -87,7 +176,15 @@ bool SwipeInput::filterChild(QPointerEvent *event)
             return false;
         }
     }
-    return handle(event);
+    const bool followed = isBusy();
+    if (handle(event))
+        return true;
+    if (!followed && hold(item, event)) {
+        // kept from the item: the area takes the grab (QQuickItem::childMouseEventFilter())
+        event->accept();
+        return true;
+    }
+    return false;
 }
 
 void SwipeInput::filterOwn(QPointerEvent *event)
@@ -96,7 +193,171 @@ void SwipeInput::filterOwn(QPointerEvent *event)
         lose();
         return;
     }
+    const QEventPoint *point = m_held ? event->pointById(pointId()) : nullptr;
+    if (point && point->state() == QEventPoint::Released) {
+        // A lift before the timeout: the press, then the lift, as a tap (View.java's
+        // ACTION_UP of a prepressed view sets the pressed state and clicks). Without the
+        // window's lift the item would stay pressed: then it has neither.
+        // A finger that went past a tap's 18 first (Strayed) taps nothing: the press is dropped.
+        TouchRecord *record = TouchRecord::of(m_area->window(), false);
+        const std::unique_ptr<QTouchEvent> lift = record ? record->takeLift(pointId()) : nullptr;
+        const bool tap = state() == Pressed;
+        handle(event);
+        // a handler of the tap may delete the row: nothing of it is touched then
+        const QPointer<SwipeArea> area = m_area;
+        if (lift && tap)
+            replay(lift.get());
+        if (area)
+            drop();
+        return;
+    }
     handle(event);
+}
+
+bool SwipeInput::hold(QQuickItem *item, QPointerEvent *event)
+{
+    if (event->type() != QEvent::TouchBegin || !isBusy() || !isTouch() || state() != Pressed)
+        return false;
+    const QEventPoint *point = event->pointById(pointId());
+    if (!point || point->state() != QEventPoint::Pressed || !item
+        || DragFilter::followsItsDrag(item, m_area, point->scenePosition()))
+        return false;
+    TouchRecord *record = TouchRecord::of(m_area->window(), true);
+    std::unique_ptr<QTouchEvent> press = record->takePress(pointId(), event->timestamp());
+    if (!press)
+        return false;
+    m_held = std::move(press);
+    m_heldFor = item;
+    m_tapTimer.start();
+    MotionClock::run(this);
+    return true;
+}
+
+void SwipeInput::advance(double milliseconds)
+{
+    double excess = 0.0;
+    // still pressed: no drag began, no stray past the slop, no one took the touch
+    if (m_tapTimer.advance(milliseconds, &excess) && m_held && state() == Pressed)
+        replay();
+}
+
+// Two decisions with the same way from the press. The tap is lost by its length, in any
+// direction (DragFilter's Strayed, flutter: gestures/recognizer.dart:721-737; Android's view
+// drops a prepressed tap as the finger leaves it, View.java's ACTION_MOVE, pointInView() with
+// the touch slop, removeTapCallback()): the press is never the content's then. Whether the
+// touch is handed on is the drag's direction (handle(), DragFilter::mayDragAlong()), checked on
+// each move from that one on: a way that goes more up or down than sideways, or any way on a
+// row that cannot be swiped, is not the row's. A way at least as sideways as up or down may
+// still become the row's drag a move later, more than 18 sideways (a slow swipe that drifts a
+// little at the slop), and stays held until then or until it turns.
+//
+// Handed on, the press is not lost to what lies behind the row. Held with the area's grab, no
+// handler behind the row and no one around it had it (Qt ends a press's delivery where a
+// filtering parent takes it): a drag handler of a bottom sheet or of the app around the row,
+// which a finger that moves at once is meant for. The press goes to the window again, passing
+// the row's items, and the moves after it go on as Qt delivers them. A list around the row that
+// scrolls takes the touch before this, at its own distance, as ever (lose()).
+void SwipeInput::tapLost()
+{
+    if (!m_held || !isTouch())
+        drop();
+}
+
+void SwipeInput::handOn()
+{
+    m_handingOn = true;
+    const QPointer<SwipeArea> area = m_area;
+    replay();
+    if (!area)
+        return;
+    m_handingOn = false;
+    // the touch is not the row's any more
+    abort();
+}
+
+void SwipeInput::replay(QTouchEvent *lift)
+{
+    std::unique_ptr<QTouchEvent> press = std::move(m_held);
+    m_tapTimer.stop();
+    const QPointer<QQuickWindow> window = m_area->window();
+    // the item it was for may have gone, or have been hidden or disabled, meanwhile: the area
+    // keeps the touch then, as it would have kept a press nothing took. A press handed on is
+    // for what lies behind the row, whatever became of the item.
+    if (!press || !window)
+        return;
+    if (!m_handingOn
+        && (!m_heldFor || !m_area->isAncestorOf(m_heldFor) || !m_heldFor->isVisible()
+            || !m_heldFor->isEnabled()))
+        return;
+    m_replaying = true;
+    QEventPoint &point = press->point(0);
+    // The area lets go of the grab it took with the press, which goes to the window as a fresh
+    // one, and the window finds the item for it as ever. The copy is sent, not posted by the
+    // system: QEvent::spontaneous() is false, the mark by which an event filter of the window
+    // or of the application tells it from a finger's press; its timestamp is the original
+    // press's. Sent to the window, it first delivers a move that Qt Quick kept back for the
+    // next frame, which no item has the grab for then (a lost sample, no more: places are
+    // absolute). A handler of the press or the tap may delete the row: nothing of it is
+    // touched then.
+    //
+    // The grabs of the point are let go of first, through an event of their own: the device
+    // keeps them by the point's id, whichever event asks. Qt takes the passive grabs of a
+    // pressed point from the pointer handlers that have them at every press (Qt 6.11.3:
+    // QQuickWindow::event()), so a handler that had the finger's press before the row held it
+    // (a tooltip's PointHandler on a button) loses its grab here or with the press, and has it
+    // again as the press reaches it. Where Qt takes it, it moves the place of the point it
+    // tells the handler with to the handler's item (QQuickDeliveryAgentPrivate::
+    // onGrabChanged(), a copy of the point that shares its data); on the copy of the window's
+    // event that place is the one the window reads the press at, before it has its scene place
+    // (translateTouchEvent()), and the press would land beside the item. Taken here, through
+    // the event of its own, nothing of the copy is moved, and the press finds no passive grab
+    // left to take. The handler is inactive for that moment and active again in the same
+    // turn: PressReplay marks the moment, and a tooltip keeps the time of its long press from
+    // the finger's press through it (gesture/pressreplay.h, Tooltip.qml).
+    const QPointer<SwipeArea> area = m_area;
+    {
+        const PressReplay replaying;
+        // the place in the window is the scene's: the copy's scenePosition() is still the
+        // screen's here (QGuiApplicationPrivate::processTouchEvent())
+        QTouchEvent grabs(QEvent::TouchUpdate, press->pointingDevice(), press->modifiers(),
+                          { QEventPoint(point.id(), QEventPoint::Stationary, point.position(),
+                                        point.globalPosition()) });
+        QEventPoint &held = grabs.point(0);
+        if (grabs.exclusiveGrabber(held) == m_area)
+            grabs.setExclusiveGrabber(held, nullptr);
+        grabs.clearPassiveGrabbers(held);
+        // what the grabs told may have taken the row or the window away
+        if (window && area)
+            QCoreApplication::sendEvent(window, press.get());
+    }
+    if (!area)
+        return;
+    if (lift && window) {
+        QCoreApplication::sendEvent(window, lift);
+        if (!area)
+            return;
+    }
+    m_replaying = false;
+    // The row follows the press on only while the area, or an item inside it, has its grab: a
+    // press that went to an item outside the row (a popup opened meanwhile, another item under
+    // the place now) or to no one (a row that cannot be swiped, whose item ignored it) is over
+    // for the row, which the muted grab watch did not tell it
+    const auto *grabber = qobject_cast<QQuickItem *>(press->exclusiveGrabber(point));
+    if (isBusy() && !(grabber && (grabber == m_area || m_area->isAncestorOf(grabber))))
+        abort();
+}
+
+void SwipeInput::drop()
+{
+    m_held.reset();
+    m_heldFor.clear();
+    m_tapTimer.stop();
+}
+
+void SwipeInput::abort()
+{
+    drop();
+    DragFilter::abort();
 }
 
 bool SwipeInput::handle(QPointerEvent *event)
@@ -143,6 +404,12 @@ bool SwipeInput::handle(QPointerEvent *event)
     } else if (point->state() == QEventPoint::Updated) {
         m_tracker.move(qint64(point->timestamp()), place.x());
         moveTo(place);
+        // past a tap's slop on a way that the row's drag does not go: handed on (tapLost())
+        if (m_held && state() == Strayed && !mayDragAlong(place)) {
+            m_event = nullptr;
+            handOn();
+            return false;
+        }
     }
     m_event = nullptr;
     return event->exclusiveGrabber(*point) == m_area;
@@ -171,7 +438,7 @@ void SwipeInput::watch(const QPointingDevice *device)
     m_watch = QObject::connect(device, &QPointingDevice::grabChanged, this,
                                [this](QObject *grabber, QPointingDevice::GrabTransition transition,
                                       const QPointerEvent *, const QEventPoint &point) {
-                                   if (!isBusy() || point.id() != pointId())
+                                   if (m_replaying || !isBusy() || point.id() != pointId())
                                        return;
                                    if (transition == QPointingDevice::UngrabExclusive) {
                                        lose();
@@ -187,7 +454,8 @@ void SwipeInput::watch(const QPointingDevice *device)
 
 void SwipeInput::lose()
 {
-    if (!isBusy())
+    // the area lets go of the held press itself
+    if (m_replaying || !isBusy())
         return;
     const bool dragging = state() == Dragging;
     abort();
@@ -206,6 +474,8 @@ bool SwipeInput::pressBegan(const QPointF &)
 
 bool SwipeInput::dragBegan(const QPointF &place)
 {
+    // the held press was never the item's
+    drop();
     // the way up to here does not count (ViewDragHelper.java:1151-1173)
     m_lastX = place.x();
     m_area->setDragging(true);
@@ -259,11 +529,19 @@ void SwipeArea::setDragging(bool dragging)
     emit draggingChanged();
 }
 
-bool SwipeArea::childMouseEventFilter(QQuickItem *, QEvent *event)
+// The window's record of the touches is there before the first press
+void SwipeArea::itemChange(ItemChange change, const ItemChangeData &value)
+{
+    if (change == ItemSceneChange)
+        TouchRecord::of(value.window, true);
+    QQuickItem::itemChange(change, value);
+}
+
+bool SwipeArea::childMouseEventFilter(QQuickItem *item, QEvent *event)
 {
     if (!isTouchEvent(event) && !isMouseEvent(event))
         return false;
-    return m_input.filterChild(static_cast<QPointerEvent *>(event));
+    return m_input.filterChild(item, static_cast<QPointerEvent *>(event));
 }
 
 // A press that nothing in the row takes comes to the area, which may drag it

@@ -85,6 +85,10 @@ public:
     // Whether the last pointer event in the window of the target came from a finger or a
     // stylus (see above)
     Q_INVOKABLE bool touchWasLast() const;
+    // Whether a press that a swipeable row held back goes to the window again right now: a
+    // finger's touch on the target that ends and begins again in that moment is the same
+    // touch (gesture/pressreplay.h)
+    Q_INVOKABLE static bool pressGivenAgain();
 
 signals:
     void targetChanged();

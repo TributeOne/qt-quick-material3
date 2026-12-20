@@ -6,12 +6,14 @@
 // that of Android's VelocityTracker (android frameworks/native android-16.0.0_r1; SwipeVelocity
 // in swipemotion.h), and the framework's fling limits (ViewConfiguration.java:240, 245; see
 // swipemotion.h), with the press of the style's DragFilter, which follows the Flutter
-// framework 3.47.9 (https://github.com/flutter/flutter; gesture/dragfilter.h).
+// framework 3.47.9 (https://github.com/flutter/flutter; gesture/dragfilter.h), and the delayed
+// press of the framework's views in a scrolling container (View.java:18172-18183,
+// 18290-18299).
 // The copyright lines of the files it is derived from:
 // Copyright 2025 The Android Open Source Project (mdc-android: listitem/ListItemLayout.java)
 // Copyright 2018 The Android Open Source Project (androidx customview: ViewDragHelper.java)
 // Copyright (C) 2006 The Android Open Source Project (android frameworks/base:
-//     ViewConfiguration.java)
+//     ViewConfiguration.java, View.java, ViewGroup.java, FrameLayout.java)
 // Used under the Apache License 2.0, see THIRD_PARTY_NOTICES.md. Copyright 2014 The Flutter
 // Authors. Used under the BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and
 // all changes are part of this project (BSD-3-Clause, see LICENSE).
@@ -19,13 +21,17 @@
 #pragma once
 
 #include "gesture/dragfilter.h"
+#include "motion/motionclock.h"
 #include "swipemotion.h"
 
 #include <QtQml/qqmlregistration.h>
 #include <QtQuick/QQuickItem>
 
+#include <memory>
+
 QT_BEGIN_NAMESPACE
 class QPointingDevice;
+class QTouchEvent;
 QT_END_NAMESPACE
 
 namespace Material3 {
@@ -38,25 +44,31 @@ class SwipeArea;
 // and is tapped as ever. The area sees the events of those items before they do and follows
 // the press; when it becomes the row's drag, the area takes the grab from the item, which
 // tells canceled(), and from then on the events come to the area itself.
-class SwipeInput : public DragFilter
+//
+// A finger's press waits before the item has it (the tap timeout, see SwipeArea): the area
+// keeps it with the grab, and it gives it to the window again once it lasted 100 ms, or at a
+// lift before, followed by the lift; a drag or a list that takes the touch first drops it.
+class SwipeInput : public DragFilter, private MotionClock::Client
 {
 public:
     explicit SwipeInput(SwipeArea *area);
+    ~SwipeInput() override;
 
-    // An event of an item inside the area, before the item has it. Returns whether it is
-    // kept from the item: when the area took the grab with it.
-    bool filterChild(QPointerEvent *event);
+    // An event of the item inside the area the event is for, before the item has it. Returns
+    // whether it is kept from the item: when the area took the grab with it.
+    bool filterChild(QQuickItem *item, QPointerEvent *event);
     // An event of the area itself
     void filterOwn(QPointerEvent *event);
     // The area lost its grab while a press was followed
     void lose();
+    void abort() override;
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
     void grabKept() override;
 
     bool pressBegan(const QPointF &place) override;
-    void tapLost() override { }
+    void tapLost() override;
     bool dragBegan(const QPointF &place) override;
     bool dragMoved(const QPointF &place) override;
     bool tapEnded(const QPointF &) override { return true; }
@@ -67,7 +79,32 @@ private:
     bool handle(QPointerEvent *event);
     void watch(const QPointingDevice *device);
 
+    // Whether the press of the event, which began a press that is followed, is held from the
+    // item; it is held when it is a finger's, the window's record has it and the item does not
+    // follow its own drag
+    bool hold(QQuickItem *item, QPointerEvent *event);
+    // The held press goes to the window, as Qt's Flickable gives a press it delayed
+    // (QQuickFlickablePrivate::replayDelayedPress), and then the given lift, if any
+    void replay(QTouchEvent *lift = nullptr);
+    // The held press goes to the window again kept from the items inside the row, for what lies
+    // behind it and around it, and the row lets the touch go: a finger that went past the slop
+    // in a direction the row does not take
+    void handOn();
+    void drop();
+
+    // MotionClock::Client: the tap timeout runs on the clock of the small motions
+    void advance(double milliseconds) override;
+    bool isRunning() const override { return m_tapTimer.isRunning(); }
+
     SwipeArea *m_area;
+    // A finger's press held from the item it was for, as the window had it
+    std::unique_ptr<QTouchEvent> m_held;
+    QPointer<QQuickItem> m_heldFor;
+    PressTimer m_tapTimer;
+    // while the held press, and its lift, go through the window
+    bool m_replaying = false;
+    // while it goes to what is behind the row instead (handOn())
+    bool m_handingOn = false;
     // The event being handled, while it is
     QPointerEvent *m_event = nullptr;
     double m_lastX = 0.0;
@@ -106,6 +143,43 @@ private:
 // cancels the drag helper (ListItemLayout.java:306-310), not where a captured content goes
 // then; a row left half swiped would be worse.
 //
+// A finger's press waits 100 ms before the item in the row has it: Android's view inside a
+// scrolling container shows its press only after the tap timeout (android frameworks/base
+// 1cdfff555f4a: core/java/android/view/View.java:18172-18183, PFLAG_PREPRESSED and
+// mPendingCheckForTap; core/java/android/view/ViewConfiguration.java:132, TAP_TIMEOUT 100). The
+// row is such a view: isInScrollingContainer() (View.java:18290-18299) asks the parents, the
+// original's row is a FrameLayout (mdc-android ListItemLayout.java:84), which says no
+// (core/java/android/widget/FrameLayout.java:384-386), and the list above it a plain ViewGroup,
+// which says yes (core/java/android/view/ViewGroup.java:8090-8092). The area holds the press with
+// the grab until then, keeping nothing against a list (no keepTouchGrab()), on the clock of the
+// small motions (MotionClock, which tests step), and gives it to the window again, which delivers
+// it as ever; a lift before gives the press and then the lift, a tap; a drag, a list that takes
+// the touch or a canceled touch first drops it, and the item never had it. A stray past the slop,
+// in a direction the row's drag does not go (more up or down than sideways,
+// DragFilter::mayDragAlong(), or any on a row that cannot be swiped), hands it on: the press goes
+// to the window again past the row's items, for the handlers behind the row and around it, which
+// the held press kept from them (Qt ends a press's delivery where a filtering parent takes it),
+// and the row lets the touch go (SwipeInput::handOn()). After the press was given again, the row
+// follows it only while the area or an item inside it has its grab. The press given again is a
+// copy of the window's own event sent by the program: it is not spontaneous (QEvent::spontaneous()
+// is false) and has the timestamp of the finger's press, 100 ms old by then. That is the mark by
+// which an event filter of the window or of the application tells it from a finger's press; one
+// that skips such events sees each press once (at a lift before the timeout the lift is given
+// again too). Here the delay is the row's, also outside a list, where the original asks the
+// parents: rows are made for lists. Not delayed:
+// - a mouse's press: Android's delay is for touch; a desktop's click shows at once;
+// - a press that is not spontaneous itself, one that a scroller around held and gives again: a
+//   second 100 ms would add up with the first;
+// - a press on the part of a control that follows its own drag with the style's DragFilter (a
+//   Slider, the switch of a Switch or a SwitchListTile): it waits with its pressed look itself
+//   (PressTimer) and keeps its drag early. A press beside the switch, on a SwitchListTile's
+//   title, is held;
+// - a press that the window had together with other fingers, or that the window's record
+//   (TouchRecord in swipearea.cpp) did not see as an event of the window itself: the area
+//   cannot give such a press again.
+// An app's scroller that holds presses itself is told to hand the row's press over at once
+// (pressAtOnce in the README): the row has it at once, only the item inside it waits.
+//
 // An item inside the row that keeps the grab itself keeps it. A Switch or a Slider in the
 // content keeps its sideways drag, with a finger and with a mouse: it keeps the grab before the
 // row's slop is reached (with a finger from Qt's start drag distance on, DragFilter's early keep;
@@ -138,6 +212,7 @@ signals:
     void dragEnded(qreal velocity);
 
 protected:
+    void itemChange(ItemChange change, const ItemChangeData &value) override;
     bool childMouseEventFilter(QQuickItem *item, QEvent *event) override;
     void touchEvent(QTouchEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;

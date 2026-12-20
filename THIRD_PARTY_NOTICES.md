@@ -570,11 +570,15 @@ What the library inherits from the Android framework
 `src/material3/swipeablelistitem/swipearea.cpp`, and its fling velocities and touch slop in
 `src/material3/sidesheet/sidesheetmotion.h`, `src/material3/sidesheet/sidesheetmotion.cpp`
 and `src/material3/sidesheet/SideSheet.qml`, and the rounding of its `OverScroller` in
-`src/material3/swipeablelistitem/SwipeableListItem.qml`; these files carry a header saying so.
-The release velocity's `VelocityTracker.java`, read at the tag android-16.0.0_r1, is cited in
+`src/material3/swipeablelistitem/SwipeableListItem.qml`, and the delayed press of its views in
+a scrolling container (`View`, `ViewGroup`, `FrameLayout`) in
+`src/material3/swipeablelistitem/swipearea.h` and
+`src/material3/swipeablelistitem/swipearea.cpp`; these files carry a header saying so. The
+release velocity's `VelocityTracker.java`, read at the tag android-16.0.0_r1, is cited in
 `src/material3/swipeablelistitem/swipemotion.h` and
 `src/material3/swipeablelistitem/swipemotion.cpp`.
-`core/java/android/view/ViewConfiguration.java` and
+`core/java/android/view/ViewConfiguration.java`, `core/java/android/view/View.java`,
+`core/java/android/view/ViewGroup.java`, `core/java/android/widget/FrameLayout.java` and
 `core/java/android/view/VelocityTracker.java`: "Copyright (C) 2006 The Android Open Source
 Project"; `core/res/res/values/config.xml`, where the side sheet's files read the same
 defaults: "Copyright 2009, The Android Open Source Project";

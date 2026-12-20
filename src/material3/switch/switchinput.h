@@ -51,6 +51,8 @@ protected:
     bool dragMoved(const QPointF &place) override;
     bool tapEnded(const QPointF &place) override;
     bool dragEnded(const QPointF &place) override;
+    // only a press on the switch may become a drag (pressBegan())
+    bool dragsFrom(const QPointF &scenePosition) const override;
 
 private:
     bool filterMouse(QPointerEvent *event);

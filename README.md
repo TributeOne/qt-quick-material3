@@ -1258,6 +1258,29 @@ ListView {
   through at once (in the native toolkit qt-native-extras: `PlatformScroller.pressAtOnce`); the
   style needs no type of a toolkit for it. A swipe that begins inside a page navigator's back
   strip at the window's edge is the back swipe, not the row's.
+- A finger's press reaches the content after 100 ms, as an Android view inside a scrolling list
+  shows its press only after the tap timeout: until then the row holds it (and the touch's grab,
+  which a list can still take), then gives it to the window again, which delivers it as ever. A
+  lift before is a tap all the same, the press and the release at once; a swipe, a list's scroll
+  or a canceled touch before the 100 ms drops it, and the content never shows pressed. A finger
+  that goes more than 18 pixels before then in a direction the row does not take (more up or
+  down than sideways, or any way on a row that cannot be swiped) is handed on; one that goes at
+  least as much sideways stays held until it is more than 18 sideways, the row's swipe, or
+  turns, and taps nothing. Handed on, the press goes to the window again past the row's content,
+  which never shows pressed, so that the handlers behind and around the row have it and the
+  moves after it (a bottom sheet's drag, an app's DragHandler). The press given again is not
+  spontaneous (`QEvent::spontaneous()` is false) and carries the finger's press's timestamp, 100
+  ms old by then: an event filter of the window or of the application tells it from a finger's
+  press by that, and one that skips such events sees each press once (at a lift before the
+  timeout the release too is given again, not spontaneous). A press that is itself not
+  spontaneous, one that a scroller around held and gives again, is not held a second time. A
+  mouse's press reaches the content at once. A press on a `Slider` or on the switch of a
+  `Switch` or a `SwitchListTile` in the content reaches it at once too: such a control waits
+  with its pressed look itself and keeps its drag; a press on a `SwitchListTile`'s title waits.
+  A row inside a scroller that hands its press over at once (`pressAtOnce`) has the press at
+  once; only its content waits. A tooltip's long press on a control in the content counts from
+  the finger's press, as an Android view's long press counts from the real press: it shows 500
+  ms after it, takes the press, and the lift clicks nothing.
 
 Known differences from the original:
 
@@ -1278,6 +1301,24 @@ Known differences from the original:
   Where Qt Quick merges the moves of a frame (its touch compression), the tracker gets one
   sample a frame, that of the last merged event; Android's tracker also adds the historical
   samples of a batched event.
+- **Pressed delay:** the row holds a finger's press also outside a list, where the original's
+  view asks its parents whether one of them scrolls; rows are made for lists. The press is held
+  from the item, not only its pressed look as on Android, so the item's own handlers wait too;
+  it is given again only when the window had it as an event of its own, of one finger alone;
+  any other press reaches the content at once (`swipearea.h`). Pointer handlers behind the row
+  have the press only when it is given again, after the 100 ms or when the finger strays: a
+  sideways move that the row takes as its drag is the row's, where a handler with the same
+  distance (a side sheet's drag) would otherwise have competed for it. A `TapHandler` in the
+  content that had the finger's first press (one with a `margin` on a small item) may stay
+  pressed after the press is given again, as it does not take its grab back; Qt's own handlers
+  of the style (a tooltip's `PointHandler`) take it back.
+- **Pressed duration:** Android keeps a quickly tapped view pressed for 64 ms after the lift
+  (core/java/android/view/ViewConfiguration.java:75, PRESSED_STATE_DURATION; View.java:18135-18144,
+  18339-18341). Here the press and the release of a tap lifted before the 100 ms come at once: Qt
+  drops the finger's point at its lift, so nothing of it can reach the content later, and a
+  release held back would leave the content's press canceled by Qt's end of the touch. The
+  style's controls show a press and a release in one moment as the source's ink does: the ripple
+  starts and runs out whole (`tests/auto/ink/tst_shorttap.cpp`).
 - **No margins:** Qt's items have none, so the content's and the reveal layouts' own margins
   of the original are 0. A button's `Layout.leftMargin` and `Layout.rightMargin` stand for the
   margins of a child of the original's reveal layout (`ListItemRevealLayout.qml`).

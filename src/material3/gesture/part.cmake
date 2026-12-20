@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # What several controls share about the pointer, not for apps: DragFilter (dragfilter.h), a
 # press as the source's recognizers see it, for Switch and Slider, which are dragged sideways;
-# NoPointer (nopointer.h), the mask of an item that the pointer does not find.
+# NoPointer (nopointer.h), the mask of an item that the pointer does not find; PressReplay
+# (pressreplay.h), whether a press held back by a swipeable row goes to the window again.
 material3_add_part(
-    SOURCES dragfilter.h dragfilter.cpp nopointer.h
+    SOURCES dragfilter.h dragfilter.cpp nopointer.h pressreplay.h
 )

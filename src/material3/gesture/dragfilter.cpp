@@ -6,6 +6,8 @@
 
 #include "dragfilter.h"
 
+#include <QtCore/QHash>
+
 #include <QtGui/QGuiApplication>
 #include <QtGui/QPointerEvent>
 #include <QtGui/QPointingDevice>
@@ -30,7 +32,35 @@ bool PressTimer::advance(double milliseconds, double *excess)
     return true;
 }
 
-DragFilter::~DragFilter() = default;
+// The controls of the filters there are, in the program's thread
+static QHash<const QQuickItem *, const DragFilter *> &controls()
+{
+    static QHash<const QQuickItem *, const DragFilter *> filters;
+    return filters;
+}
+
+DragFilter::~DragFilter()
+{
+    forget();
+}
+
+void DragFilter::forget()
+{
+    QObject::disconnect(m_destroyed);
+    if (m_listed)
+        controls().remove(m_listed);
+    m_listed = nullptr;
+}
+
+bool DragFilter::followsItsDrag(const QQuickItem *item, const QQuickItem *below,
+                                const QPointF &scenePosition)
+{
+    for (; item && item != below; item = item->parentItem()) {
+        if (const DragFilter *filter = controls().value(item))
+            return filter->dragsFrom(scenePosition);
+    }
+    return false;
+}
 
 void DragFilter::setControl(QQuickItem *control)
 {
@@ -40,10 +70,15 @@ void DragFilter::setControl(QQuickItem *control)
         keepGrab(false);
         m_control->removeEventFilter(this);
     }
+    forget();
     m_state = Idle;
     m_control = control;
-    if (m_control)
+    if (m_control) {
         m_control->installEventFilter(this);
+        m_listed = m_control;
+        controls().insert(m_listed, this);
+        m_destroyed = QObject::connect(m_control, &QObject::destroyed, this, [this] { forget(); });
+    }
 }
 
 void DragFilter::abort()
@@ -138,9 +173,15 @@ bool DragFilter::moveTo(const QPointF &place)
     // At 45 degrees the source's sideways drag wins: both recognizers have their distance with
     // the same event, and that of the inner widget hears of it first
     if (m_keepsEarly)
-        keepGrab(m_draggable && std::abs(way.x()) >= std::abs(way.y())
+        keepGrab(mayDragAlong(place)
                  && std::abs(way.x()) > QGuiApplication::styleHints()->startDragDistance());
     return true;
+}
+
+bool DragFilter::mayDragAlong(const QPointF &place) const
+{
+    const QPointF way = place - m_start;
+    return m_draggable && std::abs(way.x()) >= std::abs(way.y());
 }
 
 bool DragFilter::releaseAt(const QPointF &place)

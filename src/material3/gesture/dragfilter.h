@@ -73,6 +73,14 @@ public:
     // The control has lost its press: what still comes of it is of no interest
     virtual void abort();
 
+    // Whether a press at the place in the scene, for the item, is one that a filter follows as
+    // a drag: the item, or one of its parents below the given one, is the control of a filter,
+    // and the place is on the part it drags from (dragsFrom()). Such a control waits with its
+    // pressed look itself (PressTimer); a row that holds back a finger's press (SwipeArea) hands
+    // it such a press at once.
+    static bool followsItsDrag(const QQuickItem *item, const QQuickItem *below,
+                               const QPointF &scenePosition);
+
 protected:
     enum State {
         Idle,
@@ -102,6 +110,9 @@ protected:
     virtual bool dragEnded(const QPointF &place) = 0;
     // and one that was neither
     virtual bool strayEnded() { return false; }
+    // Whether a press at the place in the scene may become the control's drag: anywhere on it
+    // unless a control says otherwise
+    virtual bool dragsFrom(const QPointF &) const { return true; }
 
     // Whether the grab is kept before the drag begins, while the press goes more sideways than
     // up or down (see above); true unless a control says otherwise
@@ -116,6 +127,11 @@ protected:
     }
 
     State state() const { return m_state; }
+    // Whether the control's drag may still begin on the way from the press to the place: the
+    // control drags, and the way goes at least as much sideways as up or down. At 45 degrees the
+    // sideways drag wins (the early keep below has the same tie). The one direction test of the
+    // filter: it is no distance; the drag itself begins only past the slop (moveTo()).
+    bool mayDragAlong(const QPointF &place) const;
     bool isTouch() const { return m_touch; }
     // The point being followed
     int pointId() const { return m_pointId; }
@@ -141,7 +157,12 @@ private:
     bool filterTouch(QPointerEvent *event);
     void keepGrab(bool keep);
 
+    void forget();
+
     QPointer<QQuickItem> m_control;
+    // the control as it is listed for followsItsDrag(), also while it is being destroyed
+    const QQuickItem *m_listed = nullptr;
+    QMetaObject::Connection m_destroyed;
     State m_state = Idle;
     bool m_touch = false;
     int m_pointId = -1;

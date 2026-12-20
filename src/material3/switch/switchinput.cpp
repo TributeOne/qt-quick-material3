@@ -57,6 +57,11 @@ bool SwitchInput::pressBegan(const QPointF &place)
     return onSwitch;
 }
 
+bool SwitchInput::dragsFrom(const QPointF &scenePosition) const
+{
+    return m_area && m_area->contains(m_area->mapFromScene(scenePosition));
+}
+
 void SwitchInput::tapLost()
 {
     m_motion->loseTap();

@@ -7,11 +7,13 @@
 #include <QtQml/QQmlProperty>
 #include <QtCore/QRegularExpression>
 #include <QtGui/QPointingDevice>
+#include <QtGui/QVector4D>
 #include <QtGui/qpa/qwindowsysteminterface.h>
 #include <QtTest/QSignalSpy>
 #include <QtCore/QFile>
 
 #include <cmath>
+#include <functional>
 
 // SwipeableListItem on the test's own clock (ink/steppedscene.h): its layout, its slides, the
 // reveal of its buttons, the fade of its content, and its presses under a mouse and a finger,
@@ -68,6 +70,42 @@ private slots:
     void tapReachesTheContent();
     void tapReachesARevealedButton();
     void dragCancelsTheContentsPress();
+    void fingerPressReachesTheContentAfterTheTapTimeout();
+    void fingerTapBeforeTheTapTimeoutClicksOnce();
+    void swipeBeforeTheTapTimeoutPressesNothing();
+    void scrollBeforeTheTapTimeoutPressesNothing();
+    void mousePressReachesTheContentAtOnce();
+    void heldPressKeepsTheGrabInTheRow();
+    void listStealsTheGrabOfAHeldPress();
+    void fingerTapThatWobblesBeforeTheTapTimeoutClicksOnce();
+    void windowFilterSeesOnePressForATap_data();
+    void windowFilterSeesOnePressForATap();
+    void pressGivenAgainIsNotHeldAgain();
+    void tapOnAButtonInTheContent_data();
+    void tapOnAButtonInTheContent();
+    void longPressOnAButtonInTheContentShowsItsTooltip();
+    void earlyDragOnARowMovesABottomSheet();
+    void slowSwipeWithADriftAtTheSlop_data();
+    void slowSwipeWithADriftAtTheSlop();
+    void liftAtTheDriftClicksNothing();
+    void pathThatIsNotTheRowsIsHandedOn_data();
+    void pathThatIsNotTheRowsIsHandedOn();
+    void earlyDragOnARowReachesAnAncestorsHandler();
+    void earlyDragOnAFixedRowMovesASideSheet();
+    void tooltipWhoseTouchDoesNotComeBack();
+    void handlerSeesItsLostGrabAtItsPlace();
+    void quickTapShowsTheRipple();
+    void popupDuringTheHoldLeavesTheRowClean();
+    void contentMovedDuringTheHoldLeavesTheRowClean();
+    void ignoredPressOfAFixedRowLeavesItClean();
+    void contentHiddenOrDisabledDuringTheHold_data();
+    void contentHiddenOrDisabledDuringTheHold();
+    void contentDestroyedDuringTheHold();
+    void touchCancelDuringTheHold();
+    void heldPressOutsideAList();
+    void secondFingerDuringTheHold();
+    void controlsInTheContentHaveTheirPress_data();
+    void controlsInTheContentHaveTheirPress();
     void verticalMoveScrollsTheList();
     void slantedMoveScrollsTheList();
     void turnedMoveScrollsTheList();
@@ -1009,6 +1047,9 @@ void tst_SwipeableListItem::dragCancelsTheContentsPress()
     QSignalSpy canceled(row.tile, SIGNAL(canceled()));
     Pointer pointer(scene.root()->window(), m_touch);
     pointer.press(row.center());
+    // the content has a finger's press after the tap timeout
+    scene.step(0);
+    scene.step(100);
     QVERIFY(row.tile->property("pressed").toBool());
     for (int i = 0; i < 10; ++i)
         pointer.move({ 3, 0 });
@@ -1017,6 +1058,1084 @@ void tst_SwipeableListItem::dragCancelsTheContentsPress()
     QCOMPARE(canceled.count(), 1);
     pointer.release();
     QCOMPARE(clicked.count(), 0);
+}
+
+// What the content hears of, in the order it is told
+static const QByteArray loggingTile =
+        "ListTile { objectName: \"tile\"; title: \"Track\"; property string log: \"\"\n"
+        "onPressed: log += \"p\"; onReleased: log += \"r\"; onClicked: log += \"c\"\n"
+        "onCanceled: log += \"x\" }";
+
+// A finger's press reaches the content after the tap timeout of 100 ms, as Android's view
+// shows its press in a scrolling container only then (View.java:18172-18183,
+// ViewConfiguration.java:132)
+void tst_SwipeableListItem::fingerPressReachesTheContentAfterTheTapTimeout()
+{
+    SCENE(inList(rowQml("Indirect", {}, loggingTile)));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    QVERIFY(!row.tile->property("pressed").toBool());
+    scene.step(99);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(!row.tile->property("pressed").toBool());
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    scene.step(1);
+    QVERIFY(row.tile->property("pressed").toBool());
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("p"));
+    pointer.release();
+    QVERIFY(!row.tile->property("pressed").toBool());
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
+    QCOMPARE(row.state(), int(Closed));
+}
+
+// A lift before the timeout is a tap all the same: the press, then the release, at once
+void tst_SwipeableListItem::fingerTapBeforeTheTapTimeoutClicksOnce()
+{
+    SCENE(inList(rowQml("Indirect", {}, loggingTile)));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(50);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    pointer.release();
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
+    QVERIFY(!row.tile->property("pressed").toBool());
+    // and nothing more when the timeout would have been over
+    scene.step(100);
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
+    QVERIFY(!row.tile->property("pressed").toBool());
+}
+
+// A swipe that begins before the timeout was never the content's
+void tst_SwipeableListItem::swipeBeforeTheTapTimeoutPressesNothing()
+{
+    SCENE(inList(rowQml("Indirect", {}, loggingTile)));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(60);
+    for (int i = 0; i < 7; ++i)
+        pointer.move({ 3, 0 });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.state(), int(Dragging));
+    scene.step(100);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    QVERIFY(!row.tile->property("pressed").toBool());
+    pointer.release();
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+}
+
+// Nor is a touch that the list takes for its scroll before the timeout
+void tst_SwipeableListItem::scrollBeforeTheTapTimeoutPressesNothing()
+{
+    SCENE(inList(rowQml("Indirect", {}, loggingTile)));
+    QQuickItem *list = scene.find(QStringLiteral("list"));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(30);
+    for (int i = 0; i < 10; ++i)
+        pointer.move({ 0, -4 });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(list->property("contentY").toReal() > 10);
+    scene.step(200);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    pointer.release();
+    scene.step(0);
+    scene.step(2000);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    QCOMPARE(row.offset(), 0.0);
+}
+
+// The exclusive grabber of the touch point as the device tells it (QPointingDevice::grabChanged)
+struct GrabLog
+{
+    explicit GrabLog(QPointingDevice *device)
+    {
+        const auto changed = [this](QObject *grabber, QPointingDevice::GrabTransition transition,
+                                    const QPointerEvent *, const QEventPoint &) {
+            switch (transition) {
+            case QPointingDevice::GrabExclusive:
+                exclusive = grabber;
+                break;
+            case QPointingDevice::UngrabExclusive:
+            case QPointingDevice::CancelGrabExclusive:
+                if (exclusive == grabber)
+                    exclusive = nullptr;
+                break;
+            default:
+                break;
+            }
+        };
+        watch = QObject::connect(device, &QPointingDevice::grabChanged, changed);
+    }
+    ~GrabLog() { QObject::disconnect(watch); }
+    GrabLog(const GrabLog &) = delete;
+    GrabLog &operator=(const GrabLog &) = delete;
+
+    QMetaObject::Connection watch;
+    QObject *exclusive = nullptr;
+};
+
+// While the press is held the row's area has the exclusive grab, so that a list around it sees
+// a grabber and does not begin its own scroll at the first move; it keeps nothing against the
+// list. After the timeout the content has the grab.
+void tst_SwipeableListItem::heldPressKeepsTheGrabInTheRow()
+{
+    SCENE(inList(rowQml("Indirect", {}, loggingTile)));
+    QQuickItem *area = row.item->property("contentItem").value<QQuickItem *>();
+    QVERIFY(area);
+    GrabLog grab(m_touch);
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(50);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(grab.exclusive, area);
+    QVERIFY(!area->keepTouchGrab());
+    scene.step(50);
+    QCOMPARE(grab.exclusive, row.tile);
+    QVERIFY(row.tile->property("pressed").toBool());
+    pointer.release();
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
+}
+
+// A list's vertical drag takes the grab from the area during the held 100 ms: the press is
+// dropped, and the content never had it
+void tst_SwipeableListItem::listStealsTheGrabOfAHeldPress()
+{
+    SCENE(inList(rowQml("Indirect", {}, loggingTile)));
+    QQuickItem *list = scene.find(QStringLiteral("list"));
+    QQuickItem *area = row.item->property("contentItem").value<QQuickItem *>();
+    GrabLog grab(m_touch);
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(20);
+    QCOMPARE(grab.exclusive, area);
+    for (int i = 0; i < 10; ++i)
+        pointer.move({ 0, -4 });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(grab.exclusive, list);
+    QVERIFY(list->property("contentY").toReal() > 10);
+    scene.step(200);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    pointer.release();
+    QCOMPARE(row.tile->property("log").toString(), QString());
+}
+
+// A move of 2 at 30 ms and the lift at 80: one tap
+void tst_SwipeableListItem::fingerTapThatWobblesBeforeTheTapTimeoutClicksOnce()
+{
+    SCENE(inList(rowQml("Indirect", {}, loggingTile)));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(30);
+    pointer.move({ 2, 0 }, 1);
+    scene.step(50);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    pointer.release();
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
+    scene.step(100);
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
+    QCOMPARE(row.state(), int(Closed));
+}
+
+static void touch(QQuickWindow *window, QPointingDevice *device, int id, QPoint at,
+                  QEventPoint::State state, bool otherHeld);
+
+// The presses a window is given, with whether each came from the system and its time (an
+// app's or a toolkit's event filter)
+struct WindowTouches : QObject
+{
+    QList<bool> spontaneous;
+    QList<quint64> times;
+    int lifts = 0;
+    int skippedLifts = 0;
+    bool eventFilter(QObject *, QEvent *event) override
+    {
+        if (event->type() == QEvent::TouchBegin) {
+            spontaneous << event->spontaneous();
+            times << static_cast<QTouchEvent *>(event)->timestamp();
+        } else if (event->type() == QEvent::TouchEnd) {
+            ++(event->spontaneous() ? lifts : skippedLifts);
+        }
+        return false;
+    }
+};
+
+// The held press goes to the window again as an event that is not spontaneous, with the time
+// of the finger's press: a filter of the window that skips such events sees one press and one
+// lift for a tap
+void tst_SwipeableListItem::windowFilterSeesOnePressForATap_data()
+{
+    QTest::addColumn<int>("liftAt");
+    QTest::addRow("lift before the timeout") << 50;
+    QTest::addRow("lift after the timeout") << 150;
+}
+
+void tst_SwipeableListItem::windowFilterSeesOnePressForATap()
+{
+    QFETCH(int, liftAt);
+    SCENE(inList(rowQml("Indirect", {}, loggingTile)));
+    QQuickWindow *window = scene.root()->window();
+    WindowTouches touches;
+    window->installEventFilter(&touches);
+    Pointer pointer(window, m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(liftAt);
+    pointer.release();
+    window->removeEventFilter(&touches);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
+    QCOMPARE(touches.spontaneous, (QList<bool> { true, false }));
+    QCOMPARE(touches.times.at(1), touches.times.at(0));
+    QCOMPARE(touches.lifts, 1);
+    QCOMPARE(touches.skippedLifts, liftAt < 100 ? 1 : 0);
+}
+
+// A press that is not spontaneous itself, one that a scroller around held and gives again, is
+// not held a second time: the content shows pressed at once, and the window has it once
+void tst_SwipeableListItem::pressGivenAgainIsNotHeldAgain()
+{
+    SCENE(inList(rowQml("Indirect", {}, loggingTile)));
+    QQuickWindow *window = scene.root()->window();
+    // a scroller of the app that holds the finger's press and gives it again: a copy of the
+    // window's own event, sent
+    struct Holder : QObject
+    {
+        std::unique_ptr<QTouchEvent> held;
+        bool eventFilter(QObject *, QEvent *event) override
+        {
+            if (event->type() != QEvent::TouchBegin || !event->spontaneous() || held)
+                return false;
+            held.reset(static_cast<QTouchEvent *>(event->clone()));
+            return true;
+        }
+    } holder;
+    WindowTouches touches;
+    // the filter installed last sees an event first: the counter before the holder
+    window->installEventFilter(&holder);
+    window->installEventFilter(&touches);
+    Pointer pointer(window, m_touch);
+    pointer.press(row.center());
+    QVERIFY(holder.held);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    QCoreApplication::sendEvent(window, holder.held.get());
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("p"));
+    scene.step(0);
+    scene.step(200);
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("p"));
+    pointer.release();
+    window->removeEventFilter(&holder);
+    window->removeEventFilter(&touches);
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
+    // the finger's press, which the holder kept, and the one press given again
+    QCOMPARE(touches.spontaneous, (QList<bool> { true, false }));
+}
+
+// A finger's tap on a button inside the row's content, the three dots of a ListTile that open
+// a Menu or a button of an Item, is a tap as without the hold: it clicks once, the Menu it opens
+// stays open, the focus it gives away stays given. On iOS, in a ListView, a lift right after
+// the press, 1 ms, 50 ms and 150 ms after it on the row's clock.
+void tst_SwipeableListItem::tapOnAButtonInTheContent_data()
+{
+    QTest::addColumn<bool>("trailing");
+    QTest::addColumn<bool>("menuInside");
+    QTest::addColumn<bool>("field");
+    QTest::addColumn<bool>("tooltip");
+    QTest::addColumn<int>("liftAfter");
+    for (bool trailing : { true, false }) {
+        for (bool inside : { false, true }) {
+            for (bool field : { false, true }) {
+                for (bool tooltip : { false, true }) {
+                    for (int after : { 0, 1, 50, 150 }) {
+                        QTest::addRow("%s, menu %s%s%s, lift after %d",
+                                      trailing ? "ListTile's trailing" : "Item's child",
+                                      inside ? "in the button" : "in the window",
+                                      field ? ", a search bar with the focus" : "",
+                                      tooltip ? ", a tooltip" : "", after)
+                                << trailing << inside << field << tooltip << after;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// An item by its name among the visual children, also of a view's delegates
+static QQuickItem *findItem(QQuickItem *item, const QString &name)
+{
+    if (!item || item->objectName() == name)
+        return item;
+    const QList<QQuickItem *> children = item->childItems();
+    for (QQuickItem *child : children) {
+        if (QQuickItem *found = findItem(child, name))
+            return found;
+    }
+    return nullptr;
+}
+
+void tst_SwipeableListItem::tapOnAButtonInTheContent()
+{
+    QFETCH(bool, trailing);
+    QFETCH(bool, menuInside);
+    QFETCH(bool, field);
+    QFETCH(bool, tooltip);
+    QFETCH(int, liftAfter);
+    const QByteArray menuQml =
+            "Menu { id: menu; objectName: \"menu\"; MenuItem { text: \"One\" } }";
+    const QByteArray button =
+            QByteArray("IconButton { objectName: \"dots\"; icon.name: \"more_vert\"\n"
+                       "text: \"More\"; property string log: \"\"\n")
+            + QByteArray(tooltip ? "tooltip: \"Options of Track\"\n" : "")
+            + "onPressed: log += \"p\"; onReleased: log += \"r\"; onCanceled: log += \"x\"\n"
+            "onClicked: { log += \"c\"; menu.popup()"
+            + QByteArray(field ? "" : "; target.forceActiveFocus()") + " }\n"
+            + (menuInside ? menuQml : QByteArray()) + " }";
+    const QByteArray content = trailing
+            ? "ListTile { title: \"Track\"; trailing: " + button + " }"
+            : "Item { implicitHeight: 56\n" + button.left(button.size() - 2)
+                    + "\nx: 300; y: 4 } }";
+    SteppedScene scene(QByteArray("import QtQuick.Layouts\n"
+                                  "Item { width: 400; height: 300; Theme.platform: Theme.IOS\n")
+                       + QByteArray(field ? "SearchBar { id: bar; objectName: \"bar\"; width: 400\n"
+                                            "focus: true }\n"
+                                          : "")
+                       + "ListView { anchors.fill: parent; anchors.topMargin: 80; model: 1\n"
+                       "delegate: SwipeableListItem { width: ListView.view.width\n"
+                       "swipeableItem: " + content + "\n"
+                       "startRevealLayout: ListItemRevealLayout { IconButton { implicitWidth: 64\n"
+                       "height: parent.height; icon.name: \"delete\" } } } }\n"
+                       "Item { id: target; objectName: \"target\"; focus: false }\n"
+                       + (menuInside ? QByteArray() : menuQml) + " }");
+    QVERIFY(scene.isValid());
+    QQuickItem *dots = findItem(scene.root(), QStringLiteral("dots"));
+    QQuickItem *target = scene.find(QStringLiteral("target"));
+    QObject *menu = menuInside ? dots->findChild<QObject *>(QStringLiteral("menu"))
+                               : scene.root()->findChild<QObject *>(QStringLiteral("menu"));
+    QVERIFY(dots && target && menu);
+    QQuickWindow *window = scene.root()->window();
+    QQuickItem *bar = scene.find(QStringLiteral("bar"));
+    if (field) {
+        QVERIFY(bar);
+        bar->forceActiveFocus();
+        QVERIFY(bar->hasActiveFocus());
+    }
+    const QPoint at = dots->mapToScene({ dots->width() / 2, dots->height() / 2 }).toPoint();
+    QTest::touchEvent(window, m_touch).press(0, at, window).commit();
+    if (liftAfter > 0) {
+        scene.step(0);
+        scene.step(liftAfter);
+    }
+    QTest::touchEvent(window, m_touch).release(0, at, window).commit();
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(dots->property("log").toString(), QStringLiteral("prc"));
+    QVERIFY(menu->property("opened").toBool() || menu->property("visible").toBool());
+    for (int i = 0; i < 5; ++i) {
+        scene.step(0);
+        scene.step(100);
+    }
+    QCOMPARE(dots->property("log").toString(), QStringLiteral("prc"));
+    QVERIFY(menu->property("opened").toBool());
+    if (field) {
+        // the open menu has the focus, not the search bar (as an unheld tap leaves it)
+        QVERIFY(!bar->hasActiveFocus());
+        QVERIFY(window->activeFocusItem() != bar);
+    } else {
+        QVERIFY(target->hasActiveFocus());
+    }
+}
+
+// A finger held still on a button with a tooltip inside the row's content: the tooltip's long
+// press counts from the finger's press, not from the press the row gives again after 100 ms, as
+// Android's view counts its long press from the real press (CheckForTap starts the long-click
+// check with getLongPressTimeout() - getTapTimeout(), android frameworks/base 1cdfff555f4a:
+// core/java/android/view/View.java:31499-31511). The tooltip shows 500 ms after the press
+// (Tooltip.qml, TooltipMotion.longPressTimeout), takes the press, so the lift clicks nothing,
+// and hides 1500 ms after the lift (showDuration) with its fade.
+void tst_SwipeableListItem::longPressOnAButtonInTheContentShowsItsTooltip()
+{
+    SteppedScene scene(
+            "Item { width: 400; height: 300; Theme.platform: Theme.IOS\n"
+            "ListView { anchors.fill: parent; model: 1\n"
+            "delegate: SwipeableListItem { width: ListView.view.width\n"
+            "swipeableItem: ListTile { title: \"Track\"\n"
+            "trailing: IconButton { objectName: \"dots\"; icon.name: \"more_vert\"\n"
+            "tooltip: \"Options of Track\"; property string log: \"\"\n"
+            "onPressed: log += \"p\"; onReleased: log += \"r\"; onCanceled: log += \"x\"\n"
+            "onClicked: { log += \"c\"; menu.popup() } } }\n"
+            "startRevealLayout: ListItemRevealLayout { IconButton { implicitWidth: 64\n"
+            "height: parent.height; icon.name: \"delete\" } } } }\n"
+            "Menu { id: menu; objectName: \"menu\"; MenuItem { text: \"One\" } } }");
+    QVERIFY(scene.isValid());
+    QQuickItem *dots = findItem(scene.root(), QStringLiteral("dots"));
+    QObject *menu = scene.root()->findChild<QObject *>(QStringLiteral("menu"));
+    QVERIFY(dots && menu);
+    // the button's AttachedTooltip, which makes the Tooltip when a finger comes down
+    QObject *attached = nullptr;
+    for (QObject *child : dots->children()) {
+        if (child->metaObject()->indexOfProperty("tooltip") >= 0
+            && child->metaObject()->indexOfProperty("watchers") >= 0)
+            attached = child;
+    }
+    QVERIFY(attached);
+    const auto tooltip = [attached] {
+        return attached->property("tooltip").value<QObject *>();
+    };
+    const auto shown = [&tooltip] { return tooltip() && tooltip()->property("visible").toBool(); };
+    QQuickWindow *window = scene.root()->window();
+    const QPoint at = dots->mapToScene({ dots->width() / 2, dots->height() / 2 }).toPoint();
+    QTest::touchEvent(window, m_touch).press(0, at, window).commit();
+    scene.step(0);
+    scene.step(495);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(!shown());
+    // shown from 500 ms after the press on, within a frame of the stepped clock: 520
+    scene.step(25);
+    QVERIFY2(shown(), "the tooltip shows 500 ms after the finger's press");
+    scene.step(80);
+    QVERIFY(shown());
+    QTest::touchEvent(window, m_touch).release(0, at, window).commit();
+    scene.step(0);
+    scene.step(100);
+    QVERIFY(!dots->property("log").toString().contains(u'c'));
+    QVERIFY(!menu->property("visible").toBool());
+    QVERIFY(shown());
+    // still shown 1400 ms after the lift, hidden 1500 ms after it with its fade over 100 ms
+    // later (steps of a frame's size: a fade that starts within a step runs in the next ones)
+    for (int t = 100; t < 1400; t += 100)
+        scene.step(100);
+    QVERIFY(shown());
+    for (int t = 1400; t < 1700; t += 100)
+        scene.step(100);
+    QVERIFY(!shown());
+    QVERIFY(!menu->property("visible").toBool());
+    QVERIFY(!dots->property("log").toString().contains(u'c'));
+}
+
+// A finger's events at places the test gives, also between pixels, through the platform's own
+// path (QWindowSystemInterface), with a frame after each move as Pointer::move()
+struct ExactFinger
+{
+    ExactFinger(QQuickWindow *w, const QPointingDevice *touch) : window(w), device(touch) { }
+    void send(QEventPoint::State state)
+    {
+        QWindowSystemInterface::TouchPoint point;
+        point.id = 0;
+        point.state = state;
+        point.pressure = state == QEventPoint::State::Released ? 0.0 : 1.0;
+        point.area = QRectF(0, 0, 1, 1);
+        point.area.moveCenter(window->mapToGlobal(at));
+        QWindowSystemInterface::handleTouchEvent<QWindowSystemInterface::SynchronousDelivery>(
+                window, time += 8, device, { point });
+        if (state == QEventPoint::State::Updated)
+            Pointer::waitForFrame(window);
+    }
+    void moveTo(QPointF to)
+    {
+        at = to;
+        send(QEventPoint::State::Updated);
+    }
+
+    QQuickWindow *window;
+    const QPointingDevice *device;
+    QPointF at;
+    ulong time = 200000;
+};
+
+// A slow sideways swipe, a point per event, that drifts by a little at the slop: the way leaves
+// the 18 of a tap (Strayed) while it is not yet more than 18 sideways, the row's drag. It is
+// the row's all the same, never handed on: the row swipes at the next move, the list does not
+// have the finger, the content is never pressed, and the lift clicks nothing. Both sides, on
+// whole and on fractional places: sqrt(18^2 - dy^2) < dx <= 18.
+void tst_SwipeableListItem::slowSwipeWithADriftAtTheSlop_data()
+{
+    QTest::addColumn<qreal>("side");
+    QTest::addColumn<qreal>("driftAt");
+    QTest::addColumn<qreal>("drift");
+    for (qreal side : { 1.0, -1.0 }) {
+        const char *name = side > 0 ? "toward the end" : "toward the start";
+        QTest::addRow("%s, dy 1 at dx 18", name) << side << 18.0 << 1.0;
+        QTest::addRow("%s, dy 1.5 at dx 17.95", name) << side << 17.95 << 1.5;
+        QTest::addRow("%s, dy 0.5 at dx 17.995", name) << side << 17.995 << 0.5;
+    }
+}
+
+void tst_SwipeableListItem::slowSwipeWithADriftAtTheSlop()
+{
+    QFETCH(qreal, side);
+    QFETCH(qreal, driftAt);
+    QFETCH(qreal, drift);
+    QVERIFY(std::hypot(driftAt, drift) > 18.0 && driftAt <= 18.0);
+    SCENE(inList(rowQml("Indirect", {}, loggingTile)));
+    QQuickItem *list = scene.find(QStringLiteral("list"));
+    ExactFinger finger(scene.root()->window(), m_touch);
+    const QPointF start = QPointF(row.center());
+    finger.at = start;
+    finger.send(QEventPoint::State::Pressed);
+    for (int dx = 1; dx < 18; ++dx)
+        finger.moveTo(start + QPointF(side * dx, 0));
+    finger.moveTo(start + QPointF(side * driftAt, drift));
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.state(), int(Closed));
+    for (int dx = 19; dx <= 40; ++dx)
+        finger.moveTo(start + QPointF(side * dx, drift));
+    QCOMPARE(row.state(), int(Dragging));
+    QVERIFY2(std::abs(row.offset()) > 0, qPrintable(QString::number(row.offset())));
+    QCOMPARE(list->property("contentY").toReal(), 0.0);
+    QVERIFY(!list->property("dragging").toBool());
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    finger.send(QEventPoint::State::Released);
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+}
+
+// Lifted at (18, 1): past a tap's 18, so the tap is lost and nothing is clicked, and not yet the
+// row's drag, nor a way that is not the row's: nothing is handed on either
+void tst_SwipeableListItem::liftAtTheDriftClicksNothing()
+{
+    SCENE(rowQml("Indirect", {}, loggingTile)
+                  .replace("SwipeableListItem { id: row;",
+                           "Item { width: 400; height: 300\n"
+                           "DragHandler { objectName: \"pull\"; target: null; dragThreshold: 1 }\n"
+                           "SwipeableListItem { id: row;")
+          + "}");
+    QObject *pull = scene.root()->findChild<QObject *>(QStringLiteral("pull"));
+    QVERIFY(pull);
+    QSignalSpy activated(pull, SIGNAL(activeChanged()));
+    ExactFinger finger(scene.root()->window(), m_touch);
+    const QPointF start = QPointF(row.center());
+    finger.at = start;
+    finger.send(QEventPoint::State::Pressed);
+    for (int dx = 1; dx < 18; ++dx)
+        finger.moveTo(start + QPointF(dx, 0));
+    finger.moveTo(start + QPointF(18, 1));
+    finger.send(QEventPoint::State::Released);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    scene.step(0);
+    scene.step(200);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    QCOMPARE(activated.count(), 0);
+    QCOMPARE(row.state(), int(Closed));
+}
+
+// A way that is not the row's is handed on at the slop, to an app's DragHandler around the row:
+// up or down, steeper than 45 degrees, and any way on a row that cannot be swiped. At exactly
+// 45 degrees the row's sideways drag wins, as DragFilter decides that tie (its early keep).
+void tst_SwipeableListItem::pathThatIsNotTheRowsIsHandedOn_data()
+{
+    QTest::addColumn<QPointF>("step");
+    QTest::addColumn<bool>("swipes");
+    QTest::addColumn<bool>("handedOn");
+    QTest::addRow("down") << QPointF(0, 1) << true << true;
+    QTest::addRow("up") << QPointF(0, -1) << true << true;
+    QTest::addRow("steeper than 45 degrees") << QPointF(0.9, 1) << true << true;
+    QTest::addRow("45 degrees") << QPointF(1, 1) << true << false;
+    QTest::addRow("sideways, the row cannot be swiped") << QPointF(1, 0) << false << true;
+    QTest::addRow("down, the row cannot be swiped") << QPointF(0, 1) << false << true;
+}
+
+void tst_SwipeableListItem::pathThatIsNotTheRowsIsHandedOn()
+{
+    QFETCH(QPointF, step);
+    QFETCH(bool, swipes);
+    QFETCH(bool, handedOn);
+    SCENE(rowQml("Indirect", swipes ? QByteArray() : QByteArray("swipeEnabled: false\n"),
+                 loggingTile)
+                  .replace("SwipeableListItem { id: row;",
+                           "Item { width: 400; height: 300\n"
+                           "DragHandler { objectName: \"pull\"; target: null; dragThreshold: 1 }\n"
+                           "SwipeableListItem { id: row;")
+          + "}");
+    QObject *pull = scene.root()->findChild<QObject *>(QStringLiteral("pull"));
+    QVERIFY(pull);
+    ExactFinger finger(scene.root()->window(), m_touch);
+    const QPointF start = QPointF(row.center());
+    finger.at = start;
+    finger.send(QEventPoint::State::Pressed);
+    for (int i = 1; i <= 30; ++i)
+        finger.moveTo(start + step * i);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(pull->property("active").toBool(), handedOn);
+    QCOMPARE(row.state(), int(handedOn ? Closed : Dragging));
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    finger.send(QEventPoint::State::Released);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+}
+
+// A finger that goes past the slop before the 100 ms in a direction the row does not take is
+// handed on: the press goes to the window again, kept from the row's content, so that the
+// handlers behind the row and around it have it, and the moves after it. The content never
+// shows pressed. A drag on a row moves a bottom sheet (BottomSheet.qml: "A drag that begins on
+// a button or a tile moves the sheet and does not press it").
+void tst_SwipeableListItem::earlyDragOnARowMovesABottomSheet()
+{
+    SteppedScene scene("import QtQuick.Layouts\n"
+                       "Item { width: 400; height: 600; Theme.platform: Theme.IOS\n"
+                       "BottomSheet { id: sheet; objectName: \"sheet\"\n"
+                       "ColumnLayout { width: sheet.availableWidth; spacing: 0\n"
+                       "SwipeableListItem { objectName: \"row\"; Layout.fillWidth: true\n"
+                       "swipeableItem: " + loggingTile + "\n"
+                       "startRevealLayout: ListItemRevealLayout { IconButton {\n"
+                       "implicitWidth: 64; icon.name: \"delete\" } } }\n"
+                       "Item { Layout.preferredHeight: 200 } } } }");
+    QVERIFY(scene.isValid());
+    QObject *sheet = scene.root()->findChild<QObject *>(QStringLiteral("sheet"));
+    QVERIFY(sheet);
+    QVERIFY(QMetaObject::invokeMethod(sheet, "open"));
+    for (int i = 0; i < 10; ++i)
+        scene.step(50);
+    QVERIFY(sheet->property("opened").toBool());
+    QQuickItem *rowItem = findItem(sheet->property("contentItem").value<QQuickItem *>(),
+                                   QStringLiteral("row"));
+    QQuickItem *tile = findItem(rowItem, QStringLiteral("tile"));
+    auto *background = sheet->property("background").value<QQuickItem *>();
+    QVERIFY(rowItem && tile && background);
+    const qreal top = background->mapToScene({ 0, 0 }).y();
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(rowItem->mapToScene({ 200, rowItem->height() / 2 }).toPoint());
+    for (int i = 0; i < 12; ++i)
+        pointer.move({ 0, 6 });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    const qreal moved = background->mapToScene({ 0, 0 }).y() - top;
+    QVERIFY2(moved > 20, qPrintable(QString::number(moved)));
+    QCOMPARE(tile->property("log").toString(), QString());
+    pointer.release();
+    for (int i = 0; i < 10; ++i)
+        scene.step(50);
+    QCOMPARE(tile->property("log").toString(), QString());
+}
+
+// The same for an app's handler on an item around the row
+void tst_SwipeableListItem::earlyDragOnARowReachesAnAncestorsHandler()
+{
+    SCENE(rowQml("Indirect", {}, loggingTile).replace(
+            "SwipeableListItem { id: row;",
+            "Item { width: 400; height: 300\n"
+            "DragHandler { objectName: \"pull\"; target: null; xAxis.enabled: false }\n"
+            "SwipeableListItem { id: row;")
+          + "}");
+    QObject *pull = scene.root()->findChild<QObject *>(QStringLiteral("pull"));
+    QVERIFY(pull);
+    QSignalSpy activated(pull, SIGNAL(activeChanged()));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    for (int i = 0; i < 10; ++i)
+        pointer.move({ 0, 6 });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(pull->property("active").toBool());
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    pointer.release();
+    QVERIFY(!pull->property("active").toBool());
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    QCOMPARE(row.state(), int(Closed));
+}
+
+// A row that cannot be swiped in a side sheet: a sideways drag on it, past the slop before the
+// 100 ms, drags the sheet
+void tst_SwipeableListItem::earlyDragOnAFixedRowMovesASideSheet()
+{
+    SteppedScene scene("Item { width: 600; height: 400; Theme.platform: Theme.IOS\n"
+                       "SideSheet { id: sheet; objectName: \"sheet\"\n"
+                       "Column { width: sheet.availableWidth\n"
+                       "SwipeableListItem { objectName: \"row\"; width: parent.width\n"
+                       "swipeEnabled: false\n"
+                       "swipeableItem: " + loggingTile + " } } } }");
+    QVERIFY(scene.isValid());
+    QObject *sheet = scene.root()->findChild<QObject *>(QStringLiteral("sheet"));
+    QVERIFY(sheet);
+    QVERIFY(QMetaObject::invokeMethod(sheet, "open"));
+    for (int i = 0; i < 10; ++i)
+        scene.step(50);
+    QVERIFY(sheet->property("progress").toReal() > 0.999);
+    QQuickItem *rowItem = findItem(scene.root(), QStringLiteral("row"));
+    QQuickItem *tile = findItem(rowItem, QStringLiteral("tile"));
+    QVERIFY(rowItem && tile);
+    Pointer pointer(scene.root()->window(), m_touch);
+    // toward the sheet's edge, the right one
+    pointer.press(rowItem->mapToScene({ 60, rowItem->height() / 2 }).toPoint());
+    for (int i = 0; i < 12; ++i)
+        pointer.move({ 6, 0 });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY2(sheet->property("progress").toReal() < 0.95,
+             qPrintable(QString::number(sheet->property("progress").toReal())));
+    QCOMPARE(tile->property("log").toString(), QString());
+    pointer.release();
+}
+
+// A tooltip whose touch does not come back in the press given again (a modal popup covers the
+// row then): the touch ended for it, its long press does not show it, and a later long press
+// on the button, outside the popup, does
+void tst_SwipeableListItem::tooltipWhoseTouchDoesNotComeBack()
+{
+    SteppedScene scene(
+            "import QtQuick.Controls\n"
+            "Item { width: 400; height: 300; Theme.platform: Theme.IOS\n"
+            "SwipeableListItem { width: 400; y: 100\n"
+            "swipeableItem: ListTile { title: \"Track\"\n"
+            "trailing: IconButton { objectName: \"dots\"; icon.name: \"more_vert\"\n"
+            "tooltip: \"Options of Track\"; property string log: \"\"\n"
+            "onPressed: log += \"p\"; onClicked: log += \"c\" } } }\n"
+            "Popup { objectName: \"cover\"; modal: true; width: 400; height: 300 } }");
+    QVERIFY(scene.isValid());
+    QQuickItem *dots = findItem(scene.root(), QStringLiteral("dots"));
+    QObject *cover = scene.root()->findChild<QObject *>(QStringLiteral("cover"));
+    QVERIFY(dots && cover);
+    QObject *attached = nullptr;
+    for (QObject *child : dots->children()) {
+        if (child->metaObject()->indexOfProperty("tooltip") >= 0
+            && child->metaObject()->indexOfProperty("watchers") >= 0)
+            attached = child;
+    }
+    QVERIFY(attached);
+    const auto shown = [attached] {
+        auto *tooltip = attached->property("tooltip").value<QObject *>();
+        return tooltip && tooltip->property("visible").toBool();
+    };
+    QQuickWindow *window = scene.root()->window();
+    const QPoint at = dots->mapToScene({ dots->width() / 2, dots->height() / 2 }).toPoint();
+    QTest::touchEvent(window, m_touch).press(0, at, window).commit();
+    scene.step(0);
+    scene.step(50);
+    QVERIFY(QMetaObject::invokeMethod(cover, "open"));
+    for (int t = 50; t < 800; t += 50)
+        scene.step(50);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(!shown());
+    QTest::touchEvent(window, m_touch).release(0, at, window).commit();
+    QVERIFY(QMetaObject::invokeMethod(cover, "close"));
+    for (int t = 0; t < 600; t += 50)
+        scene.step(50);
+    QVERIFY(!cover->property("visible").toBool());
+    QVERIFY(!shown());
+    QTest::touchEvent(window, m_touch).press(0, at, window).commit();
+    for (int t = 0; t < 550; t += 50)
+        scene.step(50);
+    QVERIFY2(shown(), "a long press after the cover shows the tooltip");
+    QTest::touchEvent(window, m_touch).release(0, at, window).commit();
+    QVERIFY(!dots->property("log").toString().contains(u'c'));
+}
+
+// A handler in the content that had the finger's press is told of its lost grab at its own
+// place, also in a window away from the screen's corner
+void tst_SwipeableListItem::handlerSeesItsLostGrabAtItsPlace()
+{
+    SCENE(rowQml("Indirect", {},
+                 "ListTile { objectName: \"tile\"; title: \"Track\"\n"
+                 "Item { x: 200; y: 28; width: 0; height: 0\n"
+                 "PointHandler { objectName: \"watch\"; margin: 20\n"
+                 "property point lost: Qt.point(-1, -1)\n"
+                 "onGrabChanged: (transition, point) => {\n"
+                 "if (transition === PointerDevice.UngrabPassive) lost = point.position } } } }"));
+    QQuickWindow *window = scene.root()->window();
+    window->setPosition(300, 200);
+    QTRY_COMPARE(window->position(), QPoint(300, 200));
+    QObject *watch = scene.root()->findChild<QObject *>(QStringLiteral("watch"));
+    QVERIFY(watch);
+    Pointer pointer(window, m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(100);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    auto *place = qobject_cast<QQuickItem *>(watch->parent());
+    QVERIFY(place);
+    QCOMPARE(watch->property("lost").toPointF(), place->mapFromScene(QPointF(row.center())));
+    pointer.release();
+}
+
+// A quick tap through the held press shows the ripple all the same: the press and the release
+// in one moment start it, and it runs out whole (ink/tst_shorttap.cpp)
+void tst_SwipeableListItem::quickTapShowsTheRipple()
+{
+    SCENE(inList(rowQml()));
+    const auto rippleOf = [](const QQuickItem *item) {
+        qreal ripple = 0;
+        std::function<void(const QQuickItem *)> collect = [&](const QQuickItem *at) {
+            for (const QObject *object : at->children()) {
+                if (object->inherits("Material3::InkFeatures"))
+                    ripple = qMax(ripple,
+                                  qreal(object->property("ripple0").value<QVector4D>().w()));
+            }
+            const QList<QQuickItem *> children = at->childItems();
+            for (const QQuickItem *child : children)
+                collect(child);
+        };
+        collect(item);
+        return ripple;
+    };
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(50);
+    pointer.release();
+    scene.step(0);
+    scene.step(75);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY2(rippleOf(row.tile) > 0, "the ripple shows after a quick tap");
+}
+
+// After a held press, whoever took it, the row follows the next press as a new one: a press
+// 100 to the right that moves 2 is a tap, no swipe
+static void nextTapIsATap(const SteppedScene &scene, const Row &row, QPointingDevice *touch)
+{
+    row.tile->setProperty("log", QString());
+    Pointer pointer(scene.root()->window(), touch);
+    pointer.press(row.center() + QPoint(100, 0));
+    pointer.move({ 2, 0 }, 1);
+    QCOMPARE(row.state(), int(Closed));
+    pointer.release();
+    QCOMPARE(row.state(), int(Closed));
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
+}
+
+// A modal popup opened during the hold covers the row: the press given again is the popup's,
+// the content never has it, and the row is clean after the touch
+void tst_SwipeableListItem::popupDuringTheHoldLeavesTheRowClean()
+{
+    SteppedScene scene("import QtQuick.Controls\n"
+                       + inWindow(inList(rowQml("Indirect", {}, loggingTile))
+                                  + "\nPopup { objectName: \"cover\"; modal: true\n"
+                                    "width: 400; height: 300 }"));
+    QVERIFY(scene.isValid());
+    Row row(scene);
+    QObject *cover = scene.root()->findChild<QObject *>(QStringLiteral("cover"));
+    QVERIFY(row.tile && cover);
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(50);
+    QVERIFY(QMetaObject::invokeMethod(cover, "open"));
+    scene.step(100);
+    scene.step(500);
+    pointer.release();
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    QVERIFY(QMetaObject::invokeMethod(cover, "close"));
+    scene.step(0);
+    scene.step(500);
+    QVERIFY(!cover->property("visible").toBool());
+    nextTapIsATap(scene, row, m_touch);
+}
+
+// The row moves away from under the finger during the hold: the press given again at its place
+// finds no item of the row, the content never has it, and the row is clean after the touch
+void tst_SwipeableListItem::contentMovedDuringTheHoldLeavesTheRowClean()
+{
+    SCENE(rowQml("Indirect", {}, loggingTile));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(50);
+    row.item->setY(200);
+    scene.step(100);
+    pointer.release();
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    nextTapIsATap(scene, row, m_touch);
+}
+
+// A row that cannot be swiped, whose content ignores the press (a Flickable that does not
+// move): after the timeout no one has the press, and the row is clean
+void tst_SwipeableListItem::ignoredPressOfAFixedRowLeavesItClean()
+{
+    SCENE(rowQml("Indirect", "swipeEnabled: false\n",
+                 "Item { objectName: \"tile\"; implicitHeight: 56\n"
+                 "property string log: \"\"\n"
+                 "Flickable { objectName: \"still\"; anchors.fill: parent; interactive: false }\n"
+                 "}"));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(150);
+    pointer.release();
+    SKIP_IF_ACTIVATION_LOST(scene);
+    // the row swipes again: a fresh press that goes 2 sideways is no swipe
+    row.item->setProperty("swipeEnabled", true);
+    pointer.press(row.center() + QPoint(100, 0));
+    pointer.move({ 2, 0 }, 1);
+    QCOMPARE(row.state(), int(Closed));
+    pointer.release();
+    QCOMPARE(row.state(), int(Closed));
+}
+
+// The content hidden or disabled during the hold never has the press; the next tap does
+void tst_SwipeableListItem::contentHiddenOrDisabledDuringTheHold_data()
+{
+    QTest::addColumn<QByteArray>("property");
+    QTest::addRow("hidden") << QByteArray("visible");
+    QTest::addRow("disabled") << QByteArray("enabled");
+}
+
+void tst_SwipeableListItem::contentHiddenOrDisabledDuringTheHold()
+{
+    QFETCH(QByteArray, property);
+    SCENE(inList(rowQml("Indirect", {}, loggingTile)));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(50);
+    row.tile->setProperty(property.constData(), false);
+    scene.step(100);
+    pointer.release();
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    row.tile->setProperty(property.constData(), true);
+    nextTapIsATap(scene, row, m_touch);
+}
+
+// The content destroyed during the hold: nothing has the press, nothing breaks
+void tst_SwipeableListItem::contentDestroyedDuringTheHold()
+{
+    SCENE(inList(rowQml("Indirect", {}, loggingTile)));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(50);
+    delete row.tile;
+    scene.step(100);
+    pointer.release();
+    SKIP_IF_ACTIVATION_LOST(scene);
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), int(Closed));
+}
+
+// A canceled touch during the hold: the content never has the press
+void tst_SwipeableListItem::touchCancelDuringTheHold()
+{
+    SCENE(inList(rowQml("Indirect", {}, loggingTile)));
+    QQuickWindow *window = scene.root()->window();
+    Pointer pointer(window, m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(50);
+    QTouchEvent cancel(QEvent::TouchCancel, m_touch);
+    QCoreApplication::sendEvent(window, &cancel);
+    scene.step(100);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    pointer.release();
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    nextTapIsATap(scene, row, m_touch);
+}
+
+// The row holds the press also outside a list
+void tst_SwipeableListItem::heldPressOutsideAList()
+{
+    SCENE(rowQml("Indirect", {}, loggingTile));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(99);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    scene.step(1);
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("p"));
+    pointer.release();
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
+    // and a lift before the timeout
+    row.tile->setProperty("log", QString());
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(40);
+    pointer.release();
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
+}
+
+// A second finger during the hold is no press the row follows; the first finger's press still
+// reaches the content after the timeout, and the row never swipes
+void tst_SwipeableListItem::secondFingerDuringTheHold()
+{
+    SCENE(inList(rowQml("Indirect", {}, loggingTile)));
+    QQuickWindow *window = scene.root()->window();
+    const QPoint first = row.center();
+    const QPoint second = row.center() + QPoint(120, 0);
+    touch(window, m_touch, 0, first, QEventPoint::Pressed, false);
+    scene.step(0);
+    scene.step(30);
+    touch(window, m_touch, 1, second, QEventPoint::Pressed, true);
+    touch(window, m_touch, 1, second + QPoint(30, 0), QEventPoint::Updated, true);
+    touch(window, m_touch, 1, second + QPoint(30, 0), QEventPoint::Released, true);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.state(), int(Closed));
+    scene.step(100);
+    QVERIFY(row.tile->property("log").toString().endsWith(u'p'));
+    touch(window, m_touch, 0, first, QEventPoint::Released, false);
+    QCOMPARE(row.state(), int(Closed));
+    QVERIFY(row.tile->property("log").toString().endsWith(QStringLiteral("prc")));
+}
+
+// When the controls in the content have a finger's press: a Switch and a Slider, which wait
+// with their pressed look themselves and keep their drag, at once; a SwitchListTile beside its
+// switch, on its title, after the timeout
+void tst_SwipeableListItem::controlsInTheContentHaveTheirPress_data()
+{
+    QTest::addColumn<QByteArray>("content");
+    QTest::addColumn<QString>("pressed");
+    QTest::addColumn<QPointF>("at");
+    QTest::addColumn<bool>("atOnce");
+    const QByteArray switchTile = "SwitchListTile { objectName: \"tile\"; title: \"Wi-Fi\" }";
+    const QByteArray slider = "Item { objectName: \"tile\"; implicitHeight: 56\n"
+                              "Slider { objectName: \"control\"; x: 150; y: 8; width: 200 } }";
+    const QByteArray plainSwitch = "Item { objectName: \"tile\"; implicitHeight: 56\n"
+                                   "Switch { objectName: \"control\"; x: 150; y: 4 } }";
+    // places in the row; the SwitchListTile's switch is at its end
+    QTest::addRow("SwitchListTile, on the switch") << switchTile << "tile" << QPointF(370, 28)
+                                                    << true;
+    QTest::addRow("SwitchListTile, on the title") << switchTile << "tile" << QPointF(60, 28)
+                                                   << false;
+    QTest::addRow("Slider") << slider << "control" << QPointF(250, 28) << true;
+    QTest::addRow("Switch") << plainSwitch << "control" << QPointF(175, 28) << true;
+}
+
+void tst_SwipeableListItem::controlsInTheContentHaveTheirPress()
+{
+    QFETCH(QByteArray, content);
+    QFETCH(QString, pressed);
+    QFETCH(QPointF, at);
+    QFETCH(bool, atOnce);
+    SteppedScene scene(inWindow(inList(
+            "SwipeableListItem { objectName: \"row\"; width: 400; y: 100\n"
+            "swipeableItem: " + content + "\n"
+            "startRevealLayout: ListItemRevealLayout { IconButton { implicitWidth: 64\n"
+            "height: parent.height; icon.name: \"delete\" } } }")));
+    QVERIFY(scene.isValid());
+    QQuickItem *rowItem = scene.find(QStringLiteral("row"));
+    QQuickItem *target = scene.find(pressed);
+    QVERIFY(rowItem && target);
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(rowItem->mapToScene(at).toPoint());
+    scene.step(0);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(target->property("pressed").toBool(), atOnce);
+    scene.step(100);
+    QVERIFY(target->property("pressed").toBool());
+    pointer.release();
+}
+
+// A mouse's press reaches the content at once: the delay is a finger's, in a scrolling list
+void tst_SwipeableListItem::mousePressReachesTheContentAtOnce()
+{
+    SCENE(inList(rowQml("Indirect", {}, loggingTile)));
+    QQuickWindow *window = scene.root()->window();
+    // events of their own, a second after anything before, so that no velocity carries over
+    const QPoint at = row.center();
+    QTest::mouseMove(window, at, 1000);
+    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, at, 10);
+    QVERIFY(row.tile->property("pressed").toBool());
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("p"));
+    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, at, 10);
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
 }
 
 void tst_SwipeableListItem::verticalMoveScrollsTheList()

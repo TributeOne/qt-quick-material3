@@ -6,6 +6,8 @@
 
 #include "tooltipcoordinator.h"
 
+#include "gesture/pressreplay.h"
+
 #include <QtQuick/QQuickWindow>
 #include <QtGui/QEventPoint>
 #include <QtGui/QKeyEvent>
@@ -270,6 +272,11 @@ bool TooltipCoordinator::keptByMouse() const
 bool TooltipCoordinator::touchWasLast() const
 {
     return m_target && m_target->window() && lastTouchWindow() == m_target->window();
+}
+
+bool TooltipCoordinator::pressGivenAgain()
+{
+    return PressReplay::isRunning();
 }
 
 bool TooltipCoordinator::releaseTaken() const

@@ -208,6 +208,9 @@ T.Popup {
         // recognized (raw_tooltip.dart:643-650)
         property bool touchCanceled: false
         property bool longPressed: false
+        // The touch ended while a press held back by a swipeable row went to the window again:
+        // it begins again in the same turn, and is the same touch (touchActiveChanged below)
+        property bool touchResumes: false
 
         readonly property bool dismissed: !control.visible
         readonly property bool forwardOrCompleted: control.visible && !state.closing
@@ -345,6 +348,14 @@ T.Popup {
             state.tapToDismiss();
         }
 
+        // The touch did not begin again after a press given again: it ended then
+        function touchResumed() {
+            if (!state.touchResumes)
+                return;
+            state.touchResumes = false;
+            state.touchChanged(false);
+        }
+
         // didExceedDeadline of the long press (flutter 3.47.9:
         // gestures/long_press.dart:641-647): _handleLongPress (raw_tooltip.dart:712-720)
         function longPressRecognized() {
@@ -425,8 +436,31 @@ T.Popup {
                 state.mouseLeft();
         }
 
+        // A swipeable row holds a finger's press back for 100 ms and then gives it to the window
+        // again (SwipeArea): the touch on the target ends and begins again in that moment, as the
+        // row takes the point's passive grabs first and the press gives them back. It is the same
+        // touch, and the long press
+        // keeps counting from the finger's press, as Android's view counts its long press from
+        // the real press (android frameworks/base 1cdfff555f4a: core/java/android/view/
+        // View.java:31499-31511)
         function onTouchActiveChanged() {
-            state.touchChanged(control.watchers.touchActive);
+            const active = control.watchers.touchActive;
+            if (coordinator.pressGivenAgain()) {
+                if (!active) {
+                    state.touchResumes = true;
+                    Qt.callLater(state.touchResumed);
+                    return;
+                }
+                if (state.touchResumes) {
+                    state.touchResumes = false;
+                    return;
+                }
+            }
+            // a touch that begins outside that moment is a new one: the one that ended in it
+            // is over, and the later check (touchResumed) must not end the new one
+            if (active)
+                state.touchResumes = false;
+            state.touchChanged(active);
         }
 
         function onTouchDistanceChanged() {

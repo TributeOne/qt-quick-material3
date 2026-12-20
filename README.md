@@ -1287,7 +1287,11 @@ ListView {
   A row inside a scroller that hands its press over at once (`pressAtOnce`) has the press at
   once; only its content waits. A tooltip's long press on a control in the content counts from
   the finger's press, as an Android view's long press counts from the real press: it shows 500
-  ms after it, takes the press, and the lift clicks nothing.
+  ms after it, takes the press, and the lift clicks nothing. `tapTimeout` sets the time a
+  finger's press is held, in milliseconds: its default of 100 is the original's tap timeout
+  (ViewConfiguration.java:132, TAP_TIMEOUT), and an app may lengthen it (in a scrolling list,
+  for example); the 100 ms above are then its value. The tooltip's long press counts from the
+  finger's press whatever it is.
 
 Known differences from the original:
 

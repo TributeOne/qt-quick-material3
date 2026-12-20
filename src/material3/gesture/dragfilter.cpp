@@ -25,9 +25,9 @@ bool PressTimer::advance(double milliseconds, double *excess)
     if (!isRunning())
         return false;
     elapsed += milliseconds;
-    if (elapsed < timeout)
+    if (elapsed < duration)
         return false;
-    *excess = elapsed - timeout;
+    *excess = elapsed - duration;
     stop();
     return true;
 }

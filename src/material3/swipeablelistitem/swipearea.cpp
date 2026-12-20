@@ -521,6 +521,14 @@ void SwipeArea::setInteractive(bool interactive)
     emit interactiveChanged();
 }
 
+void SwipeArea::setTapTimeout(int milliseconds)
+{
+    if (tapTimeout() == milliseconds)
+        return;
+    m_input.setTapTimeout(milliseconds);
+    emit tapTimeoutChanged();
+}
+
 void SwipeArea::setDragging(bool dragging)
 {
     if (m_dragging == dragging)

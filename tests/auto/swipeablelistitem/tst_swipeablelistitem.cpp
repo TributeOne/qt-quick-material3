@@ -72,6 +72,8 @@ private slots:
     void dragCancelsTheContentsPress();
     void fingerPressReachesTheContentAfterTheTapTimeout();
     void fingerTapBeforeTheTapTimeoutClicksOnce();
+    void fingerPressReachesTheContentAfterALongerTapTimeout();
+    void fingerTapBeforeALongerTapTimeoutClicksOnce();
     void swipeBeforeTheTapTimeoutPressesNothing();
     void scrollBeforeTheTapTimeoutPressesNothing();
     void mousePressReachesTheContentAtOnce();
@@ -83,6 +85,7 @@ private slots:
     void pressGivenAgainIsNotHeldAgain();
     void tapOnAButtonInTheContent_data();
     void tapOnAButtonInTheContent();
+    void longPressOnAButtonInTheContentShowsItsTooltip_data();
     void longPressOnAButtonInTheContentShowsItsTooltip();
     void earlyDragOnARowMovesABottomSheet();
     void slowSwipeWithADriftAtTheSlop_data();
@@ -1068,10 +1071,11 @@ static const QByteArray loggingTile =
 
 // A finger's press reaches the content after the tap timeout of 100 ms, as Android's view
 // shows its press in a scrolling container only then (View.java:18172-18183,
-// ViewConfiguration.java:132)
+// ViewConfiguration.java:132): the default of tapTimeout
 void tst_SwipeableListItem::fingerPressReachesTheContentAfterTheTapTimeout()
 {
     SCENE(inList(rowQml("Indirect", {}, loggingTile)));
+    QCOMPARE(row.item->property("tapTimeout").toInt(), 100);
     Pointer pointer(scene.root()->window(), m_touch);
     pointer.press(row.center());
     scene.step(0);
@@ -1103,6 +1107,45 @@ void tst_SwipeableListItem::fingerTapBeforeTheTapTimeoutClicksOnce()
     QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
     QVERIFY(!row.tile->property("pressed").toBool());
     // and nothing more when the timeout would have been over
+    scene.step(100);
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
+    QVERIFY(!row.tile->property("pressed").toBool());
+}
+
+// An app that lengthens the tap timeout has the content pressed after its own time
+void tst_SwipeableListItem::fingerPressReachesTheContentAfterALongerTapTimeout()
+{
+    SCENE(inList(rowQml("Indirect", "tapTimeout: 150\n", loggingTile)));
+    QCOMPARE(row.item->property("tapTimeout").toInt(), 150);
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(149);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(!row.tile->property("pressed").toBool());
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    scene.step(1);
+    QVERIFY(row.tile->property("pressed").toBool());
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("p"));
+    pointer.release();
+    QVERIFY(!row.tile->property("pressed").toBool());
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
+    QCOMPARE(row.state(), int(Closed));
+}
+
+// and a lift before that time, past the default's 100 ms, is a tap that clicks once
+void tst_SwipeableListItem::fingerTapBeforeALongerTapTimeoutClicksOnce()
+{
+    SCENE(inList(rowQml("Indirect", "tapTimeout: 150\n", loggingTile)));
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center());
+    scene.step(0);
+    scene.step(120);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.tile->property("log").toString(), QString());
+    pointer.release();
+    QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
+    QVERIFY(!row.tile->property("pressed").toBool());
     scene.step(100);
     QCOMPARE(row.tile->property("log").toString(), QStringLiteral("prc"));
     QVERIFY(!row.tile->property("pressed").toBool());
@@ -1461,14 +1504,24 @@ void tst_SwipeableListItem::tapOnAButtonInTheContent()
 // check with getLongPressTimeout() - getTapTimeout(), android frameworks/base 1cdfff555f4a:
 // core/java/android/view/View.java:31499-31511). The tooltip shows 500 ms after the press
 // (Tooltip.qml, TooltipMotion.longPressTimeout), takes the press, so the lift clicks nothing,
-// and hides 1500 ms after the lift (showDuration) with its fade.
+// and hides 1500 ms after the lift (showDuration) with its fade. A row with a longer tap
+// timeout times the long press from the finger's press all the same.
+void tst_SwipeableListItem::longPressOnAButtonInTheContentShowsItsTooltip_data()
+{
+    QTest::addColumn<QByteArray>("tapTimeout");
+    QTest::newRow("default") << QByteArray();
+    QTest::newRow("150") << QByteArray("tapTimeout: 150\n");
+}
+
 void tst_SwipeableListItem::longPressOnAButtonInTheContentShowsItsTooltip()
 {
+    QFETCH(QByteArray, tapTimeout);
     SteppedScene scene(
             "Item { width: 400; height: 300; Theme.platform: Theme.IOS\n"
             "ListView { anchors.fill: parent; model: 1\n"
             "delegate: SwipeableListItem { width: ListView.view.width\n"
-            "swipeableItem: ListTile { title: \"Track\"\n"
+            + tapTimeout
+            + "swipeableItem: ListTile { title: \"Track\"\n"
             "trailing: IconButton { objectName: \"dots\"; icon.name: \"more_vert\"\n"
             "tooltip: \"Options of Track\"; property string log: \"\"\n"
             "onPressed: log += \"p\"; onReleased: log += \"r\"; onCanceled: log += \"x\"\n"

@@ -137,6 +137,9 @@ T.Control {
     property ListItemRevealLayout startRevealLayout: null
     property ListItemRevealLayout endRevealLayout: null
     property bool swipeEnabled: true // CV:100
+    // How long a finger's press waits before the content has it, in milliseconds: the
+    // original's tap timeout of 100 ms by default (SwipeArea)
+    property alias tapTimeout: area.tapTimeout
 
     // An alias and not a binding: a handler of swipeStateChanged() may call setSwipeState(),
     // which changes the state again, and a binding would take that for a loop

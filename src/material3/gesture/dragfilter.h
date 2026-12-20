@@ -26,6 +26,8 @@ namespace Material3 {
 struct PressTimer
 {
     static constexpr double timeout = 100.0;
+    // how long it waits: the timeout unless a control sets another (a swipeable row's tapTimeout)
+    double duration = timeout;
 
     void start() { elapsed = 0.0; }
     void stop() { elapsed = -1.0; }

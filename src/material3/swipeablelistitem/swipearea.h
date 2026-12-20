@@ -62,6 +62,9 @@ public:
     // The area lost its grab while a press was followed
     void lose();
     void abort() override;
+    // How long a finger's press is held from the item, in milliseconds (SwipeArea::tapTimeout)
+    double tapTimeout() const { return m_tapTimer.duration; }
+    void setTapTimeout(double milliseconds) { m_tapTimer.duration = milliseconds; }
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -191,6 +194,7 @@ class SwipeArea : public QQuickItem
     Q_PROPERTY(bool interactive READ isInteractive WRITE setInteractive NOTIFY
                        interactiveChanged FINAL)
     Q_PROPERTY(bool dragging READ isDragging NOTIFY draggingChanged FINAL)
+    Q_PROPERTY(int tapTimeout READ tapTimeout WRITE setTapTimeout NOTIFY tapTimeoutChanged FINAL)
     QML_ELEMENT
 
 public:
@@ -201,9 +205,15 @@ public:
     bool isInteractive() const { return m_interactive; }
     void setInteractive(bool interactive);
     bool isDragging() const { return m_dragging; }
+    // How long a finger's press waits before the item has it, in milliseconds: the original's
+    // tap timeout of 100 ms by default (ViewConfiguration.java:132, TAP_TIMEOUT), which an app
+    // may lengthen
+    int tapTimeout() const { return int(m_input.tapTimeout()); }
+    void setTapTimeout(int milliseconds);
 
 signals:
     void interactiveChanged();
+    void tapTimeoutChanged();
     void draggingChanged();
     // The drag began; moved by the pixels to the right since the last; ended with the
     // velocity in pixels a second to the right, as ViewDragHelper reports it (flingVelocity)

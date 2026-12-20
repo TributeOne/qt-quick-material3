@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#include <QtCore/QStringList>
 #include <QtQuickControls2/QQuickStyle>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickView>
@@ -26,10 +27,12 @@ private slots:
     void bar();
     void ownName();
     void slotButton();
+    void slotOrder();
 
 private:
     std::unique_ptr<QQuickItem> create(const QByteArray &qml);
     static QAccessibleInterface *findChild(QAccessibleInterface *parent, QAccessible::Role role);
+    static void collect(QAccessibleInterface *parent, QStringList *shown);
 
     QQuickView m_view;
 };
@@ -115,6 +118,40 @@ void tst_SearchBarAccessible::slotButton()
     QAccessibleInterface *button = findChild(interface, QAccessible::Button);
     QVERIFY(button);
     QCOMPARE(button->text(QAccessible::Name), QStringLiteral("More"));
+}
+
+// The elements below the bar are the buttons of the slots in the order of the source's row,
+// leading before trailing (search_anchor.dart:1923-1970), and nothing else: what the bar has
+// for the order of the Tab key is no element
+void tst_SearchBarAccessible::slotOrder()
+{
+    const std::unique_ptr<QQuickItem> bar = create(
+            "SearchBar { width: 360; placeholderText: \"Search\"\n"
+            "leading: IconButton { icon.name: \"menu\"; text: \"Menu\" }\n"
+            "trailing: [IconButton { icon.name: \"close\"; text: \"Clear\" },\n"
+            "IconButton { icon.name: \"more_vert\"; text: \"More\" }] }");
+    QVERIFY(bar);
+    QAccessibleInterface *interface = QAccessible::queryAccessibleInterface(bar.get());
+    QVERIFY(interface);
+    QStringList shown;
+    collect(interface, &shown);
+    QCOMPARE(shown, (QStringList { QStringLiteral("Button Menu"), QStringLiteral("Button Clear"),
+                                   QStringLiteral("Button More") }));
+}
+
+// The role and the name of every shown element below parent, at any depth, in their order
+void tst_SearchBarAccessible::collect(QAccessibleInterface *parent, QStringList *shown)
+{
+    for (int i = 0; i < parent->childCount(); ++i) {
+        QAccessibleInterface *child = parent->child(i);
+        if (!child || child->state().invisible)
+            continue;
+        const QString role = child->role() == QAccessible::Button
+                ? QStringLiteral("Button")
+                : QStringLiteral("Role %1").arg(int(child->role()));
+        shown->append(role + u' ' + child->text(QAccessible::Name));
+        collect(child, shown);
+    }
 }
 
 int main(int argc, char **argv)

@@ -769,8 +769,11 @@ Column {
   least 360 and at most 800 wide and at least 56 high (`constraints.minWidth`, `maxWidth`,
   `minHeight`, `maxHeight`): it asks for `maxWidth`, takes the width it is given, and is as
   high as its line and its slots within `minHeight` and `maxHeight`, everything in the
-  vertical middle (`constraints.minHeight: 48` makes a bar of 48). For assistive technology it
-  is the editable text of a search, named by its hint while the hint shows.
+  vertical middle (`constraints.minHeight: 48` makes a bar of 48). The Tab key goes through
+  what in `leading` takes the focus, the text, then what in `trailing` takes it, and Shift+Tab
+  back; an app's own `Keys` handler on the bar that accepts Tab, or its `KeyNavigation.tab`,
+  keeps the key. For assistive technology it is the editable text of a search, named by its
+  hint while the hint shows.
 
   ```qml
   SearchBar {
@@ -1578,8 +1581,13 @@ Each is stated where the code is, with its sources; the file is named here.
   `maxWidth` is `Infinity`; an item in a slot higher than `maxHeight` keeps its height. A
   minimum above its maximum is taken as the original's release build takes it (its debug build
   asserts): the bar is `minHeight` high where its content is lower and `maxHeight` high
-  otherwise, and asks for `minWidth`. No search view, suggestions, `SearchBarTheme`, shape,
-  side or padding as properties (`src/material3/searchbar/SearchBar.qml`).
+  otherwise, and asks for `minWidth`. The bar's own `activeFocusOnTab` is false: the text's
+  stop of the Tab key is an item between the slots; set to true, it gives back Qt's own chain,
+  the bar before its slots, and it cannot take the enabled bar out of the chain. At the end of
+  the chain Tab in the text goes on to the window's first stop also in a window inside another
+  one, where Qt's own step hands the focus to the parent window, for which Qt has no public
+  way. No search view, suggestions, `SearchBarTheme`, shape, side or padding as properties
+  (`src/material3/searchbar/SearchBar.qml`).
 - **Switch:** an app that handles `onPressAndHold` gets no toggle from a press that was held
   that long, also when the thumb is dragged afterwards: the thumb goes back (Qt 6.11.3:
   `qquickabstractbutton.cpp:189`). A mouse's hover and the keyboard focus show the circle on

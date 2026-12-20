@@ -74,6 +74,19 @@ import Material3
 // (SearchBarConstraints.qml): the bar is minHeight high where its content is lower, else
 // maxHeight, and a minWidth above maxWidth is the width it asks for.
 //
+// The Tab key goes through the bar in the order of the source's row (search_anchor.dart:
+// 1923-1970), which its app traverses in reading order (flutter: widgets/app.dart:1834-1835,
+// widgets/focus_traversal.dart:1541-1566): what in leading takes the focus, the text, what in
+// trailing takes it; Shift+Tab goes back. The InkWell takes no focus (search_anchor.dart:1910).
+// Qt's chain visits a parent before its children (Item.activeFocusOnTab), and the items in the
+// slots are the bar's children: so the bar itself is no stop of the chain (its activeFocusOnTab
+// is false, not for apps), and an item of its own between the leading slot and the trailing row
+// is, which gives the bar the focus with the reason it got. The Tab key in the text goes on from
+// that item, after an app's own handling of the key, as on Qt's TextField: a Keys handler of the
+// app's on the bar that accepts Tab, or its KeyNavigation.tab or backtab, keeps the key
+// (keyPressed()). An app that sets activeFocusOnTab back to true gets Qt's own chain, in which
+// the bar comes before its slots; while it is enabled the bar stays a stop either way.
+//
 // The surface is surfaceContainerHigh (backgroundColor, :18-19) in the shape of a stadium
 // (:48-50), at the elevation 6 (:22) with a shadow in the scheme's shadow (shadowColor, :25) and
 // no tint (:28-29). The text is bodyLarge in onSurface, the hint bodyLarge in onSurfaceVariant
@@ -120,6 +133,12 @@ import Material3
 //   parent there, which an item in Qt Quick does not know. An item in a slot that is higher
 //   than maxHeight keeps its height and stands out of the bar in the middle, where the source
 //   gives it at most maxHeight.
+// - At the end of the chain the Tab key in the text goes on to the first stop of the window,
+//   Shift+Tab to the last, also in a window inside another one (a child window, or one in
+//   QWidget::createWindowContainer()), where Qt's own step from a stop hands the focus to the
+//   parent window (Qt 6.11.3: qquickitem.cpp, QQuickItemPrivate::focusNextPrev()). An item's
+//   next stop in QML always wraps (Item.nextItemInFocusChain()), and Qt has no public way to
+//   hand the focus to the parent window.
 // - Those of the style's TextField (TextField.qml) that concern its text.
 //
 // Not ported: SearchAnchor, the search view and the suggestions; the controller and the focus
@@ -226,6 +245,32 @@ T.TextField {
         trailingRow.forceLayout();
     }
 
+    // Tab and Shift+Tab in the text go on from its stop between the slots; not for apps.
+    // Connected to the bar's Keys when the bar is complete, after an app's Keys handlers on the
+    // bar, which so come first, as an app's handling comes before Qt's own step (Qt 6.11.3:
+    // qquickitem.cpp, QQuickItemPrivate::deliverKeyEvent()): Keys emits pressed only for a key
+    // that no handler of its own signal (onTabPressed) accepted (QQuickKeysAttached::
+    // keyPressed()), and calls the handlers of pressed in the order in which they were
+    // connected. A key that an app's handler accepted, or that an app's KeyNavigation.tab or
+    // backtab takes, stays theirs. A modifier other than Shift is not for the chain, as in Qt's
+    // own. Only while the bar itself has the focus: the key in an item in a slot comes here too,
+    // and its stop is in the chain already. While an app makes the bar itself a stop, Qt's own
+    // step goes on from the bar.
+    function keyPressed(event: KeyEvent): void {
+        if (event.accepted || (event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab))
+            return;
+        if (!control.activeFocus || control.activeFocusOnTab || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier)))
+            return;
+        if ((event.key === Qt.Key_Tab ? control.KeyNavigation.tab : control.KeyNavigation.backtab) !== null)
+            return;
+        const forward = event.key === Qt.Key_Tab && !(event.modifiers & Qt.ShiftModifier);
+        const next = tabStop.nextItemInFocusChain(forward);
+        if (next === null || next === tabStop)
+            return;
+        event.accepted = true;
+        next.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+    }
+
     // As wide as the constraints allow, as high as the row within them (the row's size within
     // its constraints, flutter: rendering/flex.dart:45, :1298-1306), see above
     implicitWidth: control.constraints.constrainWidth(Number.isFinite(control.constraints.maxWidth) ? control.constraints.maxWidth : control.constraints.minWidth)
@@ -259,6 +304,9 @@ T.TextField {
     // _kDisableSearchBarOpacity (search_anchor.dart:51, :1896-1897)
     opacity: control.enabled ? 1 : 0.38
 
+    // The text's stop of the Tab key is tabStop, see above; true gives back Qt's own chain
+    activeFocusOnTab: false
+
     Accessible.searchEdit: true
     Accessible.name: geometry.hintShown ? control.placeholderText : ""
 
@@ -267,6 +315,8 @@ T.TextField {
     Component.onCompleted: {
         control.adoptLeading();
         control.adoptTrailing();
+        // after an app's handlers, see keyPressed()
+        control.Keys.pressed.connect(control.keyPressed);
     }
 
     // As in TextField: the whole text is selected when the focus comes by the tab key on macOS,
@@ -606,6 +656,28 @@ T.TextField {
         // bar's ids are null.
         width: leadingSlot.childrenRect.width
         height: leadingSlot.childrenRect.height
+    }
+
+    // The text's stop of the Tab key: after the leading slot and before the trailing row in the
+    // order of the children, which the chain follows, see above. It gives the bar the focus with
+    // the reason it got it with. It draws nothing and is no element for assistive technology.
+    T.Control {
+        id: tabStop
+
+        // What Qt asks of a stop where the system keeps the Tab key to text fields (a setting of
+        // macOS): a text that can be edited (Qt 6.11.0: qquickitem.cpp,
+        // QQuickItemPrivate::canAcceptTabFocus()), as the bar's
+        readonly property bool readOnly: control.readOnly
+        readonly property string text: control.text
+
+        // none while an app makes the bar itself a stop, see above
+        focusPolicy: control.activeFocusOnTab ? Qt.NoFocus : Qt.TabFocus
+        Accessible.ignored: true
+
+        onActiveFocusChanged: {
+            if (tabStop.activeFocus)
+                control.forceActiveFocus(tabStop.focusReason);
+        }
     }
 
     // The trailing items after the text, 8 from the end (search_anchor.dart:1922, :1969); in a

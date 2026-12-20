@@ -78,6 +78,20 @@ void tst_SwipeMotion::flingVelocity()
 }
 
 // LIL:504-543 case by case, with an open offset of 100 and a primary offset of 400
+//
+// Measured on the original for reference: material-components-android 1.14.0 catalog,
+// SwipeableListDemoFragment, Indirect end side, from Closed, Android emulator 1080x2400 at
+// 480 dpi, row 1032 px wide, state read 0.45 s after the release:
+//
+//  start x | end (share of row) | released in motion after 100/150/300/600 ms | after a 200 ms hold
+//  900  | 40%  | Open Open Open Open | Open
+//  900  | 60%  | Open Open Open Open | Open
+//  900  | 80%  | Open Open Open Open | SwipePrimaryAction
+//  900  | 100% | Open Open Open Open | SwipePrimaryAction
+//  1050 | 40%-100% | same as start 900 | same as start 900
+//
+// 3 of about 51 injected fast swipes ended in SwipePrimaryAction, never reproducibly; the
+// injected last events were delayed, so the velocity read as about zero and the place decided.
 void tst_SwipeMotion::releaseState_data()
 {
     QTest::addColumn<qreal>("offset");
@@ -96,6 +110,10 @@ void tst_SwipeMotion::releaseState_data()
     QTest::newRow("1 disabled") << 20.0 << 501.0 << disabled << closed << open;
     QTest::newRow("1 disabled, from open") << 90.0 << 501.0 << disabled << open << open;
     QTest::newRow("1 indirect, from closed") << 20.0 << 501.0 << indirect << closed << open;
+    QTest::newRow("1 indirect, from closed, at the full offset")
+            << 400.0 << 501.0 << indirect << closed << open;
+    QTest::newRow("1 indirect, from closed, beyond the full offset")
+            << 416.0 << 501.0 << indirect << closed << open;
     QTest::newRow("1 indirect, from open") << 120.0 << 501.0 << indirect << open << primary;
     QTest::newRow("1 direct, from closed") << 20.0 << 501.0 << direct << closed << primary;
     QTest::newRow("1 direct, from open") << 120.0 << 501.0 << direct << open << primary;
@@ -108,6 +126,7 @@ void tst_SwipeMotion::releaseState_data()
     QTest::newRow("500 is slow") << 20.0 << 500.0 << direct << closed << closed;
     QTest::newRow("-500 is slow") << 380.0 << -500.0 << indirect << primary << primary;
     // 3. slow, nearer to the primary offset than to the open offset
+    // after a hold, beyond the middle between open and full: the primary action
     QTest::newRow("3 indirect") << 251.0 << 0.0 << indirect << closed << primary;
     QTest::newRow("3 direct") << 251.0 << 0.0 << direct << open << primary;
     QTest::newRow("3 disabled has no primary") << 116.0 << 0.0 << disabled << open << open;

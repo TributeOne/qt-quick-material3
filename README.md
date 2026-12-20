@@ -1218,6 +1218,14 @@ ListView {
   press, is not in the Tab chain, and assistive technology finds it invisible.
 - The row clips what is in it: the content moved out of it is neither drawn nor pressed there,
   as Android's views clip their children by default.
+- The content's container, `surface` while the row is not closed, moves with the content above
+  the buttons, as the original's card lies above its reveal layouts: a side is never narrower
+  than its buttons at their minimum of 6, and the part wider than the gap lies under the
+  container, also below a content that draws nothing. `containerItem` is that container, for
+  measuring and tests; the row has no `background`.
+- A slide moves the content by whole device pixels, as the original's drag helper does: the
+  side is gone in the frame the content arrives, not after the slide's last fractions of a
+  pixel. A drag follows the pointer unrounded.
 - `setSwipeState(state, layout, animate)` goes to a state. It is also the way to reveal a side
   from the keyboard or for an assistive tool: an action of the app calls it. The row has no
   keys of its own, as the original has none.
@@ -1245,7 +1253,9 @@ Known differences from the original:
 - **Velocity:** the velocity at the release is Qt's estimate of the pointer's velocity, not
   Android's `VelocityTracker`; below 50 it counts as 0 and it is at most 8000 a second, the
   framework's fling limits. The library's threshold of 500 is pixels a second on Android,
-  not scaled by the density; it is taken here as 500 logical pixels a second (`swipemotion.h`).
+  not scaled by the density; it is taken here as 500 logical pixels a second (`swipemotion.h`,
+  decision 0025). On a 3x screen the original's 500 pixels a second are about 167 dp a second,
+  so this port lets the place decide for releases up to 500 logical pixels a second.
 - **No margins:** Qt's items have none, so the content's and the reveal layouts' own margins
   of the original are 0. A button's `Layout.leftMargin` and `Layout.rightMargin` stand for the
   margins of a child of the original's reveal layout (`ListItemRevealLayout.qml`).

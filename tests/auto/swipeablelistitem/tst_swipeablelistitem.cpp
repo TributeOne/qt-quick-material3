@@ -23,7 +23,8 @@
 // Disabled: open at 68, the drag stops at 84. The drag range of a slide is 136 + 16 + 68 + 16 =
 // 236. The expected values of the curves were computed outside of this project's code: the
 // open slide by solving the cubic Bezier curve (0.42, 1.67, 0.21, 0.9) for x = t / 350, the
-// other slides as (t - 1)^5 + 1 of t / duration.
+// other slides as (t - 1)^5 + 1 of t / duration; the content is at that value rounded to whole
+// device pixels while it slides.
 class tst_SwipeableListItem : public QObject
 {
     Q_OBJECT
@@ -38,6 +39,8 @@ private slots:
     void openSlide();
     void closeSlide_data();
     void closeSlide();
+    void closeSlideShowsNoButtonAtRest();
+    void closeSlideCoversTheWiderSide();
     void primarySlide_data();
     void primarySlide();
     void keepsItsPlaceWhenTheWidthChanges();
@@ -90,7 +93,9 @@ private:
     QPointingDevice *m_touch = nullptr;
 };
 
-static QByteArray rowQml(const QByteArray &startMode = "Indirect", const QByteArray &extra = {})
+static QByteArray rowQml(const QByteArray &startMode = "Indirect", const QByteArray &extra = {},
+                         const QByteArray &content =
+                                 "ListTile { objectName: \"tile\"; title: \"Track\" }")
 {
     const QByteArray button = "implicitWidth: 64; height: parent.height\n"
                               "Layout.leftMargin: 2; Layout.rightMargin: 2\n";
@@ -104,7 +109,8 @@ static QByteArray rowQml(const QByteArray &startMode = "Indirect", const QByteAr
            "function go(state, side, animate) { row.setSwipeState(state, side > 0 ? startLayout"
            " : side < 0 ? endLayout : null, animate) }\n"
             + extra
-            + "swipeableItem: ListTile { objectName: \"tile\"; title: \"Track\" }\n"
+            + "swipeableItem: " + content
+            + "\n"
               "startRevealLayout: ListItemRevealLayout { id: startLayout; objectName: \"start\"\n"
               "primaryActionSwipeMode: ListItemRevealLayout."
             + startMode
@@ -197,9 +203,9 @@ struct Row
     qreal offset() const { return item->property("swipeOffset").toReal(); }
     int state() const { return item->property("swipeState").toInt(); }
     QString told() const { return item->property("told").toString(); }
-    QQuickItem *background() const
+    QQuickItem *container() const
     {
-        return item->property("background").value<QQuickItem *>();
+        return item->property("containerItem").value<QQuickItem *>();
     }
     void go(int state, int side, bool animate) const
     {
@@ -224,16 +230,20 @@ struct Row
 
 enum { Dragging = 1, Settling = 2, Closed = 3, Open = 4, Primary = 5 };
 
-#define NEAR(actual, expected, tolerance)                                                     \
-    QVERIFY2(std::abs((actual) - (expected)) <= (tolerance),                                  \
-             qPrintable(QStringLiteral("%1, expected %2").arg(actual).arg(expected)))
+// A slide's place: the curve's value rounded to whole device pixels of the item's window, as
+// ViewDragHelper's scroller rounds it (SwipeableListItem.qml)
+#define ON_PIXEL(item, actual, expected)                                                      \
+    do {                                                                                      \
+        const qreal ratio_ = (item)->window()->effectiveDevicePixelRatio();                   \
+        QCOMPARE(actual, std::round((expected) * ratio_) / ratio_);                           \
+    } while (false)
 
 #define SCENE(qml)                                                                            \
     SteppedScene scene(inWindow(qml));                                                        \
     QVERIFY(scene.isValid());                                                                 \
     Row row(scene);                                                                           \
     QVERIFY(row.item && row.tile && row.start && row.end && row.play && row.queue            \
-            && row.playlist)
+            && row.playlist && row.container())
 
 void tst_SwipeableListItem::initTestCase()
 {
@@ -268,7 +278,7 @@ void tst_SwipeableListItem::closedAtFirst()
     QCOMPARE(row.start->property("intrinsicWidth").toReal(), 136.0);
     QCOMPARE(row.end->property("intrinsicWidth").toReal(), 68.0);
     // transparent while closed (m3_list_item_background_color_selector.xml:21)
-    QCOMPARE(row.background()->property("color").value<QColor>().alpha(), 0);
+    QCOMPARE(row.container()->property("color").value<QColor>().alpha(), 0);
     QCOMPARE(row.told(), QString());
 }
 
@@ -280,7 +290,7 @@ void tst_SwipeableListItem::openAtOnce()
     QCOMPARE(row.state(), int(Open));
     QCOMPARE(row.told(), QStringLiteral("4"));
     QCOMPARE(row.tile->x(), 136.0);
-    QCOMPARE(row.background()->x(), 136.0);
+    QCOMPARE(row.container()->x(), 136.0);
     QCOMPARE(row.item->property("activeRevealLayout").value<QQuickItem *>(), row.start);
     QCOMPARE(row.start->x(), 0.0);
     QCOMPARE(row.start->width(), 136.0);
@@ -292,7 +302,7 @@ void tst_SwipeableListItem::openAtOnce()
     QCOMPARE(row.queue->width(), 64.0);
     QCOMPARE(Row::iconOpacity(row.play), 1.0);
     // colorSurface while swiped (tokens.xml:24)
-    QCOMPARE(row.background()->property("color").value<QColor>(),
+    QCOMPARE(row.container()->property("color").value<QColor>(),
              row.item->property("surface").value<QColor>());
     QCOMPARE(row.end->width(), 0.0);
 
@@ -348,7 +358,7 @@ void tst_SwipeableListItem::openSlide()
     QCOMPARE(row.state(), int(Settling));
     QCOMPARE(row.offset(), 0.0);
     scene.step(milliseconds);
-    NEAR(row.offset(), 136.0 * value, 0.3);
+    ON_PIXEL(row.item, row.offset(), 136.0 * value);
     QCOMPARE(row.state(), milliseconds >= 350 ? int(Open) : int(Settling));
     QCOMPARE(row.told(), milliseconds >= 350 ? QStringLiteral("24") : QStringLiteral("2"));
 }
@@ -375,17 +385,123 @@ void tst_SwipeableListItem::closeSlide()
     scene.step(0);
     scene.step(milliseconds);
     if (value < 0) {
-        // a moment before the end it still slides
-        QVERIFY(row.offset() > 0.0);
+        // a moment before the end the content rests on its last pixel, 0, and the slide
+        // still runs to its nominal end
+        QCOMPARE(row.offset(), 0.0);
+        QVERIFY(!row.start->isVisible());
         QCOMPARE(row.state(), int(Settling));
         return;
     }
-    NEAR(row.offset(), 136.0 * (1.0 - value), 0.3);
+    ON_PIXEL(row.item, row.offset(), 136.0 * (1.0 - value));
     QCOMPARE(row.state(), milliseconds >= 403 ? int(Closed) : int(Settling));
     if (milliseconds >= 403) {
         QCOMPARE(row.told(), QStringLiteral("423"));
-        QCOMPARE(row.background()->property("color").value<QColor>().alpha(), 0);
+        QCOMPARE(row.container()->property("color").value<QColor>().alpha(), 0);
         QVERIFY(!row.start->isVisible());
+    }
+}
+
+// A content that draws nothing of its own, 56 high
+static const QByteArray transparentContent =
+        "Item { objectName: \"tile\"; implicitHeight: 56 }";
+static const QByteArray rowColors = "readonly property color primary: Theme.colorScheme.primary\n";
+
+static bool nearColor(const QColor &a, const QColor &b, int tolerance)
+{
+    return std::abs(a.red() - b.red()) <= tolerance && std::abs(a.green() - b.green()) <= tolerance
+            && std::abs(a.blue() - b.blue()) <= tolerance;
+}
+
+// The pixels of the row's band of the window in the given color
+static int pixelsOfColor(const QImage &image, const QQuickItem *row, const QColor &color)
+{
+    const qreal ratio = image.devicePixelRatio();
+    const QRectF band = row->mapRectToScene(QRectF(0, 0, row->width(), row->height()));
+    int count = 0;
+    for (int y = int(band.top() * ratio); y < int(band.bottom() * ratio); ++y) {
+        for (int x = int(band.left() * ratio); x < int(band.right() * ratio); ++x) {
+            if (nearColor(image.pixelColor(x, y), color, 8))
+                ++count;
+        }
+    }
+    return count;
+}
+
+// The slide to Closed moves the content by whole device pixels, as ViewDragHelper's settle
+// does (its Scroller rounds the position): once the rounded position is 0 the content rests
+// at 0 and the side is invisible. Before that, while the content is within a device pixel of
+// rest, the side's part wider than the gap lies under the content's opaque container: no
+// pixel of the primary button shows through a content that draws nothing, and none shows
+// once the content is closer to rest than a device pixel
+void tst_SwipeableListItem::closeSlideShowsNoButtonAtRest()
+{
+    SCENE(rowQml("Indirect", rowColors, transparentContent));
+    const QColor primary = row.item->property("primary").value<QColor>();
+    const qreal ratio = row.item->window()->effectiveDevicePixelRatio();
+    row.go(Open, 1, false);
+    row.go(Closed, 0, true);
+    scene.step(0);
+    // floor((136 / 236 + 1) * 256) = 403
+    bool reachedZero = false;
+    for (int t = 1; t <= 403; ++t) {
+        scene.step(1);
+        const qreal q = std::pow(t / 403.0 - 1.0, 5) + 1.0;
+        const qreal rounded = std::round(136.0 * (1.0 - q) * ratio) / ratio;
+        if (rounded == 0.0 && !reachedZero) {
+            reachedZero = true;
+            QVERIFY2(row.offset() == 0.0,
+                     qPrintable(QStringLiteral("at %1 ms the offset is %2, the rounded position 0")
+                                        .arg(t)
+                                        .arg(row.offset())));
+        }
+        if (row.offset() == 0.0)
+            QVERIFY2(!row.start->isVisible(), qPrintable(QStringLiteral("at %1 ms").arg(t)));
+        // closer than a device pixel: a gap of a whole pixel shows a pixel of the button in
+        // the original too
+        if (std::abs(row.offset()) < 1.0 / ratio) {
+            const int shown = pixelsOfColor(scene.grab(), row.item, primary);
+            QVERIFY2(shown == 0,
+                     qPrintable(QStringLiteral("at %1 ms, offset %2: %3 pixels of the button")
+                                        .arg(t)
+                                        .arg(row.offset())
+                                        .arg(shown)));
+        }
+    }
+    QVERIFY(reachedZero);
+    QCOMPARE(row.state(), int(Closed));
+}
+
+// A few pixels before rest the side is at its children's minimum, 6 wide, wider than the gap
+// the content leaves: what lies under the content is the content's container, the surface,
+// not the button (ListItemLayout.java:256-258 of the original puts the reveal layouts below
+// the card)
+void tst_SwipeableListItem::closeSlideCoversTheWiderSide()
+{
+    SCENE(rowQml("Indirect", rowColors, transparentContent));
+    const QColor primary = row.item->property("primary").value<QColor>();
+    const QColor surface = row.item->property("surface").value<QColor>();
+    row.go(Open, 1, false);
+    row.go(Closed, 0, true);
+    scene.step(0);
+    int t = 0;
+    while (row.offset() > 4.0 && t < 403) {
+        scene.step(1);
+        ++t;
+    }
+    QVERIFY2(row.offset() >= 2.0, qPrintable(QString::number(row.offset())));
+    QCOMPARE(row.play->width(), 6.0);
+    const qreal offset = row.offset();
+    const QPointF playRight = row.play->mapToItem(row.item, { row.play->width(), 0 });
+    QVERIFY2(playRight.x() > offset + 1.0, qPrintable(QString::number(playRight.x())));
+    const QImage image = scene.grab();
+    const qreal y = row.item->mapToScene({ 0, row.item->height() / 2 }).y();
+    for (qreal x = std::ceil(offset) + 0.5; x < playRight.x() - 0.5; x += 1.0) {
+        const QColor color = SteppedScene::colorAt(image, row.item->mapToScene({ x, 0 }).x(), y);
+        QVERIFY2(!nearColor(color, primary, 8) && nearColor(color, surface, 2),
+                 qPrintable(QStringLiteral("at x %1, offset %2: %3, the surface is %4")
+                                    .arg(x)
+                                    .arg(offset)
+                                    .arg(color.name(), surface.name())));
     }
 }
 
@@ -408,12 +524,12 @@ void tst_SwipeableListItem::primarySlide()
     row.go(Primary, 1, true);
     scene.step(0);
     scene.step(milliseconds);
-    NEAR(row.offset(), 400.0 * value, 0.3);
+    ON_PIXEL(row.item, row.offset(), 400.0 * value);
     QCOMPARE(row.state(), milliseconds >= 600 ? int(Primary) : int(Settling));
     if (milliseconds >= 600) {
         // the full swipe: the content has faded out, the primary button fills the row
         QCOMPARE(row.tile->opacity(), 0.0);
-        QCOMPARE(row.background()->opacity(), 0.0);
+        QCOMPARE(row.container()->opacity(), 0.0);
         QCOMPARE(row.play->width(), 386.0);
         QCOMPARE(row.queue->width(), 6.0);
         QCOMPARE(Row::iconOpacity(row.queue), 0.0);
@@ -526,7 +642,7 @@ void tst_SwipeableListItem::contentFades()
     QCOMPARE(row.tile->opacity(), 1.0);
     pointer.move({ 66, 0 });
     QCOMPARE(row.tile->opacity(), 0.5);
-    QCOMPARE(row.background()->opacity(), 0.5);
+    QCOMPARE(row.container()->opacity(), 0.5);
     pointer.move({ 66, 0 });
     QCOMPARE(row.tile->opacity(), 0.0);
     pointer.release();
@@ -907,7 +1023,7 @@ void tst_SwipeableListItem::readmeExampleClosesFromTheStateHandler()
     QCOMPARE(row->property("swipeState").toInt(), int(Settling));
     scene.step(0);
     scene.step(300);
-    NEAR(row->property("swipeOffset").toReal(), 400.0 * (1.0 - 0.96875), 0.3);
+    ON_PIXEL(row, row->property("swipeOffset").toReal(), 400.0 * (1.0 - 0.96875));
     scene.step(300);
     QCOMPARE(row->property("swipeOffset").toReal(), 0.0);
     QCOMPARE(row->property("swipeState").toInt(), int(Closed));
@@ -933,7 +1049,7 @@ void tst_SwipeableListItem::closeAskedDuringAStateChangeSlides()
     scene.step(0);
     // floor((136 / 236 + 1) * 256) = 403
     scene.step(100);
-    NEAR(row.offset(), 136.0 * (1.0 - 0.759736438), 0.3);
+    ON_PIXEL(row.item, row.offset(), 136.0 * (1.0 - 0.759736438));
     scene.step(303);
     QCOMPARE(row.state(), int(Closed));
     QCOMPARE(row.told(), QStringLiteral("423"));

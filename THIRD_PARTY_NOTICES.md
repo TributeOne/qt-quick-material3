@@ -566,11 +566,13 @@ What the library inherits from the Android framework
 `src/material3/swipeablelistitem/swipearea.h` and
 `src/material3/swipeablelistitem/swipearea.cpp`, and its fling velocities and touch slop in
 `src/material3/sidesheet/sidesheetmotion.h`, `src/material3/sidesheet/sidesheetmotion.cpp`
-and `src/material3/sidesheet/SideSheet.qml`, which carry a header saying so.
+and `src/material3/sidesheet/SideSheet.qml`, and the rounding of its `OverScroller` in
+`src/material3/swipeablelistitem/SwipeableListItem.qml`; these files carry a header saying so.
 `core/java/android/view/ViewConfiguration.java`: "Copyright (C) 2006 The Android Open Source
 Project"; `core/res/res/values/config.xml`, where the side sheet's files read the same
-defaults: "Copyright 2009, The Android Open Source Project". Distributed under the Apache
-License, Version 2.0 (the text above).
+defaults: "Copyright 2009, The Android Open Source Project";
+`core/java/android/widget/OverScroller.java`: "Copyright (C) 2010 The Android Open Source
+Project". Distributed under the Apache License, Version 2.0 (the text above).
 
 The framework has a NOTICE file (section 4(d) of the Apache License 2.0). Its first section,
 for the Android-specific code, reads:

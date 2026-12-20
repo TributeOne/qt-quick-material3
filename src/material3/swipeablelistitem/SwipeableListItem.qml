@@ -3,13 +3,15 @@
 // (https://github.com/material-components/material-components-android): its swipeable list
 // item, ListItemLayout with a SwipeableListItem and its RevealableListItems
 // (lib/java/com/google/android/material/listitem/), and the slide of AndroidX customview
-// 1.2.0 (ViewDragHelper) that it settles with.
+// 1.2.0 (ViewDragHelper) that it settles with, with the rounding of the Android framework's
+// OverScroller that the slide moves by.
 // The copyright lines of the files it is derived from:
 // Copyright 2025 The Android Open Source Project (mdc-android: listitem/ListItemLayout.java,
 //     ListItemCardView.java, SwipeableListItem.java,
 //     res/color/m3_list_item_background_color_selector.xml)
 // Copyright (C) 2026 The Android Open Source Project (mdc-android: listitem/res/values/tokens.xml)
 // Copyright 2018 The Android Open Source Project (androidx customview: ViewDragHelper.java)
+// Copyright (C) 2010 The Android Open Source Project (android frameworks/base: OverScroller.java)
 // Used under the Apache License 2.0, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes
 // are part of this project (BSD-3-Clause, see LICENSE).
 //
@@ -93,7 +95,7 @@ import Material3
 //   SwipeMotion.releaseState()). The slide to Open takes 350 ms along a curve that goes beyond
 //   it (LIL:90, 130-132); the slide to Closed and to SwipePrimaryAction is ViewDragHelper's,
 //   (way / drag range + 1) * 256 ms, at most 600, decelerating along a quintic curve
-//   (SwipeMotion.settleDuration()).
+//   (SwipeMotion.settleDuration()). Both slides move the content by whole device pixels.
 // - The buttons take their share of the revealed width, and the primary one the full width
 //   beyond the open position (SwipeMotion.childPlaces()); the content fades out toward the
 //   full swipe (LIL:757-782).
@@ -102,8 +104,9 @@ import Material3
 //   tokens.xml:24, res/color/m3_list_item_background_color_selector.xml:20-21), and square:
 //   the original card's segmented shapes are Material 3 Expressive.
 //
-// For measuring and tests, read-only: background is the content's container where it is at the
-// moment.
+// For measuring and tests, read-only: containerItem is the content's container where it is at
+// the moment. It is not the control's background, which lies below the reveal layouts: the
+// container lies above them, as the original's card does. The row has no background of its own.
 //
 // Known deviations from the original (README, "Swipeable list item"): the slops are the
 // style's; the release velocity is Qt's estimate; the content and the layouts have no margins;
@@ -130,6 +133,7 @@ T.Control {
     readonly property alias swipeState: motion.state
     readonly property ListItemRevealLayout activeRevealLayout: motion.offset > 0 ? sides.left : motion.offset < 0 ? sides.right : null
     readonly property real swipeOffset: motion.offset
+    readonly property Item containerItem: container
 
     // LIL:929-939
     function setSwipeState(state: int, layout: ListItemRevealLayout, animate: bool) {
@@ -191,6 +195,20 @@ T.Control {
 
         // The content's place, positive to the right
         property real offset: 0
+        // Where a slide is on its curve, exactly. The content follows it by whole device
+        // pixels: ViewDragHelper's settle, which both of the original's slides are
+        // (smoothSlideViewTo, LIL:792-800), moves the view by the int difference to the
+        // scroller's position (androidx customview 1.2.0: androidx/customview/widget/
+        // ViewDragHelper.java:848-857), which the scroller rounds (android frameworks/base
+        // 1cdfff555f4a: core/java/android/widget/OverScroller.java:172-174, 293-305, 647-649,
+        // mCurrentPosition = mStart + Math.round(q * distance)). So the side is 0 wide, and
+        // invisible, in the frame the content arrives, and not for the quintic tail that stays
+        // below a pixel. A drag moves the content as the pointer does, unrounded: the slide
+        // that follows it rounds from its first frame on.
+        property real slid: 0
+        readonly property real pixelRatio: control.Screen.devicePixelRatio > 0 ? control.Screen.devicePixelRatio : 1
+
+        onSlidChanged: motion.offset = Math.round(motion.slid * motion.pixelRatio) / motion.pixelRatio
         property int state: SwipeableListItem.Closed
         // LIL:126-127
         property int lastStable: SwipeableListItem.Closed
@@ -326,8 +344,10 @@ T.Control {
         id: slide
 
         target: motion
-        property: "offset"
+        property: "slid"
         onFinished: {
+            // At its end the slide is where it goes, exactly, also when that is between pixels
+            motion.offset = slide.to;
             motion.setState(motion.target);
             motion.follow();
         }
@@ -341,20 +361,30 @@ T.Control {
     // values this part is ported from)
     clip: true
 
-    // The content's container (CV): it moves and fades with the content
-    background: Rectangle {
-        x: motion.offset
-        y: 0
-        width: control.width
-        height: control.height
-        color: motion.state === SwipeableListItem.Closed ? "transparent" : control.Theme.colorScheme.surface
-        opacity: motion.opacity
-    }
-
     contentItem: SwipeArea {
         id: area
 
         interactive: control.swipeEnabled && control.enabled && control.swipeableItem !== null
+
+        // The content's container (CV), the card that is swiped: it moves and fades with the
+        // content, above the reveal layouts and below the content. The original gives each
+        // reveal layout an elevation below the card's ("Make sure reveal view has lower
+        // elevation", LIL:256-258), so that the part of a layout wider than the gap the card
+        // leaves, its children at their minimum width of 6 (mdc-android: lib/java/com/google/
+        // android/material/listitem/ListItemRevealLayout.java:338, 354-356), lies under the
+        // opaque card. The control's background would lie below the layouts, which are in
+        // this area.
+        Rectangle {
+            id: container
+
+            x: motion.offset
+            y: 0
+            z: 0.5
+            width: control.width
+            height: control.height
+            color: motion.state === SwipeableListItem.Closed ? "transparent" : control.Theme.colorScheme.surface
+            opacity: motion.opacity
+        }
 
         onDragStarted: {
             slide.stop();
@@ -367,7 +397,7 @@ T.Control {
         onDragEnded: velocity => motion.release(velocity)
     }
 
-    // The content, above the layouts
+    // The content, above the layouts and the container
     Binding {
         target: control.swipeableItem
         property: "parent"

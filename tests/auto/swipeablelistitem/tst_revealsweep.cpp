@@ -43,11 +43,13 @@ static int wantedRatio()
     return qEnvironmentVariableIntValue(ratioVariable);
 }
 
-// A layout alone, as the row sets it: its content 400 wide, Indirect. The app's buttons are
-// those of the README's example (implicitWidth 64, 2 at each side, its icons); the default
-// ones have IconButton's own size.
+// A layout alone, as the row sets it: its content 400 wide, Indirect unless another mode is
+// given, mirrored for the other side of the row. The app's buttons are those of the README's
+// example (implicitWidth 64, 2 at each side, its icons); the default ones have IconButton's own
+// size.
 static QByteArray layoutQml(const QByteArray &platform, bool start, int count, bool appWidth,
-                            int height = 68)
+                            int height = 68, const QByteArray &mode = "Indirect",
+                            bool mirrored = false)
 {
     static const char *const variants[] = { "Filled", "FilledTonal", "FilledTonal" };
     static const char *const icons[] = { "playlist_play", "queue_music", "add" };
@@ -67,7 +69,12 @@ static QByteArray layoutQml(const QByteArray &platform, bool start, int count, b
               "ListItemRevealLayout { objectName: \"layout\"; fullWidth: 400; height: "
             + QByteArray::number(height)
             + "\n"
-              "primaryActionSwipeMode: ListItemRevealLayout.Indirect\n"
+              "primaryActionSwipeMode: ListItemRevealLayout."
+            + mode
+            + "\n"
+              "mirrored: "
+            + (mirrored ? "true" : "false")
+            + "\n"
               "primaryFirst: "
             + (start ? "true" : "false") + "\n" + buttons + "} }";
 }
@@ -83,9 +90,12 @@ struct Place
     // whether the icon is seen in the middle: it is drawn, and the button is at least as wide
     // as its paddings (in a narrower one the room inside them is 0 wide, at the left padding)
     bool iconJudged;
+    qreal iconOpacity;
 };
 
-static Place placeOf(QQuickItem *button)
+// A button's place, from the layout's left edge, or from its right edge where the layout is
+// mirrored (it lays its children out from the right then), so both sides are judged alike
+static Place placeOf(QQuickItem *button, bool mirrored = false)
 {
     const qreal left = button->property("leftInset").toReal();
     const qreal right = button->property("rightInset").toReal();
@@ -95,12 +105,17 @@ static Place placeOf(QQuickItem *button)
             : button->width() / 2;
     const qreal paddings = button->property("leftPadding").toReal()
             + button->property("rightPadding").toReal();
-    return { button->x(),
+    const qreal layoutWidth = button->parentItem() ? button->parentItem()->width() : 0.0;
+    const qreal x = mirrored ? layoutWidth - button->x() - button->width() : button->x();
+    // the insets at the layout's left and right edges, swapped where it is mirrored
+    const qreal fromStart = mirrored ? right : left;
+    return { x,
              button->width(),
-             button->x() + left,
+             x + fromStart,
              button->width() - left - right,
              iconMiddle - button->width() / 2,
-             icon && icon->opacity() > 0.0 && button->width() >= paddings };
+             icon && icon->opacity() > 0.0 && button->width() >= paddings,
+             icon ? icon->opacity() : 1.0 };
 }
 
 void tst_RevealSweep::initTestCase()
@@ -116,23 +131,33 @@ void tst_RevealSweep::sweep_data()
     QTest::addColumn<bool>("start");
     QTest::addColumn<int>("count");
     QTest::addColumn<bool>("appWidth");
+    QTest::addColumn<QByteArray>("mode");
+    QTest::addColumn<bool>("mirrored");
     for (const QByteArray platform : { QByteArray("IOS"), QByteArray("MacOS") }) {
         for (const bool start : { true, false }) {
             for (const int count : { 1, 2, 3 }) {
                 for (const bool appWidth : { true, false }) {
-                    QTest::addRow("%s, %s, %d, %s", platform.constData(),
-                                  start ? "start" : "end", count, appWidth ? "64" : "default")
-                            << platform << start << count << appWidth;
+                    for (const QByteArray mode : { QByteArray("Indirect"), QByteArray("Direct") }) {
+                        for (const bool mirrored : { false, true }) {
+                            QTest::addRow("%s, %s, %d, %s, %s%s", platform.constData(),
+                                          start ? "start" : "end", count,
+                                          appWidth ? "64" : "default", mode.constData(),
+                                          mirrored ? ", mirrored" : "")
+                                    << platform << start << count << appWidth << mode
+                                    << mirrored;
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-// From 0 to the drag's end (the full swipe plus 16) in steps of a third. The original has two
-// measures, the share up to intrinsic + 16 and the primary button's growth beyond it
-// (ListItemRevealLayout.java:129-135); between them its places jump, and that step is not
-// judged. Within each measure, at every step:
+// From 0 to the drag's end (the full swipe plus 16) in steps of a third, then back to 0. The
+// original has two measures, the share up to E = intrinsic + 16 and the full swipe's growth
+// beyond it (ListItemRevealLayout.java:129-132, 250-312), and its places jump between them;
+// here the growth starts from the places at E (README, "Full swipe from the zone's end"), so
+// every step is judged, that one too. At every step:
 // - every edge, of a slot and of a drawn background, is on a whole device pixel;
 // - drawn is the slot: the layout gives its buttons no insets;
 // - the icon's middle is the button's, within half a device pixel, where the icon is drawn
@@ -140,18 +165,23 @@ void tst_RevealSweep::sweep_data()
 // - within the share, an edge or a width moves by at most one device pixel (the content moves
 //   by at most one, a third of a logical pixel), and nothing goes back: no edge of a button,
 //   no gap between two buttons, not the room before the first one nor the room after the last
-//   one up to the strip's end. The sweep only grows the offset; the places are a function of
-//   it, so nothing grows either while it shrinks;
+//   one up to the strip's end;
 // - the room before the first button and after the last one is that of the original's sizes
 //   (max(6, width * share), margins * min(share, 1), ListItemRevealLayout.java:140-173,
 //   328-345), within half a device pixel, where the strip ends at the original's sizes added
 //   up and rounded to the device pixels: at the content, while no button is at its smallest;
-// - beyond, the primary button grows faster than the content moves, by the original's ratio
-//   (rest - width) / (full - intrinsic) (:289-309): while the content moves by a device pixel
-//   (the layout follows its place on the device pixels, so a step of the sweep moves it by
-//   one or by none), an edge moves by at most that ratio (1 at least) times a device pixel,
-//   plus one, and a width or a gap, the distance between two edges that are each rounded, by
-//   at most that plus two.
+// - beyond E, and from the last place within the share to the first beyond it, each button
+//   goes linearly from its width at E (the share's, the last one with what the margins leave
+//   of it) to the full swipe's: the primary one to the rest of the content, the others to 6.
+//   While the content moves by a device pixel (the layout follows its place on the device
+//   pixels, so a step of the sweep moves it by one or by none), an edge, a width, a gap or a
+//   room moves by at most the fastest of those rates (1 at least, the content's own) times a
+//   device pixel, plus one;
+// - an icon's opacity moves by at most what its fade moves while the content moves by a device
+//   pixel: from 0 to 1 between a quarter and a half of the intrinsic width, from 1 to 0 beyond
+//   E up to the full swipe;
+// - on the way back every place is the one on the way there at the same offset: the places
+//   are a function of the offset, so what holds growing holds shrinking.
 // At open every place is the original's: the children at their own widths, one after the
 // other with their margins. Each run prints the places at open and at the drag's end, and the
 // places around the first failure of each kind.
@@ -161,7 +191,9 @@ void tst_RevealSweep::sweep()
     QFETCH(bool, start);
     QFETCH(int, count);
     QFETCH(bool, appWidth);
-    SteppedScene scene(layoutQml(platform, start, count, appWidth));
+    QFETCH(QByteArray, mode);
+    QFETCH(bool, mirrored);
+    SteppedScene scene(layoutQml(platform, start, count, appWidth, 68, mode, mirrored));
     QVERIFY(scene.isValid());
     QQuickItem *layout = scene.find(QStringLiteral("layout"));
     QVERIFY(layout);
@@ -173,6 +205,7 @@ void tst_RevealSweep::sweep()
     const qreal ratio = layout->window()->effectiveDevicePixelRatio();
     const qreal pixel = 1.0 / ratio;
     const qreal intrinsic = layout->property("intrinsicWidth").toReal();
+    const qreal fullWidth = 400.0;
     const qreal shareEnd = intrinsic + 16.0;
     const qreal step = 1.0 / 3.0;
     const int steps = int(std::lround(416.0 / step));
@@ -180,10 +213,23 @@ void tst_RevealSweep::sweep()
     const qreal ownWidth = buttons.first()->implicitWidth();
     const qreal margin = appWidth ? 2.0 : 0.0;
     const int primary = start ? 0 : count - 1;
-    const qreal rest = 400.0 - count * 2 * margin - (count - 1) * 6.0;
-    const qreal beyondRate =
-            std::max({ 1.0, (rest - ownWidth) / (400.0 - intrinsic),
-                       (std::max(ownWidth, 6.0) - 6.0) / (400.0 - intrinsic) });
+    const qreal rest = fullWidth - count * 2 * margin - (count - 1) * 6.0;
+    // The widths at E: the share's, the last child with what the margins leave of the share
+    // (they keep their own width beyond the open place), and the rates from them to the full
+    // swipe's. An edge moves by the rates of the buttons before it added up, which lie between
+    // 0 and the primary's, or between the others' and the content's.
+    const qreal shareAtEnd = shareEnd / intrinsic;
+    const qreal leftOver = count * 2 * margin * (shareAtEnd - 1.0);
+    const auto widthAtEnd = [&](int i) {
+        return std::max(6.0, ownWidth * shareAtEnd) + (i == count - 1 ? leftOver : 0.0);
+    };
+    qreal othersRate = 0.0;
+    for (int i = 0; i < count; ++i) {
+        if (i != primary)
+            othersRate += std::abs(6.0 - widthAtEnd(i)) / (fullWidth - shareEnd);
+    }
+    const qreal beyondRate = std::max(
+            { 1.0, (rest - widthAtEnd(primary)) / (fullWidth - shareEnd), othersRate });
 
     QList<qreal> offsets;
     QList<QList<Place>> series;
@@ -192,9 +238,18 @@ void tst_RevealSweep::sweep()
         layout->setWidth(offset);
         QList<Place> places;
         for (QQuickItem *button : std::as_const(buttons))
-            places << placeOf(button);
+            places << placeOf(button, mirrored);
         offsets << offset;
         series << places;
+    }
+    // and back
+    QList<QList<Place>> back(series.size());
+    for (int k = steps; k >= 0; --k) {
+        layout->setWidth(k * step);
+        QList<Place> places;
+        for (QQuickItem *button : std::as_const(buttons))
+            places << placeOf(button, mirrored);
+        back[k] = places;
     }
 
     const auto row = [&](qsizetype k) {
@@ -203,12 +258,13 @@ void tst_RevealSweep::sweep()
                                .arg(offsets.at(k) * ratio, 0, 'f', 1);
         for (qsizetype i = 0; i < count; ++i) {
             const Place &p = series.at(k).at(i);
-            line += QStringLiteral(" | b%1 slot %2..%3 drawn %4..%5 icon %6")
+            line += QStringLiteral(" | b%1 slot %2..%3 drawn %4..%5 icon %6 at %7")
                             .arg(i)
                             .arg(p.slotX * ratio, 0, 'f', 1)
                             .arg((p.slotX + p.slotWidth) * ratio, 0, 'f', 1)
                             .arg(p.drawnX * ratio, 0, 'f', 1)
                             .arg((p.drawnX + p.drawnWidth) * ratio, 0, 'f', 1)
+                            .arg(p.iconOpacity, 0, 'f', 4)
                             .arg(p.iconOffset * ratio, 0, 'f', 2);
         }
         return line;
@@ -218,7 +274,8 @@ void tst_RevealSweep::sweep()
              ++j)
             qInfo().noquote() << (j == k ? "->" : "  ") << row(j);
     };
-    qInfo().noquote() << "dpr" << ratio << "intrinsic" << intrinsic;
+    qInfo().noquote() << "dpr" << ratio << "intrinsic" << intrinsic << "beyond rate"
+                      << beyondRate;
     for (qsizetype k = 0; k < offsets.size(); ++k) {
         if (std::abs(offsets.at(k) - intrinsic) < 1e-6) {
             qInfo().noquote() << "open:" << row(k);
@@ -268,6 +325,9 @@ void tst_RevealSweep::sweep()
     const auto trailing = [&](qreal offset) { return margin * marginShare(offset); };
     // while no button is at its smallest (6), the strip ends at the content
     const auto stripEnd = [&](qreal offset) { return placeOf(offset); };
+    // what an icon's fade moves while the content moves by a device pixel
+    const qreal fadeIn = pixel / (intrinsic / 4.0);
+    const qreal fadeOut = pixel / (fullWidth - shareEnd);
 
     for (qsizetype k = 0; k < offsets.size(); ++k) {
         const qreal offset = offsets.at(k);
@@ -275,6 +335,10 @@ void tst_RevealSweep::sweep()
         const bool unclamped = ownWidth * placeOf(offset) / intrinsic >= 6.0;
         for (qsizetype i = 0; i < count; ++i) {
             const Place &b = series.at(k).at(i);
+            const Place &c = back.at(k).at(i);
+            if (c.slotX != b.slotX || c.slotWidth != b.slotWidth || c.drawnX != b.drawnX
+                || c.drawnWidth != b.drawnWidth || c.iconOpacity != b.iconOpacity)
+                fail(k, i, QStringLiteral("place on the way back differs"), c.slotX - b.slotX);
             if (!onPixel(b.slotX) || !onPixel(b.slotX + b.slotWidth))
                 fail(k, i, QStringLiteral("slot edge off the device pixels"), b.slotX);
             if (std::abs(b.drawnX - b.slotX) > 1e-9 || std::abs(b.drawnWidth - b.slotWidth) > 1e-9)
@@ -297,34 +361,32 @@ void tst_RevealSweep::sweep()
             continue;
         const bool shareBefore = placeOf(offsets.at(k - 1)) <= shareEnd + 1e-9;
         const bool unclampedBefore = ownWidth * placeOf(offsets.at(k - 1)) / intrinsic >= 6.0;
-        if (shareBefore != shareNow)
-            continue;
         // the layout follows the content's place on the device pixels: a step of the sweep
         // moves it by a device pixel or not at all
-        const qreal edgeAllowed = shareNow ? pixel + 1e-9 : beyondRate * pixel + pixel + 1e-9;
-        const qreal sizeAllowed =
-                shareNow ? pixel + 1e-9 : beyondRate * pixel + 2 * pixel + 1e-9;
+        const bool withinShare = shareNow && shareBefore;
+        const qreal allowed =
+                withinShare ? pixel + 1e-9 : beyondRate * pixel + pixel + 1e-9;
+        const qreal iconAllowed = (withinShare ? fadeIn : fadeOut) + 1e-9;
         for (qsizetype i = 0; i < count; ++i) {
             const Place &a = series.at(k - 1).at(i);
             const Place &b = series.at(k).at(i);
-            // what moves, by how much at most (an edge's or a size's bound), and whether it
-            // may go back within the share
+            if (std::abs(b.iconOpacity - a.iconOpacity) > iconAllowed)
+                fail(k, i, QStringLiteral("icon opacity jumped"), b.iconOpacity - a.iconOpacity);
+            // what moves, by how much, and whether it may go back within the share
             struct Move
             {
                 const char *what;
                 qreal by;
-                bool edge;
                 bool monotonic;
             };
             QList<Move> moves = {
-                { "slot left edge", b.slotX - a.slotX, true, true },
-                { "slot right edge", (b.slotX + b.slotWidth) - (a.slotX + a.slotWidth), true,
-                  true },
-                { "slot width", b.slotWidth - a.slotWidth, false, false },
-                { "drawn left edge", b.drawnX - a.drawnX, true, true },
+                { "slot left edge", b.slotX - a.slotX, true },
+                { "slot right edge", (b.slotX + b.slotWidth) - (a.slotX + a.slotWidth), true },
+                { "slot width", b.slotWidth - a.slotWidth, false },
+                { "drawn left edge", b.drawnX - a.drawnX, true },
                 { "drawn right edge", (b.drawnX + b.drawnWidth) - (a.drawnX + a.drawnWidth),
-                  true, true },
-                { "drawn width", b.drawnWidth - a.drawnWidth, false, false },
+                  true },
+                { "drawn width", b.drawnWidth - a.drawnWidth, false },
             };
             if (i > 0) {
                 const Place &a0 = series.at(k - 1).at(i - 1);
@@ -332,21 +394,21 @@ void tst_RevealSweep::sweep()
                 moves.append({ "gap",
                                (b.drawnX - b0.drawnX - b0.drawnWidth)
                                        - (a.drawnX - a0.drawnX - a0.drawnWidth),
-                               false, true });
+                               true });
             } else {
-                moves.append({ "room before", b.drawnX - a.drawnX, false, true });
+                moves.append({ "room before", b.drawnX - a.drawnX, true });
             }
-            if (shareNow && unclamped && unclampedBefore && i == count - 1) {
+            if (i == count - 1 && (!withinShare || (unclamped && unclampedBefore))) {
                 moves.append({ "room after",
                                (stripEnd(offsets.at(k)) - b.drawnX - b.drawnWidth)
                                        - (stripEnd(offsets.at(k - 1)) - a.drawnX
                                           - a.drawnWidth),
-                               false, true });
+                               true });
             }
             for (const Move &move : std::as_const(moves)) {
-                if (std::abs(move.by) > (move.edge ? edgeAllowed : sizeAllowed))
+                if (std::abs(move.by) > allowed)
                     fail(k, i, QStringLiteral("%1 jumped").arg(QLatin1String(move.what)), move.by);
-                else if (shareNow && move.monotonic && move.by < -1e-9)
+                else if (withinShare && move.monotonic && move.by < -1e-9)
                     fail(k, i, QStringLiteral("%1 went back").arg(QLatin1String(move.what)),
                          move.by);
             }

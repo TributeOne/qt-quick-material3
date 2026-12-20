@@ -1006,13 +1006,15 @@ void tst_SwipeableListItem::buttonsTakeTheirShare()
     QCOMPARE(row.queue->x(), 35.0);
     QCOMPARE(row.queue->width(), 32.0);
     QCOMPARE(Row::iconOpacity(row.play), 1.0);
-    // beyond 136 + 16 the primary button grows: progress (268 - 136) / 264
+    // beyond E = 136 + 16 the primary button grows from its width at E: progress
+    // (268 - 152) / 248, the primary button lerp(71.53, 386, 0.468) = 218.62, the other
+    // lerp(72.47, 6, 0.468) = 41.38 (README, "Full swipe from the zone's end")
     pointer.move({ 200, 0 });
     QCOMPARE(row.offset(), 268.0);
-    QCOMPARE(row.play->width(), 225.0);
-    QCOMPARE(row.queue->x(), 231.0);
-    QCOMPARE(row.queue->width(), 35.0);
-    QCOMPARE(Row::iconOpacity(row.queue), 0.5);
+    QCOMPARE(row.play->width(), 219.0);
+    QCOMPARE(row.queue->x(), 225.0);
+    QCOMPARE(row.queue->width(), 41.0);
+    QCOMPARE(Row::iconOpacity(row.queue), 1.0 - 116.0 / 248.0);
     pointer.release();
 }
 

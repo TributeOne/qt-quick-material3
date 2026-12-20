@@ -166,10 +166,15 @@ public:
     //   same share, at most 1 (RL:140-173, 330-331, 343-345). The icons are 0 up to a quarter
     //   of the intrinsic width, 1 from a half, linear between (RL:315-321, mdc-android:
     //   lib/java/com/google/android/material/animation/AnimationUtils.java:62-72).
-    // - Beyond, with progress = (revealed - intrinsic) / (fullWidth - intrinsic) in [0, 1]
-    //   (RL:129-132, 255-261, 420-427), the other children go linearly from their width (6
-    //   at least) to 6 and their icons from 1 to 0 (RL:275-286), and the primary child gets
-    //   the rest of the full width (RL:289-309).
+    // - Beyond, from E = intrinsic + overshoot (RL:129-132), with progress = (revealed - E) /
+    //   (fullWidth - E) in [0, 1] (1 where the content is not wider than E), every child goes
+    //   linearly from its width at E, as the share lays it out there (the last child to the
+    //   content less the room after it), to the full swipe's: the others to 6, their icons
+    //   from 1 to 0 (RL:275-286), the primary child to the rest of the full width
+    //   (RL:289-309); margins and paddings at their own size. The original's progress is
+    //   (revealed - intrinsic) / (fullWidth - intrinsic) from the children's own widths
+    //   (RL:250-312, 255-261, 420-427), so its places jump at E; the full swipe is the same
+    //   (README, "Full swipe from the zone's end").
     // The places are on whole device pixels of the layout's screen, laid out at the content's
     // place rounded to them. A child's left edge is where the original's sizes put it,
     // rounded; the room before it, a padding or a gap of two margins, is its own size, rounded,
@@ -181,9 +186,10 @@ public:
     // The original floors each child, margin and gap to device pixels (ints of Android pixels,
     // RL:141, 166-173, 330-345) and leaves the remainder between the last child and the
     // content (README, "Swipeable list item"). Here no edge, no gap and no room at an end goes
-    // back while the content moves on, and up to the open place and its overshoot nothing
-    // steps by more than a device pixel while the content moves by one. At rest (closed, open,
-    // the full swipe) with sizes in whole logical pixels both give the same places.
+    // back while the content moves on, up to the open place and its overshoot nothing steps
+    // by more than a device pixel while the content moves by one, and beyond, across E too, by
+    // more than its rate toward the full swipe's place plus one. At rest (closed, open, the
+    // full swipe) with sizes in whole logical pixels both give the same places.
     Q_INVOKABLE static QList<qreal> childPlaces(const QList<qreal> &widths,
                                                 const QList<qreal> &leftMargins,
                                                 const QList<qreal> &rightMargins,

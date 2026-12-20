@@ -33,6 +33,8 @@ private slots:
     void iconsFadeInBetweenAQuarterAndAHalf();
     void sharesGoOnUpToTheOvershoot();
     void primaryChildGrowsBeyond();
+    void fullSwipeContinuesFromTheZonesEnd_data();
+    void fullSwipeContinuesFromTheZonesEnd();
     void disabledModeNeverGrowsThePrimary();
     void narrowContentKeepsTheShare();
     void edgesOnDevicePixels_data();
@@ -296,22 +298,79 @@ void tst_SwipeMotion::sharesGoOnUpToTheOvershoot()
              (QList<qreal> { 2, 72, 1, 78, 72, 1 }));
 }
 
+// Beyond the open place and its overshoot, E = 136 + 16 = 152, every child goes linearly from
+// its width at E, as the share lays it out there, to the original's full swipe, with
+// progress = (revealed - E) / (400 - E) (README, "Full swipe from the zone's end"). At E the
+// share is 152 / 136: the first child 71.53 wide, the last one 71.53 and the 0.94 that the
+// margins, at their own width, leave of the share.
 void tst_SwipeMotion::primaryChildGrowsBeyond()
 {
-    // progress (268 - 136) / (400 - 136) = 1/2. The other child: lerp(64, 6, 1/2) = 35, its
-    // icon 1/2. The primary one: lerp(64, 400 - (6 + 4) - 4 = 386, 1/2) = 225.
+    // progress (268 - 152) / 248 = 0.468. The primary child: lerp(71.53, 400 - (6 + 8) = 386,
+    // 0.468) = 218.62, the other one lerp(72.47, 6, 0.468) = 41.38, its icon 1 - 0.468: the
+    // left edges at 2 and 224.62, rounded, the last child ends at the content less 2
     QCOMPARE(places(268, 400, SwipeMotion::Indirect, 0),
-             (QList<qreal> { 2, 225, 1, 231, 35, 0.5 }));
-    // the primary child last, as in a layout at the end side
+             (QList<qreal> { 2, 219, 1, 225, 41, 1.0 - 116.0 / 248.0 }));
+    // the primary child last, as in a layout at the end side: the other one lerp(71.53, 6,
+    // 0.468) = 40.88, the left edges at 2 and 46.88, rounded
     QCOMPARE(places(268, 400, SwipeMotion::Direct, 1),
-             (QList<qreal> { 2, 35, 0.5, 41, 225, 1 }));
+             (QList<qreal> { 2, 41, 1.0 - 116.0 / 248.0, 47, 219, 1 }));
     // the full swipe: the primary child fills the content's width less the margins
     QCOMPARE(places(400, 400, SwipeMotion::Indirect, 0),
              (QList<qreal> { 2, 386, 1, 392, 6, 0 }));
-    // just past the overshoot: the primary child 64 + 322 * 17 / 264 = 84.73 and the other
-    // 64 - 58 * 17 / 264 = 60.27 wide, between the edges 2, 86.73, 90.73 and 151, rounded
+    // just past the overshoot: the primary child 71.53 + 314.47 / 248 = 72.80 wide, the left
+    // edges at 2 and 78.80, rounded, the other child ends at 151; from 152, { 2, 72, 1, 78, 72,
+    // 1 }, nothing moves by more than a pixel
     QCOMPARE(places(153, 400, SwipeMotion::Indirect, 0),
-             (QList<qreal> { 2, 85, 1, 91, 60, 1.0 - 17.0 / 264.0 }));
+             (QList<qreal> { 2, 73, 1, 79, 72, 1.0 - 1.0 / 248.0 }));
+}
+
+// The app's buttons, 64 wide with 2 at each side, on a content 430 wide at the ratio 3, around
+// E = 152 (456 device pixels) and at the full swipe (1290): the places in device pixels as
+// (x, width, icon) triples. The original jumps from 456 to 457, the primary child from 214 to
+// 251 and the other one from 214 to 182, its icon from 1 to 0.94 (README, "Full swipe from the
+// zone's end"); here each moves by a device pixel at most.
+void tst_SwipeMotion::fullSwipeContinuesFromTheZonesEnd_data()
+{
+    QTest::addColumn<int>("primaryIndex");
+    QTest::addColumn<int>("mode");
+    QTest::addColumn<int>("k");
+    QTest::addColumn<QList<qreal>>("expected");
+    // 456: the share 152 / 136, the left edges at 6 and 232.59, rounded; the last child ends
+    // at 450
+    QTest::newRow("start, 456") << 0 << int(SwipeMotion::Indirect) << 456
+                                << QList<qreal> { 6, 215, 1, 233, 217, 1 };
+    // 457: progress 1/3 / 278; the primary child 71.53 + 344.47 / 834 = 71.94 wide, the left
+    // edges at 6 and 233.83, rounded
+    QTest::newRow("start, 457") << 0 << int(SwipeMotion::Indirect) << 457
+                                << QList<qreal> { 6, 216, 1, 234, 217, 1.0 - 1.0 / 834.0 };
+    QTest::newRow("start, 1290") << 0 << int(SwipeMotion::Indirect) << 1290
+                                 << QList<qreal> { 6, 1248, 1, 1266, 18, 0 };
+    // the primary child last, Direct: at 457 the first child 71.53 - 65.53 / 834 = 71.45 wide
+    QTest::newRow("end, 456") << 1 << int(SwipeMotion::Direct) << 456
+                              << QList<qreal> { 6, 215, 1, 233, 217, 1 };
+    QTest::newRow("end, 457") << 1 << int(SwipeMotion::Direct) << 457
+                              << QList<qreal> { 6, 214, 1.0 - 1.0 / 834.0, 232, 219, 1 };
+    QTest::newRow("end, 1290") << 1 << int(SwipeMotion::Direct) << 1290
+                               << QList<qreal> { 6, 18, 0, 36, 1248, 1 };
+}
+
+void tst_SwipeMotion::fullSwipeContinuesFromTheZonesEnd()
+{
+    QFETCH(int, primaryIndex);
+    QFETCH(int, mode);
+    QFETCH(int, k);
+    QFETCH(QList<qreal>, expected);
+    const QList<qreal> at = SwipeMotion::childPlaces({ 64, 64 }, { 2, 2 }, { 2, 2 }, 0, 0,
+                                                     primaryIndex, k / 3.0, 430, mode, 3);
+    QCOMPARE(at.size(), 6);
+    for (qsizetype i = 0; i < at.size(); ++i) {
+        const qreal value = i % 3 == 2 ? at.at(i) : at.at(i) * 3;
+        QVERIFY2(std::abs(value - expected.at(i)) < 1e-6,
+                 qPrintable(QStringLiteral("%1: %2, expected %3")
+                                    .arg(i)
+                                    .arg(value, 0, 'g', 17)
+                                    .arg(expected.at(i), 0, 'g', 17)));
+    }
 }
 
 void tst_SwipeMotion::disabledModeNeverGrowsThePrimary()

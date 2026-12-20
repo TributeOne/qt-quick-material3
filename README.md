@@ -1345,13 +1345,28 @@ Known differences from the original:
   content's place on whole device pixels of its screen: each child's left edge is where the
   original's sizes put it, rounded; each gap, and the room at each end, is its own size,
   rounded, and grows only where the edge beside it does; the last child ends before the room
-  after it, at the content. No edge, gap or room goes back while the content moves on, and up
-  to the open place and its overshoot nothing steps by more than a device pixel while the
-  content moves by one. At rest, closed, open and fully swiped, with sizes in whole logical
+  after it, at the content. No edge, gap or room goes back while the content moves on, up to
+  the open place and its overshoot nothing steps by more than a device pixel while the content
+  moves by one, and beyond it nothing steps by more than its rate toward the full swipe times
+  a device pixel, plus one. At rest, closed, open and fully swiped, with sizes in whole logical
   pixels, the places are the original's (`swipemotion.h`). During a drag the strip lies on the
   device-pixel grid only when the offset does: a drag follows the pointer unrounded, and the
   strip ends at the content's place rounded, within half a device pixel of it. On a phone the
   offset arrives in device pixels (thirds of a point at 3x), so the strip is on the grid there.
+- **Full swipe from the zone's end:** the original lays its children out by their share up to
+  E, the intrinsic width plus the overshoot of 16 (ListItemRevealLayout.java:326-341), and
+  beyond E (:129-132) lerps from the children's own widths with the progress
+  (revealed - intrinsic) / (full - intrinsic): the primary child toward the rest of the
+  content, the others toward 6 and their icons toward 1 - progress (:250-312). Its places jump
+  at E: with two buttons 64 wide, 2 at each side, on a row 430 wide, at 152 the primary button
+  goes from 71.5 to 83.2 wide and the other from 71.5 to 60.8, its icon's alpha from 255 to
+  241, while the content moves by a device pixel. Here every child goes linearly from its
+  width at E, as the share lays it out there (the last child to the content less the room
+  after it), to the original's full swipe, with the progress (revealed - E) / (full - E):
+  the primary child to the rest, the others to 6, their icons from 1 to 0; margins and
+  paddings stay as they are. The full swipe is the original's. In that example the primary
+  button grows by about 1.24 per unit the content moves (the original 1.20) and the other
+  shrinks by about 0.24 (the original 0.20) (`swipemotion.h`).
 - **No margins:** Qt's items have none, so the content's and the reveal layouts' own margins
   of the original are 0. A button's `Layout.leftMargin` and `Layout.rightMargin` stand for the
   margins of a child of the original's reveal layout (`ListItemRevealLayout.qml`).

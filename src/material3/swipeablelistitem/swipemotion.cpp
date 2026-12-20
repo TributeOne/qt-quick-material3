@@ -116,16 +116,22 @@ QList<qreal> SwipeMotion::childPlaces(const QList<qreal> &widths, const QList<qr
     if (count == 0 || intrinsic <= 0.0)
         return places;
 
-    // RL:129-132
-    const bool beyond = mode != Disabled && fullWidth > intrinsic
-            && revealed > intrinsic + maxSwipeOvershoot;
+    // RL:129-132: the full swipe's growth starts past the open place and its overshoot, E
+    const qreal zoneEnd = intrinsic + maxSwipeOvershoot;
+    const bool beyond = mode != Disabled && fullWidth > intrinsic && revealed > zoneEnd;
     const qreal share = revealed / intrinsic;
     // the margins and the paddings: the share, at most 1 (RL:140-173)
     const qreal marginShare = beyond ? 1.0 : std::min(share, 1.0);
-    // RL:255-261, 420-427
-    const qreal progress =
-            beyond ? std::clamp((revealed - intrinsic) / (fullWidth - intrinsic), 0.0, 1.0)
-                   : 0.0;
+    // The original's progress is (revealed - intrinsic) / (fullWidth - intrinsic) from the
+    // children's own widths (RL:255-261, 420-427), so at E its places jump from the share's to
+    // those 16 further on that measure. Here the growth starts at E, from the places the share
+    // gives there (README, "Full swipe from the zone's end"): the progress from E to the full
+    // width. A content not wider than E is at the full swipe as soon as the growth starts, as
+    // the original's progress is 1 there.
+    const qreal progress = !beyond ? 0.0
+            : fullWidth > zoneEnd
+            ? std::clamp((revealed - zoneEnd) / (fullWidth - zoneEnd), 0.0, 1.0)
+            : 1.0;
     // RL:315-321 with AnimationUtils.lerp(0, 255, intrinsic / 4, intrinsic / 2, revealed),
     // which clamps (AnimationUtils.java:62-72)
     const qreal iconShare = std::clamp((revealed - intrinsic / 4.0) / (intrinsic / 4.0), 0.0, 1.0);
@@ -139,21 +145,34 @@ QList<qreal> SwipeMotion::childPlaces(const QList<qreal> &widths, const QList<qr
             rest -= minChildWidth;
     }
 
+    // The children's widths at E as the share lays them out there (RL:328-341): max(6,
+    // width * share), the last child to the content less the room after it, so it also takes
+    // what the margins, at their own width beyond the open place, leave of the share
+    const qreal zoneShare = zoneEnd / intrinsic;
+    QList<qreal> atZoneEnd;
+    qreal zoneUsed = leftPadding + rightPadding;
+    for (qsizetype i = 0; i < count; ++i) {
+        atZoneEnd << std::max(minChildWidth, widths.at(i) * zoneShare);
+        zoneUsed += leftMargins.value(i) + rightMargins.value(i)
+                + (i < count - 1 ? atZoneEnd.last() : 0.0);
+    }
+    atZoneEnd.last() = std::max(atZoneEnd.last(), zoneEnd - zoneUsed);
+
     // The children's widths and the opacities of their icons
     QList<qreal> shown;
     QList<qreal> icons;
     for (qsizetype i = 0; i < count; ++i) {
-        const qreal width = widths.at(i);
         if (!beyond) {
             // RL:328-341
-            shown << std::max(minChildWidth, width * share);
+            shown << std::max(minChildWidth, widths.at(i) * share);
             icons << iconShare;
         } else if (i == primaryIndex) {
-            shown << lerp(width, rest, progress);
+            // from its width at E to the rest (RL:289-309)
+            shown << lerp(atZoneEnd.at(i), rest, progress);
             icons << 1.0;
         } else {
-            // RL:275-286
-            shown << lerp(std::max(width, minChildWidth), minChildWidth, progress);
+            // from its width at E to the smallest, its icon from 1 to 0 (RL:275-286)
+            shown << lerp(atZoneEnd.at(i), minChildWidth, progress);
             icons << 1.0 - progress;
         }
     }

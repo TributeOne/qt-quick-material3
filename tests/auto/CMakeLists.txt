@@ -42,8 +42,10 @@ foreach(file IN LISTS cpp_tests)
     set(target tst_${part}_${name})
     qt_add_executable(${target} "${file}")
     target_link_libraries(${target} PRIVATE Qt6::Test Material3::Material3 material3_clipboardkeeper)
-    # the swipeable list item's touches at the times a test gives (QWindowSystemInterface)
-    if(target STREQUAL "tst_swipeablelistitem_swipeablelistitem")
+    # the swipeable list item's and the side sheet's touches at the times a test gives
+    # (QWindowSystemInterface)
+    if(target STREQUAL "tst_swipeablelistitem_swipeablelistitem"
+       OR target STREQUAL "tst_sidesheet_sidesheetanimation")
         target_link_libraries(${target} PRIVATE Qt6::GuiPrivate)
     endif()
     add_test(NAME ${part}/${name} COMMAND ${target})

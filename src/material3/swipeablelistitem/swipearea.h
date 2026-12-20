@@ -2,10 +2,10 @@
 // Derived from material-components-android 1.14.0
 // (https://github.com/material-components/material-components-android): the drag of its
 // swipeable list item (ListItemLayout.java:303-318, 356-390, 447-455), on the
-// release velocity of AndroidX customview 1.2.0 (ViewDragHelper.java:1557-1563), which is
-// that of Android's VelocityTracker (android frameworks/native android-16.0.0_r1; SwipeVelocity
-// in swipemotion.h), and the framework's fling limits (ViewConfiguration.java:240, 245; see
-// swipemotion.h), with the press of the style's DragFilter, which follows the Flutter
+// release velocity of AndroidX customview 1.2.0 (ViewDragHelper.java:1556-1564), which is
+// that of Android's VelocityTracker (android frameworks/native android-16.0.0_r1; PointerVelocity
+// in gesture/pointervelocity.h), and the framework's fling limits (ViewConfiguration.java:240,
+// 245; see gesture/pointervelocity.h), with the press of the style's DragFilter, which follows the Flutter
 // framework 3.47.9 (https://github.com/flutter/flutter; gesture/dragfilter.h), and the delayed
 // press of the framework's views in a scrolling container (View.java:18172-18183,
 // 18290-18299).

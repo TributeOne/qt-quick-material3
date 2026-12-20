@@ -553,7 +553,8 @@ https://maven.google.com), at the version the library pins, written down in
 `src/material3/swipeablelistitem/SwipeableListItem.qml`, and the side sheet's drag, slides and
 settling in `src/material3/sidesheet/SideSheet.qml`,
 `src/material3/sidesheet/sidesheetmotion.h` and `src/material3/sidesheet/sidesheetmotion.cpp`,
-which carry a header saying so.
+and the release velocity of both in `src/material3/gesture/pointervelocity.h` and
+`src/material3/gesture/pointervelocity.cpp`, which carry a header saying so.
 `androidx/customview/widget/ViewDragHelper.java`: "Copyright 2018 The Android Open Source
 Project". Distributed under the Apache License, Version 2.0 (the text above). AndroidX
 customview has no NOTICE file: its sources jar carries only the Apache License 2.0.
@@ -569,7 +570,9 @@ What the library inherits from the Android framework
 `src/material3/swipeablelistitem/swipearea.h` and
 `src/material3/swipeablelistitem/swipearea.cpp`, and its fling velocities and touch slop in
 `src/material3/sidesheet/sidesheetmotion.h`, `src/material3/sidesheet/sidesheetmotion.cpp`
-and `src/material3/sidesheet/SideSheet.qml`, and the rounding of its `OverScroller` in
+and `src/material3/sidesheet/SideSheet.qml`, and its fling velocities in
+`src/material3/gesture/pointervelocity.h` and `src/material3/gesture/pointervelocity.cpp`, and
+the rounding of its `OverScroller` in
 `src/material3/swipeablelistitem/SwipeableListItem.qml`, and the delayed press of its views in
 a scrolling container (`View`, `ViewGroup`, `FrameLayout`) in
 `src/material3/swipeablelistitem/swipearea.h` and
@@ -607,15 +610,14 @@ project takes nothing.
 
 ## Android framework (`frameworks/native`)
 
-The velocity at the release of the swipeable list item is that of Android's `VelocityTracker`
-(https://android.googlesource.com/platform/frameworks/native), read at the tag
-android-16.0.0_r1: its default strategy for a position, the least-squares fit of degree 2,
-with its history, horizon and stopped time, re-implemented in
-`src/material3/swipeablelistitem/swipemotion.h` and
-`src/material3/swipeablelistitem/swipemotion.cpp` (`SwipeVelocity`), which carry a header
-saying so. `libs/input/VelocityTracker.cpp` and `include/input/VelocityTracker.h`: "Copyright
-(C) 2012 The Android Open Source Project". Distributed under the Apache License, Version 2.0
-(the text above).
+The velocity at the release of the swipeable list item and of the side sheet is that of
+Android's `VelocityTracker` (https://android.googlesource.com/platform/frameworks/native), read
+at the tag android-16.0.0_r1: its default strategy for a position, the least-squares fit of
+degree 2, with its history, horizon and stopped time, re-implemented in
+`src/material3/gesture/pointervelocity.h` and `src/material3/gesture/pointervelocity.cpp`
+(`PointerVelocity`), which carry a header saying so. `libs/input/VelocityTracker.cpp` and
+`include/input/VelocityTracker.h`: "Copyright (C) 2012 The Android Open Source Project".
+Distributed under the Apache License, Version 2.0 (the text above).
 
 ## Roboto (fonts of the image comparison, not part of the library)
 

@@ -34,6 +34,8 @@
 
 #pragma once
 
+#include "gesture/pointervelocity.h"
+
 #include <QtQml/qqmlregistration.h>
 #include <QtCore/QObject>
 
@@ -51,7 +53,8 @@ namespace Material3 {
 // value of its route.
 //
 // Lengths are logical pixels, an Android dp (docs/decisions/0025). Velocities are logical
-// pixels a second.
+// pixels a second, from the events' times by Android's tracker (ReleaseVelocity,
+// gesture/pointervelocity.h).
 class SideSheetMotion : public QObject
 {
     Q_OBJECT
@@ -107,18 +110,26 @@ public:
     // 18-23)
     static constexpr int modalDuration = 275;
 
-    // SIGNIFICANT_VEL_THRESHOLD (SS/SideSheetBehavior.java:87). The behavior compares it with
-    // the drag helper's velocity in pixels a second, which is not scaled by the screen's
-    // density (VDH:1557); taken as logical pixels a second (docs/decisions/0025).
-    static constexpr qreal significantVelocity = 500.0;
-    // HIDE_THRESHOLD and HIDE_FRICTION (SS/SideSheetBehavior.java:89, 91)
+    // SIGNIFICANT_VEL_THRESHOLD (SS/SideSheetBehavior.java:87), 500. The behavior compares it
+    // with the drag helper's x velocity (SS/RightSheetDelegate.java:70-73, SS/SheetUtils.java:
+    // 32-34), VelocityTracker.computeCurrentVelocity(1000, ...) (VDH:1556-1564): device pixels a
+    // second, not scaled by the density. Taken at the density 3.0 of the reference, as the
+    // swipeable list item's threshold (swipemotion.h, docs/decisions/0025): 500 / 3, about 167
+    // logical pixels a second. On other densities the original's threshold in dp differs; this
+    // one is fixed.
+    static constexpr qreal significantVelocity = 500.0 / 3.0;
+    // HIDE_THRESHOLD and HIDE_FRICTION (SS/SideSheetBehavior.java:89, 91). shouldHide compares
+    // the threshold with a place in pixels (SS/RightSheetDelegate.java:76-79), 0.5 device pixels;
+    // kept as 0.5 logical pixels: the sheet's inner side lies a sheet's width from the far side,
+    // so the test passes whatever the unit
     static constexpr qreal hideThreshold = 0.5;
     static constexpr qreal hideFriction = 0.1;
     // The drag helper's velocities are clamped to the framework's fling velocities
-    // (VDH:1558-1563): MINIMUM_FLING_VELOCITY and MAXIMUM_FLING_VELOCITY, dp a second
-    // (VC:240, 245)
-    static constexpr qreal minFlingVelocity = 50.0;
-    static constexpr qreal maxFlingVelocity = 8000.0;
+    // (VDH:1556-1564): MINIMUM_FLING_VELOCITY and MAXIMUM_FLING_VELOCITY, dp a second
+    // (VC:240, 245), which the drag helper scales to pixels (VDH:406-407): logical pixels a
+    // second here (gesture/pointervelocity.h)
+    static constexpr qreal minFlingVelocity = PointerVelocity::minFlingVelocity;
+    static constexpr qreal maxFlingVelocity = PointerVelocity::maxFlingVelocity;
     // BASE_SETTLE_DURATION and MAX_SETTLE_DURATION (VDH:112, 113)
     static constexpr int baseSettleDuration = 256;
     static constexpr int maxSettleDuration = 600;
@@ -141,7 +152,7 @@ public:
     explicit SideSheetMotion(QObject *parent = nullptr);
 
     // A velocity as the drag helper hands it on: 0 below the minimum fling velocity, at most
-    // the maximum (VDH:1558-1563, clampMag)
+    // the maximum (VDH:1556-1564, clampMag; PointerVelocity::fling())
     Q_INVOKABLE static qreal clampVelocity(qreal velocity);
 
     // Whether a sheet released at the progress goes on to expanded, or else to hidden
@@ -163,13 +174,16 @@ public:
     // 765-772)
     Q_INVOKABLE static int slideDuration(qreal distance, qreal range);
     // The same after a release, over the distance to the target, with the velocities of the
-    // release in pixels a second, as the behavior hands them to settleCapturedViewAt
+    // release in logical pixels a second (the tracker's, ReleaseVelocity in
+    // gesture/pointervelocity.h), as the behavior hands them to settleCapturedViewAt
     // (SS/SideSheetBehavior.java:765-771; VDH:649-658, 669-690, 727-768, 780-785, 804-808): cut
     // to whole pixels a second and clamped as clampVelocity() does; with an x velocity
     // 4 x round(1000 x distance' / |vx|), where distance' = h + h x sin((min(1, distance / W) -
     // 0.5) x 0.3 x pi / 2), W the parent's width and h its half in whole pixels; without one
     // the slide's; at most 600 ms; then times |vx| / (|vx| + |vy|), so that a vertical velocity
-    // shortens it. The sheet does not move vertically, so the y axis adds no time.
+    // shortens it. The sheet does not move vertically, so the y axis adds no time. Distance
+    // over velocity is the same in device and in logical pixels, so the time is the
+    // original's at any density, but for the whole pixels it is cut to.
     Q_INVOKABLE static int settleDuration(qreal distance, qreal range, qreal parentWidth,
                                           qreal velocityX, qreal velocityY);
 

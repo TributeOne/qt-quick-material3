@@ -250,7 +250,7 @@ The existing parts:
 | `typography` | The value types of `Theme.textTheme`, the singleton `TextLeading` |
 | `density` | The value type of `Theme.visualDensity` |
 | `motion` | The singletons `Durations` and `Easings`; for C++ code, the framework's curves that several parts evaluate (`curves.h`: `ThreePointCubic`, `Curves::easeInOutCubicEmphasized`). Not for apps: `AnimationController`, the source's controller on the clock of a control, and `MotionClock`, the one animation that moves the toggles, the expansion tiles and the colors of the list tiles, and whether somebody sees a change that would move (`itemseen.h`) |
-| `gesture` | Not for apps: `DragFilter`, a press that may become a tap or a sideways drag as the source's recognizers see it, an event filter on a control, and `PressTimer`, its press timeout; `Switch`, `Slider` and `SwipeableListItem` use them; `NoPointer`, the `containmentMask` of an item that the pointer does not find |
+| `gesture` | Not for apps: `DragFilter`, a press that may become a tap or a sideways drag as the source's recognizers see it, an event filter on a control, and `PressTimer`, its press timeout; `Switch`, `Slider` and `SwipeableListItem` use them; `PointerVelocity`, the port of Android's velocity tracker that gives a drag's velocity at its release, with the drag helper's fling clamp, and `ReleaseVelocity`, which feeds it from the events of an item's window for the pointer handlers of `SideSheet`; `NoPointer`, the `containmentMask` of an item that the pointer does not find |
 | `shape` | The singleton `Shapes` |
 | `elevation` | The singleton `Elevations` |
 | `state` | The singleton `StateLayers` |

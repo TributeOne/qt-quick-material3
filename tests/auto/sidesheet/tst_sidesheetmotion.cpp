@@ -48,7 +48,9 @@ void tst_SideSheetMotion::tokens()
 
 void tst_SideSheetMotion::dragging()
 {
-    QCOMPARE(SideSheetMotion::significantVelocity, 500.0); // SS/SideSheetBehavior.java:87
+    // SS/SideSheetBehavior.java:87, 500 device pixels a second, at the density 3.0
+    // (docs/decisions/0025)
+    QCOMPARE(SideSheetMotion::significantVelocity, 500.0 / 3.0);
     QCOMPARE(SideSheetMotion::hideThreshold, 0.5); // SS/SideSheetBehavior.java:89
     QCOMPARE(SideSheetMotion::hideFriction, 0.1); // SS/SideSheetBehavior.java:91
     QCOMPARE(SideSheetMotion::minFlingVelocity, 50.0); // ViewConfiguration.java:240
@@ -96,7 +98,8 @@ void tst_SideSheetMotion::clampVelocity()
 void tst_SideSheetMotion::release_data()
 {
     // SS/SideSheetBehavior.java:855-885 with SS/RightSheetDelegate.java:62-79, 138-140 and
-    // SS/SheetUtils.java:32-34. A sheet of 256 at the right edge of a parent 360 wide: at
+    // SS/SheetUtils.java:32-34, the threshold 500 / 3 (SS/RightSheetDelegate.java:70-73,
+    // docs/decisions/0025). A sheet of 256 at the right edge of a parent 360 wide: at
     // the progress p its left is 360 - 256 p and its right, the edge distance, 616 - 256 p.
     QTest::addColumn<qreal>("progress");
     QTest::addColumn<qreal>("hideVelocity");
@@ -108,11 +111,11 @@ void tst_SideSheetMotion::release_data()
     QTest::newRow("1 outward, vertical") << 0.1 << -60.0 << 900.0 << 591.4 << true;
     // 2. the edge distance is far from 0: hidden when fast and mostly horizontal, or past
     // the middle
-    QTest::newRow("2 fast") << 0.9 << 600.0 << 0.0 << 385.6 << false;
-    QTest::newRow("2 fast, mostly vertical") << 0.9 << 600.0 << 700.0 << 385.6 << true;
-    QTest::newRow("2 fast, as vertical") << 0.9 << 600.0 << 600.0 << 385.6 << true;
-    QTest::newRow("2 at 500") << 0.9 << 500.0 << 0.0 << 385.6 << true;
-    QTest::newRow("2 slow") << 0.8 << 400.0 << 0.0 << 411.2 << true;
+    QTest::newRow("2 fast") << 0.9 << 200.0 << 0.0 << 385.6 << false;
+    QTest::newRow("2 fast, mostly vertical") << 0.9 << 200.0 << 300.0 << 385.6 << true;
+    QTest::newRow("2 fast, as vertical") << 0.9 << 200.0 << 200.0 << 385.6 << true;
+    QTest::newRow("2 at 500 / 3") << 0.9 << 500.0 / 3.0 << 0.0 << 385.6 << true;
+    QTest::newRow("2 slow") << 0.8 << 150.0 << 0.0 << 411.2 << true;
     QTest::newRow("2 still, past the middle") << 0.4 << 0.0 << 0.0 << 513.6 << false;
     QTest::newRow("2 still, in the middle") << 0.5 << 0.0 << 0.0 << 488.0 << true;
     QTest::newRow("2 still, before the middle") << 0.6 << 0.0 << 0.0 << 462.4 << true;

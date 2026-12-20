@@ -20,15 +20,10 @@ namespace Material3 {
 
 SideSheetMotion::SideSheetMotion(QObject *parent) : QObject(parent) { }
 
-// clampMag (VDH:1558-1563)
+// clampMag (VDH:1556-1564)
 qreal SideSheetMotion::clampVelocity(qreal velocity)
 {
-    const qreal magnitude = std::abs(velocity);
-    if (magnitude < minFlingVelocity)
-        return 0.0;
-    if (magnitude > maxFlingVelocity)
-        return velocity > 0 ? maxFlingVelocity : -maxFlingVelocity;
-    return velocity;
+    return PointerVelocity::fling(velocity);
 }
 
 // calculateTargetStateOnViewReleased (SS/SideSheetBehavior.java:855-885) with the right
@@ -38,12 +33,14 @@ qreal SideSheetMotion::clampVelocity(qreal velocity)
 bool SideSheetMotion::expandsOnRelease(qreal progress, qreal hideVelocity, qreal verticalVelocity,
                                        qreal edgeDistance)
 {
-    // isSwipeSignificant (SS/SheetUtils.java:32-34): mostly horizontal
+    // isSwipeMostlyHorizontal (SS/SheetUtils.java:32-34) of isSwipeSignificant
+    // (SS/RightSheetDelegate.java:70-73)
     const bool horizontal = std::abs(hideVelocity) > std::abs(verticalVelocity);
-    // toward the outside of the parent (SS/SideSheetBehavior.java:859-860)
+    // toward the outside of the parent (SS/SideSheetBehavior.java:859-860,
+    // isExpandingOutwards SS/RightSheetDelegate.java:138-140)
     if (hideVelocity < 0)
         return true;
-    // shouldHide (SS/RightSheetDelegate.java:138-140, SS/SideSheetBehavior.java:89, 91)
+    // shouldHide (SS/RightSheetDelegate.java:76-79, SS/SideSheetBehavior.java:89, 91)
     if (std::abs(edgeDistance + hideVelocity * hideFriction) > hideThreshold) {
         // SS/SideSheetBehavior.java:862-870
         if ((horizontal && std::abs(hideVelocity) > significantVelocity) || progress < 0.5)

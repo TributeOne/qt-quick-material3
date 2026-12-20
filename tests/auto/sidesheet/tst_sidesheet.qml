@@ -18,9 +18,10 @@ import Material3
 //
 // The window is 700 x 800. A standard sheet lies in a room of 600 x 400 at (50, 100).
 //
-// Drags are given by the mouse with the delay between the moves of the test functions, from
-// which Qt computes the velocity: 20 px every 10 ms is fast (about 2000 px/s), 2 px every
-// 100 ms slow (about 20 px/s, which the drag helper takes as 0, below 50).
+// Drags are given by the mouse with the delay between the moves of the test functions, whose
+// times the velocity is computed from (Android's tracker, gesture/pointervelocity.h): 20 px
+// every 10 ms is fast (2000 px/s), 2 px every 100 ms slow (none: the pointer counts as
+// stopped after 40 ms).
 TestCase {
     id: testCase
 

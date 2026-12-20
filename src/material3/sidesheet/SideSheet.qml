@@ -133,19 +133,22 @@ import Material3
 // with a finger, where the library's drag helper takes Android's touch slop of 8 dp for every
 // pointer (VDH:1426-1442; see the drag handlers below), and from then on the
 // sheet follows the pointer, between expanded and hidden, without overshoot. The release
-// velocity is the drag helper's: 0 below 50 px/s and at most 8000 px/s (VDH:1558-1563;
-// ViewConfiguration.java:240, 245). The sheet then goes on to expanded when it moves away
-// from its edge; to hidden when it moves toward the edge faster than 500 px/s and more across
-// than along (the library's 500 is a number of physical pixels a second; here logical ones,
+// velocity is the drag helper's, that of Android's VelocityTracker from the events' times
+// (ReleaseVelocity, gesture/pointervelocity.h, as the swipeable list item's): none when the
+// tracker did not follow the press that is lifted or the pointer stood still more than 40 ms
+// before the lift, 0 below 50 px/s and at most 8000 px/s
+// (VDH:1556-1564; ViewConfiguration.java:240, 245). The sheet then goes on to expanded when it
+// moves away from its edge; to hidden when it moves toward the edge faster than 500 / 3, about
+// 167 px/s, and more across than along (SS/RightSheetDelegate.java:70-73: the library's 500 is
+// device pixels a second, taken at the density 3.0 as the swipeable list item's,
 // docs/decisions/0025) or when it is past the middle of its way; otherwise back to expanded.
 // It slides there along the same quintic curve in the drag helper's time after a release:
 // about 4000 x half the parent's width / the velocity, a little more for a longer way, at most
 // 600 ms, shortened by a vertical velocity; or as above when the release is slower than 50 px/s
-// (SideSheetMotion::settleDuration; VDH:649-658, 727-768, 804-808). The velocities are Qt's of
-// the pointer (the drag handler's centroid), across and along, which Qt reports whatever axis
-// the handler drags. A modal sheet that is dragged away closes. While a modal sheet opens or
-// closes it cannot be dragged. open() and close() during a drag win over it: the rest of the
-// drag is not followed.
+// (SideSheetMotion::settleDuration; VDH:649-658, 727-768, 804-808). The velocities are those
+// across and along, as the tracker has both whatever axis the handler drags. A modal sheet
+// that is dragged away closes. While a modal sheet opens or closes it cannot be dragged.
+// open() and close() during a drag win over it: the rest of the drag is not followed.
 //
 // The layout inside the sheet, which the library leaves to the app, is the site's (SITE):
 // - headline: a header at the top with the headline in titleLarge and onSurfaceVariant, the
@@ -346,7 +349,7 @@ Item {
         readonly property real range: layout.sheetWidth + layout.margin
         readonly property real sheetLeft: layout.rightEdge ? layout.roomWidth - motion.progress * layout.range : -layout.sheetWidth + motion.progress * layout.range
         // The distance of the inner side from the room's far side: the sheet's right for a
-        // right sheet (RightSheetDelegate.java:138-140), mirrored for a left one
+        // right sheet (RightSheetDelegate.java:76-79), mirrored for a left one
         readonly property real edgeDistance: layout.rightEdge ? layout.sheetLeft + layout.sheetWidth : layout.roomWidth - layout.sheetLeft
 
         // The window's safe area that the modal sheet's content keeps out of, less its margin
@@ -466,7 +469,7 @@ Item {
         }
 
         // onViewReleased (SS/SideSheetBehavior.java:855-885), with the velocities as the drag
-        // helper hands them on (VDH:1558-1563); settleCapturedViewAt takes them raw and clamps
+        // helper hands them on (VDH:1556-1564); settleCapturedViewAt takes them raw and clamps
         // them itself (VDH:655-657, 728-729)
         function dragEnded(velocityX: real, velocityY: real): void {
             if (motion.dragIgnored)
@@ -718,6 +721,13 @@ Item {
                 onCentroidChanged: dragHandlers.centroidChanged(touchDrag)
             }
 
+            // The velocity at the release, from the events' times (gesture/pointervelocity.h)
+            ReleaseVelocity {
+                id: releaseVelocity
+
+                item: surfaceBox
+            }
+
             QtObject {
                 id: dragHandlers
 
@@ -727,7 +737,7 @@ Item {
                     if (handler.active)
                         motion.dragStarted(handler.centroid.scenePosition.x);
                     else
-                        motion.dragEnded(handler.centroid.velocity.x, handler.centroid.velocity.y);
+                        motion.dragEnded(releaseVelocity.x, releaseVelocity.y);
                 }
 
                 function centroidChanged(handler: DragHandler): void {

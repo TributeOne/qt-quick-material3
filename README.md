@@ -1713,8 +1713,10 @@ Each is stated where the code is, with its sources; the file is named here.
   window by its width, so that a detached sheet leaves nothing showing; the drag begins
   after the style's slops, more than 1 px with a mouse and 18 px with a finger, as the
   bottom sheet's, where the library's drag helper takes Android's 8 dp for every pointer;
-  the velocity threshold 500 is
-  taken as logical pixels a second; a press on a sliding sheet stops it only once it
+  the velocity at the release is Android's `VelocityTracker`'s from the events' times, as the
+  swipeable list item's (`gesture/pointervelocity.h`), and the library's threshold of 500 device
+  pixels a second is taken at the density 3.0, as the swipeable list item's, 500 / 3, about 167
+  logical pixels a second (decision 0025); a press on a sliding sheet stops it only once it
   becomes a drag; the site gives no place above or below the header's elements, so the
   header begins at the top; the site's actions do not add up (16 above, a 40 high button
   and 24 below are 80, not their 72), so the bar keeps 72 with 16 above the buttons and the

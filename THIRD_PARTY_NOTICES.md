@@ -571,7 +571,11 @@ What the library inherits from the Android framework
 `src/material3/sidesheet/sidesheetmotion.h`, `src/material3/sidesheet/sidesheetmotion.cpp`
 and `src/material3/sidesheet/SideSheet.qml`, and the rounding of its `OverScroller` in
 `src/material3/swipeablelistitem/SwipeableListItem.qml`; these files carry a header saying so.
-`core/java/android/view/ViewConfiguration.java`: "Copyright (C) 2006 The Android Open Source
+The release velocity's `VelocityTracker.java`, read at the tag android-16.0.0_r1, is cited in
+`src/material3/swipeablelistitem/swipemotion.h` and
+`src/material3/swipeablelistitem/swipemotion.cpp`.
+`core/java/android/view/ViewConfiguration.java` and
+`core/java/android/view/VelocityTracker.java`: "Copyright (C) 2006 The Android Open Source
 Project"; `core/res/res/values/config.xml`, where the side sheet's files read the same
 defaults: "Copyright 2009, The Android Open Source Project";
 `core/java/android/widget/OverScroller.java`: "Copyright (C) 2010 The Android Open Source
@@ -596,6 +600,18 @@ The Android Open Source Project (http://source.android.com).
 
 The file's other sections concern third-party code in the Android tree, from which this
 project takes nothing.
+
+## Android framework (`frameworks/native`)
+
+The velocity at the release of the swipeable list item is that of Android's `VelocityTracker`
+(https://android.googlesource.com/platform/frameworks/native), read at the tag
+android-16.0.0_r1: its default strategy for a position, the least-squares fit of degree 2,
+with its history, horizon and stopped time, re-implemented in
+`src/material3/swipeablelistitem/swipemotion.h` and
+`src/material3/swipeablelistitem/swipemotion.cpp` (`SwipeVelocity`), which carry a header
+saying so. `libs/input/VelocityTracker.cpp` and `include/input/VelocityTracker.h`: "Copyright
+(C) 2012 The Android Open Source Project". Distributed under the Apache License, Version 2.0
+(the text above).
 
 ## Roboto (fonts of the image comparison, not part of the library)
 

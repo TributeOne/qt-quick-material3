@@ -8,7 +8,9 @@
 // Copyright (C) 2015 The Android Open Source Project (mdc-android: animation/AnimationUtils.java)
 // Copyright 2018 The Android Open Source Project (androidx customview: ViewDragHelper.java)
 // Copyright (C) 2006 The Android Open Source Project (android frameworks/base:
-//     ViewConfiguration.java)
+//     ViewConfiguration.java, VelocityTracker.java)
+// Copyright (C) 2012 The Android Open Source Project (android frameworks/native:
+//     VelocityTracker.cpp, VelocityTracker.h)
 // Used under the Apache License 2.0, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes
 // are part of this project (BSD-3-Clause, see LICENSE).
 
@@ -24,6 +26,85 @@ namespace Material3 {
 static double lerp(double a, double b, double t)
 {
     return a + (b - a) * t;
+}
+
+void SwipeVelocity::press(qint64 milliseconds, double position)
+{
+    // ACTION_DOWN: clear() before the movement (VT:284-288)
+    m_movements.clear();
+    m_last.reset();
+    add(milliseconds, position);
+}
+
+void SwipeVelocity::move(qint64 milliseconds, double position)
+{
+    add(milliseconds, position);
+}
+
+void SwipeVelocity::add(qint64 milliseconds, double position)
+{
+    // stopped for too long: all state goes (VT:249-257)
+    if (m_last && milliseconds - *m_last > stoppedTime)
+        m_movements.clear();
+    m_last = milliseconds;
+    // AccumulatingVelocityTrackerStrategy::addMovement (VT:394-419)
+    if (!m_movements.isEmpty() && m_movements.constLast().time == milliseconds)
+        m_movements.removeLast();
+    m_movements.append({ milliseconds, position });
+    if (m_movements.size() > historySize)
+        m_movements.removeFirst();
+    while (milliseconds - m_movements.constFirst().time > horizon)
+        m_movements.removeFirst();
+}
+
+double SwipeVelocity::release(qint64 milliseconds) const
+{
+    // ACTION_UP (VT:309-330): no movement; stopped beyond 40 ms, no velocity
+    if (!m_last || milliseconds - *m_last > stoppedTime)
+        return 0.0;
+    return velocity().value_or(0.0);
+}
+
+std::optional<double> SwipeVelocity::velocity() const
+{
+    // LeastSquaresVelocityTrackerStrategy::getVelocity (VT:648-671)
+    const qsizetype count = m_movements.size();
+    if (count < 2)
+        return std::nullopt;
+    const qint64 newest = m_movements.constLast().time;
+    if (count == 2) {
+        // degree 1: the least-squares line through the two, solveLeastSquares (VT:482-596),
+        // which finds no solution when the times' column is below 0.000001 after the
+        // Gram-Schmidt step (VT:519-523): never for two different whole milliseconds
+        const double dt = (newest - m_movements.constFirst().time) / 1000.0;
+        return (m_movements.constLast().position - m_movements.constFirst().position) / dt;
+    }
+    // solveUnweightedLeastSquaresDeg2 (VT:603-646): y = a x^2 + b x + c with x the age, negative
+    double sxi = 0, sxiyi = 0, syi = 0, sxi2 = 0, sxi3 = 0, sxi2yi = 0, sxi4 = 0;
+    for (const Movement &movement : m_movements) {
+        const double xi = -(newest - movement.time) / 1000.0;
+        const double yi = movement.position;
+        const double xi2 = xi * xi;
+        const double xi3 = xi2 * xi;
+        const double xi4 = xi3 * xi;
+        sxi += xi;
+        sxi2 += xi2;
+        sxiyi += xi * yi;
+        sxi2yi += xi2 * yi;
+        syi += yi;
+        sxi3 += xi3;
+        sxi4 += xi4;
+    }
+    const double n = double(count);
+    const double Sxx = sxi2 - sxi * sxi / n;
+    const double Sxy = sxiyi - sxi * syi / n;
+    const double Sxx2 = sxi3 - sxi * sxi2 / n;
+    const double Sx2y = sxi2yi - sxi2 * syi / n;
+    const double Sx2x2 = sxi4 - sxi2 * sxi2 / n;
+    const double denominator = Sxx * Sx2x2 - Sxx2 * Sxx2;
+    if (denominator == 0.0)
+        return std::nullopt;
+    return (Sxy * Sx2x2 - Sx2y * Sxx2) / denominator;
 }
 
 SwipeMotion::SwipeMotion(QObject *parent) : QObject(parent) { }

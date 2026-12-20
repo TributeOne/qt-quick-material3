@@ -108,8 +108,13 @@ specification's measurements are the only numbers there are.
   that changed and their tests together.
 - The Android library's values are in Android's units. A `dp` is a logical pixel here, as
   Flutter's logical pixel is; a velocity that the library does not scale by the screen's
-  density is taken as its number in logical pixels a second, and the file says so where it
-  stands.
+  density, in device pixels a second, is taken at the density of the device the port was
+  compared with (the swipeable list item: an emulator at density 3.0, so its threshold of 500
+  is 500 / 3 logical pixels a second), and the file says so where it stands.
+
+  Corrected 2026-12-20: this bullet said such a velocity is taken as its number in logical
+  pixels a second; the original's value is device pixels a second on its 480 dpi (density 3.0)
+  reference, so the port divides it by 3.0.
 - When `material_ui` gets one of these components, the port from it replaces the part, by a
   new record.
 - Material 3 Expressive stays outside, whatever the origin.

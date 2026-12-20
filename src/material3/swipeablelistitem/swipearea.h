@@ -2,10 +2,11 @@
 // Derived from material-components-android 1.14.0
 // (https://github.com/material-components/material-components-android): the drag of its
 // swipeable list item (ListItemLayout.java:303-318, 356-390, 447-455), on the
-// release velocity of AndroidX customview 1.2.0 (ViewDragHelper.java:1557-1563) and the
-// framework's fling limits (ViewConfiguration.java:240, 245; see swipemotion.h), with the
-// press of the style's DragFilter, which follows the Flutter framework 3.47.9
-// (https://github.com/flutter/flutter; gesture/dragfilter.h).
+// release velocity of AndroidX customview 1.2.0 (ViewDragHelper.java:1557-1563), which is
+// that of Android's VelocityTracker (android frameworks/native android-16.0.0_r1; SwipeVelocity
+// in swipemotion.h), and the framework's fling limits (ViewConfiguration.java:240, 245; see
+// swipemotion.h), with the press of the style's DragFilter, which follows the Flutter
+// framework 3.47.9 (https://github.com/flutter/flutter; gesture/dragfilter.h).
 // The copyright lines of the files it is derived from:
 // Copyright 2025 The Android Open Source Project (mdc-android: listitem/ListItemLayout.java)
 // Copyright 2018 The Android Open Source Project (androidx customview: ViewDragHelper.java)
@@ -18,6 +19,7 @@
 #pragma once
 
 #include "gesture/dragfilter.h"
+#include "swipemotion.h"
 
 #include <QtQml/qqmlregistration.h>
 #include <QtQuick/QQuickItem>
@@ -69,6 +71,8 @@ private:
     // The event being handled, while it is
     QPointerEvent *m_event = nullptr;
     double m_lastX = 0.0;
+    // the release velocity along the row, in logical pixels a second
+    SwipeVelocity m_tracker;
     double m_velocity = 0.0;
     QMetaObject::Connection m_watch;
 };

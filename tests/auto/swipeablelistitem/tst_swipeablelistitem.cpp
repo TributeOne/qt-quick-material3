@@ -7,6 +7,7 @@
 #include <QtQml/QQmlProperty>
 #include <QtCore/QRegularExpression>
 #include <QtGui/QPointingDevice>
+#include <QtGui/qpa/qwindowsysteminterface.h>
 #include <QtTest/QSignalSpy>
 #include <QtCore/QFile>
 
@@ -90,6 +91,11 @@ private slots:
     void mouseInAFlickable();
     void rowClipsItsContent();
     void fingerFlingFromOpen();
+    void mouseReleaseVelocity_data();
+    void mouseReleaseVelocity();
+    void fingerHeldBeforeTheLiftHasNoVelocity();
+    void fingerReleaseVelocity_data();
+    void fingerReleaseVelocity();
     void flingInARotatedParent();
     void unanimatedCallFromTheSettlingHandler();
     void controlInTheContent_data();
@@ -771,6 +777,9 @@ void tst_SwipeableListItem::dragBeginsAfterTheSlop()
         pointer.move({ 3, 0 });
     QCOMPARE(row.offset(), 9.0);
     QVERIFY(row.item->property("contentItem").value<QQuickItem *>()->keepTouchGrab());
+    // held still before the lift, longer than the 40 ms after which a pointer counts as
+    // stopped: the place decides
+    QTest::qWait(100);
     pointer.release();
     scene.step(0);
     scene.step(600);
@@ -1531,6 +1540,135 @@ void tst_SwipeableListItem::fingerFlingFromOpen()
     scene.step(0);
     scene.step(600);
     QCOMPARE(row.state(), int(Primary));
+}
+
+// The velocity at the release is Android's VelocityTracker's (swipemotion.h, SwipeVelocity),
+// from the events' times: the mouse's here, which QTest gives as said. From Open on the start
+// side (open 136, full 400, Indirect) the mouse goes 9 to begin the drag, then 3 each 10 ms,
+// 300 a second, 42 times: the content at 262, nearer to open (126) than to the full swipe
+// (138). A velocity above the threshold of about 167 is a fling to the primary action; none
+// leaves the place to decide, Open.
+void tst_SwipeableListItem::mouseReleaseVelocity_data()
+{
+    QTest::addColumn<int>("liftAfter");
+    QTest::addColumn<int>("expected");
+    QTest::addRow("lift with the last move") << 1 << int(Primary);
+    // below the 40 ms after which a pointer counts as stopped, the velocity is kept
+    QTest::addRow("lift 25 ms after") << 25 << int(Primary);
+    QTest::addRow("lift 40 ms after") << 40 << int(Primary);
+    QTest::addRow("lift 41 ms after") << 41 << int(Open);
+    QTest::addRow("held 0.4 s") << 400 << int(Open);
+}
+
+void tst_SwipeableListItem::mouseReleaseVelocity()
+{
+    QFETCH(int, liftAfter);
+    QFETCH(int, expected);
+    SCENE(rowQml());
+    row.go(Open, 1, false);
+    QQuickWindow *window = scene.root()->window();
+    QPoint at = row.center() - QPoint(100, 0);
+    // a second after anything before: no velocity of earlier events carries over
+    QTest::mouseMove(window, at, 1000);
+    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, at, 10);
+    at += QPoint(9, 0);
+    QTest::mouseMove(window, at, 10);
+    QCOMPARE(row.state(), int(Dragging));
+    for (int i = 0; i < 42; ++i) {
+        at += QPoint(3, 0);
+        QTest::mouseMove(window, at, 10);
+    }
+    QCOMPARE(row.offset(), 262.0);
+    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, at, liftAfter);
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), expected);
+}
+
+// A finger's events have the real times of their delivery: held 0.4 s before the lift, the
+// drag has no velocity whatever came before, and the place decides
+void tst_SwipeableListItem::fingerHeldBeforeTheLiftHasNoVelocity()
+{
+    SCENE(rowQml());
+    row.go(Open, 1, false);
+    Pointer pointer(scene.root()->window(), m_touch);
+    pointer.press(row.center() - QPoint(100, 0));
+    for (int i = 0; i < 7; ++i)
+        pointer.move({ 3, 0 }, 1);
+    QCOMPARE(row.state(), int(Dragging));
+    for (int i = 0; i < 14; ++i)
+        pointer.move({ 9, 0 }, 1);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.offset(), 262.0);
+    QTest::qWait(400);
+    pointer.release();
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), int(Open));
+}
+
+// A finger's events at times the test gives, through the platform's own path
+// (QWindowSystemInterface): QTest gives a touch event the time of its delivery
+struct TimedFinger
+{
+    TimedFinger(QQuickWindow *w, const QPointingDevice *touch) : window(w), device(touch) { }
+    void send(QEventPoint::State state, ulong milliseconds)
+    {
+        QWindowSystemInterface::TouchPoint point;
+        point.id = 0;
+        point.state = state;
+        point.pressure = state == QEventPoint::State::Released ? 0.0 : 1.0;
+        point.area = QRectF(0, 0, 1, 1);
+        point.area.moveCenter(window->mapToGlobal(QPointF(at)));
+        QWindowSystemInterface::handleTouchEvent<QWindowSystemInterface::SynchronousDelivery>(
+                window, milliseconds, device, { point });
+        // the window keeps a move until its next frame (as Pointer::move())
+        if (state == QEventPoint::State::Updated)
+            Pointer::waitForFrame(window);
+    }
+
+    QQuickWindow *window;
+    const QPointingDevice *device;
+    QPoint at;
+};
+
+// The same release as mouseReleaseVelocity's, by a finger: from Open on the start side the
+// finger goes 3 each 10 ms, 300 a second, 7 times to begin the drag and 42 times more, the
+// content at 262. Lifted within 40 ms of the last move, the velocity flings to the primary
+// action; later the pointer counts as stopped, and the place decides, Open.
+void tst_SwipeableListItem::fingerReleaseVelocity_data()
+{
+    QTest::addColumn<int>("liftAfter");
+    QTest::addColumn<int>("expected");
+    QTest::addRow("lift 25 ms after") << 25 << int(Primary);
+    QTest::addRow("lift 41 ms after") << 41 << int(Open);
+}
+
+void tst_SwipeableListItem::fingerReleaseVelocity()
+{
+    QFETCH(int, liftAfter);
+    QFETCH(int, expected);
+    SCENE(rowQml());
+    row.go(Open, 1, false);
+    TimedFinger finger(scene.root()->window(), m_touch);
+    finger.at = row.center() - QPoint(100, 0);
+    ulong t = 100000;
+    finger.send(QEventPoint::State::Pressed, t);
+    for (int i = 0; i < 7; ++i) {
+        finger.at += QPoint(3, 0);
+        finger.send(QEventPoint::State::Updated, t += 10);
+    }
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.state(), int(Dragging));
+    for (int i = 0; i < 42; ++i) {
+        finger.at += QPoint(3, 0);
+        finger.send(QEventPoint::State::Updated, t += 10);
+    }
+    QCOMPARE(row.offset(), 262.0);
+    finger.send(QEventPoint::State::Released, t + ulong(liftAfter));
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), expected);
 }
 
 // The velocity counts along the row, not along the screen: in a parent turned by 180 degrees a

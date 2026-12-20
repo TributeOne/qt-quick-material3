@@ -1265,12 +1265,19 @@ Known differences from the original:
   `Switch` and `Slider` begin their drags and which agrees with the scrollers around the row,
   not after the Android framework's touch slop of 8 dp, which only a mouse has here
   (`swipearea.h`).
-- **Velocity:** the velocity at the release is Qt's estimate of the pointer's velocity, not
-  Android's `VelocityTracker`; below 50 it counts as 0 and it is at most 8000 a second, the
-  framework's fling limits. The library's threshold of 500 is pixels a second on Android,
-  not scaled by the density; it is taken here as 500 logical pixels a second (`swipemotion.h`,
-  decision 0025). On a 3x screen the original's 500 pixels a second are about 167 dp a second,
-  so this port lets the place decide for releases up to 500 logical pixels a second.
+- **Velocity:** the velocity at the release is Android's `VelocityTracker`'s, as the original's
+  drag helper reads it: the least-squares fit of degree 2 over the places along the row of the
+  last 100 ms of the drag (at most 20 events), by the events' own times, none when the pointer
+  stood still more than 40 ms before the lift. It is in logical pixels a second, the tracker's
+  in device pixels; Qt's own estimate is not used. Below 50 it counts as 0 and it is at most
+  8000 a second, the framework's fling limits. The library's threshold of 500 is device pixels
+  a second on Android, not scaled by the density; the port takes it at the density 3.0 of the
+  emulator it was compared with, 500 / 3, about 167 logical pixels a second (`swipemotion.h`,
+  decision 0025). On other densities the original's threshold in dp varies with the screen;
+  this one is fixed.
+  Where Qt Quick merges the moves of a frame (its touch compression), the tracker gets one
+  sample a frame, that of the last merged event; Android's tracker also adds the historical
+  samples of a batched event.
 - **No margins:** Qt's items have none, so the content's and the reveal layouts' own margins
   of the original are 0. A button's `Layout.leftMargin` and `Layout.rightMargin` stand for the
   margins of a child of the original's reveal layout (`ListItemRevealLayout.qml`).

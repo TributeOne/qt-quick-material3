@@ -9,6 +9,7 @@
 // it inherits (the references are in swipemotion.h): the decision table of a release, the
 // slide's duration and curve, the content's fade and the reveal of the buttons.
 using Material3::SwipeMotion;
+using Material3::SwipeVelocity;
 
 class tst_SwipeMotion : public QObject
 {
@@ -32,6 +33,13 @@ private slots:
     void primaryChildGrowsBeyond();
     void disabledModeNeverGrowsThePrimary();
     void narrowContentKeepsTheShare();
+    void velocityOfASteadyDrag();
+    void velocityKeptUntilTheStoppedTime();
+    void velocityOfAHeldPointerIsZero();
+    void moveAfterAStopBeginsAnew();
+    void velocityOnlyWithinTheHorizon();
+    void velocityOfTwoSamplesIsTheirSlope();
+    void velocityOfJitteredPixels();
 };
 
 void tst_SwipeMotion::constants()
@@ -42,7 +50,8 @@ void tst_SwipeMotion::constants()
     QCOMPARE(SwipeMotion::minChildWidth, 6.0);
     QCOMPARE(SwipeMotion::childInset, 4.0);
     QCOMPARE(SwipeMotion::childIconSize, 20.0);
-    QCOMPARE(SwipeMotion::significantVelocity, 500.0);
+    // 500 device pixels a second at the density 3.0 of the reference emulator
+    QCOMPARE(SwipeMotion::significantVelocity, 500.0 / 3.0);
     QCOMPARE(SwipeMotion::baseSettleDuration, 256);
     QCOMPARE(SwipeMotion::maxSettleDuration, 600);
     QCOMPARE(SwipeMotion::minFlingVelocity, 50.0);
@@ -124,9 +133,18 @@ void tst_SwipeMotion::releaseState_data()
     QTest::newRow("2 indirect, from open") << 90.0 << -501.0 << indirect << open << closed;
     QTest::newRow("2 indirect, from primary") << 380.0 << -501.0 << indirect << primary << open;
     QTest::newRow("2 direct, from primary") << 380.0 << -501.0 << direct << primary << closed;
-    // 500 itself is no fling (> and <, LIL:504, 513)
-    QTest::newRow("500 is slow") << 20.0 << 500.0 << direct << closed << closed;
-    QTest::newRow("-500 is slow") << 380.0 << -500.0 << indirect << primary << primary;
+    // The threshold itself is no fling (> and <, LIL:504, 513)
+    QTest::newRow("threshold is slow")
+            << 20.0 << 500.0 / 3.0 << direct << closed << closed;
+    QTest::newRow("-threshold is slow")
+            << 380.0 << -500.0 / 3.0 << indirect << primary << primary;
+    // Between the threshold, about 167 logical pixels a second, and 500: a fling, where the
+    // place alone would decide otherwise. Outward from closed the place closes, inward from
+    // open it opens.
+    QTest::newRow("300 outward is a fling") << 20.0 << 300.0 << indirect << closed << open;
+    QTest::newRow("167 outward is a fling") << 20.0 << 167.0 << indirect << closed << open;
+    QTest::newRow("300 inward is a fling") << 90.0 << -300.0 << indirect << open << closed;
+    QTest::newRow("167 inward is a fling") << 90.0 << -167.0 << indirect << open << closed;
     // 3. slow, nearer to the primary offset than to the open offset
     // after a hold, beyond the middle between open and full: the primary action
     QTest::newRow("3 indirect") << 251.0 << 0.0 << indirect << closed << primary;
@@ -299,6 +317,135 @@ void tst_SwipeMotion::narrowContentKeepsTheShare()
     // a content not wider than the intrinsic width (RL:129-132)
     QCOMPARE(places(160, 136, SwipeMotion::Indirect),
              (QList<qreal> { 2, 75, 1, 81, 75, 1 }));
+}
+
+
+// Android's VelocityTracker as ViewDragHelper uses it (swipemotion.h): positions at event
+// times in milliseconds, a velocity in positions a second
+
+// 300 a second, a move each 8 ms: the fit of a straight line is that line
+static SwipeVelocity steady(qint64 *last, double speed = 300.0, int moves = 20, int every = 8)
+{
+    SwipeVelocity velocity;
+    velocity.press(1000, 0.0);
+    qint64 t = 1000;
+    for (int i = 1; i <= moves; ++i) {
+        t += every;
+        velocity.move(t, speed * (t - 1000) / 1000.0);
+    }
+    *last = t;
+    return velocity;
+}
+
+void tst_SwipeMotion::velocityOfASteadyDrag()
+{
+    qint64 last = 0;
+    const SwipeVelocity velocity = steady(&last);
+    // the least squares of an exact line, up to the rounding of doubles
+    QVERIFY2(std::abs(velocity.release(last) - 300.0) < 1e-6,
+             qPrintable(QString::number(velocity.release(last))));
+    qint64 slowLast = 0;
+    const SwipeVelocity slow = steady(&slowLast, -40.0, 5, 16);
+    QVERIFY(std::abs(slow.release(slowLast) + 40.0) < 1e-6);
+}
+
+// A lift adds no movement and keeps the last velocity, unless it came more than 40 ms after
+// the last move (ASSUME_POINTER_STOPPED_TIME)
+void tst_SwipeMotion::velocityKeptUntilTheStoppedTime()
+{
+    qint64 last = 0;
+    const SwipeVelocity velocity = steady(&last);
+    QVERIFY(std::abs(velocity.release(last + 25) - 300.0) < 1e-6);
+    QVERIFY(std::abs(velocity.release(last + 40) - 300.0) < 1e-6);
+    QCOMPARE(velocity.release(last + 41), 0.0);
+}
+
+void tst_SwipeMotion::velocityOfAHeldPointerIsZero()
+{
+    qint64 last = 0;
+    const SwipeVelocity velocity = steady(&last);
+    QCOMPARE(velocity.release(last + 400), 0.0);
+    // a press alone has no velocity
+    SwipeVelocity pressed;
+    pressed.press(5000, 10.0);
+    QCOMPARE(pressed.release(5000), 0.0);
+    QCOMPARE(pressed.release(5010), 0.0);
+}
+
+// A move more than 40 ms after the last one drops what came before: one sample, no velocity,
+// and from the next one on only the new ones count
+void tst_SwipeMotion::moveAfterAStopBeginsAnew()
+{
+    qint64 last = 0;
+    SwipeVelocity velocity = steady(&last);
+    velocity.move(last + 50, 1000.0);
+    QCOMPARE(velocity.release(last + 50), 0.0);
+    velocity.move(last + 60, 1001.0);
+    QVERIFY(std::abs(velocity.release(last + 60) - 100.0) < 1e-6);
+}
+
+// Only the samples of the last 100 ms count, and at most 20
+void tst_SwipeMotion::velocityOnlyWithinTheHorizon()
+{
+    SwipeVelocity velocity;
+    velocity.press(0, 0.0);
+    // fast first, 30 ms apart, so that no stop is assumed
+    qint64 t = 0;
+    double x = 0.0;
+    for (int i = 0; i < 10; ++i) {
+        t += 30;
+        x += 30.0;
+        velocity.move(t, x);
+    }
+    // then 200 a second for 120 ms: what was before is beyond the horizon
+    for (int i = 0; i < 12; ++i) {
+        t += 10;
+        x += 2.0;
+        velocity.move(t, x);
+    }
+    QVERIFY2(std::abs(velocity.release(t) - 200.0) < 1e-6,
+             qPrintable(QString::number(velocity.release(t))));
+    // 30 samples 1 ms apart, all within the horizon: only the last 20 count. The first 10 lie
+    // far off the line of the last 20, 500 a second, and would bend the fit if they counted.
+    SwipeVelocity dense;
+    dense.press(0, 1000.0);
+    for (int i = 1; i <= 30; ++i)
+        dense.move(i, i <= 10 ? 1000.0 - 50.0 * i : i * 0.5);
+    QVERIFY2(std::abs(dense.release(30) - 500.0) < 1e-6,
+             qPrintable(QString::number(dense.release(30))));
+}
+
+// With two samples the degree falls to 1, the slope of the line through them
+// (VelocityTracker.cpp:661-667)
+void tst_SwipeMotion::velocityOfTwoSamplesIsTheirSlope()
+{
+    SwipeVelocity velocity;
+    velocity.press(100, 10.0);
+    velocity.move(116, 14.0);
+    QVERIFY(std::abs(velocity.release(116) - 250.0) < 1e-6);
+    // a move at the same time replaces the one before (VelocityTracker.cpp:400-408)
+    velocity.move(116, 18.0);
+    QVERIFY(std::abs(velocity.release(116) - 500.0) < 1e-6);
+}
+
+// Whole pixels at 300 a second, 8 ms apart, each off by +1, -1 or 0 in turn. The velocity is a
+// weighted sum of the positions: for 13 samples 8 ms apart (the horizon of 100 ms holds 13)
+// the weights of the quadratic fit's slope at the newest one add up to about 107.4 in absolute
+// value, so an error of at most 1.5 in each position (0.5 of the rounding and the jitter of 1)
+// moves the velocity by at most 1.5 * 107.4, about 161. This sequence gives about 332.
+void tst_SwipeMotion::velocityOfJitteredPixels()
+{
+    SwipeVelocity velocity;
+    velocity.press(0, 0.0);
+    qint64 t = 0;
+    for (int i = 1; i < 40; ++i) {
+        t = i * 8;
+        const int jitter = i % 3 == 0 ? 1 : i % 3 == 1 ? -1 : 0;
+        velocity.move(t, std::round(0.3 * t) + jitter);
+    }
+    const double value = velocity.release(t);
+    QVERIFY2(std::abs(value - 300.0) <= 161.0, qPrintable(QString::number(value)));
+    QVERIFY2(std::abs(value - 332.23) < 0.01, qPrintable(QString::number(value)));
 }
 
 QTEST_APPLESS_MAIN(tst_SwipeMotion)

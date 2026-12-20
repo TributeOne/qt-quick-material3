@@ -7,7 +7,7 @@
 #   tst_<name>.qml   a Qt Quick Test file, run by the one runner program Material3QuickTests
 #                    (quicktestmain.cpp), which selects the style Material3 and no fallback
 #                    style: the CTest entry <part>/<name>.qml
-find_package(Qt6 6.9 REQUIRED COMPONENTS Test QuickTest)
+find_package(Qt6 6.9 REQUIRED COMPONENTS Test QuickTest GuiPrivate)
 
 # The guard of the clipboard (tests/shared/clipboardkeeper.h): the tests that write the
 # clipboard run only offscreen, and the programs that write it put back the clipboard of their
@@ -42,6 +42,10 @@ foreach(file IN LISTS cpp_tests)
     set(target tst_${part}_${name})
     qt_add_executable(${target} "${file}")
     target_link_libraries(${target} PRIVATE Qt6::Test Material3::Material3 material3_clipboardkeeper)
+    # the swipeable list item's touches at the times a test gives (QWindowSystemInterface)
+    if(target STREQUAL "tst_swipeablelistitem_swipeablelistitem")
+        target_link_libraries(${target} PRIVATE Qt6::GuiPrivate)
+    endif()
     add_test(NAME ${part}/${name} COMMAND ${target})
     set_tests_properties(${part}/${name} PROPERTIES
         FAIL_REGULAR_EXPRESSION "${qml_error_expression}"

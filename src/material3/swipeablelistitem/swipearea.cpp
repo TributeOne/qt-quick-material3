@@ -15,7 +15,6 @@
 
 #include <QtGui/QMouseEvent>
 #include <QtGui/QPointingDevice>
-#include <QtGui/QVector2D>
 #include <QtGui/QPointerEvent>
 
 namespace Material3 {
@@ -120,7 +119,9 @@ bool SwipeInput::handle(QPointerEvent *event)
         for (const QEventPoint &point : event->points()) {
             if (point.state() != QEventPoint::Pressed)
                 continue;
-            press(event, point, touch, m_area->mapFromScene(point.scenePosition()));
+            const QPointF place = m_area->mapFromScene(point.scenePosition());
+            press(event, point, touch, place);
+            m_tracker.press(qint64(point.timestamp()), place.x());
             watch(event->pointingDevice());
             break;
         }
@@ -134,15 +135,13 @@ bool SwipeInput::handle(QPointerEvent *event)
     const QPointF place = m_area->mapFromScene(point->scenePosition());
     m_event = event;
     if (point->state() == QEventPoint::Released) {
-        // Qt's velocity is in the screen's directions; the row's x may be another one, in a
-        // turned parent
-        const QVector2D velocity = point->velocity();
-        const QPointF scene = point->scenePosition();
-        m_velocity = (m_area->mapFromScene(scene + QPointF(velocity.x(), velocity.y()))
-                      - m_area->mapFromScene(scene))
-                             .x();
+        // Android's VelocityTracker from the events' times and the places along the row, also
+        // in a turned parent (SwipeVelocity), not Qt's estimate (QEventPoint::velocity()), which
+        // jumps from event to event on a phone
+        m_velocity = m_tracker.release(qint64(point->timestamp()));
         releaseAt(place);
     } else if (point->state() == QEventPoint::Updated) {
+        m_tracker.move(qint64(point->timestamp()), place.x());
         moveTo(place);
     }
     m_event = nullptr;

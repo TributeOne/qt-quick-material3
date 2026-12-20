@@ -130,6 +130,65 @@ TestCase {
         }
     }
 
+    // The content of a modal sheet as an app writes it, in a component of its own: made
+    // outside the sheet's popup and moved into it
+    component Filters: Column {
+        property alias label: filtersLabel
+
+        width: 200
+
+        Label {
+            id: filtersLabel
+
+            text: "Downloaded"
+        }
+    }
+
+    // A dark item in a light window, with a modal sheet whose content and action are made
+    // outside its popup
+    component ThemedScene: ApplicationWindow {
+        property alias inner: innerItem
+        property alias sheet: themedSheet
+        property alias filters: themedFilters
+        property alias apply: applyButton
+
+        width: 400
+        height: 700
+        visible: true
+        Theme.brightness: Theme.Light
+
+        Item {
+            id: innerItem
+
+            anchors.fill: parent
+            Theme.brightness: Theme.Dark
+
+            SideSheet {
+                id: themedSheet
+
+                modal: true
+                headline: "Filters"
+                actions: [
+                    FilledButton {
+                        id: applyButton
+
+                        text: "Apply"
+                    }
+                ]
+
+                Filters {
+                    id: themedFilters
+                }
+            }
+        }
+    }
+
+    Component {
+        id: themedSceneComponent
+
+        ThemedScene {}
+    }
+
     Component {
         id: listRoomComponent
 
@@ -1172,6 +1231,32 @@ TestCase {
     }
 
     // An action taken out of actions leaves the row
+    // The theme of what a ThemedScene's sheet shows: that of its item, dark or light
+    function compareSceneTheme(scene: ThemedScene, dark: bool, what: string) {
+        compare(scene.inner.Theme.dark, dark, what + ": the item");
+        compare(scene.filters.label.Theme.dark, dark, what + ": the content's theme");
+        testCase.compareColor(scene.filters.label.color, scene.inner.Theme.colorScheme.onSurface, what + ": the content's label");
+        compare(scene.apply.Theme.dark, dark, what + ": the action's theme");
+        testCase.compareColor(scene.apply.Theme.colorScheme.primary, scene.inner.Theme.colorScheme.primary, what + ": the action's scheme");
+    }
+
+    // The modal sheet's popup follows the item it is declared in, as every popup of the style
+    // (decision 0017): its content and its actions, made outside the popup, have the theme of
+    // that item from the opening on, and follow a change of it while the sheet is open
+    function test_modalContentFollowsTheItem() {
+        const scene = createTemporaryObject(themedSceneComponent, testCase) as ThemedScene;
+        verify(scene);
+        const sheet = scene.sheet;
+        sheet.open();
+        tryCompare(sheet, "sheetState", SideSheet.Expanded);
+        tryVerify(() => testCase.isOpened(sheet));
+        testCase.compareSceneTheme(scene, true, "opened");
+        scene.inner.Theme.brightness = Theme.Light;
+        testCase.compareSceneTheme(scene, false, "made light");
+        scene.inner.Theme.brightness = Theme.Dark;
+        testCase.compareSceneTheme(scene, true, "made dark again");
+    }
+
     function test_actionRemoved() {
         const room = testCase.createRoom({}, false);
         const sheet = room.sheet;

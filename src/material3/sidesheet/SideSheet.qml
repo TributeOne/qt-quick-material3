@@ -538,6 +538,12 @@ Item {
         background: null
         title: control.headline
 
+        // The popup's Theme, made with the sheet, before its content's: the content and the
+        // actions are made outside the popup and moved into it, and only find a popup's Theme
+        // that exists (theme.cpp, ensurePopupTheme()); Dialog, BottomSheet and Menu read
+        // their own from their creation on
+        readonly property bool themeDark: dialog.Theme.dark
+
         Binding {
             target: dialog.contentItem ? dialog.contentItem.parent : null
             property: "transform"

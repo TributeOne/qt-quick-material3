@@ -95,7 +95,9 @@ import Material3
 //   SwipeMotion.releaseState()). The slide to Open takes 350 ms along a curve that goes beyond
 //   it (LIL:90, 130-132); the slide to Closed and to SwipePrimaryAction is ViewDragHelper's,
 //   (way / drag range + 1) * 256 ms, at most 600, decelerating along a quintic curve
-//   (SwipeMotion.settleDuration()). Both slides move the content by whole device pixels.
+//   (SwipeMotion.settleDuration()). Both slides move the content by whole device pixels. The
+//   slides to Closed and to SwipePrimaryAction end, and the state is stable, in the frame the
+//   content arrives on its last pixel; the slide to Open keeps its full 350 ms.
 // - The buttons take their share of the revealed width, and the primary one the full width
 //   beyond the open position (SwipeMotion.childPlaces()); the content fades out toward the
 //   full swipe (LIL:757-782).
@@ -208,7 +210,33 @@ T.Control {
         property real slid: 0
         readonly property real pixelRatio: control.Screen.devicePixelRatio > 0 ? control.Screen.devicePixelRatio : 1
 
-        onSlidChanged: motion.offset = Math.round(motion.slid * motion.pixelRatio) / motion.pixelRatio
+        onSlidChanged: {
+            motion.offset = motion.onPixel(motion.slid);
+            // "Close enough": ViewDragHelper ends its settle in the frame the scroller's rounded
+            // position is the final one, though the curve has time left (androidx customview
+            // 1.2.0: androidx/customview/widget/ViewDragHelper.java:867-872, the condition
+            // x == mScroller.getFinalX(), then abortAnimation() and the idle state), and the
+            // state is stable in that run (LIL:139-146). Ported for the slides to Closed and to
+            // SwipePrimaryAction, whose quintic curve only approaches its end. Not for the slide
+            // to Open: its curve goes beyond the open position and passes through it before it
+            // rests there, so it would end on its way out in some frames and not in others; it
+            // keeps its nominal 350 ms
+            if (slide.running && motion.target !== SwipeableListItem.Open && motion.offset === motion.onPixel(slide.to)) {
+                slide.stop();
+                motion.arrive();
+            }
+        }
+
+        function onPixel(value: real): real {
+            return Math.round(value * motion.pixelRatio) / motion.pixelRatio;
+        }
+
+        // The slide is where it goes: exactly, also when that is between pixels
+        function arrive() {
+            motion.offset = slide.to;
+            motion.setState(motion.target);
+            motion.follow();
+        }
         property int state: SwipeableListItem.Closed
         // LIL:126-127
         property int lastStable: SwipeableListItem.Closed
@@ -345,12 +373,7 @@ T.Control {
 
         target: motion
         property: "slid"
-        onFinished: {
-            // At its end the slide is where it goes, exactly, also when that is between pixels
-            motion.offset = slide.to;
-            motion.setState(motion.target);
-            motion.follow();
-        }
+        onFinished: motion.arrive()
     }
 
     implicitWidth: control.swipeableItem ? control.swipeableItem.implicitWidth : 0

@@ -41,6 +41,10 @@ private slots:
     void closeSlide();
     void closeSlideShowsNoButtonAtRest();
     void closeSlideCoversTheWiderSide();
+    void slideIsStableInTheFrameItArrives_data();
+    void slideIsStableInTheFrameItArrives();
+    void tapAfterTheArrivalReachesTheContent();
+    void closeAskedWhenTheFullSwipeArrives();
     void primarySlide_data();
     void primarySlide();
     void keepsItsPlaceWhenTheWidthChanges();
@@ -385,11 +389,12 @@ void tst_SwipeableListItem::closeSlide()
     scene.step(0);
     scene.step(milliseconds);
     if (value < 0) {
-        // a moment before the end the content rests on its last pixel, 0, and the slide
-        // still runs to its nominal end
+        // a moment before the nominal end the slide has already ended, in the frame the
+        // content arrived on its last pixel (slideIsStableInTheFrameItArrives)
         QCOMPARE(row.offset(), 0.0);
         QVERIFY(!row.start->isVisible());
-        QCOMPARE(row.state(), int(Settling));
+        QCOMPARE(row.state(), int(Closed));
+        QCOMPARE(row.told(), QStringLiteral("423"));
         return;
     }
     ON_PIXEL(row.item, row.offset(), 136.0 * (1.0 - value));
@@ -503,6 +508,119 @@ void tst_SwipeableListItem::closeSlideCoversTheWiderSide()
                                     .arg(offset)
                                     .arg(color.name(), surface.name())));
     }
+}
+
+void tst_SwipeableListItem::slideIsStableInTheFrameItArrives_data()
+{
+    QTest::addColumn<int>("from");
+    QTest::addColumn<int>("to");
+    QTest::addColumn<qreal>("target");
+    QTest::addColumn<int>("duration");
+    QTest::addColumn<QString>("told");
+    // floor((136 / 236 + 1) * 256) = 403; (400 / 236 + 1) * 256 = 689.9: at most 600. The row
+    // is 400 wide, so 400 is the longest full-swipe return it has
+    QTest::newRow("closed from open, 136") << int(Open) << int(Closed) << 0.0 << 403
+                                          << QStringLiteral("423");
+    QTest::newRow("closed from the full swipe, 400")
+            << int(Primary) << int(Closed) << 0.0 << 600 << QStringLiteral("523");
+    QTest::newRow("full swipe from closed, 400")
+            << int(Closed) << int(Primary) << 400.0 << 600 << QStringLiteral("25");
+}
+
+// The slides to Closed and to SwipePrimaryAction end in the frame the content arrives on its
+// last pixel, as ViewDragHelper's settle stops once the scroller's rounded position is the
+// final one: the state is stable then, not at the slide's nominal end
+void tst_SwipeableListItem::slideIsStableInTheFrameItArrives()
+{
+    QFETCH(int, from);
+    QFETCH(int, to);
+    QFETCH(qreal, target);
+    QFETCH(int, duration);
+    QFETCH(QString, told);
+    SCENE(rowQml());
+    if (from != Closed)
+        row.go(from, 1, false);
+    row.go(to, to == Closed ? 0 : 1, true);
+    scene.step(0);
+    QCOMPARE(row.state(), int(Settling));
+    int arrived = 0;
+    for (int t = 1; t <= duration && arrived == 0; ++t) {
+        scene.step(1);
+        if (row.offset() == target)
+            arrived = t;
+        else
+            QCOMPARE(row.state(), int(Settling));
+    }
+    QVERIFY(arrived > 0);
+    qInfo("arrived and stable at %d ms of %d", arrived, duration);
+    QVERIFY2(row.state() == to,
+             qPrintable(QStringLiteral("at %1 ms of %2 the offset is %3 and the state %4")
+                                .arg(arrived)
+                                .arg(duration)
+                                .arg(row.offset())
+                                .arg(row.state())));
+    QVERIFY(arrived < duration);
+    QCOMPARE(row.told(), told);
+    // the rest of the nominal slide changes nothing
+    scene.step(duration);
+    QCOMPARE(row.offset(), target);
+    QCOMPARE(row.told(), told);
+}
+
+// A tap in the frame after the content arrived from Open reaches the content, which sees the
+// row closed
+void tst_SwipeableListItem::tapAfterTheArrivalReachesTheContent()
+{
+    SCENE(rowQml("Indirect", "property int tapState: 0\n",
+                 "ListTile { objectName: \"tile\"; title: \"Track\"\n"
+                 "onClicked: row.tapState = row.swipeState }"));
+    row.go(Open, 1, false);
+    row.go(Closed, 0, true);
+    scene.step(0);
+    int t = 0;
+    while (row.offset() != 0.0 && t < 403) {
+        scene.step(1);
+        ++t;
+    }
+    scene.step(1);
+    QSignalSpy clicked(row.tile, SIGNAL(clicked()));
+    Pointer pointer(scene.root()->window(), nullptr);
+    pointer.press(row.center());
+    pointer.release();
+    QCOMPARE(clicked.count(), 1);
+    QVERIFY2(row.item->property("tapState").toInt() == int(Closed),
+             qPrintable(QStringLiteral("tapped at %1 ms in the state %2")
+                                .arg(t + 1)
+                                .arg(row.item->property("tapState").toInt())));
+    QCOMPARE(row.state(), int(Closed));
+    QCOMPARE(row.told(), QStringLiteral("423"));
+}
+
+// A handler that closes the row when the slide to the full swipe arrives (the README's
+// pattern) starts the close slide from inside the frame that ended the first one
+void tst_SwipeableListItem::closeAskedWhenTheFullSwipeArrives()
+{
+    SCENE(rowQml("Indirect",
+                 "Connections { target: row; function onSwipeStateChanged() {"
+                 " if (row.swipeState === SwipeableListItem.SwipePrimaryAction)"
+                 " row.setSwipeState(SwipeableListItem.Closed, null, true) } }\n"));
+    QTest::failOnWarning();
+    row.go(Primary, 1, true);
+    scene.step(0);
+    int t = 0;
+    while (row.state() == Settling && row.told() == QStringLiteral("2") && t < 600) {
+        scene.step(1);
+        ++t;
+    }
+    QCOMPARE(row.told(), QStringLiteral("252"));
+    QCOMPARE(row.state(), int(Settling));
+    QCOMPARE(row.offset(), 400.0);
+    scene.step(1);
+    QVERIFY(row.offset() < 400.0);
+    scene.step(600);
+    QCOMPARE(row.offset(), 0.0);
+    QCOMPARE(row.state(), int(Closed));
+    QCOMPARE(row.told(), QStringLiteral("2523"));
 }
 
 void tst_SwipeableListItem::primarySlide_data()

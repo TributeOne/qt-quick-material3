@@ -1226,6 +1226,18 @@ ListView {
 - A slide moves the content by whole device pixels, as the original's drag helper does: the
   side is gone in the frame the content arrives, not after the slide's last fractions of a
   pixel. A drag follows the pointer unrounded.
+- The slides to `Closed` and to `SwipePrimaryAction` end, and the state is stable, in the
+  frame the content arrives on its last pixel, as the original's drag helper stops once it is
+  close enough. Such a slide has the drag helper's nominal time
+  T = min(600, (|dx| / dragRange + 1) * 256) ms, in whole milliseconds (dragRange: the sum over
+  the sides with a layout of its intrinsic width plus 16), along the quintic curve
+  1 - (1 - t / T)^5. The content is at the curve's place rounded to whole device pixels, and the
+  slide ends in the first frame in which that is the end's pixel: the way left,
+  |dx| * (1 - t / T)^5, is below half a device pixel, from t = T * (1 - (2 * dpr * |dx|)^(-1/5))
+  on. That is about 0.67 T for 136 at a device pixel ratio of 1 (272 of 403 ms), about 0.74 T
+  for 400 at 1 (443 of 600 ms) and about 0.74 T for 136 at 3. A tap then reaches the content of
+  a closed row. The slide to `Open` goes beyond the open position before it rests and keeps its
+  full 350 ms: the row is `Settling` until then.
 - `setSwipeState(state, layout, animate)` goes to a state. It is also the way to reveal a side
   from the keyboard or for an assistive tool: an action of the app calls it. The row has no
   keys of its own, as the original has none.

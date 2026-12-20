@@ -3,7 +3,9 @@
 
 #include <QtTest/QTest>
 
+#include <algorithm>
 #include <cmath>
+#include <utility>
 
 // The numbers of the swipeable list item against material-components-android 1.14.0 and what
 // it inherits (the references are in swipemotion.h): the decision table of a release, the
@@ -33,6 +35,10 @@ private slots:
     void primaryChildGrowsBeyond();
     void disabledModeNeverGrowsThePrimary();
     void narrowContentKeepsTheShare();
+    void edgesOnDevicePixels_data();
+    void edgesOnDevicePixels();
+    void restStatesAreTheOriginals_data();
+    void restStatesAreTheOriginals();
     void velocityOfASteadyDrag();
     void velocityKeptUntilTheStoppedTime();
     void velocityOfAHeldPointerIsZero();
@@ -253,8 +259,9 @@ void tst_SwipeMotion::childrenKeepTheirShare()
     // at 136, as they are
     QCOMPARE(places(136, 400, SwipeMotion::Indirect),
              (QList<qreal> { 2, 64, 1, 70, 64, 1 }));
-    // round down: 64 * 50 / 136 = 23.53
-    QCOMPARE(places(50, 400, SwipeMotion::Indirect).at(1), 23.0);
+    // 64 * 50 / 136 = 23.53 between the left edges 0.74 and 25.74, rounded, less the gap of
+    // 1.47 at the share at which the second edge is at 26, rounded
+    QCOMPARE(places(50, 400, SwipeMotion::Indirect).at(1), 24.0);
     // never below 6
     QCOMPARE(places(5, 400, SwipeMotion::Indirect).at(1), 6.0);
 }
@@ -283,9 +290,10 @@ void tst_SwipeMotion::iconsFadeInBetweenAQuarterAndAHalf()
 // Between the intrinsic width and the overshoot the share goes beyond 1, for the widths only
 void tst_SwipeMotion::sharesGoOnUpToTheOvershoot()
 {
-    // 152 / 136 * 64 = 71.53
+    // 152 / 136 * 64 = 71.53: the left edges at 2 and 77.53, rounded; the last child ends before
+    // the room after it, at the content
     QCOMPARE(places(152, 400, SwipeMotion::Indirect),
-             (QList<qreal> { 2, 71, 1, 77, 71, 1 }));
+             (QList<qreal> { 2, 72, 1, 78, 72, 1 }));
 }
 
 void tst_SwipeMotion::primaryChildGrowsBeyond()
@@ -300,23 +308,171 @@ void tst_SwipeMotion::primaryChildGrowsBeyond()
     // the full swipe: the primary child fills the content's width less the margins
     QCOMPARE(places(400, 400, SwipeMotion::Indirect, 0),
              (QList<qreal> { 2, 386, 1, 392, 6, 0 }));
-    // just past the overshoot
-    const QList<qreal> justPast = places(153, 400, SwipeMotion::Indirect, 0);
-    QVERIFY(std::abs(justPast.at(4) - (64.0 - 58.0 * 17.0 / 264.0)) < 1e-9);
+    // just past the overshoot: the primary child 64 + 322 * 17 / 264 = 84.73 and the other
+    // 64 - 58 * 17 / 264 = 60.27 wide, between the edges 2, 86.73, 90.73 and 151, rounded
+    QCOMPARE(places(153, 400, SwipeMotion::Indirect, 0),
+             (QList<qreal> { 2, 85, 1, 91, 60, 1.0 - 17.0 / 264.0 }));
 }
 
 void tst_SwipeMotion::disabledModeNeverGrowsThePrimary()
 {
-    // the drag stops at 136 + 16 with Disabled; the share holds whatever comes
+    // the drag stops at 136 + 16 with Disabled; the share holds whatever comes. The margins
+    // keep their own width beyond the open place, so the last child, which ends at the
+    // content, is wider than the original's by what they leave: 8 * (268 / 136 - 1) = 7.76
     QCOMPARE(places(268, 400, SwipeMotion::Disabled),
-             (QList<qreal> { 2, 126, 1, 132, 126, 1 }));
+             (QList<qreal> { 2, 126, 1, 132, 134, 1 }));
 }
 
 void tst_SwipeMotion::narrowContentKeepsTheShare()
 {
-    // a content not wider than the intrinsic width (RL:129-132)
+    // a content not wider than the intrinsic width (RL:129-132): 75.29 wide, the left edges at
+    // 2 and 81.29, rounded; the last child ends at the content, less the room of 2
     QCOMPARE(places(160, 136, SwipeMotion::Indirect),
-             (QList<qreal> { 2, 75, 1, 81, 75, 1 }));
+             (QList<qreal> { 2, 75, 1, 81, 77, 1 }));
+}
+
+// On whole device pixels of the given ratio: a left edge is the unrounded one rounded, the gap
+// before it its own size at the share at which that edge is there, rounded, and the last child
+// ends at the content less the room after it
+void tst_SwipeMotion::edgesOnDevicePixels_data()
+{
+    QTest::addColumn<qreal>("revealed");
+    QTest::addColumn<qreal>("ratio");
+    QTest::addColumn<QList<qreal>>("expected");
+    // share 50 / 136: margins 0.735, widths 23.53; the left edges at 0.735 and 25.74
+    QTest::newRow("50 at 1") << 50.0 << 1.0 << QList<qreal> { 1, 24, 26, 23 };
+    QTest::newRow("50 at 2") << 50.0 << 2.0 << QList<qreal> { 0.5, 23.5, 25.5, 24 };
+    QTest::newRow("50 at 3") << 50.0 << 3.0
+                             << QList<qreal> { 2.0 / 3.0, 71.0 / 3.0, 77.0 / 3.0, 71.0 / 3.0 };
+    // share 102 / 136 = 3/4: margins 1.5, widths 48; the left edges at 1.5 and 52.5, halves
+    // rounded up
+    QTest::newRow("102 at 1") << 102.0 << 1.0 << QList<qreal> { 2, 48, 53, 48 };
+    QTest::newRow("102 at 3") << 102.0 << 3.0 << QList<qreal> { 5.0 / 3.0, 48, 158.0 / 3.0, 48 };
+    // a ratio of 0 is taken as 1
+    QTest::newRow("50 at 0") << 50.0 << 0.0 << QList<qreal> { 1, 24, 26, 23 };
+}
+
+void tst_SwipeMotion::edgesOnDevicePixels()
+{
+    QFETCH(qreal, revealed);
+    QFETCH(qreal, ratio);
+    QFETCH(QList<qreal>, expected);
+    const QList<qreal> at = SwipeMotion::childPlaces({ 64, 64 }, { 2, 2 }, { 2, 2 }, 0, 0, 0,
+                                                     revealed, 400, SwipeMotion::Indirect, ratio);
+    QCOMPARE(at.size(), 6);
+    const QList<qreal> places = { at.at(0), at.at(1), at.at(3), at.at(4) };
+    for (qsizetype i = 0; i < places.size(); ++i)
+        QVERIFY2(std::abs(places.at(i) - expected.at(i)) < 1e-9,
+                 qPrintable(QStringLiteral("%1: %2, expected %3")
+                                    .arg(i)
+                                    .arg(places.at(i), 0, 'g', 17)
+                                    .arg(expected.at(i), 0, 'g', 17)));
+}
+
+// The original's places, in ints of device pixels as it measures and lays out
+// (ListItemRevealLayout.java:120-174, 245-357): each size floored on its own, the children one
+// after the other
+static QList<qreal> originalPlaces(const QList<qreal> &widths, qreal margin, int primaryIndex,
+                                   qreal revealed, qreal fullWidth, int mode, qreal ratio)
+{
+    const auto px = [ratio](qreal dp) { return qint64(std::floor(dp * ratio)); };
+    const qsizetype count = widths.size();
+    qint64 intrinsic = 0;
+    for (const qreal width : widths)
+        intrinsic += px(width) + 2 * px(margin);
+    const qint64 shown = px(revealed);
+    const qint64 full = px(fullWidth);
+    const qint64 minChild = px(SwipeMotion::minChildWidth);
+    QList<qint64> childWidths;
+    if (mode != SwipeMotion::Disabled && shown > intrinsic + px(SwipeMotion::maxSwipeOvershoot)
+        && full > intrinsic) {
+        const float progress = std::clamp(float(shown - intrinsic) / float(full - intrinsic),
+                                          0.0f, 1.0f);
+        // AnimationUtils.lerp of ints, at a progress of 0 or 1 only (rest states)
+        const auto lerp = [](qint64 a, qint64 b, float t) {
+            return t == 0.0f ? a : t == 1.0f ? b : qint64(-1);
+        };
+        qint64 rest = full;
+        for (qsizetype i = 0; i < count; ++i) {
+            rest -= 2 * px(margin);
+            if (i != primaryIndex)
+                rest -= minChild;
+        }
+        for (qsizetype i = 0; i < count; ++i)
+            childWidths << (i == primaryIndex ? lerp(px(widths.at(i)), rest, progress)
+                                              : lerp(std::max(px(widths.at(i)), minChild),
+                                                     minChild, progress));
+    } else {
+        const float share = float(shown) / float(intrinsic);
+        for (const qreal width : widths)
+            childWidths << std::max(minChild, qint64(px(width) * share));
+    }
+    // onLayout (:139-174): the margins by the share, at most 1
+    const float layoutShare = shown >= intrinsic ? 1.0f : float(shown) / float(intrinsic);
+    QList<qreal> places;
+    qint64 left = 0;
+    for (qsizetype i = 0; i < count; ++i) {
+        const qint64 adjusted = qint64(px(margin) * layoutShare);
+        places << qreal(left + adjusted) / ratio << qreal(childWidths.at(i)) / ratio;
+        left += 2 * adjusted + childWidths.at(i);
+    }
+    return places;
+}
+
+// At rest, with sizes in whole logical pixels, the edges added up and rounded are the
+// original's floors: closed, open and the full swipe, at the ratios 1, 2 and 3, for one to
+// three children 64 wide with 2 at each side or 48 and 40 wide without margins (IconButton's
+// default where the tap targets are padded, and where they are not), the primary child first
+// (the start side) or last (the end side)
+void tst_SwipeMotion::restStatesAreTheOriginals_data()
+{
+    QTest::addColumn<qreal>("ratio");
+    QTest::addColumn<qreal>("width");
+    QTest::addColumn<qreal>("margin");
+    QTest::addColumn<int>("count");
+    QTest::addColumn<bool>("primaryFirst");
+    QTest::addColumn<int>("state");
+    for (const qreal ratio : { 1.0, 2.0, 3.0 }) {
+        for (const auto &[width, margin] : { std::pair { 64.0, 2.0 }, std::pair { 48.0, 0.0 },
+                                             std::pair { 40.0, 0.0 } }) {
+            for (const int count : { 1, 2, 3 }) {
+                for (const bool primaryFirst : { true, false }) {
+                    for (const int state : { 3, 4, 5 }) {
+                        QTest::addRow("dpr %g, %g+%g, %d, %s, %s", ratio, width, margin, count,
+                                      primaryFirst ? "start" : "end",
+                                      state == 3 ? "closed" : state == 4 ? "open" : "full")
+                                << ratio << width << margin << count << primaryFirst << state;
+                    }
+                }
+            }
+        }
+    }
+}
+
+void tst_SwipeMotion::restStatesAreTheOriginals()
+{
+    QFETCH(qreal, ratio);
+    QFETCH(qreal, width);
+    QFETCH(qreal, margin);
+    QFETCH(int, count);
+    QFETCH(bool, primaryFirst);
+    QFETCH(int, state);
+    const QList<qreal> widths(count, width);
+    const QList<qreal> margins(count, margin);
+    const int primaryIndex = primaryFirst ? 0 : count - 1;
+    const qreal intrinsic = SwipeMotion::intrinsicWidth(widths, margins, margins, 0, 0);
+    const qreal fullWidth = 400.0;
+    const qreal revealed = state == 3 ? 0.0 : state == 4 ? intrinsic : fullWidth;
+    const QList<qreal> at = SwipeMotion::childPlaces(widths, margins, margins, 0, 0, primaryIndex,
+                                                     revealed, fullWidth, SwipeMotion::Indirect,
+                                                     ratio);
+    const QList<qreal> original = originalPlaces(widths, margin, primaryIndex, revealed,
+                                                 fullWidth, SwipeMotion::Indirect, ratio);
+    QCOMPARE(at.size(), 3 * count);
+    for (int i = 0; i < count; ++i) {
+        QCOMPARE(at.at(3 * i), original.at(2 * i));
+        QCOMPARE(at.at(3 * i + 1), original.at(2 * i + 1));
+    }
 }
 
 

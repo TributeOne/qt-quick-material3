@@ -1142,8 +1142,11 @@ to the state at the release. The buttons are the style's own, an `IconButton` he
 below, 64 wide, 2 at each side, are those of the original's catalog sample, not of the
 component. The layout gives each button its height and place: 4 from the row's top and
 bottom, as the original's icon buttons keep those insets (60 high in a row 68 high); a height
-an app gives is replaced. An `IconButton` takes the icon size 20 of the original's icon
-buttons, unless the app gave it a size other than its default of 24.
+an app gives is replaced. A button is drawn as wide and as high as the layout makes it, as the
+original's theme gives its buttons no insets at the sides: an `IconButton` of the default width
+where tap targets are padded (Android, iOS) is drawn 48 wide, not with the 40 wide container
+in the middle of its tap target that it has elsewhere. An `IconButton` takes the icon size 20
+of the original's icon buttons, unless the app gave it a size other than its default of 24.
 
 ```qml
 import QtQuick
@@ -1336,6 +1339,19 @@ Known differences from the original:
   release held back would leave the content's press canceled by Qt's end of the touch. The
   style's controls show a press and a release in one moment as the source's ink does: the ripple
   starts and runs out whole (`tests/auto/ink/tst_shorttap.cpp`).
+- **Button edges:** the original floors each child, margin and gap to device pixels and leaves
+  the remainder between the last child and the content; here the boundaries are snapped
+  cumulatively so the strip always ends at the content. The layout is laid out at the
+  content's place on whole device pixels of its screen: each child's left edge is where the
+  original's sizes put it, rounded; each gap, and the room at each end, is its own size,
+  rounded, and grows only where the edge beside it does; the last child ends before the room
+  after it, at the content. No edge, gap or room goes back while the content moves on, and up
+  to the open place and its overshoot nothing steps by more than a device pixel while the
+  content moves by one. At rest, closed, open and fully swiped, with sizes in whole logical
+  pixels, the places are the original's (`swipemotion.h`). During a drag the strip lies on the
+  device-pixel grid only when the offset does: a drag follows the pointer unrounded, and the
+  strip ends at the content's place rounded, within half a device pixel of it. On a phone the
+  offset arrives in device pixels (thirds of a point at 3x), so the strip is on the grid there.
 - **No margins:** Qt's items have none, so the content's and the reveal layouts' own margins
   of the original are 0. A button's `Layout.leftMargin` and `Layout.rightMargin` stand for the
   margins of a child of the original's reveal layout (`ListItemRevealLayout.qml`).

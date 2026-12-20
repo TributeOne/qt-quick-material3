@@ -983,8 +983,9 @@ void tst_SwipeableListItem::dragStopsPastOpenWhenDisabled()
     for (int i = 0; i < 10; ++i)
         pointer.move({ -30, 0 });
     QCOMPARE(row.offset(), -84.0);
-    // 84 / 68 of the button's width
-    QCOMPARE(row.playlist->width(), 79.0);
+    // 84 / 68 of the button's width, 79.06; the margins keep their 2 beyond the open place,
+    // and the button, which ends at the content less its margin, takes the rest: 80
+    QCOMPARE(row.playlist->width(), 80.0);
     pointer.release();
 }
 

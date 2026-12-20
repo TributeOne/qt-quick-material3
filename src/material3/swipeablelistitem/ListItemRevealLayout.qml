@@ -15,6 +15,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import Material3
 
 // The buttons of one side of a SwipeableListItem, revealed when its content is swiped away
@@ -54,6 +55,19 @@ import Material3
 // 68 high a button is 60 high. A size or a place that an app gives a child is replaced, as
 // for the width. The icon of an IconButton child fades in as the original's MaterialButton
 // icons do.
+//
+// The children lie on whole device pixels of the layout's screen (SwipeMotion.childPlaces): a
+// written difference to the original, which floors each size on its own and leaves the
+// remainder before the content (README, "Swipeable list item").
+//
+// A child is drawn as wide and as high as the layout makes it: the layout sets the four
+// insets of a child that is a control to 0. The original's theme overlay gives its buttons
+// no insets at the sides (mdc-android: lib/java/com/google/android/material/listitem/res/
+// values/styles.xml:56-60), and the 4 at the top and the bottom are already the space around
+// the child. Without it a button of the style would take the inset of its tap target
+// (ButtonGeometry.qml) at the one width, or height, at which the layout makes it as large as
+// its implicit size, and draw its background smaller there; an IconButton of the default width
+// on a platform with padded tap targets is also drawn 48 wide at rest, not 40.
 //
 // An IconButton child takes the original's icon size of an icon button, 20
 // (SwipeMotion.childIconSize), when the layout is completed or the button is added later,
@@ -109,6 +123,13 @@ Item {
             child.width = width;
             child.y = SwipeMotion.childInset;
             child.height = Math.max(0, layout.height - 2 * SwipeMotion.childInset);
+            const control = child as T.Control;
+            if (control) {
+                control.leftInset = 0;
+                control.rightInset = 0;
+                control.topInset = 0;
+                control.bottomInset = 0;
+            }
             const button = child as IconButton;
             if (button && button.iconItem)
                 button.iconItem.opacity = places[3 * i + 2];
@@ -153,7 +174,9 @@ Item {
         readonly property list<real> leftMargins: arrangement.shown.map(child => child.Layout.leftMargin)
         readonly property list<real> rightMargins: arrangement.shown.map(child => child.Layout.rightMargin)
         readonly property int primaryIndex: layout.primaryFirst ? 0 : arrangement.shown.length - 1
-        readonly property list<real> places: SwipeMotion.childPlaces(arrangement.widths, arrangement.leftMargins, arrangement.rightMargins, layout.leftPadding, layout.rightPadding, arrangement.primaryIndex, layout.width, layout.fullWidth, layout.primaryActionSwipeMode)
+        // The edges lie on whole device pixels of the layout's screen
+        readonly property real pixelRatio: layout.Screen.devicePixelRatio > 0 ? layout.Screen.devicePixelRatio : 1
+        readonly property list<real> places: SwipeMotion.childPlaces(arrangement.widths, arrangement.leftMargins, arrangement.rightMargins, layout.leftPadding, layout.rightPadding, arrangement.primaryIndex, layout.width, layout.fullWidth, layout.primaryActionSwipeMode, arrangement.pixelRatio)
 
         onPlacesChanged: layout.arrange()
         onShownChanged: {

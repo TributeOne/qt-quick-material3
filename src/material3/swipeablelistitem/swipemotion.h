@@ -158,24 +158,39 @@ public:
     // Where the children of a reveal layout are at the revealed width, three numbers for
     // each, in its order: x in the layout from its left edge, the width and the opacity of
     // its icon (RL:120-341). widths are the children's own widths, primaryIndex the primary
-    // action's child, fullWidth the content's width.
+    // action's child, fullWidth the content's width, devicePixelRatio that of the layout's
+    // screen.
     // - Up to the intrinsic width plus the overshoot, or always with the mode Disabled, or
     //   when the content is not wider than the intrinsic width, every child keeps its share:
-    //   max(6, floor(width * revealed / intrinsic)) (RL:328-341). Margins and paddings scale
-    //   by the same share, at most 1 (RL:140-173, 330-331, 343-345). The icons are 0 up to a
-    //   quarter of the intrinsic width, 1 from a half, linear between (RL:315-321,
-    //   mdc-android: lib/java/com/google/android/material/animation/AnimationUtils.java:
-    //   62-72).
+    //   max(6, width * revealed / intrinsic) (RL:328-341). Margins and paddings scale by the
+    //   same share, at most 1 (RL:140-173, 330-331, 343-345). The icons are 0 up to a quarter
+    //   of the intrinsic width, 1 from a half, linear between (RL:315-321, mdc-android:
+    //   lib/java/com/google/android/material/animation/AnimationUtils.java:62-72).
     // - Beyond, with progress = (revealed - intrinsic) / (fullWidth - intrinsic) in [0, 1]
     //   (RL:129-132, 255-261, 420-427), the other children go linearly from their width (6
     //   at least) to 6 and their icons from 1 to 0 (RL:275-286), and the primary child gets
     //   the rest of the full width (RL:289-309).
+    // The places are on whole device pixels of the layout's screen, laid out at the content's
+    // place rounded to them. A child's left edge is where the original's sizes put it,
+    // rounded; the room before it, a padding or a gap of two margins, is its own size, rounded,
+    // at the share at which that edge is there, so that it grows only where the edge does and
+    // by a device pixel at most; the child before it ends there. The last child ends before
+    // the room after it, its own size at the content's place, rounded, so the strip ends at the
+    // content; where the children are at their smallest (6) no child ends before the
+    // original's right edge, rounded, as the original's strip is then wider than the content.
+    // The original floors each child, margin and gap to device pixels (ints of Android pixels,
+    // RL:141, 166-173, 330-345) and leaves the remainder between the last child and the
+    // content (README, "Swipeable list item"). Here no edge, no gap and no room at an end goes
+    // back while the content moves on, and up to the open place and its overshoot nothing
+    // steps by more than a device pixel while the content moves by one. At rest (closed, open,
+    // the full swipe) with sizes in whole logical pixels both give the same places.
     Q_INVOKABLE static QList<qreal> childPlaces(const QList<qreal> &widths,
                                                 const QList<qreal> &leftMargins,
                                                 const QList<qreal> &rightMargins,
                                                 qreal leftPadding, qreal rightPadding,
                                                 int primaryIndex, qreal revealed,
-                                                qreal fullWidth, int mode);
+                                                qreal fullWidth, int mode,
+                                                qreal devicePixelRatio = 1.0);
 };
 
 } // namespace Material3

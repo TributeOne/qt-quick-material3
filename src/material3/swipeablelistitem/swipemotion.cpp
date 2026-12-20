@@ -102,9 +102,13 @@ qreal SwipeMotion::intrinsicWidth(const QList<qreal> &widths, const QList<qreal>
 QList<qreal> SwipeMotion::childPlaces(const QList<qreal> &widths, const QList<qreal> &leftMargins,
                                       const QList<qreal> &rightMargins, qreal leftPadding,
                                       qreal rightPadding, int primaryIndex, qreal revealed,
-                                      qreal fullWidth, int mode)
+                                      qreal fullWidth, int mode, qreal devicePixelRatio)
 {
     const qsizetype count = widths.size();
+    // The content's place on whole device pixels, where the layout is laid out (see the header)
+    const qreal ratio = devicePixelRatio > 0.0 ? devicePixelRatio : 1.0;
+    const auto onPixel = [ratio](qreal value) { return std::round(value * ratio) / ratio; };
+    revealed = onPixel(revealed);
     QList<qreal> places;
     places.reserve(count * 3);
     const qreal intrinsic =
@@ -135,26 +139,78 @@ QList<qreal> SwipeMotion::childPlaces(const QList<qreal> &widths, const QList<qr
             rest -= minChildWidth;
     }
 
-    qreal x = leftPadding * marginShare;
+    // The children's widths and the opacities of their icons
+    QList<qreal> shown;
+    QList<qreal> icons;
     for (qsizetype i = 0; i < count; ++i) {
         const qreal width = widths.at(i);
-        qreal shown;
-        qreal icon;
         if (!beyond) {
             // RL:328-341
-            shown = std::max(minChildWidth, std::floor(width * share));
-            icon = iconShare;
+            shown << std::max(minChildWidth, width * share);
+            icons << iconShare;
         } else if (i == primaryIndex) {
-            shown = lerp(width, rest, progress);
-            icon = 1.0;
+            shown << lerp(width, rest, progress);
+            icons << 1.0;
         } else {
             // RL:275-286
-            shown = lerp(std::max(width, minChildWidth), minChildWidth, progress);
-            icon = 1.0 - progress;
+            shown << lerp(std::max(width, minChildWidth), minChildWidth, progress);
+            icons << 1.0 - progress;
         }
-        x += leftMargins.value(i) * marginShare;
-        places << x << shown << icon;
-        x += shown + rightMargins.value(i) * marginShare;
+    }
+
+    // The rooms before each child and after the last one, unscaled: a padding or a margin
+    // with the margin beside it
+    QList<qreal> rooms;
+    for (qsizetype i = 0; i <= count; ++i) {
+        const qreal before = i == 0 ? leftPadding : rightMargins.value(i - 1);
+        const qreal after = i == count ? rightPadding : leftMargins.value(i);
+        rooms << before + after;
+    }
+    // A child's left edge as the original's sizes put it, unrounded: at the share given,
+    // up to the open place and its overshoot; beyond, at this place
+    const auto leftAt = [&](qsizetype child, qreal at) {
+        const qreal scale = beyond ? 1.0 : std::min(at, 1.0);
+        qreal sum = 0.0;
+        for (qsizetype i = 0; i < child; ++i)
+            sum += rooms.at(i) * scale
+                    + (beyond ? shown.at(i) : std::max(minChildWidth, widths.at(i) * at));
+        return sum + rooms.at(child) * scale;
+    };
+    // The share at which a child's unrounded left edge is at the given place (the edge grows
+    // with the share)
+    const auto shareAt = [&](qsizetype child, qreal place) {
+        qreal low = 0.0;
+        qreal high = 2.0 * share + 2.0;
+        for (int step = 0; step < 64; ++step) {
+            const qreal middle = (low + high) / 2.0;
+            (leftAt(child, middle) < place ? low : high) = middle;
+        }
+        return (low + high) / 2.0;
+    };
+
+    // On whole device pixels (see the header). A child's left edge is its unrounded edge,
+    // rounded. The room before it is its own size at the share at which that edge is there,
+    // rounded: it grows only where the edge does, by a device pixel at most, and the right
+    // edge of the child before it, the room before the left edge, goes back nowhere. The last
+    // child ends before the room after it, which is its own size at the content's place,
+    // rounded, and the strip ends at the content; where the children are at their smallest
+    // (6), no child ends before its unrounded right edge, rounded, as the original's strip is
+    // then wider than the content.
+    QList<qreal> lefts;
+    QList<qreal> roomsBefore;
+    for (qsizetype i = 0; i < count; ++i) {
+        const qreal left = onPixel(leftAt(i, share));
+        const qreal scale = beyond || rooms.at(i) == 0.0 ? 1.0
+                                                         : std::min(shareAt(i, left), 1.0);
+        lefts << left;
+        roomsBefore << onPixel(rooms.at(i) * scale);
+    }
+    for (qsizetype i = 0; i < count; ++i) {
+        const qreal right = i < count - 1
+                ? lefts.at(i + 1) - roomsBefore.at(i + 1)
+                : std::max(revealed - onPixel(rooms.at(count) * marginShare),
+                           onPixel(leftAt(i, share) + shown.at(i)));
+        places << lefts.at(i) << right - lefts.at(i) << icons.at(i);
     }
     return places;
 }

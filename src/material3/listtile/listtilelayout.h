@@ -67,6 +67,8 @@ class ListTileLayout : public QObject
     Q_PROPERTY(qreal minTileHeight MEMBER m_minTileHeight WRITE setMinTileHeight
                NOTIFY inputChanged FINAL)
     Q_PROPERTY(bool mirrored MEMBER m_mirrored WRITE setMirrored NOTIFY inputChanged FINAL)
+    Q_PROPERTY(bool targetsFollowDensity MEMBER m_targetsFollowDensity
+               WRITE setTargetsFollowDensity NOTIFY inputChanged FINAL)
 
     Q_PROPERTY(qreal defaultTileHeight READ defaultTileHeight NOTIFY defaultTileHeightChanged FINAL)
     Q_PROPERTY(qreal tileHeight READ tileHeight NOTIFY tileHeightChanged FINAL)
@@ -125,6 +127,18 @@ public:
 
         // The direction of the text runs from right to left (list_tile.dart:1614-1617)
         bool mirrored = false;
+
+        // A deviation from the source (decision 0030): the baseline targets of a tile of two
+        // lines follow the vertical density v, the title's at 32 + v and the subtitle's at
+        // 52 + 3v (dense 28 + v and 48 + 3v). The source keeps the title's at 32 (28) and
+        // moves the subtitle's by 2v (list_tile.dart:1620-1625) in a tile that moves by 4v
+        // (list_tile.dart:1500-1505), which leaves the texts v below the place they have at
+        // the density 0, 2 lower at -2. The native lines of Apple's system font are lower
+        // than the source's, and with them that shows: the tile sets it where native lines
+        // are in effect for its title, and the texts keep their place against the tile's
+        // middle at every density. Tiles of one and three lines, the rule against overlap
+        // and the stacking of texts that do not fit stay the source's.
+        bool targetsFollowDensity = false;
     };
 
     struct Geometry
@@ -189,6 +203,7 @@ public:
     void setMinLeadingWidth(qreal value) { set(m_minLeadingWidth, value); }
     void setMinTileHeight(qreal value) { set(m_minTileHeight, value); }
     void setMirrored(bool value) { set(m_mirrored, value); }
+    void setTargetsFollowDensity(bool value) { set(m_targetsFollowDensity, value); }
 
     qreal defaultTileHeight() const { return m_defaultTileHeight; }
     qreal tileHeight() const { return m_geometry.tileHeight; }
@@ -261,6 +276,7 @@ private:
     qreal m_minLeadingWidth = Input().minLeadingWidth;
     qreal m_minTileHeight = Input().minTileHeight;
     bool m_mirrored = false;
+    bool m_targetsFollowDensity = false;
 
     qreal m_defaultTileHeight = 0.0;
     Geometry m_geometry;

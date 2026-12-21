@@ -37,6 +37,23 @@ alone.
   the font is drawn at, the scaled and rounded one, in place of the multiple. `pixelLineHeightFor()`
   gives the font's own line in the size asked for; `copyWith()` in all three forms and
   `clampTextScale()` keep the input, each copy with the line of its own size.
+- With native lines in effect for a tile's title (the title's style has `nativeLineHeight`),
+  a ListTile of two lines (a subtitle, not `isThreeLine`) places its texts by baseline
+  targets that follow the vertical density v: the title's baseline at 32 + v and the
+  subtitle's at 52 + 3v below the top of the content, dense 28 + v and 48 + 3v
+  (`ListTileLayout`'s `targetsFollowDensity`). The source has the title's target fixed at 32
+  (28) and the subtitle's at 52 + 2v (48 + 2v) in a tile 72 + 4v (64 + 4v) high
+  (list_tile.dart:1500-1505, 1620-1625): the middle of the tile moves by 2v and that of the
+  targets by v, so the texts stand v lower against the middle than at the density 0, 2 lower
+  at -2. The source's own tiles have that shift as well, and keep it without the input. With
+  native lines the block of the texts is as tight as in native rows, whose texts are centred,
+  and a row at the density -2 (macOS's) looks low beside them. With
+  the new targets the middle of the targets moves by 2v as the tile's does, and the block of
+  the texts keeps its place against the middle at every density. At 0 the targets are the
+  source's. The rule against overlap (both texts move apart by half of it) and the stacking
+  between the paddings of texts that do not fit stay the source's, applied to the new
+  targets. Tiles of one line (centred anyway) and of three lines (placed from the top) keep
+  the source's targets, and without native lines every target is the source's.
 - A text that gives a multiple of its own, as `SelectableText` and `MultilineTextField` do
   with `lineHeight`, has a style's line when the multiple is that of any style of the text
   theme: with the input on, the font's own line in its size
@@ -98,7 +115,13 @@ alone.
   | 72, tops | 24 | 22.26 | 21.71 |
   | 72, baselines | 21.24 (iOS 21.29) | 20 | 20 |
 
-  The iOS numbers are computed from the measured metrics above.
+  The iOS numbers are computed from the measured metrics above. Below 0 the texts of two lines
+  stay where they are at 0 against the tile's middle (above): on macOS the middle between the
+  top of the title's capitals and the subtitle's baseline lies 0.37 below the middle of the
+  tile at every density from -4 to 2, where the source's targets put it 2.37 below at -2 and
+  0.63 above at 1. Dense tiles keep their own 1.42 of the density 0. At large text scales
+  the texts stack between the paddings where they do not fit, as without the input: at the
+  scale 23/17 a tile of two lines is 64 high at -1 to -4.
 - What derives a height from a line moves with it, as it would with another font: a `Label`
   of several lines, a `SelectableText` with a style's multiple, a text field's input line (iOS: 56 to 51), its helper
   text and a `MultilineTextField`, the title and content of a dialog (an AlertDialog of one

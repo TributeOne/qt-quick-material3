@@ -57,13 +57,18 @@ ListTileLayout::Geometry ListTileLayout::compute(const Input &input)
         geometry.titleY = (geometry.tileHeight - titleHeight) / 2.0;
     } else {
         const qreal subtitleHeight = input.subtitleHeight;
-        // list_tile.dart:1620-1625
+        // list_tile.dart:1620-1625: the title's target stays where it is at every density,
+        // the subtitle's moves by 2v. With targetsFollowDensity a tile of two lines has the
+        // title's at 32 + v and the subtitle's at 52 + 3v (dense 28 + v, 48 + 3v): the middle
+        // of the two moves by 2v, as the middle of the tile does (decision 0030).
+        const qreal vertical = input.visualDensity.vertical();
+        const bool follow = input.targetsFollowDensity && !input.isThreeLine;
         const qreal targetTitleY = (input.isThreeLine ? (input.dense ? 22.0 : 28.0)
                                                       : (input.dense ? 28.0 : 32.0))
-                - input.titleBaseline;
+                + (follow ? vertical : 0.0) - input.titleBaseline;
         const qreal targetSubtitleY = (input.isThreeLine ? (input.dense ? 42.0 : 48.0)
                                                          : (input.dense ? 48.0 : 52.0))
-                + input.visualDensity.vertical() * 2.0 - input.subtitleBaseline;
+                + vertical * (follow ? 3.0 : 2.0) - input.subtitleBaseline;
         // The title and the subtitle must not overlap: they move apart by the same
         // distance (list_tile.dart:1626-1630)
         const qreal halfOverlap = qMax(targetTitleY + titleHeight - targetSubtitleY, 0.0) / 2.0;
@@ -172,6 +177,7 @@ void ListTileLayout::update()
     input.minLeadingWidth = m_minLeadingWidth;
     input.minTileHeight = m_minTileHeight;
     input.mirrored = m_mirrored;
+    input.targetsFollowDensity = m_targetsFollowDensity;
     const qreal oldDefaultTileHeight = m_defaultTileHeight;
     const Geometry old = m_geometry;
     m_defaultTileHeight = defaultTileHeight(m_isThreeLine, m_hasSubtitle, m_dense,

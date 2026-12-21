@@ -160,6 +160,9 @@ ListTileTexts {
         minLeadingWidth: root.minLeadingWidth
         minTileHeight: root.minTileHeight
         mirrored: root.mirrored
+        // a deviation from the source: with native lines the texts of two lines keep their
+        // place against the tile's middle at every density (listtilelayout.h, decision 0030)
+        targetsFollowDensity: root.drawnTitleStyle.nativeLineHeight
     }
 
     Text {

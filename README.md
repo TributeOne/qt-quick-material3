@@ -347,8 +347,11 @@ Label {
   `copyWith(...)`, `clampTextScale(...)` and `pixelLineHeightFor(size)` give the line of their
   own size. A `SelectableText` whose `lineHeight` is the multiple of a style has that style's
   line too, the font's own. A `ListTile` keeps its height and draws its texts closer together
-  (title top to subtitle top 19 instead of 24 in a tile 64 high); what takes its height from
-  its lines, a text field, a dialog, a snack bar, gets lower (decision 0030).
+  (title top to subtitle top 19 instead of 24 in a tile 64 high), and the texts of a tile of
+  two lines keep their place against its middle at every vertical density, where the
+  original's baseline targets move them a pixel per step of density, lower below 0 and
+  higher above it; what takes its height
+  from its lines, a text field, a dialog, a snack bar, gets lower (decision 0030).
 - A part that the original limits to a largest scale clamps the style:
   `Theme.textTheme.titleLarge.clampTextScale(1.34)`, or `clampTextScale(min, max)`, is the same
   style with its scale clamped into the range, as the original's `TextScaler.clamp`. A text

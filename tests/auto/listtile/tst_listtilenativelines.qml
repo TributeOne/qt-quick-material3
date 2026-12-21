@@ -181,6 +181,146 @@ TestCase {
         compare(label.font, stage.Theme.textTheme.labelSmall.font);
     }
 
+    // A tile of the given lines at a density and a text scale, with or without a cover of 56
+    // pixels before the texts
+    function createScene(vertical: int, nativeLineHeight: bool, scale: real, lines: int, cover56: bool, dense: bool): ListTile {
+        const stage = createStage(vertical, nativeLineHeight);
+        stage.Theme.textScale = scale;
+        const tile = stage.tile;
+        tile.dense = dense;
+        if (lines === 1)
+            tile.subtitle = "";
+        tile.isThreeLine = lines === 3;
+        if (lines === 3)
+            tile.subtitle = "Supporting text that is long enough to wrap onto a second line of the tile";
+        if (cover56)
+            tile.leading = cover.createObject(tile) as Item;
+        return tile;
+    }
+
+    // The source's places of a title and a subtitle (list_tile.dart:1500-1505, 1620-1648),
+    // or with the targets of two lines that follow the density (decision 0030), from the
+    // measured texts: the tops in the content and the content's height
+    function sourcePlaces(tile: ListTile, vertical: int, follow: bool): var {
+        const title = tile.titleItem as Text;
+        const subtitle = tile.subtitleItem as Text;
+        const padding = tile.minVerticalPadding;
+        const three = tile.isThreeLine;
+        const height = (three ? (tile.dense ? 76 : 88) : (tile.dense ? 64 : 72)) + 4 * vertical;
+        const titleTarget = three ? (tile.dense ? 22 : 28) : (tile.dense ? 28 : 32) + (follow ? vertical : 0);
+        const subtitleTarget = (three ? (tile.dense ? 42 : 48) : (tile.dense ? 48 : 52)) + (follow && !three ? 3 : 2) * vertical;
+        const targetTitleY = titleTarget - title.baselineOffset;
+        const targetSubtitleY = subtitleTarget - subtitle.baselineOffset;
+        const halfOverlap = Math.max(targetTitleY + title.height - targetSubtitleY, 0) / 2;
+        const titleY = targetTitleY - halfOverlap;
+        const subtitleY = targetSubtitleY + halfOverlap;
+        const compact = titleY < padding || subtitleY + subtitle.height + padding > height;
+        return {
+            compact: compact,
+            titleY: compact ? padding : titleY,
+            subtitleY: compact ? padding + title.height : subtitleY,
+            height: compact ? 2 * padding + title.height + subtitle.height : height
+        };
+    }
+
+    // How far the middle between the top of the title's capitals and the subtitle's baseline
+    // lies below the middle of the tile
+    function blockBelowCenter(tile: ListTile): real {
+        const title = tile.titleItem as Text;
+        metrics.font = title.font;
+        const places = placesOf(tile);
+        return (places.titleBaseline - metrics.capitalHeight + places.subtitleBaseline) / 2 - tile.height / 2;
+    }
+
+    function test_twoLinesStayCentered_data() {
+        const rows = [];
+        for (const scale of [1, 19 / 17, 23 / 17]) {
+            for (const dense of [false, true]) {
+                for (let vertical = -4; vertical <= 2; ++vertical) {
+                    rows.push({
+                        tag: (dense ? "dense " : "") + vertical + " at " + scale.toFixed(3),
+                        vertical: vertical,
+                        scale: scale,
+                        dense: dense
+                    });
+                }
+            }
+        }
+        return rows;
+    }
+
+    // With native lines the texts of two lines keep the place they have at the density 0
+    // against the middle of the tile, with and without a cover; where they do not fit they
+    // are stacked between the paddings, as without the input
+    function test_twoLinesStayCentered(data) {
+        for (const cover56 of [false, true]) {
+            const tile = createScene(data.vertical, true, data.scale, 2, cover56, data.dense);
+            if (!tile.Theme.textTheme.bodyLarge.nativeLineHeight)
+                skip("native lines are not in effect here");
+            const content = tile.contentItem;
+            const title = tile.titleItem as Text;
+            const subtitle = tile.subtitleItem as Text;
+            const expected = sourcePlaces(tile, data.vertical, true);
+            const message = "cover " + cover56;
+            fuzzyCompare(title.y, expected.titleY, 0.001, message);
+            fuzzyCompare(subtitle.y, expected.subtitleY, 0.001, message);
+            fuzzyCompare(content.height, expected.height, 0.001, message);
+            // apart and inside the tile
+            verify(title.y + title.height <= subtitle.y + 0.001, message);
+            verify(title.y >= 0 && subtitle.y + subtitle.height <= content.height + 0.001, message);
+            if (expected.compact)
+                continue;
+            const atZero = createScene(0, true, data.scale, 2, cover56, data.dense);
+            verify(!sourcePlaces(atZero, 0, true).compact);
+            fuzzyCompare(blockBelowCenter(tile), blockBelowCenter(atZero), 0.001, message);
+            // a dense tile sits 1.4 below at 0 already, as the source's does
+            if (data.scale === 1 && !data.dense)
+                verify(Math.abs(blockBelowCenter(tile)) < 0.6, message + ": " + blockBelowCenter(tile));
+        }
+    }
+
+    // Without the input every place is the source's
+    function test_twoLinesWithoutNativeLines(data) {
+        for (const cover56 of [false, true]) {
+            const tile = createScene(data.vertical, false, data.scale, 2, cover56, data.dense);
+            const expected = sourcePlaces(tile, data.vertical, false);
+            const message = "cover " + cover56;
+            fuzzyCompare(tile.titleItem.y, expected.titleY, 0.001, message);
+            fuzzyCompare(tile.subtitleItem.y, expected.subtitleY, 0.001, message);
+            fuzzyCompare(tile.contentItem.height, expected.height, 0.001, message);
+        }
+    }
+
+    function test_twoLinesWithoutNativeLines_data() {
+        return test_twoLinesStayCentered_data();
+    }
+
+    // Tiles of one and three lines place their texts as the source does with native lines
+    // too: the same places with the targets of the source as with the input's
+    function test_oneAndThreeLinesKeepTheSourcesPlaces(data) {
+        for (const lines of [1, 3]) {
+            for (const cover56 of [false, true]) {
+                const tile = createScene(data.vertical, true, data.scale, lines, cover56, data.dense);
+                const title = tile.titleItem as Text;
+                const message = lines + " lines, cover " + cover56;
+                if (lines === 1) {
+                    // centered in the tile
+                    fuzzyCompare(title.y * 2 + title.height, tile.contentItem.height, 0.001, message);
+                    continue;
+                }
+                const subtitle = tile.subtitleItem as Text;
+                const threeLine = sourcePlaces(tile, data.vertical, false);
+                fuzzyCompare(title.y, threeLine.titleY, 0.001, message);
+                fuzzyCompare(subtitle.y, threeLine.subtitleY, 0.001, message);
+                fuzzyCompare(tile.contentItem.height, threeLine.height, 0.001, message);
+            }
+        }
+    }
+
+    function test_oneAndThreeLinesKeepTheSourcesPlaces_data() {
+        return test_twoLinesStayCentered_data();
+    }
+
     component Stage: Item {
         property alias tile: tile
 

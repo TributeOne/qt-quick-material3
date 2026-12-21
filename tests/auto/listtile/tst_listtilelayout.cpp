@@ -35,6 +35,12 @@ private slots:
     void compactWhenTheTextsDoNotFit();
     void threeLinePutsTheItemsAtTheTop();
     void noRoomForText();
+    void twoLineTargetsWithoutTheInput_data();
+    void twoLineTargetsWithoutTheInput();
+    void twoLineTargetsFollowTheDensity_data();
+    void twoLineTargetsFollowTheDensity();
+    void otherTilesIgnoreTheTargetsInput();
+    void compactRuleWithTheTargetsInput();
     void objectFollowsItsInputs();
 };
 
@@ -389,6 +395,186 @@ void tst_ListTileLayout::noRoomForText()
     QCOMPARE(ListTileLayout::compute(in).textWidth, 0.0);
 }
 
+// The places of a tile of two lines without targetsFollowDensity, which are the source's
+// (list_tile.dart:1620-1648), pinned for the vertical densities -4 to 3, normal and dense:
+// the title's target stays at 32 (28) and the subtitle's moves by 2 a step
+void tst_ListTileLayout::twoLineTargetsWithoutTheInput_data()
+{
+    QTest::addColumn<bool>("dense");
+    QTest::addColumn<qreal>("vertical");
+    QTest::addColumn<qreal>("titleY");
+    QTest::addColumn<qreal>("subtitleY");
+    QTest::addColumn<qreal>("tileHeight");
+
+    // the reference's lines in Roboto; at -4 and -3 the texts do not fit and are stacked
+    // between the paddings (list_tile.dart:1631-1648)
+    QTest::newRow("-4") << false << -4.0 << 8.0 << 32.0 << 60.0;
+    QTest::newRow("-3") << false << -3.0 << 8.0 << 32.0 << 60.0;
+    QTest::newRow("-2") << false << -2.0 << 11.868 << 35.868 << 64.0;
+    QTest::newRow("-1") << false << -1.0 << 12.868 << 36.868 << 68.0;
+    QTest::newRow("0") << false << 0.0 << 13.868 << 37.868 << 72.0;
+    QTest::newRow("1") << false << 1.0 << 14.531 << 39.205 << 76.0;
+    QTest::newRow("2") << false << 2.0 << 14.531 << 41.205 << 80.0;
+    QTest::newRow("3") << false << 3.0 << 14.531 << 43.205 << 84.0;
+    // the lines of dense() below
+    QTest::newRow("dense -4") << true << -4.0 << 8.0 << 28.0 << 53.0;
+    QTest::newRow("dense -3") << true << -3.0 << 8.0 << 28.0 << 53.0;
+    QTest::newRow("dense -2") << true << -2.0 << 8.0 << 28.0 << 53.0;
+    QTest::newRow("dense -1") << true << -1.0 << 13.0 << 33.0 << 60.0;
+    QTest::newRow("dense 0") << true << 0.0 << 13.0 << 35.0 << 64.0;
+    QTest::newRow("dense 1") << true << 1.0 << 13.0 << 37.0 << 68.0;
+    QTest::newRow("dense 2") << true << 2.0 << 13.0 << 39.0 << 72.0;
+    QTest::newRow("dense 3") << true << 3.0 << 13.0 << 41.0 << 76.0;
+}
+
+void tst_ListTileLayout::twoLineTargetsWithoutTheInput()
+{
+    QFETCH(bool, dense);
+    QFETCH(qreal, vertical);
+    QFETCH(qreal, titleY);
+    QFETCH(qreal, subtitleY);
+    QFETCH(qreal, tileHeight);
+
+    const VisualDensity density(0.0, vertical);
+    ListTileLayout::Input in = input(density, 2);
+    if (dense) {
+        in.dense = true;
+        in.titleHeight = 20;
+        in.titleBaseline = 15;
+        in.subtitleHeight = 17;
+        in.subtitleBaseline = 13;
+        in.minTileHeight = ListTileLayout::defaultTileHeight(false, true, true, density);
+    }
+    QVERIFY(!in.targetsFollowDensity);
+    const ListTileLayout::Geometry geometry = ListTileLayout::compute(in);
+    COMPARE_NEAR(geometry.titleY, titleY);
+    COMPARE_NEAR(geometry.subtitleY, subtitleY);
+    COMPARE_NEAR(geometry.tileHeight, tileHeight);
+}
+
+namespace {
+
+// The lines of native text on macOS (decision 0030): bodyLarge 19 high with its baseline
+// 15.55 below its top, bodyMedium 16 with 13.292; dense, at 13 and 12 pixels, 15 with 12.41
+// and 14 with 11.54
+ListTileLayout::Input nativeTwoLines(bool dense, qreal vertical, bool follow)
+{
+    const VisualDensity density(0.0, vertical);
+    ListTileLayout::Input in;
+    in.tileWidth = 320.0;
+    in.visualDensity = density;
+    in.dense = dense;
+    in.hasSubtitle = true;
+    in.titleHeight = dense ? 15.0 : 19.0;
+    in.titleBaseline = dense ? 12.41 : 15.55;
+    in.subtitleHeight = dense ? 14.0 : 16.0;
+    in.subtitleBaseline = dense ? 11.54 : 13.292;
+    in.minTileHeight = ListTileLayout::defaultTileHeight(false, true, dense, density);
+    in.targetsFollowDensity = follow;
+    return in;
+}
+
+// How far the middle between the two baselines lies below the middle of the tile
+qreal baselinesBelowCenter(const ListTileLayout::Input &in,
+                           const ListTileLayout::Geometry &geometry)
+{
+    return (geometry.titleY + in.titleBaseline + geometry.subtitleY + in.subtitleBaseline) / 2.0
+            - geometry.tileHeight / 2.0;
+}
+
+} // namespace
+
+void tst_ListTileLayout::twoLineTargetsFollowTheDensity_data()
+{
+    QTest::addColumn<bool>("dense");
+    QTest::addColumn<qreal>("vertical");
+
+    for (const bool dense : { false, true }) {
+        for (int vertical = -4; vertical <= 3; ++vertical) {
+            QTest::addRow("%s%d", dense ? "dense " : "", vertical)
+                    << dense << qreal(vertical);
+        }
+    }
+}
+
+// With targetsFollowDensity the targets of a tile of two lines are 32 + v and 52 + 3v (dense
+// 28 + v and 48 + 3v): the middle of the baselines keeps the place it has at the density 0, 6
+// below the middle of the tile, where the source's targets leave it v lower
+void tst_ListTileLayout::twoLineTargetsFollowTheDensity()
+{
+    QFETCH(bool, dense);
+    QFETCH(qreal, vertical);
+
+    const ListTileLayout::Input off = nativeTwoLines(dense, vertical, false);
+    const ListTileLayout::Input on = nativeTwoLines(dense, vertical, true);
+    const ListTileLayout::Geometry offGeometry = ListTileLayout::compute(off);
+    const ListTileLayout::Geometry onGeometry = ListTileLayout::compute(on);
+
+    // the tile keeps the height of its density, with room for both texts
+    QCOMPARE(onGeometry.tileHeight, on.minTileHeight);
+    QVERIFY(onGeometry.titleY >= on.minVerticalPadding);
+    QVERIFY(onGeometry.subtitleY + on.subtitleHeight + on.minVerticalPadding
+            <= onGeometry.tileHeight);
+    // they do not overlap
+    QVERIFY(onGeometry.titleY + on.titleHeight <= onGeometry.subtitleY + 1e-9);
+    COMPARE_NEAR(baselinesBelowCenter(on, onGeometry), 6.0);
+
+    if (vertical == 0) {
+        // the same places as the source's at the density 0
+        QCOMPARE(onGeometry.titleY, offGeometry.titleY);
+        QCOMPARE(onGeometry.subtitleY, offGeometry.subtitleY);
+        QCOMPARE(onGeometry.tileHeight, offGeometry.tileHeight);
+    } else if (!(offGeometry.titleY == off.minVerticalPadding
+                 && offGeometry.subtitleY == off.minVerticalPadding + off.titleHeight)) {
+        // without the input the block lies v below where it lies at 0
+        COMPARE_NEAR(baselinesBelowCenter(off, offGeometry), 6.0 - vertical);
+    }
+}
+
+// A tile of one or three lines has the source's places with the input as well
+void tst_ListTileLayout::otherTilesIgnoreTheTargetsInput()
+{
+    for (const int lines : { 1, 3 }) {
+        for (const bool dense : { false, true }) {
+            for (int vertical = -4; vertical <= 3; ++vertical) {
+                const VisualDensity density(0.0, vertical);
+                ListTileLayout::Input in = input(density, lines);
+                in.dense = dense;
+                in.minTileHeight = ListTileLayout::defaultTileHeight(in.isThreeLine,
+                                                                     in.hasSubtitle, dense,
+                                                                     density);
+                const ListTileLayout::Geometry off = ListTileLayout::compute(in);
+                in.targetsFollowDensity = true;
+                const ListTileLayout::Geometry on = ListTileLayout::compute(in);
+                const QByteArray row = QByteArray::number(lines) + " lines, "
+                        + (dense ? "dense, " : "") + QByteArray::number(vertical);
+                QVERIFY2(on.titleY == off.titleY, row.constData());
+                QVERIFY2(on.subtitleY == off.subtitleY, row.constData());
+                QVERIFY2(on.tileHeight == off.tileHeight, row.constData());
+            }
+        }
+    }
+}
+
+// Texts that do not fit between the paddings are stacked between them with the input too
+// (list_tile.dart:1631-1648): the places do not depend on the targets then
+void tst_ListTileLayout::compactRuleWithTheTargetsInput()
+{
+    for (const qreal vertical : { -4.0, -2.0, 0.0, 2.0 }) {
+        ListTileLayout::Input in = nativeTwoLines(false, vertical, true);
+        in.subtitleHeight = 48; // three lines of 16
+        const ListTileLayout::Geometry on = ListTileLayout::compute(in);
+        in.targetsFollowDensity = false;
+        const ListTileLayout::Geometry off = ListTileLayout::compute(in);
+        QCOMPARE(on.titleY, 8.0);
+        QCOMPARE(on.subtitleY, 8.0 + 19.0);
+        QCOMPARE(on.tileHeight, 8.0 + 19.0 + 48.0 + 8.0);
+        QCOMPARE(on.titleY, off.titleY);
+        QCOMPARE(on.subtitleY, off.subtitleY);
+        QCOMPARE(on.tileHeight, off.tileHeight);
+    }
+}
+
 // The object QML binds to: the defaults of Material 3, and a new geometry with every
 // input that changes
 void tst_ListTileLayout::objectFollowsItsInputs()
@@ -436,6 +622,17 @@ void tst_ListTileLayout::objectFollowsItsInputs()
     QCOMPARE(layout.trailingY(), 4.0);
     QCOMPARE(layout.adjustedTrailingWidth(), 72.0);
     QCOMPARE(layout.titleStart(), 0.0);
+
+    // targetsFollowDensity, off by default, moves the texts of two lines
+    QCOMPARE(layout.property("targetsFollowDensity").toBool(), false);
+    QVERIFY(layout.setProperty("hasSubtitle", true));
+    QVERIFY(layout.setProperty("titleBaseline", 18.0));
+    QVERIFY(layout.setProperty("subtitleHeight", 20.0));
+    QVERIFY(layout.setProperty("subtitleBaseline", 15.0));
+    QVERIFY(layout.setProperty("minTileHeight", 64.0));
+    const qreal before = layout.subtitleY();
+    QVERIFY(layout.setProperty("targetsFollowDensity", true));
+    QCOMPARE(layout.subtitleY(), before - 2.0);
 }
 
 QTEST_APPLESS_MAIN(tst_ListTileLayout)

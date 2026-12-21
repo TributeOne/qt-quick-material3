@@ -457,6 +457,66 @@ TestCase {
         window.popup.close();
     }
 
+    // Native line height: false unless set, inherited as the other inputs are, reset to the
+    // parent's or, without a parent, to false
+    function test_nativeLineHeightInherited() {
+        const tree = createTree();
+        compare(tree.Theme.nativeLineHeight, false);
+        compare(tree.grandchild.Theme.nativeLineHeight, false);
+        nativeLineHeightSpy.target = tree.grandchild.Theme;
+        nativeLineHeightSpy.clear();
+
+        tree.Theme.nativeLineHeight = true;
+        compare(tree.child.Theme.nativeLineHeight, true);
+        compare(tree.grandchild.Theme.nativeLineHeight, true);
+        compare(tree.grandchild.Theme.nativeTracking, false);
+        compare(nativeLineHeightSpy.count, 1);
+        tree.Theme.nativeLineHeight = true;
+        compare(nativeLineHeightSpy.count, 1);
+
+        tree.child.Theme.nativeLineHeight = false;
+        compare(tree.Theme.nativeLineHeight, true);
+        compare(tree.grandchild.Theme.nativeLineHeight, false);
+        compare(nativeLineHeightSpy.count, 2);
+
+        tree.child.Theme.nativeLineHeight = undefined;
+        compare(tree.grandchild.Theme.nativeLineHeight, true);
+        compare(nativeLineHeightSpy.count, 3);
+        tree.Theme.nativeLineHeight = undefined;
+        compare(tree.Theme.nativeLineHeight, false);
+        compare(tree.grandchild.Theme.nativeLineHeight, false);
+        compare(nativeLineHeightSpy.count, 4);
+        nativeLineHeightSpy.target = null;
+    }
+
+    // A popup takes native line height from its parent item, also a change while it is open,
+    // and its text theme follows where the family is Apple's system font
+    function test_nativeLineHeightOfAPopup() {
+        const window = createTemporaryObject(windowComponent, testCase) as PopupWindow;
+        verify(window);
+        window.Theme.fontFamily = ".AppleSystemUIFont";
+        window.Theme.nativeLineHeight = true;
+        window.popup.open();
+        compare(window.popup.Theme.nativeLineHeight, true);
+        compare(window.popupContent.Theme.nativeLineHeight, true);
+        const apple = Qt.platform.os === "osx" || Qt.platform.os === "ios";
+        compare(window.popupContent.Theme.textTheme.bodyLarge.nativeLineHeight, apple);
+        compare(window.popupContent.Theme.textTheme.bodyLarge.pixelLineHeight, window.Theme.textTheme.bodyLarge.pixelLineHeight);
+        compare(window.popupContent.Theme.textTheme.bodyLarge.lineHeight, 1.5);
+
+        window.pane.Theme.nativeLineHeight = false;
+        compare(window.popup.Theme.nativeLineHeight, false);
+        compare(window.popupContent.Theme.nativeLineHeight, false);
+        compare(window.popupContent.Theme.textTheme.bodyLarge.nativeLineHeight, false);
+        compare(window.popupContent.Theme.textTheme.bodyLarge.pixelLineHeight, 24);
+        window.pane.Theme.nativeLineHeight = undefined;
+        compare(window.popupContent.Theme.nativeLineHeight, true);
+        compare(window.popupContent.Theme.textTheme.bodyLarge.nativeLineHeight, apple);
+        if (apple)
+            verify(window.popupContent.Theme.textTheme.bodyLarge.pixelLineHeight !== 24);
+        window.popup.close();
+    }
+
     // TextScaler.linear asserts a factor of at least 0 (flutter 3.47.9:
     // painting/text_scaler.dart:79): such a value is refused with a warning
     function test_textScaleRefusesValues() {
@@ -674,6 +734,12 @@ TestCase {
         id: nativeTrackingSpy
 
         signalName: "nativeTrackingChanged"
+    }
+
+    SignalSpy {
+        id: nativeLineHeightSpy
+
+        signalName: "nativeLineHeightChanged"
     }
 
     SignalSpy {

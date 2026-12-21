@@ -45,7 +45,8 @@ public:
     static bool drawsNatively(const QStringList &families);
 
     // Whether the first of these families is Apple's system font, the one font the two
-    // corrections are for. Always false off Apple's systems.
+    // corrections are for, and the native lines of TextStyle (decision 0030). Always false off
+    // Apple's systems.
     static bool isSystemFont(const QStringList &families);
 
     enum Added { Nothing = 0, ByFont = 1, ByShaper = 2, Both = 3, Unknown = 4 };

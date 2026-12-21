@@ -149,6 +149,7 @@ bool Theme::Inputs::resolvesAs(const Inputs &other) const
     return brightness == other.brightness && platform == other.platform
             && fontFamily == other.fontFamily && colorSchemeSeed == other.colorSchemeSeed
             && textScale == other.textScale && nativeTracking == other.nativeTracking
+            && nativeLineHeight == other.nativeLineHeight
             && visualDensity == other.visualDensity
             && tapTargetSize == other.tapTargetSize;
 }
@@ -291,6 +292,18 @@ void Theme::setNativeTracking(bool nativeTracking)
 void Theme::resetNativeTracking()
 {
     resetInput(NativeTrackingInput);
+}
+
+void Theme::setNativeLineHeight(bool nativeLineHeight)
+{
+    Inputs inputs = m_inputs;
+    inputs.nativeLineHeight = nativeLineHeight;
+    setExplicit(NativeLineHeightInput, inputs);
+}
+
+void Theme::resetNativeLineHeight()
+{
+    resetInput(NativeLineHeightInput);
 }
 
 void Theme::setVisualDensity(const VisualDensity &visualDensity)
@@ -538,6 +551,8 @@ Theme::Inputs Theme::inheritedInputs(const Theme *parent) const
         inputs.textScale = m_inputs.textScale;
     if (m_explicit & NativeTrackingInput)
         inputs.nativeTracking = m_inputs.nativeTracking;
+    if (m_explicit & NativeLineHeightInput)
+        inputs.nativeLineHeight = m_inputs.nativeLineHeight;
     if (m_explicit & VisualDensityInput)
         inputs.visualDensity = m_inputs.visualDensity;
     if (m_explicit & TapTargetSizeInput)
@@ -596,6 +611,8 @@ void Theme::setInputs(const Inputs &inputs)
         emit textScaleChanged();
     if (old.nativeTracking != m_inputs.nativeTracking)
         emit nativeTrackingChanged();
+    if (old.nativeLineHeight != m_inputs.nativeLineHeight)
+        emit nativeLineHeightChanged();
     if (old.selectionControls != m_inputs.selectionControls)
         emit selectionControlsChanged();
     if (old.selectionLook != m_inputs.selectionLook)
@@ -639,7 +656,8 @@ void Theme::resolve()
     // its MediaQuery (textstyle.h)
     const TextTheme textTheme = Typography::textTheme(m_inputs.platform, colorScheme,
                                                       m_inputs.fontFamily, m_inputs.textScale,
-                                                      m_inputs.nativeTracking);
+                                                      m_inputs.nativeTracking,
+                                                      m_inputs.nativeLineHeight);
     // theme_data.dart:491: visualDensity ??= the platform's
     const VisualDensity visualDensity =
             m_inputs.visualDensity.value_or(defaultDensityForPlatform(m_inputs.platform));

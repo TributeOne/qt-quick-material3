@@ -63,6 +63,17 @@ namespace Material3 {
 // and Qt's spacings could be measured (SystemTracking::drawsNatively()): elsewhere
 // nativeTracking is false and the style is the source's.
 //
+// nativeLineHeight (Theme.nativeLineHeight) gives Apple's system font the lines of the
+// system's own text views: pixelLineHeight is the font's own line height (ascent, descent and
+// leading, as QFontMetricsF reads them of Core Text) for the size the font is drawn at,
+// rounded to whole pixels as every line here, in place of the multiple: bodyLarge 19 pixels
+// on macOS where the source has 24, bodyMedium 16 where it has 20. lineHeight and fontSize
+// stay the source's numbers; the glyphs stand in the middle of the line as they do in the
+// source's (textleading.h). copyWith() and clampTextScale() keep it, each copy with the line
+// of its own size. Only where the first family is the system font
+// (SystemTracking::isSystemFont()); elsewhere nativeLineHeight is false. It is apart from
+// nativeTracking: either can be on alone (decision 0030).
+//
 // The source's layout rounds the height of every line to whole pixels (textleading.h): the
 // fifteen styles have lines of 64, 52, 44, 40, 36, 32, 28, 24, 20, 24, 20, 16, 20, 16 and 16
 // pixels, which are the line heights of the Material type scale the multiples were made
@@ -104,6 +115,7 @@ class TextStyle
     Q_PROPERTY(qreal letterSpacing READ letterSpacing FINAL)
     Q_PROPERTY(qreal textScale READ textScale FINAL)
     Q_PROPERTY(bool nativeTracking READ nativeTracking FINAL)
+    Q_PROPERTY(bool nativeLineHeight READ nativeLineHeight FINAL)
     QML_VALUE_TYPE(textStyle)
 
 public:
@@ -116,14 +128,16 @@ public:
     // scaled. textScale scales the font size as it is drawn, at least 0. The scaled size,
     // fontSize * textScale, is kept between one pixel, the least Qt draws, and
     // maximumPixelSize, for the font and the line alike (decision 0026). nativeTracking asks
-    // for the system font's own spacing in place of letterSpacing (see above).
+    // for the system font's own spacing in place of letterSpacing, nativeLineHeight for its
+    // own line height in place of the multiple (see above).
     // The largest size a style's font is drawn at, in pixels: QFont takes a pixel size of at
     // most an unsigned 16-bit integer (QFont::setPixelSize()). A larger scaled size, of a
     // fontSize or a textScale out of range, saturates here before it is rounded.
     static constexpr qreal maximumPixelSize = 65535.0;
     TextStyle(const QStringList &families, qreal fontSize, int fontWeight, qreal letterSpacing,
               qreal lineHeight, const QColor &color, qreal opticalSize = 0,
-              qreal textScale = 1.0, bool nativeTracking = false);
+              qreal textScale = 1.0, bool nativeTracking = false,
+              bool nativeLineHeight = false);
 
     // The same style in another size in pixels, weight and letter spacing: the source's copyWith.
     // What is not given stays, and so does the multiple lineHeight. The size is the unscaled
@@ -148,15 +162,23 @@ public:
     // The height of a line in pixels: fontSize * textScale * lineHeight, rounded to whole
     // pixels as the source's layout rounds it (textleading.h), with the scaled size kept
     // between one pixel and maximumPixelSize as the font's is: at the scale 0 a font of one
-    // pixel and a line of the multiple of that pixel, where the source draws nothing
+    // pixel and a line of the multiple of that pixel, where the source draws nothing. With
+    // nativeLineHeight the font's own line height for its drawn size, rounded the same way.
     qreal pixelLineHeight() const;
     // The height of a line in pixels for a text item that draws with this style's multiple
     // and a font of pixelSize pixels: pixelLineHeight when pixelSize is the size of the
     // style's font, so that the line is the multiple of the scaled size before it was
     // rounded (painting/text_style.dart:1419-1420), and otherwise pixelSize * lineHeight
     // rounded, the line of a size an app gave the item (decision 0026). At the text scale 1
-    // the two are the same.
+    // the two are the same. With nativeLineHeight the font's own line height in that size.
     Q_INVOKABLE qreal pixelLineHeightFor(qreal pixelSize) const;
+    // The same for a text item that gives its own multiple lineHeight, as SelectableText does:
+    // this style's line where lineHeight is this style's multiple, otherwise pixelSize *
+    // lineHeight rounded. With nativeLineHeight a multiple of any style of the text theme
+    // counts as that style's line, the font's own line height in that size, so that such a
+    // text has the lines of a Label of that style; a multiple of no style stays the app's.
+    // A size that is not above 0, or not a number, has what the multiple gives it.
+    Q_INVOKABLE qreal pixelLineHeightFor(qreal pixelSize, qreal lineHeight) const;
 
     // The numbers of the source, as they are in font
     qreal fontSize() const { return m_fontSize; }
@@ -167,12 +189,19 @@ public:
     // and without the source's letterSpacing: asked for (Theme.nativeTracking) and the first
     // family the system font. letterSpacing stays the source's number all the same.
     bool nativeTracking() const { return m_nativeTracking; }
+    // Whether the lines are the font's own line height for the drawn size in place of the
+    // source's multiple: asked for (Theme.nativeLineHeight) and the first family Apple's
+    // system font. lineHeight stays the source's multiple all the same.
+    bool nativeLineHeight() const { return m_nativeLineHeight; }
 
     friend bool operator==(const TextStyle &a, const TextStyle &b) { return a.equals(b); }
     friend bool operator!=(const TextStyle &a, const TextStyle &b) { return !a.equals(b); }
 
 private:
     bool equals(const TextStyle &other) const;
+    // the line of a font of pixelSize pixels: the font's own with native lines, otherwise the
+    // multiple lineHeight of the size
+    qreal lineFor(qreal pixelSize, qreal lineHeight, bool native) const;
     // sets the letter spacing of m_font from the members
     void drawSpacing();
     TextStyle copy(qreal fontSize, int fontWeight, qreal letterSpacing, qreal textScale,
@@ -187,6 +216,9 @@ private:
     qreal m_opticalSize = 0.0;
     qreal m_textScale = 1.0;
     bool m_nativeTracking = false;
+    bool m_nativeLineHeight = false;
+    // the font's own line height with native lines, read once
+    qreal m_ownLineHeight = 0.0;
     // whether letterSpacing was given to copyWith, and so is drawn with native tracking too
     bool m_spacingGiven = false;
 };

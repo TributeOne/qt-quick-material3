@@ -186,7 +186,7 @@ T.TextArea {
         viewport: control
         caretReveal: reveal.caretReveal
         // the lines' height (EditorLines)
-        lineHeight: control.lineHeight === control.Theme.textTheme.bodyMedium.lineHeight ? control.Theme.textTheme.bodyMedium.pixelLineHeightFor(control.font.pixelSize) : TextLeading.pixelLineHeight(control.font.pixelSize, control.lineHeight)
+        lineHeight: control.Theme.textTheme.bodyMedium.pixelLineHeightFor(control.font.pixelSize, control.lineHeight)
         leading: (handles.lineHeight - (metrics.ascent + metrics.descent)) / 2
         collapsedHandle: false
 

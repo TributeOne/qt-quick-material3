@@ -140,9 +140,18 @@ static qreal opticalSizeOf(FamilyTheme theme, int style)
     return 0;
 }
 
+bool Typography::isStyleLineHeight(qreal lineHeight)
+{
+    for (const Geometry &geometry : englishLike) {
+        if (geometry.lineHeight == lineHeight)
+            return true;
+    }
+    return false;
+}
+
 TextTheme Typography::textTheme(Theme::Platform platform, const ColorScheme &colorScheme,
                                 const QString &fontFamily, qreal textScale,
-                                bool nativeTracking)
+                                bool nativeTracking, bool nativeLineHeight)
 {
     static_assert(std::size(englishLike) == TextTheme::StyleCount);
 
@@ -166,17 +175,20 @@ TextTheme Typography::textTheme(Theme::Platform platform, const ColorScheme &col
         QString fontFamily;
         qreal textScale;
         bool nativeTracking;
+        bool nativeLineHeight;
         TextTheme theme;
     };
     static QBasicMutex mutex;
     static QList<Entry> entries; // the most recently used first
     const int maxEntries = 8;
 
-    // Native tracking where it changes nothing is none, so that equal themes share a result
-    if (nativeTracking) {
+    // Native tracking and lines where they change nothing are none, so that equal themes share
+    // a result
+    if (nativeTracking || nativeLineHeight) {
         const QStringList first = fontFamily.isEmpty() ? familiesOf(familyTheme).family
                                                        : QStringList{ fontFamily };
-        nativeTracking = SystemTracking::drawsNatively(first);
+        nativeTracking = nativeTracking && SystemTracking::drawsNatively(first);
+        nativeLineHeight = nativeLineHeight && SystemTracking::isSystemFont(first);
     }
 
     const QRgb rgba = color.rgba();
@@ -185,7 +197,8 @@ TextTheme Typography::textTheme(Theme::Platform platform, const ColorScheme &col
         const Entry &entry = entries.at(i);
         if (entry.familyTheme == familyTheme && entry.color == rgba
             && entry.fontFamily == fontFamily && entry.textScale == textScale
-            && entry.nativeTracking == nativeTracking) {
+            && entry.nativeTracking == nativeTracking
+            && entry.nativeLineHeight == nativeLineHeight) {
             if (i > 0)
                 entries.move(i, 0);
             return entries.first().theme;
@@ -207,13 +220,14 @@ TextTheme Typography::textTheme(Theme::Platform platform, const ColorScheme &col
                                     geometry.letterSpacing, geometry.lineHeight,
                                     QColor::fromRgba(rgba),
                                     fontFamily.isEmpty() ? opticalSizeOf(familyTheme, i) : 0,
-                                    textScale, nativeTracking);
+                                    textScale, nativeTracking, nativeLineHeight);
     }
     const TextTheme theme(data);
 
     if (entries.size() == maxEntries)
         entries.removeLast();
-    entries.prepend({ familyTheme, rgba, fontFamily, textScale, nativeTracking, theme });
+    entries.prepend({ familyTheme, rgba, fontFamily, textScale, nativeTracking,
+                      nativeLineHeight, theme });
     return theme;
 }
 

@@ -54,13 +54,16 @@ void ListTileLabel::apply()
         m_fontIsTile = false;
     }
 
-    // Label.qml has the height of bodyMedium for every font (lineHeight there)
+    // Label.qml has the height of bodyMedium for every font (lineHeight there), with native
+    // lines the font's own (decision 0030)
     const qreal lineHeight = m_label->property("lineHeight").toReal();
     const int size = m_label->property("font").value<QFont>().pixelSize();
+    const TextStyle bodyMedium = m_theme->textTheme().bodyMedium();
     if (m_fontIsTile
         && (lineHeight == m_lineHeight
-            || lineHeight == TextLeading::pixelLineHeight(
-                       size, m_theme->textTheme().bodyMedium().lineHeight()))) {
+            || lineHeight == TextLeading::pixelLineHeight(size, bodyMedium.lineHeight())
+            || (bodyMedium.nativeLineHeight()
+                && lineHeight == bodyMedium.pixelLineHeightFor(size)))) {
         m_lineHeight = style.pixelLineHeight();
         if (lineHeight != m_lineHeight)
             m_label->setProperty("lineHeight", m_lineHeight);

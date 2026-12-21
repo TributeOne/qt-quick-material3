@@ -57,11 +57,19 @@ public:
     // font's own spacing once and without the spacing of the source (textstyle.h). Other
     // families keep the source's spacing; false: the source's styles.
     //
+    // nativeLineHeight gives the styles in Apple's system font the font's own line height for
+    // the size they are drawn at in place of the source's multiple (textstyle.h). Other
+    // families keep the source's lines; false: the source's styles.
+    //
     // Needs the QGuiApplication. The last few results are kept and shared: the many items
     // that ask for the same theme get the same data.
     static TextTheme textTheme(Theme::Platform platform, const ColorScheme &colorScheme,
                                const QString &fontFamily = QString(), qreal textScale = 1.0,
-                               bool nativeTracking = false);
+                               bool nativeTracking = false, bool nativeLineHeight = false);
+
+    // Whether lineHeight is the multiple of one of the styles of the text theme: a text that
+    // gives it has that style's line (TextStyle::pixelLineHeightFor(), decision 0030)
+    static bool isStyleLineHeight(qreal lineHeight);
 };
 
 } // namespace Material3

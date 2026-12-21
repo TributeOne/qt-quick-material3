@@ -9,8 +9,12 @@
 
 #include "systemtracking_p.h"
 #include "textleading.h"
+#include "typography.h"
 
+#include <QtGui/QFontMetricsF>
 #include <QtCore/QDebug>
+#include <QtCore/QHash>
+#include <QtCore/QMutex>
 #include <QtCore/QtNumeric>
 
 namespace Material3 {
@@ -29,11 +33,34 @@ qreal scaledPixelSize(qreal fontSize, qreal textScale)
     return qMin(size, TextStyle::maximumPixelSize);
 }
 
+// The font's own line height, as the text views of iOS and macOS lay out their lines: its
+// ascent, descent and leading (QFontMetricsF reads them of Core Text there, decision 0030),
+// rounded to whole pixels as every line of the style. Bindings ask for a size again and again
+// (pixelLineHeightFor()): the line of a font is read once and kept, and all are dropped when
+// something makes up more than a few hundred fonts, as TextLeading keeps its heights.
+qreal ownLineHeight(const QFont &font)
+{
+    static QBasicMutex mutex;
+    static QHash<QFont, qreal> kept;
+    const int maxKept = 256;
+
+    const QMutexLocker locker(&mutex);
+    const auto found = kept.constFind(font);
+    if (found != kept.constEnd())
+        return *found;
+    const qreal line = TextLeading::pixelLineHeight(QFontMetricsF(font).lineSpacing(), 1.0);
+    if (kept.size() >= maxKept)
+        kept.clear();
+    kept.insert(font, line);
+    return line;
+}
+
 } // namespace
 
 TextStyle::TextStyle(const QStringList &families, qreal fontSize, int fontWeight,
                      qreal letterSpacing, qreal lineHeight, const QColor &color,
-                     qreal opticalSize, qreal textScale, bool nativeTracking)
+                     qreal opticalSize, qreal textScale, bool nativeTracking,
+                     bool nativeLineHeight)
     : m_color(color)
     , m_lineHeight(lineHeight)
     , m_fontSize(fontSize)
@@ -42,6 +69,7 @@ TextStyle::TextStyle(const QStringList &families, qreal fontSize, int fontWeight
     , m_opticalSize(opticalSize)
     , m_textScale(textScale)
     , m_nativeTracking(nativeTracking && SystemTracking::drawsNatively(families))
+    , m_nativeLineHeight(nativeLineHeight && SystemTracking::isSystemFont(families))
 {
     // Only these are set, and so only these are what a control that is given the
     // font, or inherits it, takes from it; everything else stays the system's.
@@ -57,6 +85,9 @@ TextStyle::TextStyle(const QStringList &families, qreal fontSize, int fontWeight
     drawSpacing();
     if (opticalSize > 0)
         m_font.setVariableAxis("opsz", float(opticalSize));
+    // the spacing that a copy draws anew (copy()) does not change the line
+    if (m_nativeLineHeight)
+        m_ownLineHeight = ownLineHeight(m_font);
 }
 
 void TextStyle::drawSpacing()
@@ -87,7 +118,7 @@ TextStyle TextStyle::copy(qreal fontSize, int fontWeight, qreal letterSpacing, q
                           bool spacingGiven) const
 {
     TextStyle style(m_font.families(), fontSize, fontWeight, letterSpacing, m_lineHeight, m_color,
-                    m_opticalSize, textScale, m_nativeTracking);
+                    m_opticalSize, textScale, m_nativeTracking, m_nativeLineHeight);
     // only where it changes what is drawn, so that every other copy equals a style made anew
     if (spacingGiven && style.m_nativeTracking) {
         style.m_spacingGiven = true;
@@ -136,6 +167,9 @@ TextStyle TextStyle::clampTextScale(qreal minScaleFactor, qreal maxScaleFactor) 
 
 qreal TextStyle::pixelLineHeight() const
 {
+    // the font's own line for the size it is drawn at, the scaled and rounded one
+    if (m_nativeLineHeight)
+        return m_ownLineHeight;
     // the paragraph's font size is the scaled one, and its line the multiple of that
     // (painting/text_style.dart:1419-1420), of the size the font has before it is rounded
     return TextLeading::pixelLineHeight(scaledPixelSize(m_fontSize, m_textScale), m_lineHeight);
@@ -145,7 +179,32 @@ qreal TextStyle::pixelLineHeightFor(qreal pixelSize) const
 {
     if (pixelSize == m_font.pixelSize())
         return pixelLineHeight();
-    return TextLeading::pixelLineHeight(pixelSize, m_lineHeight);
+    return lineFor(pixelSize, m_lineHeight, m_nativeLineHeight);
+}
+
+qreal TextStyle::pixelLineHeightFor(qreal pixelSize, qreal lineHeight) const
+{
+    // the multiple of a style of the text theme: that style's line, which with native lines is
+    // the font's own in the size, whichever style it is (decision 0030)
+    if (m_nativeLineHeight && Typography::isStyleLineHeight(lineHeight)) {
+        if (pixelSize == m_font.pixelSize())
+            return pixelLineHeight();
+        return lineFor(pixelSize, lineHeight, true);
+    }
+    if (lineHeight == m_lineHeight)
+        return pixelLineHeightFor(pixelSize);
+    return TextLeading::pixelLineHeight(pixelSize, lineHeight);
+}
+
+qreal TextStyle::lineFor(qreal pixelSize, qreal lineHeight, bool native) const
+{
+    // a size that is not above 0, or not a number, has what the multiple gives it, as without
+    // native lines
+    if (!native || !(pixelSize > 0))
+        return TextLeading::pixelLineHeight(pixelSize, lineHeight);
+    QFont font = m_font;
+    font.setPixelSize(qMax(1, qRound(qMin(pixelSize, maximumPixelSize))));
+    return ownLineHeight(font);
 }
 
 bool TextStyle::equals(const TextStyle &other) const
@@ -154,6 +213,7 @@ bool TextStyle::equals(const TextStyle &other) const
             && m_letterSpacing == other.m_letterSpacing && m_lineHeight == other.m_lineHeight
             && m_opticalSize == other.m_opticalSize && m_textScale == other.m_textScale
             && m_nativeTracking == other.m_nativeTracking
+            && m_nativeLineHeight == other.m_nativeLineHeight
             && m_spacingGiven == other.m_spacingGiven
             && m_color == other.m_color
             && m_font == other.m_font;

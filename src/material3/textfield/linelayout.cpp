@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "textfield/linelayout.h"
-#include "typography/textleading.h"
 
 #include <QtGui/QFontInfo>
 #include <QtGui/QFontMetricsF>
@@ -134,9 +133,7 @@ void LineLayout::documentChanged(int from, int charsRemoved, int charsAdded)
     const QFont font = document()->defaultFont();
     const int size = font.pixelSize() > 0 ? font.pixelSize() : QFontInfo(font).pixelSize();
     const QFontMetricsF metrics(font);
-    const qreal height = m_style.lineHeight() == m_lineHeight
-            ? m_style.pixelLineHeightFor(size)
-            : TextLeading::pixelLineHeight(size, m_lineHeight);
+    const qreal height = m_style.pixelLineHeightFor(size, m_lineHeight);
     const qreal baseline = (height + metrics.ascent() - metrics.descent()) / 2;
     const bool otherLines = height != m_height || baseline != m_baseline;
     m_height = height;

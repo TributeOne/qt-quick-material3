@@ -34,6 +34,8 @@ private slots:
     void textScaleHasAMaximum();
     void nativeTracking();
     void nativeTrackingOnlyForTheSystemFont();
+    void nativeLineHeight();
+    void nativeLineHeightOnlyForTheSystemFont();
 };
 
 static Theme::Platform hostPlatform()
@@ -408,6 +410,76 @@ void tst_Theme::nativeTrackingOnlyForTheSystemFont()
     QVERIFY(!theme->textTheme().bodyLarge().nativeTracking());
     QVERIFY(theme->textTheme().bodyLarge().font().letterSpacing()
             != native.bodyLarge().font().letterSpacing());
+}
+
+// Native line height: default false, reported once per change, reset without a parent to false,
+// and apart from native tracking
+void tst_Theme::nativeLineHeight()
+{
+    QObject object;
+    Theme *theme = Theme::qmlAttachedProperties(&object);
+    QCOMPARE(theme->nativeLineHeight(), false);
+    QSignalSpy linesSpy(theme, &Theme::nativeLineHeightChanged);
+    QSignalSpy trackingSpy(theme, &Theme::nativeTrackingChanged);
+    QSignalSpy scaleSpy(theme, &Theme::textScaleChanged);
+
+    theme->setNativeLineHeight(true);
+    theme->setNativeLineHeight(true);
+    QCOMPARE(theme->nativeLineHeight(), true);
+    QCOMPARE(theme->nativeTracking(), false);
+    QCOMPARE(linesSpy.count(), 1);
+    theme->setNativeLineHeight(false);
+    QCOMPARE(theme->nativeLineHeight(), false);
+    QCOMPARE(linesSpy.count(), 2);
+    theme->setNativeLineHeight(true);
+    theme->resetNativeLineHeight();
+    theme->resetNativeLineHeight();
+    QCOMPARE(theme->nativeLineHeight(), false);
+    QCOMPARE(linesSpy.count(), 4);
+    QCOMPARE(trackingSpy.count(), 0);
+    QCOMPARE(scaleSpy.count(), 0);
+
+    theme->setNativeTracking(true);
+    QCOMPARE(theme->nativeLineHeight(), false);
+    QCOMPARE(linesSpy.count(), 4);
+}
+
+// The text theme changes only where the first family is Apple's system font: another family
+// keeps the source's lines, and its styles stay equal
+void tst_Theme::nativeLineHeightOnlyForTheSystemFont()
+{
+    QObject object;
+    Theme *theme = Theme::qmlAttachedProperties(&object);
+    theme->setPlatform(Theme::MacOS);
+    theme->setFontFamily(QStringLiteral("Roboto"));
+    QSignalSpy textThemeSpy(theme, &Theme::textThemeChanged);
+    const Material3::TextTheme roboto = theme->textTheme();
+    theme->setNativeLineHeight(true);
+    QCOMPARE(textThemeSpy.count(), 0);
+    QCOMPARE(theme->textTheme(), roboto);
+    QVERIFY(!theme->textTheme().bodyLarge().nativeLineHeight());
+    QCOMPARE(theme->textTheme().bodyLarge().pixelLineHeight(), 24.0);
+
+    const QString systemFont = QStringLiteral(".AppleSystemUIFont");
+    if (QRawFont::fromFont(QFont(systemFont)).familyName() != systemFont)
+        QSKIP("not an Apple system: no system font to take the lines of");
+    theme->setFontFamily(systemFont);
+    const Material3::TextTheme native = theme->textTheme();
+    QVERIFY(native.bodyLarge().nativeLineHeight());
+    QCOMPARE(native.bodyLarge().lineHeight(), 1.5);
+    QVERIFY(native.bodyLarge().pixelLineHeight() != 24.0);
+    textThemeSpy.clear();
+    theme->setNativeLineHeight(false);
+    QCOMPARE(textThemeSpy.count(), 1);
+    QVERIFY(theme->textTheme() != native);
+    QCOMPARE(theme->textTheme().bodyLarge().pixelLineHeight(), 24.0);
+
+    // the platform's own family, without a fontFamily, where that is the system font (not with
+    // the platform plugin offscreen)
+    theme->resetFontFamily();
+    theme->setNativeLineHeight(true);
+    const bool system = theme->textTheme().bodyLarge().font().families().value(0) == systemFont;
+    QCOMPARE(theme->textTheme().bodyLarge().nativeLineHeight(), system);
 }
 
 QTEST_MAIN(tst_Theme)

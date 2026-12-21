@@ -60,6 +60,8 @@ class Theme : public QQuickAttachedPropertyPropagator
                NOTIFY textScaleChanged FINAL)
     Q_PROPERTY(bool nativeTracking READ nativeTracking WRITE setNativeTracking
                RESET resetNativeTracking NOTIFY nativeTrackingChanged FINAL)
+    Q_PROPERTY(bool nativeLineHeight READ nativeLineHeight WRITE setNativeLineHeight
+               RESET resetNativeLineHeight NOTIFY nativeLineHeightChanged FINAL)
     Q_PROPERTY(SelectionControls selectionControls READ selectionControls
                WRITE setSelectionControls RESET resetSelectionControls
                NOTIFY selectionControlsChanged FINAL)
@@ -192,6 +194,16 @@ public:
     void setNativeTracking(bool nativeTracking);
     void resetNativeTracking();
 
+    // Whether text in Apple's system font has the lines of the system's own text views: the
+    // font's own line height (ascent, descent and leading) for the size it is drawn at, in
+    // place of the source's multiple of the font size. Default: false, the source's lines.
+    // Only where the first family of the text theme is the system font by Qt's name for it,
+    // .AppleSystemUIFont, as with nativeTracking; other families keep the source's lines. The
+    // two are independent. textTheme carries it (textstyle.h).
+    bool nativeLineHeight() const { return m_inputs.nativeLineHeight; }
+    void setNativeLineHeight(bool nativeLineHeight);
+    void resetNativeLineHeight();
+
     // Default: PlatformControls. The text controls tell the platform when they get the focus
     // (EditorHints).
     SelectionControls selectionControls() const { return m_inputs.selectionControls; }
@@ -297,6 +309,7 @@ signals:
     void colorSchemeSeedChanged();
     void textScaleChanged();
     void nativeTrackingChanged();
+    void nativeLineHeightChanged();
     void selectionControlsChanged();
     void selectionLookChanged();
     void selectionShareChanged();
@@ -326,6 +339,7 @@ private:
         QColor colorSchemeSeed;
         qreal textScale = 1.0;
         bool nativeTracking = false;
+        bool nativeLineHeight = false;
         // no value: the platform's
         std::optional<VisualDensity> visualDensity;
         std::optional<TapTargetSize> tapTargetSize;
@@ -356,6 +370,7 @@ private:
         VisualDensityInput = 0x400,
         TapTargetSizeInput = 0x800,
         NativeTrackingInput = 0x1000,
+        NativeLineHeightInput = 0x2000,
     };
 
     // the property is named like the constant, which a member function cannot be

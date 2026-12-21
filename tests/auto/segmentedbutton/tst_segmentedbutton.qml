@@ -488,6 +488,74 @@ TestCase {
         compare(checked.bottomPadding, 0);
     }
 
+    // At a text scale above 1 the paddings shrink as a TextButton's
+    // (text_button.dart:459-471), with an icon as segmented_button.dart:600-614 has them, and
+    // so does the gap (:615-623): [start, end, top and bottom]
+    function test_textScale_data(): var {
+        return [
+            {
+                "tag": "1.5",
+                "scale": 1.5,
+                "plain": [10, 10, 4],
+                "icon": [8, 10, 4],
+                "gap": 6
+            },
+            {
+                "tag": "2",
+                "scale": 2,
+                "plain": [8, 8, 0],
+                "icon": [4, 4, 0],
+                "gap": 4
+            },
+            {
+                "tag": "3.5",
+                "scale": 3.5,
+                "plain": [4, 4, 0],
+                "icon": [4, 4, 0],
+                "gap": 4
+            },
+            {
+                "tag": "1",
+                "scale": 1,
+                "plain": [12, 12, 8],
+                "icon": [12, 16, 8],
+                "gap": 8
+            }
+        ];
+    }
+
+    function test_textScale(data: var) {
+        const stage = createStage(Theme.IOS, false);
+        stage.Theme.textScale = data.scale;
+        const button = createButton(stage, {});
+        const plain = segment(button, 0);
+        const checked = segment(button, 1);
+        compare(plain.leftPadding, data.plain[0]);
+        compare(plain.rightPadding, data.plain[1]);
+        compare(plain.topPadding, data.plain[2]);
+        compare(plain.bottomPadding, data.plain[2]);
+        compare(checked.leftPadding, data.icon[0]);
+        compare(checked.rightPadding, data.icon[1]);
+        compare(checked.topPadding, data.icon[2]);
+        const icon = box(checked, checked.iconItem);
+        const label = box(checked, checked.labelItem);
+        fuzzyCompare(label.x - icon.x, 18 + data.gap, 0.001, "gap");
+    }
+
+    // The room for the tap target takes the style's fontSize, labelLarge's 14, which the text
+    // scale does not change (segmented_button.dart:683-696): 48 - max(14, 40) = 8 at every
+    // scale, not 48 - 42 = 6 of a font scaled by 3
+    function test_tapTargetAtATextScale() {
+        const stage = createStage(Theme.IOS, false);
+        for (const scale of [1, 3]) {
+            stage.Theme.textScale = scale;
+            const button = createButton(stage, {});
+            compare(button.topInset, 4, "scale " + scale);
+            compare(button.bottomInset, 4, "scale " + scale);
+            button.destroy();
+        }
+    }
+
     // A tap selects the segment in place of the selected one; a tap on the only selected
     // segment does nothing (segmented_button.dart:503-526). The button reports the new
     // selection and leaves its own as it is: the app owns it.

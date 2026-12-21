@@ -67,7 +67,8 @@ double SliderMotion::easedAt(double value)
     return easeInOut.transform(value);
 }
 
-double SliderMotion::indicatorShift(double boxWidth, double center, double windowWidth)
+double SliderMotion::indicatorShift(double boxWidth, double center, double windowWidth,
+                                    double textScale)
 {
     static constexpr double edgePadding = 8.0;
     const double overflowLeft = std::max(0.0, boxWidth / 2.0 - center + edgePadding);
@@ -75,9 +76,10 @@ double SliderMotion::indicatorShift(double boxWidth, double center, double windo
             std::max(0.0, boxWidth / 2.0 - (windowWidth - center - edgePadding));
     if (boxWidth < windowWidth)
         return overflowLeft - overflowRight;
+    // slider_parts.dart:893, 895
     if (overflowLeft - overflowRight > 0.0)
-        return overflowLeft - edgePadding;
-    return -overflowRight + edgePadding;
+        return overflowLeft - edgePadding * textScale;
+    return -overflowRight + edgePadding * textScale;
 }
 
 SliderMotion::SliderMotion(QObject *parent) : QObject(parent), m_input(this)

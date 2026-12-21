@@ -12,11 +12,13 @@
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
 #include <QtQml/qqml.h>
+#include <QtQml/qqmlinfo.h>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QStyleHints>
 #include <QtCore/QList>
 #include <QtCore/QMetaProperty>
 #include <QtCore/QMutex>
+#include <QtCore/QtNumeric>
 
 #include <utility>
 
@@ -145,7 +147,9 @@ bool Theme::Inputs::operator==(const Inputs &other) const
 bool Theme::Inputs::resolvesAs(const Inputs &other) const
 {
     return brightness == other.brightness && platform == other.platform
-            && fontFamily == other.fontFamily && colorSchemeSeed == other.colorSchemeSeed;
+            && fontFamily == other.fontFamily && colorSchemeSeed == other.colorSchemeSeed
+            && textScale == other.textScale && visualDensity == other.visualDensity
+            && tapTargetSize == other.tapTargetSize;
 }
 
 Theme::Theme(QObject *parent)
@@ -252,6 +256,60 @@ void Theme::setColorSchemeSeed(const QColor &colorSchemeSeed)
 void Theme::resetColorSchemeSeed()
 {
     resetInput(ColorSchemeSeedInput);
+}
+
+void Theme::setTextScale(qreal textScale)
+{
+    // TextScaler.linear asserts textScaleFactor >= 0 (flutter 3.47.9:
+    // painting/text_scaler.dart:79), and its scale() a finite font size (:87): a factor that
+    // is not finite would give none. Refused here, as a warning in place of the assert.
+    // Above maximumTextScale it is refused too (theme.h): the source has no maximum.
+    if (!qIsFinite(textScale) || textScale < 0 || textScale > maximumTextScale) {
+        qmlWarning(parent() ? parent() : this)
+                << "Theme.textScale " << textScale << " is refused: a number from 0 to "
+                << maximumTextScale << " is needed; it stays " << m_inputs.textScale;
+        return;
+    }
+    Inputs inputs = m_inputs;
+    inputs.textScale = textScale;
+    setExplicit(TextScaleInput, inputs);
+}
+
+void Theme::resetTextScale()
+{
+    resetInput(TextScaleInput);
+}
+
+void Theme::setVisualDensity(const VisualDensity &visualDensity)
+{
+    // made from a name the source does not have (visualdensity.h): refused as a text scale
+    // out of range is
+    if (!visualDensity.isValid()) {
+        qmlWarning(parent() ? parent() : this)
+                << "Theme.visualDensity: a density of an unknown name is refused; it stays "
+                << (m_explicit & VisualDensityInput ? "the one set" : "the platform's");
+        return;
+    }
+    Inputs inputs = m_inputs;
+    inputs.visualDensity = visualDensity;
+    setExplicit(VisualDensityInput, inputs);
+}
+
+void Theme::resetVisualDensity()
+{
+    resetInput(VisualDensityInput);
+}
+
+void Theme::setTapTargetSize(TapTargetSize tapTargetSize)
+{
+    Inputs inputs = m_inputs;
+    inputs.tapTargetSize = tapTargetSize;
+    setExplicit(TapTargetSizeInput, inputs);
+}
+
+void Theme::resetTapTargetSize()
+{
+    resetInput(TapTargetSizeInput);
 }
 
 void Theme::setSelectionControls(SelectionControls selectionControls)
@@ -426,16 +484,16 @@ void Theme::setSource(Theme *source)
     for (const QMetaObject::Connection &connection : std::as_const(m_sourceConnections))
         disconnect(connection);
     m_sourceConnections.clear();
+    if (m_source)
+        m_source->m_followers.removeAll(this);
     m_source = source;
     if (!source)
         return;
-    using Signal = void (Theme::*)();
-    for (const Signal signal : { &Theme::brightnessChanged, &Theme::platformChanged,
-                                 &Theme::fontFamilyChanged, &Theme::colorSchemeSeedChanged,
-                                 &Theme::selectionControlsChanged, &Theme::selectionLookChanged,
-                                 &Theme::selectionShareChanged,
-                                 &Theme::selectionMenuChanged, &Theme::selectionLoupeChanged })
-        m_sourceConnections.append(connect(source, signal, this, &Theme::inheritFromSource));
+    // The source tells this object of every change of an input, also one whose resolved
+    // value stays the same (a density set equal to the platform's): a signal per resolved
+    // value would miss it. A follower that is gone leaves a null behind, taken away here.
+    source->m_followers.removeIf([](const QPointer<Theme> &follower) { return !follower; });
+    source->m_followers.append(this);
     // The item or window the source is attached to goes before the source; the popup's
     // parent property is not read again while it goes.
     if (source->parent()) {
@@ -463,6 +521,12 @@ Theme::Inputs Theme::inheritedInputs(const Theme *parent) const
         inputs.fontFamily = m_inputs.fontFamily;
     if (m_explicit & ColorSchemeSeedInput)
         inputs.colorSchemeSeed = m_inputs.colorSchemeSeed;
+    if (m_explicit & TextScaleInput)
+        inputs.textScale = m_inputs.textScale;
+    if (m_explicit & VisualDensityInput)
+        inputs.visualDensity = m_inputs.visualDensity;
+    if (m_explicit & TapTargetSizeInput)
+        inputs.tapTargetSize = m_inputs.tapTargetSize;
     if (m_explicit & SelectionControlsInput)
         inputs.selectionControls = m_inputs.selectionControls;
     if (m_explicit & SelectionLookInput)
@@ -513,6 +577,8 @@ void Theme::setInputs(const Inputs &inputs)
         emit fontFamilyChanged();
     if (old.colorSchemeSeed != m_inputs.colorSchemeSeed)
         emit colorSchemeSeedChanged();
+    if (old.textScale != m_inputs.textScale)
+        emit textScaleChanged();
     if (old.selectionControls != m_inputs.selectionControls)
         emit selectionControlsChanged();
     if (old.selectionLook != m_inputs.selectionLook)
@@ -523,6 +589,14 @@ void Theme::setInputs(const Inputs &inputs)
         emit selectionMenuChanged();
     if (old.selectionLoupe != m_inputs.selectionLoupe)
         emit selectionLoupeChanged();
+
+    // the popups that follow this object (setSource()); a copy, as a follower can change its
+    // source while it takes the change
+    const QList<QPointer<Theme>> followers = m_followers;
+    for (const QPointer<Theme> &follower : followers) {
+        if (follower)
+            follower->inheritFromSource();
+    }
 
     const auto children = attachedChildren();
     for (QQuickAttachedPropertyPropagator *child : children) {
@@ -544,13 +618,16 @@ void Theme::resolve()
             ? seedColorScheme(m_inputs.colorSchemeSeed, dark)
             : dark ? ColorScheme::dark() : ColorScheme::light();
 
-    // theme_data.dart:599-606
+    // theme_data.dart:599-606, scaled as the source's text is drawn with the TextScaler of
+    // its MediaQuery (textstyle.h)
     const TextTheme textTheme = Typography::textTheme(m_inputs.platform, colorScheme,
-                                                      m_inputs.fontFamily);
-    // theme_data.dart:491
-    const VisualDensity visualDensity = defaultDensityForPlatform(m_inputs.platform);
-    // theme_data.dart:479-488
-    const TapTargetSize tapTargetSize = defaultTapTargetSize(m_inputs.platform);
+                                                      m_inputs.fontFamily, m_inputs.textScale);
+    // theme_data.dart:491: visualDensity ??= the platform's
+    const VisualDensity visualDensity =
+            m_inputs.visualDensity.value_or(defaultDensityForPlatform(m_inputs.platform));
+    // theme_data.dart:479-488: materialTapTargetSize ??= the platform's
+    const TapTargetSize tapTargetSize =
+            m_inputs.tapTargetSize.value_or(defaultTapTargetSize(m_inputs.platform));
 
     // first all values, so that a binding that runs on one signal reads values that fit
     // together: a scheme of the brightness, text in the scheme's color

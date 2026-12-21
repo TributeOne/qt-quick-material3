@@ -390,7 +390,7 @@ T.TextField {
         inputFont: control.font
         // The line of bodyLarge, 24, and the same multiple for a font size of the app's
         // (generated/typography_defaults_m3.g.dart:135; textleading.h)
-        inputLineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.bodyLarge.lineHeight)
+        inputLineHeight: control.Theme.textTheme.bodyLarge.pixelLineHeightFor(control.font.pixelSize)
         inputStart: decoration.mirrored ? control.rightPadding - control.cursorWidth - 1 : control.leftPadding
         inputEnd: decoration.mirrored ? control.leftPadding : control.rightPadding
 

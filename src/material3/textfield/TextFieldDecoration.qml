@@ -23,8 +23,7 @@ import Material3
 // Not ported, because nothing needs it yet: isDense, isCollapsed, suffixText, the counter,
 // helperMaxLines and errorMaxLines, floatingLabelBehavior and
 // floatingLabelAlignment (the defaults are ported: the label floats by itself, at the
-// start), alignLabelWithHint, the icon outside the container, the scaling of the room for
-// the floated label with the system's text size (input_decorator.dart:2663).
+// start), alignLabelWithHint, the icon outside the container.
 //
 // Differences from the source:
 // - A change of direction in the middle of an animation. The source's controllers run
@@ -128,10 +127,12 @@ Item {
     // input_decorator.dart:860
     readonly property real densityOffset: root.Theme.visualDensity.baseSizeAdjustment.y
     // The room above the input for the floated label of a field with an underline: 4, the
-    // gap, and the floated label's font (input_decorator.dart:2661-2664); none in an
-    // outlined field (input_decorator.dart:2690), where the outline's own rule gives 0 as
-    // well (input_decorator.dart:1070-1072)
-    readonly property real topHeight: !root.hasLabel || root.outlined ? 0 : 4 + root.finalLabelScale * labelLine.font.pixelSize
+    // gap, and the floated label's font, both scaled by the text scale
+    // (textScaler.scale(4 + 0.75 * labelStyle.fontSize), input_decorator.dart:2661-2664),
+    // with the label's style bodyLarge (generated/input_decorator_defaults_m3.g.dart:118);
+    // none in an outlined field (input_decorator.dart:2690), where the outline's own rule
+    // gives 0 as well (input_decorator.dart:1070-1072)
+    readonly property real topHeight: !root.hasLabel || root.outlined ? 0 : root.Theme.textScale * (4 + root.finalLabelScale * root.Theme.textTheme.bodyLarge.fontSize)
     // input_decorator.dart:1126-1136
     readonly property real contentHeight: Math.max(root.hasPrefixIcon || root.hasSuffixIcon ? root.iconSlotHeight : 0, root.topHeight + root.contentPaddingTop + root.inputHeight + root.contentPaddingBottom + root.densityOffset)
     // input_decorator.dart:1137-1139

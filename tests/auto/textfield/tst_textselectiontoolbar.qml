@@ -803,6 +803,45 @@ TestCase {
         compare(cut.rightPadding, 9.5);
     }
 
+    // The buttons' texts set their own size, which the scaler of the MediaQuery scales as any
+    // Text's (flutter 3.47.9: widgets/text.dart:750): 14 in material_ui's buttons, 15 and 14
+    // in cupertino_ui's
+    function test_buttonTextScale_data(): list<var> {
+        return [
+            {
+                "tag": "2",
+                "scale": 2,
+                "material": 28,
+                "cupertino": 30,
+                "desktop": 28
+            },
+            {
+                "tag": "1.3",
+                "scale": 1.3,
+                "material": 18,
+                "cupertino": 20,
+                "desktop": 18
+            },
+            {
+                "tag": "1",
+                "scale": 1,
+                "material": 14,
+                "cupertino": 15,
+                "desktop": 14
+            }
+        ];
+    }
+
+    function test_buttonTextScale(row: var) {
+        const buttons = createTemporaryObject(scaledButtonsComponent, testCase, {
+            "factor": row.scale
+        }) as ScaledButtons;
+        verify(buttons);
+        compare(buttons.material.font.pixelSize, row.material);
+        compare((buttons.cupertino.contentItem.children[0] as Text).font.pixelSize, row.cupertino);
+        compare((buttons.desktop.contentItem as Text).font.pixelSize, row.desktop);
+    }
+
     name: "TextSelectionToolbar"
     when: windowShown
     width: 400
@@ -878,6 +917,39 @@ TestCase {
             visible: false
             text: "Clipboard text"
         }
+    }
+
+    component ScaledButtons: Item {
+        property alias material: materialButton
+        property alias cupertino: cupertinoButton
+        property alias desktop: desktopButton
+        property real factor: 1
+
+        Theme.textScale: factor
+
+        TextSelectionToolbarButton {
+            id: materialButton
+
+            text: "Copy"
+        }
+
+        CupertinoTextSelectionToolbarButton {
+            id: cupertinoButton
+
+            text: "Copy"
+        }
+
+        CupertinoDesktopTextSelectionToolbarButton {
+            id: desktopButton
+
+            text: "Copy"
+        }
+    }
+
+    Component {
+        id: scaledButtonsComponent
+
+        ScaledButtons {}
     }
 
     component NarrowWindow: Window {

@@ -22,7 +22,8 @@ import Material3
 // - The size is a TextButton's: at least 64 x 40, changed by the visual density, and the
 //   tap target of the theme (text_button_defaults_m3.g.dart:69-70; SB:550-570 leaves the
 //   style's minimumSize out). The paddings are 12 and 8 without an icon
-//   (text_button.dart:465) and 12 at the start, 16 at the end with one (SB:604-614). The
+//   (text_button.dart:465) and 12 at the start, 16 at the end with one (SB:604-614), and
+//   shrink with the text scale as a TextButton's (text_button.dart:459-471, SB:600-614). The
 //   SegmentedButton gives every segment the same size, so the segment is always given its
 //   size.
 // - The shape is a rectangle without rounded corners (SB:561). The SegmentedButton clips
@@ -42,7 +43,7 @@ import Material3
 //   button_style_button.dart:578-582).
 // - The icon is the check while the segment is selected and the SegmentedButton shows it,
 //   the segment's own icon else (SB:582-586), 18 pixels (DEF:82), 8 before the label
-//   (SB:621-627).
+//   (SB:621-627), less at a text scale above 1 (SB:615-623).
 //
 // The segment's tooltip is a Tooltip around the button (SB:647-648).
 //
@@ -50,8 +51,7 @@ import Material3
 // area), labelItem the lines of the label and iconItem the square of the icon (null where
 // there is none). The segment itself is its tap target.
 //
-// Known deviations from the source: those of TextButton (see TextButton.qml), and the gap
-// does not follow a text scale of the system (SB:615-623).
+// Known deviations from the source: those of TextButton (see TextButton.qml).
 T.Button {
     id: control
 
@@ -174,12 +174,13 @@ T.Button {
         // minimumSize (text_button_defaults_m3.g.dart:69-70)
         minimumWidth: 64
         minimumHeight: 40
-        // padding: 12 to the left and right, 8 above and below (text_button.dart:465); with
-        // an icon 12 at the start and 16 at the end (SB:604-614)
-        paddingStart: 12
-        paddingEnd: control.icon.name !== "" ? 16 : 12
-        paddingTop: 8
-        paddingBottom: 8
+        // padding: 12 to the left and right, 8 above and below, scaled as a TextButton's
+        // (text_button.dart:459-471); with an icon 12 at the start and 16 at the end, 4 to
+        // the sides at the text scale 2 and 3 (SB:600-614)
+        paddingStart: control.icon.name !== "" ? geometry.scaledPadding(12, 4, 4) : geometry.scaledPadding(12, 8, 4)
+        paddingEnd: control.icon.name !== "" ? geometry.scaledPadding(16, 4, 4) : geometry.scaledPadding(12, 8, 4)
+        paddingTop: geometry.scaledPadding(8, 0, 0)
+        paddingBottom: geometry.scaledPadding(8, 0, 0)
     }
 
     contentItem: ButtonContent {
@@ -187,13 +188,13 @@ T.Button {
 
         text: control.text
         font: control.font
-        lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.labelLarge.lineHeight)
+        lineHeight: control.Theme.textTheme.labelLarge.pixelLineHeightFor(control.font.pixelSize)
         color: defaults.foregroundColor
         iconName: control.icon.name
         // iconSize (DEF:82)
         iconSize: 18
-        // Row.spacing (SB:623)
-        spacing: 8
+        // Row.spacing (SB:615-623)
+        spacing: geometry.iconSpacing
         mirrored: control.mirrored
     }
 

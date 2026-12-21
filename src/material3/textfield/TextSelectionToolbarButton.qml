@@ -73,7 +73,9 @@ T.Button {
     // 14 and the weight 400 (text_selection_toolbar_text_button.dart:173-177, see above), with a
     // spacing of -0.15 in the menu (desktop_text_selection_toolbar_button.dart:12-17)
     font.family: control.Theme.textTheme.labelLarge.font.family
-    font.pixelSize: 14
+    // scaled by Theme.textScale as a Text is with the MediaQuery's scaler (flutter 3.47.9:
+    // widgets/text.dart:750), rounded as every size of the text theme (textstyle.h)
+    font.pixelSize: control.Theme.textTheme.labelLarge.copyWith(14).font.pixelSize
     font.letterSpacing: control.desktop ? -0.15 : 0
     font.weight: Font.Normal
     // The keyboard gives the focus, a tap or a click does not, as with the style's buttons

@@ -110,8 +110,10 @@ public:
     static double easedAt(double value);
     // How far the box of the value indicator, as wide as it is drawn at the moment, moves
     // towards the middle of the window to stay 8 away from its edges; center is that of the
-    // thumb in the window (slider_parts.dart:863-897)
-    Q_INVOKABLE static double indicatorShift(double boxWidth, double center, double windowWidth);
+    // thumb in the window (slider_parts.dart:863-897). Where the box is wider than the window
+    // the 8 are multiplied by the indicator's text scale (slider_parts.dart:893, 895).
+    Q_INVOKABLE static double indicatorShift(double boxWidth, double center, double windowWidth,
+                                             double textScale = 1.0);
 
     QQuickItem *control() const { return m_input.control(); }
     // A Slider of Qt's templates; the end of its pressed is the end of every press

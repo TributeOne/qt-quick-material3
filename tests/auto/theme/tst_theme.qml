@@ -45,6 +45,33 @@ TestCase {
         }
     }
 
+    // A popup that sets its own text scale
+    component OwnScaleWindow: ApplicationWindow {
+        property alias pane: ownScalePane
+        property alias popup: ownScalePopup
+        property alias popupContent: ownScaleContent
+
+        width: 200
+        height: 200
+        visible: true
+
+        Item {
+            id: ownScalePane
+
+            anchors.fill: parent
+
+            Popup {
+                id: ownScalePopup
+
+                Theme.textScale: 0.9
+
+                Item {
+                    id: ownScaleContent
+                }
+            }
+        }
+    }
+
     function createTree(): Tree {
         return createTemporaryObject(treeComponent, testCase) as Tree;
     }
@@ -77,6 +104,7 @@ TestCase {
         compare(tree.Theme.fontFamily, "");
         verify(!tree.Theme.colorSchemeSeed.valid);
         compare(tree.Theme.dark, Application.styleHints.colorScheme === Qt.ColorScheme.Dark);
+        compare(tree.Theme.textScale, 1);
     }
 
     function test_enumerators() {
@@ -339,6 +367,155 @@ TestCase {
         compare(window.popupContent.Theme.selectionLoupe, loupe);
     }
 
+    // The text scale: 1 unless set, inherited as the other inputs are, a value equal to the
+    // inherited one stays, reset to the parent's or, without a parent, to 1
+    function test_textScaleInherited() {
+        const tree = createTree();
+        compare(tree.grandchild.Theme.textScale, 1);
+        textScaleSpy.target = tree.grandchild.Theme;
+        textScaleSpy.clear();
+
+        tree.Theme.textScale = 1.3;
+        compare(tree.child.Theme.textScale, 1.3);
+        compare(tree.grandchild.Theme.textScale, 1.3);
+        compare(textScaleSpy.count, 1);
+        tree.Theme.textScale = 1.3;
+        compare(textScaleSpy.count, 1);
+
+        tree.child.Theme.textScale = 0.82;
+        compare(tree.Theme.textScale, 1.3);
+        compare(tree.grandchild.Theme.textScale, 0.82);
+        compare(textScaleSpy.count, 2);
+        tree.Theme.textScale = 2;
+        compare(tree.grandchild.Theme.textScale, 0.82);
+        compare(textScaleSpy.count, 2);
+
+        tree.child.Theme.textScale = undefined;
+        compare(tree.grandchild.Theme.textScale, 2);
+        compare(textScaleSpy.count, 3);
+        tree.Theme.textScale = undefined;
+        compare(tree.Theme.textScale, 1);
+        compare(tree.grandchild.Theme.textScale, 1);
+        compare(textScaleSpy.count, 4);
+        textScaleSpy.target = null;
+    }
+
+    // TextScaler.linear asserts a factor of at least 0 (flutter 3.47.9:
+    // painting/text_scaler.dart:79): such a value is refused with a warning
+    function test_textScaleRefusesValues() {
+        const tree = createTree();
+        tree.Theme.textScale = 1.5;
+        for (const value of [-1, NaN, Infinity]) {
+            ignoreWarning(/textScale/);
+            tree.Theme.textScale = value;
+            compare(tree.Theme.textScale, 1.5, String(value));
+        }
+        tree.Theme.textScale = 0;
+        compare(tree.Theme.textScale, 0);
+    }
+
+    // A popup takes the text scale of its parent item, also a change while it is open
+    function test_textScaleOfAPopup() {
+        const window = createTemporaryObject(windowComponent, testCase) as PopupWindow;
+        verify(window);
+        window.Theme.textScale = 1.3;
+        window.popup.open();
+        compare(window.popup.Theme.textScale, 1.3);
+        compare(window.popupContent.Theme.textScale, 1.3);
+        compare(window.popupContent.Theme.textTheme.bodyMedium.font.pixelSize, 18);
+
+        window.pane.Theme.textScale = 2;
+        compare(window.popup.Theme.textScale, 2);
+        compare(window.popupContent.Theme.textScale, 2);
+        compare(window.popupContent.Theme.textTheme.bodyMedium.font.pixelSize, 28);
+        window.pane.Theme.textScale = undefined;
+        compare(window.popupContent.Theme.textScale, 1.3);
+        window.popup.close();
+    }
+
+    // A scale above Theme.maximumTextScale (100) is refused with a warning, as a negative one is
+    function test_textScaleMaximum() {
+        const tree = createTree();
+        tree.Theme.textScale = 1.5;
+        for (const value of [100.5, 1e9, 1e300]) {
+            ignoreWarning(/textScale/);
+            tree.Theme.textScale = value;
+            compare(tree.Theme.textScale, 1.5, String(value));
+        }
+        tree.Theme.textScale = 100;
+        compare(tree.Theme.textScale, 100);
+        compare(tree.grandchild.Theme.textTheme.bodyMedium.font.pixelSize, 1400);
+    }
+
+    // A popup that sets its own text scale keeps it whatever its parent item's becomes, and
+    // takes the parent's other inputs all the same
+    function test_popupKeepsItsOwnTextScale() {
+        const window = createTemporaryObject(ownScaleComponent, testCase) as OwnScaleWindow;
+        verify(window);
+        window.popup.open();
+        compare(window.popupContent.Theme.textScale, 0.9);
+        window.pane.Theme.textScale = 2;
+        window.Theme.textScale = 1.3;
+        compare(window.popup.Theme.textScale, 0.9);
+        compare(window.popupContent.Theme.textScale, 0.9);
+        compare(window.popupContent.Theme.textTheme.bodyMedium.font.pixelSize, 13); // 12.6
+        window.pane.Theme.platform = Theme.Android;
+        compare(window.popupContent.Theme.platform, Theme.Android);
+        compare(window.popupContent.Theme.textScale, 0.9);
+        window.pane.Theme.textScale = undefined;
+        compare(window.popupContent.Theme.textScale, 0.9);
+        window.popup.close();
+    }
+
+    // A popup hears of its parent item's inputs once per change, and not at all without one: a
+    // value set again, or a change on an item it does not follow
+    function test_popupHearsOncePerChange() {
+        const window = createTemporaryObject(windowComponent, testCase) as PopupWindow;
+        verify(window);
+        window.Theme.platform = Theme.Android;
+        window.popup.open();
+        const theme = window.popup.Theme;
+        popupScaleSpy.target = theme;
+        popupTextThemeSpy.target = theme;
+        popupDensitySpy.target = theme;
+        popupPlatformSpy.target = theme;
+
+        window.pane.Theme.textScale = 1.3;
+        compare(popupScaleSpy.count, 1);
+        compare(popupTextThemeSpy.count, 1);
+        compare(popupDensitySpy.count, 0);
+        window.pane.Theme.textScale = 1.3;
+        compare(popupScaleSpy.count, 1);
+        compare(popupTextThemeSpy.count, 1);
+
+        // Android's standard density is what the popup has: set on the parent, it changes
+        // nothing in the popup, but holds there when the platform changes
+        window.pane.Theme.visualDensity = "standard";
+        compare(popupDensitySpy.count, 0);
+        window.pane.Theme.platform = Theme.MacOS;
+        compare(popupPlatformSpy.count, 1);
+        compare(popupDensitySpy.count, 0);
+        compare(theme.visualDensity.vertical, 0);
+        window.pane.Theme.visualDensity = "compact";
+        compare(popupDensitySpy.count, 1);
+        window.pane.Theme.visualDensity = "compact";
+        compare(popupDensitySpy.count, 1);
+
+        // an item the popup does not follow
+        const other = createTree();
+        other.Theme.textScale = 3;
+        other.Theme.platform = Theme.Windows;
+        compare(popupScaleSpy.count, 1);
+        compare(popupTextThemeSpy.count, 2); // the platform's family: macOS
+        compare(popupPlatformSpy.count, 1);
+        compare(popupDensitySpy.count, 1);
+        window.popup.close();
+        popupScaleSpy.target = null;
+        popupTextThemeSpy.target = null;
+        popupDensitySpy.target = null;
+        popupPlatformSpy.target = null;
+    }
+
     Component {
         id: toolComponent
 
@@ -398,6 +575,42 @@ TestCase {
         id: windowComponent
 
         PopupWindow {}
+    }
+
+    Component {
+        id: ownScaleComponent
+
+        OwnScaleWindow {}
+    }
+
+    SignalSpy {
+        id: popupScaleSpy
+
+        signalName: "textScaleChanged"
+    }
+
+    SignalSpy {
+        id: popupTextThemeSpy
+
+        signalName: "textThemeChanged"
+    }
+
+    SignalSpy {
+        id: popupDensitySpy
+
+        signalName: "visualDensityChanged"
+    }
+
+    SignalSpy {
+        id: popupPlatformSpy
+
+        signalName: "platformChanged"
+    }
+
+    SignalSpy {
+        id: textScaleSpy
+
+        signalName: "textScaleChanged"
     }
 
     SignalSpy {

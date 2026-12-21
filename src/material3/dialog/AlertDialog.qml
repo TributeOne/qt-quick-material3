@@ -94,6 +94,7 @@ Dialog {
     header: DialogHeader {
         dialog: control
         titleStyle: control.titleTextStyle
+        paddingScale: control.paddingScale
         icon: control.icon
         iconColor: control.iconColor
     }

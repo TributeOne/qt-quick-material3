@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtTest
 import Material3
+import "../pixels.js" as Pixels
 
 // AppBar (app_bar.dart, generated/app_bar_defaults_m3.g.dart) with BackButton and
 // CloseButton (action_buttons.dart): the height, the colors and the scrolled-under fill,
@@ -107,6 +108,123 @@ TestCase {
         compare(bar.rightPadding, 0);
     }
 
+    // toolbarHeight: the widget's value, kToolbarHeight 56 by default (app_bar.dart:951-952,
+    // constants.dart:30). The leading slot stays 56 wide (_kLeadingWidth, app_bar.dart:45)
+    // and as high as the toolbar; the title and the actions stay in its vertical middle
+    // (navigation_toolbar.dart:105-128, 156-157).
+    function test_toolbarHeight() {
+        const stage = createStage(Theme.Android);
+        const bar = stage.bar;
+        compare(bar.toolbarHeight, 56);
+        bar.title = "Settings";
+        bar.leading = stage.ownLeading;
+        bar.actions = [testCase.createIconButton("search")];
+        waitForItemPolished(bar.actionsItem);
+
+        bar.toolbarHeight = 48;
+        compare(bar.implicitHeight, 48);
+        compare(bar.height, 48);
+        compare(bar.background.height, 48);
+        compare(stage.ownLeading.width, 56);
+        compare(stage.ownLeading.height, 48);
+        // the line of titleLarge, 28 high
+        compare(rectOf(bar.titleItem, bar).y, 10);
+        compare(rectOf(bar.titleItem, bar).x, 72);
+        compare(rectOf(bar.actionsItem, bar).y, 0);
+
+        // with the paddings of the window's insets
+        const root = testCase.Window.contentItem;
+        try {
+            setInsets(root, 0, 24, 0, 0);
+            compare(bar.implicitHeight, 48 + 24);
+            compare(rectOf(bar.titleItem, bar).y, 24 + 10);
+        } finally {
+            setInsets(root, 0, 0, 0, 0);
+        }
+
+        bar.toolbarHeight = 72;
+        compare(bar.height, 72);
+        compare(stage.ownLeading.height, 72);
+        compare(rectOf(bar.titleItem, bar).y, 22);
+        compare(rectOf(bar.actionsItem, bar).y, 12);
+    }
+
+    // A toolbar lower than its items: the source lays the toolbar out at toolbarHeight inside
+    // a ClipRect (app_bar.dart:51-69, 1179-1182), so nothing of it is drawn or takes a tap
+    // outside the bar. At 40 the back button, 48 high with Theme.Padded, and an action 60
+    // high reach beyond the bar and are cut; at 48 the button fits.
+    function test_toolbarLowerThanItsItems() {
+        const stage = createStage(Theme.Android);
+        const bar = stage.bar;
+        // inside the test's window, which is 200 wide: an image of the stage is cut there
+        stage.width = 180;
+        bar.title = "Settings";
+        bar.canPop = true;
+        const tall = createTemporaryObject(tallActionComponent, testCase) as TallAction;
+        verify(tall);
+        bar.actions = [tall];
+        waitForItemPolished(bar.actionsItem);
+        backSpy.target = bar;
+        backSpy.clear();
+
+        bar.toolbarHeight = 40;
+        compare(bar.height, 40);
+        const back = bar.leadingItem;
+        verify(back !== null);
+        compare(back.height, 48);
+        compare(rectOf(back, bar).y, -4);
+        compare(rectOf(tall, bar).y, -10);
+        const tallX = Math.round(rectOf(tall, bar).x + 15);
+        waitForRendering(stage);
+        let image = grabImage(stage);
+
+        verify(Qt.colorEqual(Pixels.at(image, stage, tallX, 20), "#ff0000"), "the action within the bar");
+        verify(!Qt.colorEqual(Pixels.at(image, stage, tallX, 44), "#ff0000"), "nothing of the action below the bar");
+        // a press below the bar where the button would reach
+        mouseClick(bar, 28, 42);
+        mouseClick(bar, tallX, 46);
+        compare(backSpy.count, 0);
+        compare(tall.presses, 0);
+        mouseClick(bar, 28, 20);
+        compare(backSpy.count, 1);
+        mouseClick(bar, tallX, 20);
+        compare(tall.presses, 1);
+
+        // 48: the button of 48 fits, all of it takes taps
+        bar.toolbarHeight = 48;
+        compare(bar.height, 48);
+        compare(rectOf(back, bar).y, 0);
+        mouseClick(bar, 28, 46);
+        compare(backSpy.count, 2);
+        mouseClick(bar, 28, 1);
+        compare(backSpy.count, 3);
+
+        // 0: nothing is drawn or takes a tap
+        bar.toolbarHeight = 0;
+        compare(bar.implicitHeight, 0);
+        compare(bar.height, 0);
+        waitForRendering(stage);
+        image = grabImage(stage);
+        verify(!Qt.colorEqual(Pixels.at(image, stage, tallX, 5), "#ff0000"), "nothing of the action at 0");
+        mouseClick(bar, 28, 2);
+        mouseClick(bar, tallX, 2);
+        compare(backSpy.count, 3);
+        compare(tall.presses, 1);
+
+        // a negative height is 0
+        bar.toolbarHeight = -20;
+        compare(bar.implicitHeight, 0);
+        compare(bar.height, 0);
+        const root = testCase.Window.contentItem;
+        try {
+            setInsets(root, 0, 24, 0, 0);
+            compare(bar.implicitHeight, 24);
+        } finally {
+            setInsets(root, 0, 0, 0, 0);
+        }
+        backSpy.target = null;
+    }
+
     // backgroundColor surface, foregroundColor onSurface
     // (generated/app_bar_defaults_m3.g.dart:25, 28); the title is titleLarge in the
     // foreground color (:46, app_bar.dart:1006-1009); the font the bar's children inherit
@@ -137,6 +255,34 @@ TestCase {
         compare(title.height, 28);
         compare(rectOf(title, bar).y, 14);
         compare(title.width, title.implicitWidth);
+    }
+
+    // The title's text scale is clamped to 1.34 (_kMaxTitleTextScaleFactor, app_bar.dart:46,
+    // :1117-1124); below that it follows Theme.textScale
+    function test_titleTextScale() {
+        const stage = createStage(Theme.Android);
+        const bar = stage.bar;
+        bar.title = "Settings";
+        const title = bar.titleItem as Label;
+        stage.Theme.textScale = 2;
+        // 22 * 1.34 = 29.48, its line 29.48 * 1.27 = 37.44 (generated/typography_defaults_m3.g.dart:78)
+        compare(title.font.pixelSize, 29);
+        compare(title.height, 37);
+        compare(title.font.pixelSize, stage.Theme.textTheme.titleLarge.clampTextScale(1.34).font.pixelSize);
+        // the bar's own font, which the title does not use, is not clamped
+        compare(bar.font.pixelSize, 28);
+        // a titleContent's Theme is clamped too
+        const box = createTitleBox(100);
+        bar.titleContent = box;
+        compare(box.Theme.textScale, 1.34);
+        compare(box.Theme.textTheme.titleLarge.font.pixelSize, 29);
+        stage.Theme.textScale = 1.2;
+        compare(box.Theme.textScale, 1.2);
+        bar.titleContent = null;
+        compare(title.font.pixelSize, 26);
+        stage.Theme.textScale = 1;
+        compare(title.font.pixelSize, 22);
+        compare(title.height, 28);
     }
 
     // One line, ending in an ellipsis (app_bar.dart:1110-1115), at most as wide as the room
@@ -869,9 +1015,31 @@ TestCase {
     }
 
     Component {
+        id: tallActionComponent
+
+        TallAction {}
+    }
+
+    Component {
         id: lateComponent
 
         LateStage {}
+    }
+
+    // An action higher than a low toolbar, which counts its presses
+    component TallAction: Rectangle {
+        id: tallAction
+
+        property int presses: 0
+
+        width: 30
+        height: 60
+        color: "#ff0000"
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: tallAction.presses += 1
+        }
     }
 
     component Stage: FocusScope {

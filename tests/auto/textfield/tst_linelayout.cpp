@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#include "color/colorscheme.h"
 #include "textfield/linelayout.h"
+#include "theme/theme.h"
+#include "typography/textstyle.h"
+#include "typography/texttheme.h"
+#include "typography/typography.h"
 
 #include <QtGui/QFontDatabase>
 #include <QtGui/QFontInfo>
@@ -17,6 +22,7 @@
 #include <memory>
 
 using Material3::LineLayout;
+using namespace Material3;
 
 // The document layout alone: where its lines are, that a change of a part leaves the document as
 // one that is laid out as a whole, and that it wraps and finds places in a line as Qt's own does.
@@ -36,6 +42,8 @@ private slots:
     void exactHit();
     void longestLine();
     void otherFont();
+    void lineOfAStyle();
+    void linesOfNoHeight();
     void rootFrameIsThere();
 };
 
@@ -274,6 +282,72 @@ void tst_LineLayout::otherFont()
     document->setDefaultFont(font);
     QCOMPARE(document->size().height(),
              3 * std::round(1.5 * QFontInfo(font).pixelSize()));
+}
+
+// With the style the font is from, a font of the style's size has the style's line, the
+// multiple of the scaled size before it was rounded (flutter 3.47.9:
+// painting/text_style.dart:1419-1420; decision 0026): bodyLarge (16 and 1.5) at 1.1 has a
+// font of 18 (17.6) and lines of 26 (26.4), not 27 (18 * 1.5). Another size, or another
+// multiple than the style's, keeps the multiple of the size.
+void tst_LineLayout::lineOfAStyle()
+{
+    const auto document = made(QStringLiteral("one\ntwo"));
+    const TextStyle style = Typography::textTheme(Theme::Android, ColorScheme::light(), QString(),
+                                                  1.1)
+                                    .bodyLarge();
+    QCOMPARE(style.font().pixelSize(), 18);
+    QFont font = document->defaultFont();
+    font.setPixelSize(18);
+    document->setDefaultFont(font);
+    QCOMPARE(document->size().height(), 54.0);
+    auto *layout = static_cast<LineLayout *>(document->documentLayout());
+    layout->setTextStyle(style);
+    document->markContentsDirty(0, document->characterCount());
+    QCOMPARE(layout->pixelLineHeight(), 26.0);
+    QCOMPARE(document->size().height(), 52.0);
+    // another size
+    font.setPixelSize(20);
+    document->setDefaultFont(font);
+    QCOMPARE(layout->pixelLineHeight(), 30.0);
+    // another multiple
+    font.setPixelSize(18);
+    document->setDefaultFont(font);
+    layout->setLineHeight(1.43);
+    document->markContentsDirty(0, document->characterCount());
+    QCOMPARE(layout->pixelLineHeight(), 26.0); // 18 * 1.43 = 25.74
+    layout->setLineHeight(1.6);
+    document->markContentsDirty(0, document->characterCount());
+    QCOMPARE(layout->pixelLineHeight(), 29.0); // 28.8, not 17.6 * 1.6 = 28.16
+}
+
+// A line of no height (a multiple times a font of one pixel that rounds to 0) puts every
+// line at the top, as hit testing and EditorLines::lineAt() take it, and changes of a later
+// paragraph find the paragraphs where they are
+void tst_LineLayout::linesOfNoHeight()
+{
+    auto document = std::make_unique<QTextDocument>();
+    QFont font(QStringLiteral("Roboto"));
+    font.setPixelSize(1);
+    document->setDefaultFont(font);
+    document->setDocumentMargin(0);
+    document->setTextWidth(200);
+    auto *layout = new LineLayout(document.get(), 0.3);
+    document->setDocumentLayout(layout);
+    document->setPlainText(QStringLiteral("one\ntwo\nthree"));
+    QCOMPARE(layout->pixelLineHeight(), 0.0);
+    QTextCursor cursor(document->findBlockByNumber(1));
+    cursor.movePosition(QTextCursor::EndOfBlock);
+    cursor.insertText(QStringLiteral(" more"));
+    cursor.insertBlock();
+    cursor.insertText(QStringLiteral("four"));
+    QCOMPARE(document->blockCount(), 4);
+    QCOMPARE(layout->lineCount(), 4);
+    for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
+        QCOMPARE(block.layout()->position(), QPointF(0, 0));
+        QCOMPARE(layout->blockBoundingRect(block).height(), 0.0);
+    }
+    QCOMPARE(document->size().height(), 0.0);
+    QCOMPARE(layout->hitTest(QPointF(1, 5), Qt::FuzzyHit), 0);
 }
 
 // The thread that draws must not be the first to ask for it: it would make it there, and crash

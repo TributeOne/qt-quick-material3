@@ -186,22 +186,29 @@ void tst_SliderMotion::indicatorShift_data()
 {
     QTest::addColumn<double>("box");
     QTest::addColumn<double>("center");
+    QTest::addColumn<double>("textScale");
     QTest::addColumn<double>("expected");
     // SP:863-897 in a window 400 wide
-    QTest::newRow("middle") << 40.0 << 200.0 << 0.0;
-    QTest::newRow("fits left") << 40.0 << 28.0 << 0.0;
-    QTest::newRow("left") << 40.0 << 24.0 << 4.0;
-    QTest::newRow("right") << 40.0 << 376.0 << -4.0;
-    QTest::newRow("wider than the window") << 420.0 << 100.0 << 110.0;
-    QTest::newRow("wider, right") << 420.0 << 300.0 << -110.0;
+    QTest::newRow("middle") << 40.0 << 200.0 << 1.0 << 0.0;
+    QTest::newRow("fits left") << 40.0 << 28.0 << 1.0 << 0.0;
+    QTest::newRow("left") << 40.0 << 24.0 << 1.0 << 4.0;
+    QTest::newRow("right") << 40.0 << 376.0 << 1.0 << -4.0;
+    QTest::newRow("wider than the window") << 420.0 << 100.0 << 1.0 << 110.0;
+    QTest::newRow("wider, right") << 420.0 << 300.0 << 1.0 << -110.0;
+    // the edge padding times the text scale where the box is wider than the window (SP:893, 895);
+    // where it fits the text scale changes nothing
+    QTest::newRow("left, scaled") << 40.0 << 24.0 << 1.3 << 4.0;
+    QTest::newRow("wider, scaled") << 420.0 << 100.0 << 1.3 << 118.0 - 8.0 * 1.3;
+    QTest::newRow("wider, right, scaled") << 420.0 << 300.0 << 1.3 << -118.0 + 8.0 * 1.3;
 }
 
 void tst_SliderMotion::indicatorShift()
 {
     QFETCH(double, box);
     QFETCH(double, center);
+    QFETCH(double, textScale);
     QFETCH(double, expected);
-    QCOMPARE(SliderMotion::indicatorShift(box, center, 400.0), expected);
+    QCOMPARE(SliderMotion::indicatorShift(box, center, 400.0, textScale), expected);
 }
 
 // SL:1339-1341

@@ -48,10 +48,15 @@ public:
     // A fontFamily that is not empty replaces the family in every style
     // (theme_data.dart:604-606); Linux keeps its fallback families behind it.
     //
+    // textScale scales every style as the source's text is drawn with a linear TextScaler
+    // (flutter 3.47.9: painting/text_style.dart:1346-1350, :1419): the styles keep the font
+    // sizes above, their fonts and lines are scaled (textstyle.h). 1: no scale, the same
+    // styles as without it.
+    //
     // Needs the QGuiApplication. The last few results are kept and shared: the many items
     // that ask for the same theme get the same data.
     static TextTheme textTheme(Theme::Platform platform, const ColorScheme &colorScheme,
-                               const QString &fontFamily = QString());
+                               const QString &fontFamily = QString(), qreal textScale = 1.0);
 };
 
 } // namespace Material3

@@ -876,6 +876,34 @@ TestCase {
         compare(tile.height, 60);
     }
 
+    // A dense tile's sizes 13 and 12 are the styles' copyWith(fontSize: ...), which the
+    // MediaQuery's scaler scales as any text (list_tile.dart:927-947; decision 0026): at the
+    // text scale 2 fonts of 26 and 24 in lines of 39 (26 * 1.5) and 34 (24 * 1.43)
+    function test_denseAtATextScale() {
+        const stage = createStage(Theme.IOS, 200);
+        stage.Theme.textScale = 2;
+        const tile = stage.tile;
+        const styles = stage.Theme.textTheme;
+        tile.title = "Title";
+        tile.subtitle = "Supporting text";
+        tile.dense = true;
+        const title = tile.titleItem as Text;
+        const subtitle = tile.subtitleItem as Text;
+        compare(title.font, styles.bodyLarge.copyWith(13).font);
+        compare(title.font.pixelSize, 26);
+        compare(title.lineHeight, 39);
+        compare(title.height, 39);
+        compare(subtitle.font, styles.bodyMedium.copyWith(12).font);
+        compare(subtitle.font.pixelSize, 24);
+        compare(subtitle.lineHeight, 34);
+        // the line of the size before rounding: bodySmall's 1.33 at 12 * 1.1 = 13.2 is 18
+        // (17.56), where the rounded 13 would give 17
+        stage.Theme.textScale = 1.1;
+        tile.subtitleTextStyle = stage.Theme.textTheme.bodySmall;
+        compare(subtitle.font.pixelSize, 13);
+        compare(subtitle.lineHeight, 18);
+    }
+
     function test_implicitWidth() {
         const stage = createStage(Theme.IOS, 88);
         const tile = stage.tile;

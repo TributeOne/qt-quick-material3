@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls
 import QtTest
 import Material3
 
@@ -8,6 +9,30 @@ import Material3
 // gives, and the arithmetic a control does with the density.
 TestCase {
     id: testCase
+
+    component PopupWindow: Window {
+        property alias pane: paneItem
+        property alias popup: popupControl
+        property alias popupContent: popupContentItem
+
+        width: 200
+        height: 200
+        visible: true
+
+        Item {
+            id: paneItem
+
+            anchors.fill: parent
+
+            Popup {
+                id: popupControl
+
+                Item {
+                    id: popupContentItem
+                }
+            }
+        }
+    }
 
     component Tree: Item {
         property alias child: childItem
@@ -22,6 +47,47 @@ TestCase {
             Item {
                 id: grandchildItem
             }
+        }
+    }
+
+    // Densities declared as bindings, as an app writes them (visualdensity.h)
+    component Declared: Item {
+        id: declaredRoot
+
+        property alias named: namedItem
+        property alias namedChild: namedChildItem
+        property alias numbers: numbersItem
+        property alias switched: switchedItem
+        property bool dense: false
+
+        Theme.platform: Theme.Android
+
+        Item {
+            id: namedItem
+
+            Theme.visualDensity: "compact"
+
+            Item {
+                id: namedChildItem
+            }
+        }
+
+        Item {
+            id: numbersItem
+
+            Theme.visualDensity: ({
+                    horizontal: -1,
+                    vertical: -1
+                })
+        }
+
+        Item {
+            id: switchedItem
+
+            Theme.visualDensity: declaredRoot.dense ? "compact" : ({
+                    horizontal: 1,
+                    vertical: 0
+                })
         }
     }
 
@@ -204,6 +270,217 @@ TestCase {
         compare(tapTargetSpy.count, 2);
     }
 
+    // Set, the density and the tap target size hold for the item and below whatever the
+    // platform; reset, they are the platform's again (ThemeData's ??=, theme_data.dart:479-491)
+    function test_setAndReset() {
+        const tree = createTree();
+        tree.Theme.platform = Theme.Android;
+        compare(tree.boundHeight, 40);
+        compare(tree.boundTapTargetSize, Theme.Padded);
+
+        tree.Theme.visualDensity = "compact";
+        tree.Theme.tapTargetSize = Theme.ShrinkWrap;
+        compare(tree.Theme.visualDensity.vertical, -2);
+        compare(tree.boundHeight, 32);
+        compare(tree.boundTapTargetSize, Theme.ShrinkWrap);
+
+        // the platform no longer decides
+        tree.Theme.platform = Theme.IOS;
+        compare(tree.boundHeight, 32);
+        compare(tree.boundTapTargetSize, Theme.ShrinkWrap);
+        tree.Theme.platform = Theme.MacOS;
+
+        tree.Theme.visualDensity = undefined;
+        tree.Theme.tapTargetSize = undefined;
+        // the platform's, MacOS
+        compare(tree.Theme.visualDensity.horizontal, -2);
+        compare(tree.Theme.tapTargetSize, Theme.ShrinkWrap);
+        tree.Theme.platform = Theme.Android;
+        compare(tree.boundHeight, 40);
+        compare(tree.boundTapTargetSize, Theme.Padded);
+    }
+
+    // A value set further down wins there; a reset follows the parent's value, set or not
+    function test_inherited() {
+        const tree = createTree();
+        tree.Theme.platform = Theme.Android;
+        tree.Theme.visualDensity = "comfortable";
+        tree.Theme.tapTargetSize = Theme.ShrinkWrap;
+        compare(tree.grandchild.Theme.visualDensity.vertical, -1);
+        compare(tree.boundHeight, 36);
+        compare(tree.boundTapTargetSize, Theme.ShrinkWrap);
+
+        // a platform set below does not undo what the parent set
+        tree.child.Theme.platform = Theme.IOS;
+        compare(tree.boundHeight, 36);
+
+        tree.child.Theme.visualDensity = "standard";
+        tree.child.Theme.tapTargetSize = Theme.Padded;
+        compare(tree.boundHeight, 40);
+        compare(tree.boundTapTargetSize, Theme.Padded);
+        compare(tree.Theme.visualDensity.vertical, -1);
+
+        tree.child.Theme.visualDensity = undefined;
+        tree.child.Theme.tapTargetSize = undefined;
+        compare(tree.boundHeight, 36);
+        compare(tree.boundTapTargetSize, Theme.ShrinkWrap);
+
+        // without anything set the child's own platform decides again
+        tree.Theme.visualDensity = undefined;
+        tree.Theme.tapTargetSize = undefined;
+        tree.Theme.platform = Theme.Windows;
+        compare(tree.Theme.visualDensity.vertical, -2);
+        compare(tree.boundHeight, 40);
+        compare(tree.boundTapTargetSize, Theme.Padded);
+    }
+
+    // A popup takes them from its parent item, also a change while it is open
+    function test_popup() {
+        const window = createTemporaryObject(popupWindowComponent, testCase) as PopupWindow;
+        verify(window);
+        window.Theme.platform = Theme.Android;
+        window.Theme.visualDensity = "compact";
+        window.popup.open();
+        compare(window.popupContent.Theme.visualDensity.vertical, -2);
+        compare(window.popupContent.Theme.tapTargetSize, Theme.Padded);
+        window.pane.Theme.tapTargetSize = Theme.ShrinkWrap;
+        window.pane.Theme.visualDensity = ({
+                horizontal: 1,
+                vertical: -3
+            });
+        compare(window.popupContent.Theme.tapTargetSize, Theme.ShrinkWrap);
+        compare(window.popupContent.Theme.visualDensity.horizontal, 1);
+        compare(window.popupContent.Theme.visualDensity.vertical, -3);
+        window.popup.close();
+    }
+
+    // From QML: a name of the source's densities, or the two numbers
+    function test_construction() {
+        const tree = createTree();
+        tree.Theme.visualDensity = ({
+                horizontal: -1,
+                vertical: 2
+            });
+        compare(tree.Theme.visualDensity.horizontal, -1);
+        compare(tree.Theme.visualDensity.vertical, 2);
+        compare(tree.Theme.visualDensity.adjustedWidth(64), 60);
+        compare(tree.Theme.visualDensity.adjustedHeight(40), 48);
+        // a number left out is 0
+        tree.Theme.visualDensity = ({
+                vertical: -4
+            });
+        compare(tree.Theme.visualDensity.horizontal, 0);
+        compare(tree.Theme.visualDensity.vertical, -4);
+        // theme_data.dart:3327, :3337, :3347
+        tree.Theme.visualDensity = "comfortable";
+        compare(tree.Theme.visualDensity.horizontal, -1);
+        tree.Theme.visualDensity = "standard";
+        compare(tree.Theme.visualDensity.horizontal, 0);
+
+        ignoreWarning(/"tight"/);
+        tree.Theme.visualDensity = "tight";
+        compare(tree.Theme.visualDensity.horizontal, 0);
+        compare(tree.Theme.visualDensity.vertical, 0);
+
+        // kept between -4 and 4 (theme_data.dart:3311-3320)
+        ignoreWarning(/horizontal/);
+        ignoreWarning(/vertical/);
+        tree.Theme.visualDensity = ({
+                horizontal: -7,
+                vertical: 9
+            });
+        compare(tree.Theme.visualDensity.horizontal, -4);
+        compare(tree.Theme.visualDensity.vertical, 4);
+    }
+
+    // One signal per change of the value in effect, set or from the platform
+    function test_setChangeSignalsFireOncePerChange() {
+        const tree = createTree();
+        tree.Theme.platform = Theme.Android;
+        compare(tree.grandchild.Theme.tapTargetSize, Theme.Padded);
+        densitySpy.target = tree.grandchild.Theme;
+        tapTargetSpy.target = tree.grandchild.Theme;
+        densitySpy.clear();
+        tapTargetSpy.clear();
+
+        tree.Theme.visualDensity = "compact";
+        tree.Theme.tapTargetSize = Theme.ShrinkWrap;
+        compare(densitySpy.count, 1);
+        compare(tapTargetSpy.count, 1);
+        tree.Theme.visualDensity = "compact";
+        tree.Theme.tapTargetSize = Theme.ShrinkWrap;
+        compare(densitySpy.count, 1);
+        compare(tapTargetSpy.count, 1);
+        // the platform's values are the same as the set ones
+        tree.Theme.platform = Theme.Linux;
+        tree.Theme.visualDensity = undefined;
+        tree.Theme.tapTargetSize = undefined;
+        compare(densitySpy.count, 1);
+        compare(tapTargetSpy.count, 1);
+        tree.Theme.platform = Theme.IOS;
+        compare(densitySpy.count, 2);
+        compare(tapTargetSpy.count, 2);
+        // a value set equal to the platform's
+        tree.Theme.tapTargetSize = Theme.Padded;
+        compare(tapTargetSpy.count, 2);
+        tree.Theme.platform = Theme.Windows;
+        compare(densitySpy.count, 3);
+        compare(tapTargetSpy.count, 2);
+    }
+
+    // The two forms of visualdensity.h as bindings declared on an item, not assigned in a
+    // function; a binding that changes sets the new value
+    function test_declaredBindings() {
+        const declared = createTemporaryObject(declaredComponent, testCase) as Declared;
+        verify(declared);
+        compare(declared.named.Theme.visualDensity.horizontal, -2);
+        compare(declared.named.Theme.visualDensity.vertical, -2);
+        compare(declared.namedChild.Theme.visualDensity.vertical, -2);
+        compare(declared.namedChild.Theme.visualDensity.adjustedHeight(40), 32);
+        compare(declared.numbers.Theme.visualDensity.horizontal, -1);
+        compare(declared.numbers.Theme.visualDensity.vertical, -1);
+        compare(declared.numbers.Theme.visualDensity.adjustedWidth(64), 60);
+        compare(declared.switched.Theme.visualDensity.horizontal, 1);
+        compare(declared.switched.Theme.visualDensity.vertical, 0);
+        // Android's own is standard: these are the declared ones
+        compare(declared.Theme.visualDensity.vertical, 0);
+
+        declared.dense = true;
+        compare(declared.switched.Theme.visualDensity.horizontal, -2);
+        compare(declared.switched.Theme.visualDensity.vertical, -2);
+        // the platform does not undo them
+        declared.Theme.platform = Theme.MacOS;
+        compare(declared.numbers.Theme.visualDensity.vertical, -1);
+        compare(declared.named.Theme.visualDensity.vertical, -2);
+        declared.dense = false;
+        compare(declared.switched.Theme.visualDensity.horizontal, 1);
+    }
+
+    // A name the source does not have is refused with a warning, and the density stays, as a
+    // refused text scale does (decision 0027)
+    function test_unknownNameKeepsTheDensity() {
+        const tree = createTree();
+        tree.Theme.platform = Theme.Android;
+        tree.Theme.visualDensity = "compact";
+        densitySpy.target = tree.grandchild.Theme;
+        densitySpy.clear();
+        ignoreWarning(/"tight"/);
+        ignoreWarning(/visualDensity/);
+        tree.Theme.visualDensity = "tight";
+        compare(tree.Theme.visualDensity.vertical, -2);
+        compare(tree.grandchild.Theme.visualDensity.horizontal, -2);
+        compare(densitySpy.count, 0);
+        // not set: it stays not set, and follows the platform
+        tree.Theme.visualDensity = undefined;
+        ignoreWarning(/"dense"/);
+        ignoreWarning(/visualDensity/);
+        tree.Theme.visualDensity = "dense";
+        tree.Theme.platform = Theme.MacOS;
+        compare(tree.Theme.visualDensity.vertical, -2);
+        tree.Theme.platform = Theme.Android;
+        compare(tree.Theme.visualDensity.vertical, 0);
+    }
+
     function test_minInteractiveDimension() {
         const tree = createTree();
         // kMinInteractiveDimension, constants.dart:27
@@ -221,6 +498,18 @@ TestCase {
         id: treeComponent
 
         Tree {}
+    }
+
+    Component {
+        id: declaredComponent
+
+        Declared {}
+    }
+
+    Component {
+        id: popupWindowComponent
+
+        PopupWindow {}
     }
 
     SignalSpy {

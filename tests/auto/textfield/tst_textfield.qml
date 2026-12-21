@@ -1849,6 +1849,48 @@ TestCase {
         compare(field.inputItem.height, 24);
     }
 
+    // The room for the floated label of a field with an underline is the text scale times
+    // 4 + 0.75 of the label's font size (input_decorator.dart:2661-2664); the input's line
+    // grows with bodyLarge
+    function test_heightsAtTextScale_data(): list<var> {
+        return [
+            {
+                "tag": "2",
+                "scale": 2,
+                // 2 * (4 + 12) + 8 + 48 + 8
+                "height": 96,
+                "inputY": 40,
+                "line": 48
+            },
+            {
+                "tag": "1.5",
+                "scale": 1.5,
+                // 1.5 * (4 + 12) + 8 + 36 + 8
+                "height": 76,
+                "inputY": 32,
+                "line": 36
+            },
+            {
+                "tag": "1",
+                "scale": 1,
+                "height": 56,
+                "inputY": 24,
+                "line": 24
+            }
+        ];
+    }
+
+    function test_heightsAtTextScale(row: var) {
+        const stage = createStage(Theme.Android, false);
+        stage.Theme.textScale = row.scale;
+        const field = createField(stage, {
+            "labelText": "Label"
+        });
+        compare(field.implicitHeight, row.height);
+        fuzzyCompare(field.inputItem.y, row.inputY, testCase.placeTolerance, "input y");
+        compare(field.inputItem.height, row.line);
+    }
+
     // A field without anything set: the source's default decoration, an underline without
     // a fill (input_decorator.dart:2300-2302, :3014), 48 high, and no width of its own
     // beyond the paddings, which are 0 for it (input_decorator.dart:2679-2684)

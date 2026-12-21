@@ -113,6 +113,24 @@ TestCase {
         compare(label.text, "Songs");
     }
 
+    // The label's text scale is clamped to 1.3 (_kMaxLabelTextScaleFactor,
+    // navigation_bar.dart:33, :527-533); below that it follows Theme.textScale
+    function test_labelTextScale() {
+        const stage = createStage();
+        stage.Theme.platform = Theme.Android;
+        const label = stage.first.labelItem as Text;
+        stage.Theme.textScale = 2;
+        // 12 * 1.3 = 15.6, its line rounded to 21
+        compare(label.font.pixelSize, 16);
+        compare(label.lineHeight, 21);
+        compare(label.height, 21);
+        stage.Theme.textScale = 1.2;
+        compare(label.font.pixelSize, 14);
+        stage.Theme.textScale = 1;
+        compare(label.font.pixelSize, 12);
+        compare(label.lineHeight, 16);
+    }
+
     // A label wider than its destination wraps and takes the destination's width
     // (TextWidthBasis.parent; the layout's loose constraints, navigation_bar.dart:1129-1130);
     // the two lines and the icon are in the middle together

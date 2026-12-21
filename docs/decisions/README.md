@@ -31,6 +31,9 @@ before changing it.
 | [0023](0023-material-selection-parts-on-every-platform.md) | The selection parts of text are the Material ones on every platform | (superseded for iOS and macOS by 0024)
 | [0024](0024-cupertino-selection-parts-on-ios-and-macos.md) | The selection parts of text on iOS and macOS are the source's Cupertino ones |
 | [0025](0025-parts-the-source-lacks.md) | A part the source lacks comes from Material's Android library or its specification, with its origin named |
+| [0026](0026-text-scale.md) | The text scale is a Theme input that scales the text theme |
+| [0027](0027-writable-density-and-tap-target-size.md) | The visual density and the tap target size can be set on Theme |
+| [0028](0028-popups-hear-every-input-change.md) | A popup's Theme hears of every input change of its source, without a signal |
 
 ## Adding a record
 

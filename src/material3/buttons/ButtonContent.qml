@@ -42,8 +42,9 @@ import Material3
 // (constants.dart:39). An icon in an IconTheme has its color at once: iconColorFades false
 // (button.dart:410-411).
 //
-// Known deviations from the source: the gap and the icon do not follow a text scale of
-// the system, which the source lets shrink the gap (text_button.dart:488-500).
+// The icon keeps its size at every text scale, as the source's Icon does unless it is asked to
+// scale (flutter 3.47.9: widgets/icon.dart:267-273, applyTextScaling false); the button gives the gap,
+// which shrinks with the text scale (ButtonGeometry.iconSpacing).
 Item {
     id: root
 

@@ -52,12 +52,14 @@ ListTileTexts {
     // The styles of the texts, the tile's titleTextStyle and subtitleTextStyle: their font
     // and the height of their lines; never their color (list_tile.dart:927-955). Bound to
     // the defaults (generated/list_tile_defaults_m3.g.dart:28, 32). A dense tile has them
-    // at the sizes 13 and 12 (list_tile.dart:931, 947) with the styles' own multiples for
-    // the height of a line.
+    // at the sizes 13 and 12, the styles' copyWith(fontSize: ...) (list_tile.dart:927-947),
+    // which keeps the style's multiple and its text scale (decision 0026).
     property textStyle titleStyle: root.Theme.textTheme.bodyLarge
     property textStyle subtitleStyle: root.Theme.textTheme.bodyMedium
-    readonly property real titleLineHeight: root.dense ? TextLeading.pixelLineHeight(13, root.titleStyle.lineHeight) : root.titleStyle.pixelLineHeight
-    readonly property real subtitleLineHeight: root.dense ? TextLeading.pixelLineHeight(12, root.subtitleStyle.lineHeight) : root.subtitleStyle.pixelLineHeight
+    readonly property textStyle drawnTitleStyle: root.dense ? root.titleStyle.copyWith(13) : root.titleStyle
+    readonly property textStyle drawnSubtitleStyle: root.dense ? root.subtitleStyle.copyWith(12) : root.subtitleStyle
+    readonly property real titleLineHeight: root.drawnTitleStyle.pixelLineHeight
+    readonly property real subtitleLineHeight: root.drawnSubtitleStyle.pixelLineHeight
 
     // An ellipsis without a limit of the lines makes the subtitle one line, as the title
     readonly property bool subtitleOneLine: root.subtitleElide !== Text.ElideNone && root.subtitleMaximumLineCount === 2147483647
@@ -67,11 +69,6 @@ ListTileTexts {
     property Item adoptedTrailing: null
     property Item adoptedTitleContent: null
     property Item adoptedSubtitleContent: null
-
-    function sized(base: font, pixelSize: real): font {
-        base.pixelSize = pixelSize;
-        return base;
-    }
 
     // The baseline of an item in place of a text: its baselineOffset, and its height where
     // that is 0, which is an item without a baseline; the source takes the height of a
@@ -186,7 +183,7 @@ ListTileTexts {
         // itself where the text inherits the mirroring.
         horizontalAlignment: root.mirrored && !titleText.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
         color: root.titleColor
-        font: root.dense ? root.sized(root.titleStyle.font, 13) : root.titleStyle.font
+        font: root.drawnTitleStyle.font
         lineHeightMode: Text.FixedHeight
         lineHeight: root.titleLineHeight
         topPadding: TextLeading.topPadding(titleText.font, titleText.lineHeight, titleText.verticalAlignment)
@@ -212,7 +209,7 @@ ListTileTexts {
         // as the title
         horizontalAlignment: root.mirrored && !subtitleText.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
         color: root.subtitleColor
-        font: root.dense ? root.sized(root.subtitleStyle.font, 12) : root.subtitleStyle.font
+        font: root.drawnSubtitleStyle.font
         lineHeightMode: Text.FixedHeight
         lineHeight: root.subtitleLineHeight
         topPadding: TextLeading.topPadding(subtitleText.font, subtitleText.lineHeight, subtitleText.verticalAlignment)

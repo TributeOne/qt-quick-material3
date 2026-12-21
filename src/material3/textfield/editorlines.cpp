@@ -60,13 +60,30 @@ void EditorLines::setLineHeight(qreal height)
     m_lineHeight = height;
     if (m_layout && height > 0) {
         m_layout->setLineHeight(height);
-        m_document->markContentsDirty(0, m_document->characterCount());
-        // the editor hears only of changes of the text
-        emit m_document->contentsChanged();
+        relayOut();
     } else {
         install();
     }
     emit lineHeightChanged();
+}
+
+void EditorLines::setTextStyle(const TextStyle &style)
+{
+    if (m_style == style)
+        return;
+    m_style = style;
+    if (m_layout) {
+        m_layout->setTextStyle(style);
+        relayOut();
+    }
+    emit textStyleChanged();
+}
+
+void EditorLines::relayOut()
+{
+    m_document->markContentsDirty(0, m_document->characterCount());
+    // the editor hears only of changes of the text
+    emit m_document->contentsChanged();
 }
 
 void EditorLines::setHasElement(bool element)
@@ -82,6 +99,7 @@ void EditorLines::install()
     if (!m_document || m_lineHeight <= 0)
         return;
     m_layout = new LineLayout(m_document, m_lineHeight);
+    m_layout->setTextStyle(m_style);
     m_document->setDocumentLayout(m_layout);
 }
 

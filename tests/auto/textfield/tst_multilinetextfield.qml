@@ -330,6 +330,46 @@ TestCase {
         compare(field.flickable.contentY, 0);
     }
 
+    // At a text scale the lines are bodyLarge's, the multiple of the scaled size before it is
+    // rounded (flutter 3.47.9: painting/text_style.dart:1419-1420): 26 at 1.1 (17.6 * 1.5),
+    // where the font has 18, for the decoration and the editor's own layout alike; a size of
+    // the app's keeps the multiple of that size
+    function test_linesAtATextScale() {
+        const stage = createStage(Theme.IOS);
+        stage.Theme.textScale = 1.1;
+        const field = createField(stage, {
+            "text": "one\ntwo"
+        });
+        compare(field.editor.font.pixelSize, 18);
+        compare(field.editor.lineCount, 2);
+        compare(field.inputItem.height, 52);
+        compare(field.editor.contentHeight, 52);
+        field.font.pixelSize = 20;
+        compare(field.inputItem.height, 60);
+        compare(field.editor.contentHeight, 60);
+    }
+
+    // At the text scale 0 the font has one pixel, the least Qt draws, and the lines are the
+    // multiple of that pixel: bodyLarge's 1.5 gives lines of 2 (decision 0026; the source draws
+    // nothing there). A change in the second paragraph finds both where they are.
+    function test_linesAtTextScaleZero() {
+        const stage = createStage(Theme.IOS);
+        stage.Theme.textScale = 0;
+        const field = createField(stage, {
+            "text": "one\ntwo"
+        });
+        compare(field.editor.font.pixelSize, 1);
+        field.editor.insert(field.length, " more");
+        compare(field.text, "one\ntwo more");
+        compare(field.editor.lineCount, 2);
+        compare(field.editor.contentHeight, 4);
+        const first = field.editor.positionToRectangle(0);
+        const second = field.editor.positionToRectangle(6);
+        verify(isFinite(first.y) && isFinite(second.y), first.y + " " + second.y);
+        compare(second.y - first.y, 2);
+        compare(field.editor.positionAt(0, second.y + 1), 4);
+    }
+
     // A field with a height of its own: the text begins at the top of the content padding, or
     // in the middle where that is higher (input_decorator.dart:1177-1197, :1222-1236 with
     // TextAlignVertical.top), and scrolls in what is left of the container

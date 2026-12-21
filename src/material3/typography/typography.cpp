@@ -122,7 +122,8 @@ static Families familiesOf(FamilyTheme theme)
 // engine/src/flutter/txt/src/txt/platform_mac.mm:21-25, 79-113), and the system font by any
 // other name, on macOS all styles, at Core Text's default size of 12 (Skia:
 // src/ports/SkFontMgr_mac_ct.cpp:48, :124), which is below the smallest, 17. Only for that font:
-// another system's may have the axis too.
+// another system's may have the axis too. A text scale leaves it as it is: the engine takes the
+// font at that one size whatever size it draws, a scaled one too.
 static qreal opticalSizeOf(FamilyTheme theme, int style)
 {
 #ifdef Q_OS_DARWIN
@@ -139,7 +140,7 @@ static qreal opticalSizeOf(FamilyTheme theme, int style)
 }
 
 TextTheme Typography::textTheme(Theme::Platform platform, const ColorScheme &colorScheme,
-                                const QString &fontFamily)
+                                const QString &fontFamily, qreal textScale)
 {
     static_assert(std::size(englishLike) == TextTheme::StyleCount);
 
@@ -161,6 +162,7 @@ TextTheme Typography::textTheme(Theme::Platform platform, const ColorScheme &col
         FamilyTheme familyTheme;
         QRgb color;
         QString fontFamily;
+        qreal textScale;
         TextTheme theme;
     };
     static QBasicMutex mutex;
@@ -172,7 +174,7 @@ TextTheme Typography::textTheme(Theme::Platform platform, const ColorScheme &col
     for (int i = 0; i < entries.size(); ++i) {
         const Entry &entry = entries.at(i);
         if (entry.familyTheme == familyTheme && entry.color == rgba
-            && entry.fontFamily == fontFamily) {
+            && entry.fontFamily == fontFamily && entry.textScale == textScale) {
             if (i > 0)
                 entries.move(i, 0);
             return entries.first().theme;
@@ -193,13 +195,14 @@ TextTheme Typography::textTheme(Theme::Platform platform, const ColorScheme &col
         data->styles[i] = TextStyle(all, geometry.fontSize, geometry.fontWeight,
                                     geometry.letterSpacing, geometry.lineHeight,
                                     QColor::fromRgba(rgba),
-                                    fontFamily.isEmpty() ? opticalSizeOf(familyTheme, i) : 0);
+                                    fontFamily.isEmpty() ? opticalSizeOf(familyTheme, i) : 0,
+                                    textScale);
     }
     const TextTheme theme(data);
 
     if (entries.size() == maxEntries)
         entries.removeLast();
-    entries.prepend({ familyTheme, rgba, fontFamily, theme });
+    entries.prepend({ familyTheme, rgba, fontFamily, textScale, theme });
     return theme;
 }
 

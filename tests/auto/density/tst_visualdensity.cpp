@@ -4,7 +4,9 @@
 
 #include <QtTest/QSignalSpy>
 #include <QtTest/QTest>
+#include <QtCore/QMetaProperty>
 #include <QtCore/QPointF>
+#include <QtCore/QRegularExpression>
 
 using Material3::Theme;
 using Material3::VisualDensity;
@@ -28,6 +30,12 @@ private slots:
     void tapTargetSizeOfPlatform();
     void themeFollowsPlatform();
     void minInteractiveDimension();
+    void fromName_data();
+    void fromName();
+    void unknownName();
+    void settersClamp();
+    void writableOnTheTheme();
+    void unknownNameIsRefused();
 };
 
 void tst_VisualDensity::constants()
@@ -202,6 +210,112 @@ void tst_VisualDensity::minInteractiveDimension()
     QObject object;
     const Theme *theme = Theme::qmlAttachedProperties(&object);
     QCOMPARE(theme->property("minInteractiveDimension").toDouble(), 48.0);
+}
+
+void tst_VisualDensity::fromName_data()
+{
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<VisualDensity>("density");
+    // the source's named densities, theme_data.dart:3327, :3337, :3347
+    QTest::newRow("standard") << QStringLiteral("standard") << VisualDensity::standard();
+    QTest::newRow("comfortable") << QStringLiteral("comfortable") << VisualDensity::comfortable();
+    QTest::newRow("compact") << QStringLiteral("compact") << VisualDensity::compact();
+}
+
+// The constructor QML takes a string with
+void tst_VisualDensity::fromName()
+{
+    QFETCH(QString, name);
+    QFETCH(VisualDensity, density);
+    QCOMPARE(VisualDensity(name), density);
+}
+
+void tst_VisualDensity::unknownName()
+{
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("\"dense\"")));
+    QCOMPARE(VisualDensity(QStringLiteral("dense")), VisualDensity::standard());
+}
+
+// What QML writes is kept between minimumDensity and maximumDensity
+// (theme_data.dart:3311-3314), with a warning
+void tst_VisualDensity::settersClamp()
+{
+    VisualDensity density;
+    density.setHorizontal(-1.0);
+    density.setVertical(3.5);
+    QCOMPARE(density, VisualDensity(-1.0, 3.5));
+
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("horizontal")));
+    density.setHorizontal(-6.0);
+    QCOMPARE(density.horizontal(), VisualDensity::minimumDensity);
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("vertical")));
+    density.setVertical(5.0);
+    QCOMPARE(density.vertical(), VisualDensity::maximumDensity);
+    // not a number: standard
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("vertical")));
+    density.setVertical(qQNaN());
+    QCOMPARE(density.vertical(), 0.0);
+
+    // the properties are what QML builds the value from, property by property
+    const QMetaObject &type = VisualDensity::staticMetaObject;
+    QVERIFY(type.property(type.indexOfProperty("horizontal")).isWritable());
+    QVERIFY(type.property(type.indexOfProperty("vertical")).isWritable());
+}
+
+// Theme.visualDensity and Theme.tapTargetSize can be set and reset
+void tst_VisualDensity::writableOnTheTheme()
+{
+    const QMetaObject &type = Theme::staticMetaObject;
+    for (const char *name : { "visualDensity", "tapTargetSize" }) {
+        const QMetaProperty property = type.property(type.indexOfProperty(name));
+        QVERIFY2(property.isWritable(), name);
+        QVERIFY2(property.isResettable(), name);
+    }
+
+    QObject object;
+    Theme *theme = Theme::qmlAttachedProperties(&object);
+    theme->setPlatform(Theme::Windows);
+    theme->setVisualDensity(VisualDensity(1.0, -3.0));
+    theme->setTapTargetSize(Theme::Padded);
+    QCOMPARE(theme->visualDensity(), VisualDensity(1.0, -3.0));
+    QCOMPARE(theme->tapTargetSize(), Theme::Padded);
+    theme->resetVisualDensity();
+    theme->resetTapTargetSize();
+    QCOMPARE(theme->visualDensity(), VisualDensity::compact());
+    QCOMPARE(theme->tapTargetSize(), Theme::ShrinkWrap);
+}
+
+// A density of a name the source does not have is marked, and the Theme refuses it with a
+// warning: the density stays (decision 0027)
+void tst_VisualDensity::unknownNameIsRefused()
+{
+    QVERIFY(VisualDensity().isValid());
+    QVERIFY(VisualDensity::compact().isValid());
+    QVERIFY(VisualDensity(QStringLiteral("comfortable")).isValid());
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("\"dense\"")));
+    const VisualDensity unknown(QStringLiteral("dense"));
+    QVERIFY(!unknown.isValid());
+    // a copy keeps the mark
+    const VisualDensity copy = unknown;
+    QVERIFY(!copy.isValid());
+
+    QObject object;
+    Theme *theme = Theme::qmlAttachedProperties(&object);
+    theme->setPlatform(Theme::Android);
+    theme->setVisualDensity(VisualDensity::compact());
+    QSignalSpy densitySpy(theme, &Theme::visualDensityChanged);
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("visualDensity")));
+    theme->setVisualDensity(unknown);
+    QCOMPARE(theme->visualDensity(), VisualDensity::compact());
+    QCOMPARE(densitySpy.count(), 0);
+    // not set, it stays not set
+    theme->resetVisualDensity();
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("visualDensity")));
+    theme->setVisualDensity(unknown);
+    theme->setPlatform(Theme::MacOS);
+    QCOMPARE(theme->visualDensity(), VisualDensity::compact());
+    theme->setPlatform(Theme::Android);
+    QCOMPARE(theme->visualDensity(), VisualDensity::standard());
 }
 
 QTEST_MAIN(tst_VisualDensity)

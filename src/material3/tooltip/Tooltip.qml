@@ -151,7 +151,7 @@ T.Popup {
     topPadding: 4
     bottomPadding: 4
     // bodyMedium with the size of the platform (tooltip.dart:557-559, 572-574)
-    font: control.Theme.textTheme.bodyMedium.copyWith(layout.fontSize).font
+    font: layout.textStyle.font
     // FadeTransition (tooltip.dart:621-622)
     opacity: TooltipMotion.opacity(state.progress)
 
@@ -165,6 +165,10 @@ T.Popup {
         readonly property real minHeight: layout.desktop ? 24 : 32
         // _getDefaultFontSize (tooltip.dart:510-515)
         readonly property real fontSize: layout.desktop ? 12 : 14
+        // bodyMedium.copyWith(fontSize: ...) (tooltip.dart:557-559, 572-574): its line is the
+        // multiple of the scaled size before it is rounded (painting/text_style.dart:
+        // 1419-1420, decision 0026)
+        readonly property textStyle textStyle: control.Theme.textTheme.bodyMedium.copyWith(layout.fontSize)
 
         // The overlay the source lays the tooltip out in: the window
         // (raw_tooltip.dart:821-831)
@@ -541,6 +545,10 @@ T.Popup {
             // Colors.white in a light theme and Colors.black in a dark one
             // (tooltip.dart:557-558, 572-573; colors.dart:405, 304)
             color: control.Theme.dark ? "#ff000000" : "#ffffffff"
+            // the line of the tooltip's style, not bodyMedium's: at 1.3 on the desktop the
+            // font has 16 (15.6) and the line 22 (15.6 * 1.43); a size the app gives the
+            // tooltip's font has the multiple of that size
+            lineHeight: layout.textStyle.pixelLineHeightFor(label.font.pixelSize)
         }
     }
 

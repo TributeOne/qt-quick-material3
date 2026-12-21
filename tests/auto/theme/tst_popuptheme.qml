@@ -214,6 +214,35 @@ TestCase {
         }
     }
 
+    // An Android item with a popup that is macOS
+    component DensityScene: ApplicationWindow {
+        property alias place: densityPlace
+        property alias popup: densityPopup
+
+        width: 200
+        height: 200
+        visible: true
+
+        Item {
+            id: densityPlace
+
+            anchors.fill: parent
+            Theme.platform: Theme.Android
+
+            T.Popup {
+                id: densityPopup
+
+                popupType: T.Popup.Item
+                Theme.platform: Theme.MacOS
+
+                Item {
+                    implicitWidth: 40
+                    implicitHeight: 40
+                }
+            }
+        }
+    }
+
     // the light and dark baseline schemes, from objects that set the brightness themselves
     property Item lightReference: Item {
         Theme.brightness: Theme.Light
@@ -439,6 +468,33 @@ TestCase {
         darkSpy.target = null;
     }
 
+    // An input set on the popup's parent item reaches the popup also when what the parent
+    // resolves stays the same: a density and a tap target size equal to the parent's
+    // platform's change nothing there, but hold in the popup, whose own platform has others
+    function test_inputThatChangesNothingAtTheSourceReachesThePopup() {
+        const scene = createTemporaryObject(densityComponent, testCase) as DensityScene;
+        verify(scene);
+        compare(scene.popup.Theme.visualDensity.vertical, -2, "the popup's platform, macOS: compact");
+        compare(scene.popup.Theme.tapTargetSize, Theme.ShrinkWrap);
+        scene.popup.open();
+        tryCompare(scene.popup, "opened", true);
+
+        // Android's own: standard and padded (theme_data.dart:479-491, :3374-3379)
+        scene.place.Theme.visualDensity = "standard";
+        scene.place.Theme.tapTargetSize = Theme.Padded;
+        compare(scene.place.Theme.visualDensity.vertical, 0);
+        compare(scene.popup.Theme.visualDensity.vertical, 0, "the density set on the parent item");
+        compare(scene.popup.Theme.visualDensity.horizontal, 0);
+        compare(scene.popup.Theme.tapTargetSize, Theme.Padded, "the tap target size set on the parent item");
+
+        // reset there: the popup's platform decides again
+        scene.place.Theme.visualDensity = undefined;
+        scene.place.Theme.tapTargetSize = undefined;
+        compare(scene.popup.Theme.visualDensity.vertical, -2);
+        compare(scene.popup.Theme.tapTargetSize, Theme.ShrinkWrap);
+        scene.popup.close();
+    }
+
     function test_destroyedParentLeavesThePopupWorking() {
         const scene = createScene();
         const place = createTemporaryObject(placeComponent, scene.contentItem) as Item;
@@ -476,6 +532,12 @@ TestCase {
         id: crossParentComponent
 
         CrossParentScene {}
+    }
+
+    Component {
+        id: densityComponent
+
+        DensityScene {}
     }
 
     SignalSpy {

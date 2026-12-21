@@ -89,6 +89,9 @@ QRectF LineLayout::blockBoundingRect(const QTextBlock &block) const
 
 int LineLayout::firstLineOf(const QTextBlock &block) const
 {
+    // lines of no height all lie at the top, as hitTest() and EditorLines::lineAt() take them
+    if (m_height <= 0)
+        return 0;
     return qRound(block.layout()->position().y() / m_height);
 }
 
@@ -131,17 +134,22 @@ void LineLayout::documentChanged(int from, int charsRemoved, int charsAdded)
     const QFont font = document()->defaultFont();
     const int size = font.pixelSize() > 0 ? font.pixelSize() : QFontInfo(font).pixelSize();
     const QFontMetricsF metrics(font);
-    const qreal height = TextLeading::pixelLineHeight(size, m_lineHeight);
+    const qreal height = m_style.lineHeight() == m_lineHeight
+            ? m_style.pixelLineHeightFor(size)
+            : TextLeading::pixelLineHeight(size, m_lineHeight);
     const qreal baseline = (height + metrics.ascent() - metrics.descent()) / 2;
     const bool otherLines = height != m_height || baseline != m_baseline;
     m_height = height;
     m_baseline = baseline;
 
+    // Lines of no height keep no line number in their place (firstLineOf()): then the lines
+    // are counted from the first block
+    const bool fromTop = otherLines || height <= 0;
     const int end = otherLines ? document()->characterCount() : from + charsAdded;
-    QTextBlock block = document()->findBlock(otherLines ? 0 : from);
+    QTextBlock block = document()->findBlock(fromTop ? 0 : from);
     if (!block.isValid())
         block = document()->lastBlock();
-    const bool sameBlocks = !otherLines && document()->blockCount() == m_blockCount;
+    const bool sameBlocks = !fromTop && document()->blockCount() == m_blockCount;
     m_blockCount = document()->blockCount();
 
     const QTextBlock above = block.previous();

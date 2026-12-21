@@ -102,6 +102,9 @@ T.TextArea {
         id: lines
 
         lineHeight: control.lineHeight
+        // the line of bodyMedium's font at a text scale, while the multiple is bodyMedium's
+        // (decision 0026)
+        textStyle: control.Theme.textTheme.bodyMedium
         editor: control
     }
 
@@ -182,7 +185,8 @@ T.TextArea {
         lines: lines
         viewport: control
         caretReveal: reveal.caretReveal
-        lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.lineHeight)
+        // the lines' height (EditorLines)
+        lineHeight: control.lineHeight === control.Theme.textTheme.bodyMedium.lineHeight ? control.Theme.textTheme.bodyMedium.pixelLineHeightFor(control.font.pixelSize) : TextLeading.pixelLineHeight(control.font.pixelSize, control.lineHeight)
         leading: (handles.lineHeight - (metrics.ascent + metrics.descent)) / 2
         collapsedHandle: false
 

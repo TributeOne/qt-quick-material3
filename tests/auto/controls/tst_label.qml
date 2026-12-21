@@ -320,6 +320,21 @@ TestCase {
         compare(window.styledLabel.implicitHeight, 24);
     }
 
+    // At a text scale the source's line is the multiple of the scaled size before it is
+    // rounded (flutter 3.47.9: painting/text_style.dart:1349, :1419-1420): bodyMedium at 1.1
+    // has a font of 15 (15.4) and a line of 22 (15.4 * 1.43 = 22.02), not 21 (15 * 1.43).
+    // A size of the label's own keeps the multiple of that size.
+    function test_lineHeightAtATextScale() {
+        const window = createWindow();
+        window.Theme.textScale = 1.1;
+        compare(window.label.font.pixelSize, 15);
+        compare(window.label.lineHeight, 22);
+        compare(window.label.implicitHeight, 22);
+        compare(window.sizedLabel.lineHeight, 29);
+        window.Theme.textScale = 1;
+        compare(window.label.lineHeight, 20);
+    }
+
     // A size in points: QML gives its size in pixels too
     function test_lineHeightWithAPointSize() {
         const window = createWindow();

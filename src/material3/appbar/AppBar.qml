@@ -33,15 +33,19 @@ import Material3
 // Short references in this file: AB app_bar.dart, ABD generated/app_bar_defaults_m3.g.dart,
 // NT flutter 3.47.9: widgets/navigation_toolbar.dart.
 //
-// The bar is 56 high, kToolbarHeight (AB:951-952, constants.dart:30), on every platform:
-// the defaults' toolbarHeight 64 (ABD:16) is never read, because the build takes the
-// widget's value, then the theme's, then the constant. Its fill is backgroundColor, at
+// The toolbar is toolbarHeight high, 56 by default, kToolbarHeight (AB:951-952,
+// constants.dart:30), on every platform: the defaults' toolbarHeight 64 (ABD:16) is never
+// read, because the build takes the widget's value, then the theme's, then the constant. The
+// leading slot stays 56 wide (AB:45) and as high as the toolbar; the title and the actions
+// stay in its vertical middle. Its fill is backgroundColor, at
 // elevation 0 (ABD:13) and without a shadow (shadowColor transparent, ABD:31, AB:1261).
 //
 // title is a string, shown in titleLarge (ABD:46) in foregroundColor (AB:1006-1009), one
 // line ending in an ellipsis (AB:1110-1115). titleContent is an item in its place, as
 // ListTile's titleContent: the source's title is a widget. The bar makes the item its
 // child; the item keeps its height and its implicitWidth, cut to the room the title has.
+// Either title has a Theme.textScale of at most 1.34 (_kMaxTitleTextScaleFactor, AB:46,
+// 1117-1124): text that titleContent takes from its Theme.textTheme is clamped with it.
 // The font the bar's children inherit is bodyMedium (ABD:43, AB:1001-1004, 1186): the
 // bar's font, which Qt Quick Controls hands on to the controls in it; the text color of
 // the source's toolbarTextStyle is not handed on, Qt has no inherited text color.
@@ -120,12 +124,11 @@ import Material3
 // Not ported: SliverAppBar and its medium and large variants, flexibleSpace, bottom,
 // toolbarOpacity, bottomOpacity, shape, elevation, scrolledUnderElevation, shadowColor,
 // surfaceTintColor, iconTheme, actionsIconTheme, titleTextStyle, toolbarTextStyle,
-// toolbarHeight, leadingWidth, titleSpacing, actionsPadding, AppBarTheme, animateColor,
+// leadingWidth, titleSpacing, actionsPadding, AppBarTheme, animateColor,
 // the drawer and end drawer buttons and automaticallyImplyActions,
 // notificationPredicate (scrollTarget is one Flickable, vertical, not reversed),
 // systemOverlayStyle, forceMaterialTransparency, clipBehavior, excludeHeaderSemantics,
-// useDefaultSemanticsOrder, and the clamp of the title's text scale to 1.34 (AB:46,
-// 1121-1124): the style has no text scale. Icon buttons nested deeper than directly in
+// useDefaultSemanticsOrder. Icon buttons nested deeper than directly in
 // leading or actions keep their own colors, where the source's icon theme reaches them.
 T.ToolBar {
     id: control
@@ -149,6 +152,13 @@ T.ToolBar {
     // A Flickable whose scrolled content sets scrolledUnder
     property Flickable scrollTarget: null
     property bool primary: true
+    // The height of the toolbar, without the paddings of the window's insets: the widget's
+    // toolbarHeight ?? kToolbarHeight (AB:951-952, constants.dart:30). The toolbar is cut
+    // to it, as the source's ClipRect cuts it (AB:1179-1182): an item higher than the bar,
+    // such as a button of 48 with Theme.Padded in a bar of 40, is drawn and takes taps only
+    // inside the bar; at 48 the buttons of Theme.Padded fit whole. A value below 0 is taken
+    // as 0.
+    property real toolbarHeight: 56
     // ABD:25, 28
     property color backgroundColor: control.Theme.colorScheme.surface
     property color foregroundColor: control.Theme.colorScheme.onSurface
@@ -201,8 +211,8 @@ T.ToolBar {
     }
 
     implicitWidth: content.implicitWidth + leftPadding + rightPadding
-    // kToolbarHeight (AB:951-952, constants.dart:30)
-    implicitHeight: 56 + topPadding + bottomPadding
+    // AB:951-952, never below 0
+    implicitHeight: Math.max(0, control.toolbarHeight) + topPadding + bottomPadding
 
     // SafeArea(bottom: false) while primary (AB:1216-1218)
     topPadding: control.primary && control.Window.contentItem ? control.Window.contentItem.SafeArea.margins.top : 0
@@ -241,6 +251,10 @@ T.ToolBar {
     // item in it mirrored, as the source's Directionality reaches them all
     contentItem: Item {
         id: content
+
+        // ClipRect (AB:1179-1182): what reaches beyond the toolbar is neither drawn nor
+        // takes a tap
+        clip: true
 
         // The items the bar has made its children, to let go of them when they are replaced
         property Item adoptedLeading: null
@@ -454,10 +468,11 @@ T.ToolBar {
             // TextAlign.start, by the layout and not by the letters: Qt turns the side round in a
             // mirrored layout
             horizontalAlignment: Text.AlignLeft
-            // titleLarge in the foreground color (ABD:46, AB:1006-1009)
+            // titleLarge in the foreground color (ABD:46, AB:1006-1009), its text scale at
+            // most 1.34 (_kMaxTitleTextScaleFactor, AB:46, 1117-1124)
             color: control.foregroundColor
-            font: control.Theme.textTheme.titleLarge.font
-            lineHeight: control.Theme.textTheme.titleLarge.pixelLineHeight
+            font: control.Theme.textTheme.titleLarge.clampTextScale(1.34).font
+            lineHeight: control.Theme.textTheme.titleLarge.clampTextScale(1.34).pixelLineHeight
             // header: true (AB:1097-1107)
             Accessible.role: Accessible.Heading
             Accessible.name: control.title
@@ -467,6 +482,9 @@ T.ToolBar {
             id: titlePlace
 
             anchors.fill: parent
+            // MediaQuery.withClampedTextScaling (AB:1117-1124): TextScaler.clamp of a linear
+            // scaler, with minScaleFactor 0 (flutter 3.47.9: painting/text_scaler.dart:91-100)
+            Theme.textScale: Math.min(control.Theme.textScale, 1.34)
         }
 
         Row {

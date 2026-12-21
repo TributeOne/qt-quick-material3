@@ -5,6 +5,7 @@
 
 #include <QtQuick/QQuickWindow>
 #include <QtGui/QAccessible>
+#include <QtGui/QFont>
 #include <QtGui/QInputMethodEvent>
 #include <QtGui/QPointingDevice>
 #include <QtGui/QStyleHints>
@@ -95,6 +96,8 @@ private slots:
     void settle();
     void valueIndicator();
     void valueIndicatorFollowsThePage();
+    void valueIndicatorTextScale_data();
+    void valueIndicatorTextScale();
     void valueIndicatorNeedsALabelAndSteps();
 
     void valueFromOutsideCostsNothing_data();
@@ -1409,6 +1412,39 @@ void tst_SliderInput::valueIndicatorFollowsThePage()
     scene.find(QStringLiteral("list"))->setProperty("contentY", 40);
     Pointer::waitForFrame(window);
     NEAR(indicator->mapToScene({ 0, 0 }).y(), 68.0, 1e-6);
+}
+
+// The text of the indicator at a text scale of at most 1.3 (slider.dart:1010-1017, the branch
+// of Material 3); the box follows the text (slider_parts.dart:899-902)
+void tst_SliderInput::valueIndicatorTextScale_data()
+{
+    QTest::addColumn<QByteArray>("scale");
+    QTest::addColumn<int>("pixelSize");
+    QTest::addColumn<double>("lineHeight");
+    // labelMedium 12, its line 16: 12 * 1.3 = 15.6, its line rounded to 21
+    QTest::newRow("2, clamped") << QByteArray("2") << 16 << 21.0;
+    QTest::newRow("1.2") << QByteArray("1.2") << 14 << 19.0;
+    QTest::newRow("1") << QByteArray("1") << 12 << 16.0;
+}
+
+void tst_SliderInput::valueIndicatorTextScale()
+{
+    QFETCH(QByteArray, scale);
+    QFETCH(int, pixelSize);
+    QFETCH(double, lineHeight);
+    SCENE(slider("stepSize: 10; label: \"W\" + Math.round(control.value)\n"
+                 "Theme.platform: Theme.Android; Theme.textScale: " + scale + "\n"));
+    control.item->forceActiveFocus(Qt::TabFocusReason);
+    scene.step(0);
+    scene.step(100);
+    QQuickItem *indicator = control.part("valueIndicatorItem");
+    QVERIFY(indicator);
+    auto *box = indicator->property("boxItem").value<QQuickItem *>();
+    auto *label = indicator->property("labelItem").value<QQuickItem *>();
+    QCOMPARE(label->property("font").value<QFont>().pixelSize(), pixelSize);
+    QCOMPARE(label->property("lineHeight").toDouble(), lineHeight);
+    QCOMPARE(box->height(), 28.0);
+    NEAR(box->width(), std::max(20.0, label->width()) + 8.0, 1e-6);
 }
 
 void tst_SliderInput::valueIndicatorNeedsALabelAndSteps()

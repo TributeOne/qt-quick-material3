@@ -3,7 +3,8 @@
 // https://github.com/flutter/packages): the properties below are the arguments of the same
 // names of its ThemeData (theme_data.dart), colorScheme, textTheme, visualDensity and
 // tapTargetSize are what its ThemeData makes of them, TapTargetSize is its
-// MaterialTapTargetSize, and Platform is the framework's TargetPlatform.
+// MaterialTapTargetSize, Platform is the framework's TargetPlatform, and textScale is the
+// factor of a linear TextScaler (flutter 3.47.9: painting/text_scaler.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
@@ -20,6 +21,8 @@
 #include <QtCore/QList>
 #include <QtCore/QPointer>
 #include <QtCore/QString>
+
+#include <optional>
 
 namespace Material3 {
 
@@ -53,6 +56,8 @@ class Theme : public QQuickAttachedPropertyPropagator
                NOTIFY fontFamilyChanged FINAL)
     Q_PROPERTY(QColor colorSchemeSeed READ colorSchemeSeed WRITE setColorSchemeSeed
                RESET resetColorSchemeSeed NOTIFY colorSchemeSeedChanged FINAL)
+    Q_PROPERTY(qreal textScale READ textScale WRITE setTextScale RESET resetTextScale
+               NOTIFY textScaleChanged FINAL)
     Q_PROPERTY(SelectionControls selectionControls READ selectionControls
                WRITE setSelectionControls RESET resetSelectionControls
                NOTIFY selectionControlsChanged FINAL)
@@ -70,8 +75,10 @@ class Theme : public QQuickAttachedPropertyPropagator
     Q_PROPERTY(QColor disabledColor READ disabledColor NOTIFY darkChanged FINAL)
     Q_PROPERTY(Material3::TextTheme textTheme READ textTheme NOTIFY textThemeChanged FINAL)
     Q_PROPERTY(Material3::VisualDensity visualDensity READ visualDensity
-               NOTIFY visualDensityChanged FINAL)
-    Q_PROPERTY(TapTargetSize tapTargetSize READ tapTargetSize NOTIFY tapTargetSizeChanged FINAL)
+               WRITE setVisualDensity RESET resetVisualDensity NOTIFY visualDensityChanged
+               FINAL)
+    Q_PROPERTY(TapTargetSize tapTargetSize READ tapTargetSize WRITE setTapTargetSize
+               RESET resetTapTargetSize NOTIFY tapTargetSizeChanged FINAL)
     Q_PROPERTY(qreal minInteractiveDimension READ minimumInteractiveDimension CONSTANT FINAL)
     QML_ELEMENT
     QML_ATTACHED(Material3::Theme)
@@ -155,6 +162,23 @@ public:
     void setColorSchemeSeed(const QColor &colorSchemeSeed);
     void resetColorSchemeSeed();
 
+    // How large the text is drawn: the factor of the source's TextScaler.linear, which an app
+    // has from MediaQuery (flutter 3.47.9: painting/text_scaler.dart:26, 85-89). Default: 1.
+    // textTheme carries it: its styles keep the source's font sizes, their fonts and lines
+    // are scaled (textstyle.h). A value that is not finite, below 0 or above maximumTextScale
+    // is refused with a warning and the value stays (TextScaler.linear asserts a factor of at
+    // least 0, text_scaler.dart:79; the maximum is this style's). Qt has no text scale of the system; an app that follows one sets
+    // it here.
+    // The largest textScale taken. The systems' largest settings lie far below it (iOS's
+    // largest accessibility size is 53 pixels where the default is 17, about 3.1; Android
+    // allows 2), so it leaves an app room for a zoom of its own, and at it the largest style,
+    // displayLarge's 57, is a font of 5700 pixels, well inside what QFont takes (65535,
+    // QFont::setPixelSize()) and an int. The source has no maximum (decision 0026).
+    static constexpr qreal maximumTextScale = 100.0;
+    qreal textScale() const { return m_inputs.textScale; }
+    void setTextScale(qreal textScale);
+    void resetTextScale();
+
     // Default: PlatformControls. The text controls tell the platform when they get the focus
     // (EditorHints).
     SelectionControls selectionControls() const { return m_inputs.selectionControls; }
@@ -231,12 +255,20 @@ public:
     // with the color scheme's color for text (theme_data.dart:599-606, typography.h)
     TextTheme textTheme() const { return m_textTheme; }
 
-    // How compact the controls are: what the platform gets (theme_data.dart:491)
+    // How compact the controls are. Set, the value set (an inherited input like the ones
+    // above); not set, what the platform gets: ThemeData's visualDensity ??=
+    // (theme_data.dart:491). Reset, the platform's again. A density made from a name the
+    // source does not have (VisualDensity::isValid()) is refused with a warning, and the
+    // value stays, set or not (decision 0027).
     VisualDensity visualDensity() const { return m_visualDensity; }
+    void setVisualDensity(const VisualDensity &visualDensity);
+    void resetVisualDensity();
 
-    // Whether a small control takes taps beyond what it draws: what the platform gets
-    // (theme_data.dart:479-488)
+    // Whether a small control takes taps beyond what it draws. Set, the value set; not set,
+    // what the platform gets: ThemeData's materialTapTargetSize ??= (theme_data.dart:479-488).
     TapTargetSize tapTargetSize() const { return m_tapTargetSize; }
+    void setTapTargetSize(TapTargetSize tapTargetSize);
+    void resetTapTargetSize();
 
     // VisualDensity.defaultDensityForPlatform (theme_data.dart:3374-3379): standard on the
     // platforms used by touch, compact on those used with a pointer
@@ -250,6 +282,7 @@ signals:
     void platformChanged();
     void fontFamilyChanged();
     void colorSchemeSeedChanged();
+    void textScaleChanged();
     void selectionControlsChanged();
     void selectionLookChanged();
     void selectionShareChanged();
@@ -277,6 +310,10 @@ private:
         Platform platform;
         QString fontFamily;
         QColor colorSchemeSeed;
+        qreal textScale = 1.0;
+        // no value: the platform's
+        std::optional<VisualDensity> visualDensity;
+        std::optional<TapTargetSize> tapTargetSize;
         // no input of resolve()
         SelectionControls selectionControls = PlatformControls;
         SelectionLook selectionLook = PlatformLook;
@@ -300,6 +337,9 @@ private:
         SelectionMenuInput = 0x40,
         SelectionLoupeInput = 0x80,
         SelectionLookInput = 0x100,
+        TextScaleInput = 0x200,
+        VisualDensityInput = 0x400,
+        TapTargetSizeInput = 0x800,
     };
 
     // the property is named like the constant, which a member function cannot be
@@ -327,6 +367,11 @@ private:
     // object follows instead of its attached parent; null: the attached parent
     QPointer<Theme> m_source;
     QList<QMetaObject::Connection> m_sourceConnections;
+    // The popups' Theme objects whose m_source this object is (setSource()): every change of
+    // an input goes to them, also one whose resolved value stays the same (a density set
+    // equal to the platform's), which no signal of a resolved value reports. A list and not
+    // a signal, so that QML sees nothing of it.
+    QList<QPointer<Theme>> m_followers;
     bool m_dark = false;
     ColorScheme m_colorScheme;
     TextTheme m_textTheme;

@@ -24,7 +24,8 @@ import Material3
 //
 // The layout (NB:916-1160): the destination fills its share of the bar. In it the icon box,
 // the indicator's 64 x 32 (NB:31-32, 480-501), has the icon of 24 (DEF:35) in its middle and
-// the label 4 below it (DEF:66), in labelMedium (DEF:54). The label is as wide as its text, at
+// the label 4 below it (DEF:66), in labelMedium (DEF:54) at a text scale of at most 1.3
+// (NB:33, 527-533). The label is as wide as its text, at
 // most as wide as the destination, and wraps then into more lines (TextWidthBasis.parent);
 // both are in the middle of the destination's width. With the label shown the icon box and the
 // label together are in the middle of the height, without it the icon box alone; the label
@@ -76,9 +77,7 @@ import Material3
 //
 // Known deviations from the source: the focused state is the focus the keyboard gave. Space
 // presses the destination while it is held, as with the buttons (IconButton.qml): its ripple
-// is confirmed when the key is released, where the source confirms it at once. The
-// label's text scale is not capped at 1.3 (NB:33, 527-533): the style has no text scale, its
-// sizes are those of the text theme.
+// is confirmed when the key is released, where the source confirms it at once.
 //
 // Not ported: the source's destination of any widget (icon and selectedIcon here are icon
 // names), NavigationIndicator as a type of its own.
@@ -99,7 +98,8 @@ T.TabButton {
     implicitHeight: inner.bar === null ? 80 : inner.bar.barHeight
 
     padding: 0
-    font: control.Theme.textTheme.labelMedium.font // DEF:54
+    // DEF:54, its text scale at most 1.3 (_kMaxLabelTextScaleFactor, NB:33, 527-533)
+    font: control.Theme.textTheme.labelMedium.clampTextScale(1.3).font
 
     Accessible.role: Accessible.PageTab
     Accessible.name: control.text
@@ -383,7 +383,8 @@ T.TabButton {
             // DEF:56-60
             color: !control.enabled ? Qt.rgba(control.Theme.colorScheme.onSurfaceVariant.r, control.Theme.colorScheme.onSurfaceVariant.g, control.Theme.colorScheme.onSurfaceVariant.b, 0.38) : motion.forwardOrCompleted ? control.Theme.colorScheme.onSurface : control.Theme.colorScheme.onSurfaceVariant
             lineHeightMode: Text.FixedHeight
-            lineHeight: control.Theme.textTheme.labelMedium.pixelLineHeight
+            // NB:527-533
+            lineHeight: control.Theme.textTheme.labelMedium.clampTextScale(1.3).pixelLineHeight
             topPadding: TextLeading.topPadding(label.font, label.lineHeight, Text.AlignTop)
             bottomPadding: TextLeading.bottomPadding(label.font, label.lineHeight, Text.AlignTop)
         }

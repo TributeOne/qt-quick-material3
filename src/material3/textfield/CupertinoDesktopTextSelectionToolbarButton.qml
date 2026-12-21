@@ -56,7 +56,9 @@ T.AbstractButton {
         // the theme's family stands for the system's, as for the other buttons of the
         // selection (TextSelectionToolbarButton.qml)
         font.family: control.Theme.fontFamily !== "" ? control.Theme.fontFamily : Application.font.family
-        font.pixelSize: 14
+        // scaled by Theme.textScale as a Text is with the MediaQuery's scaler (flutter 3.47.9:
+        // widgets/text.dart:750; :91-98), rounded as every size of the text theme (textstyle.h)
+        font.pixelSize: control.Theme.textTheme.labelLarge.copyWith(14).font.pixelSize
         font.letterSpacing: -0.15
         font.weight: Font.Normal
         color: control.hoveredByMouse ? control.Theme.colorScheme.onPrimary : control.Theme.dark ? "#ffffffff" : "#ff000000"

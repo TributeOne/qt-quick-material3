@@ -159,7 +159,7 @@ T.MenuItem {
                 color: Qt.alpha(control.Theme.colorScheme.onSurface, 1 - 0.62 * label.disabledShare)
                 // The height of the style's lines, also with a font size of the app's
                 // (Label.qml)
-                lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.labelLarge.lineHeight)
+                lineHeight: control.Theme.textTheme.labelLarge.pixelLineHeightFor(control.font.pixelSize)
                 wrapMode: Text.Wrap
                 // TextAlign.start, by the layout and not by the letters. Qt turns the side round
                 // itself where the text inherits the mirroring.

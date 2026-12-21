@@ -2,6 +2,7 @@
 #pragma once
 
 #include "textfield/linelayout.h"
+#include "typography/textstyle.h"
 
 #include <QtQml/qqmlregistration.h>
 #include <QtQuick/QQuickItem>
@@ -49,6 +50,10 @@ class EditorLines : public QObject
     Q_PROPERTY(QQuickItem *editor READ editor WRITE setEditor NOTIFY editorChanged FINAL)
     // The source's height of the style, the multiple of the font's size. Named before editor
     Q_PROPERTY(qreal lineHeight READ lineHeight WRITE setLineHeight NOTIFY lineHeightChanged FINAL)
+    // The style of the text theme the editor's font is from, where it is one: when lineHeight is
+    // its multiple, a font of its size has its line (LineLayout::setTextStyle())
+    Q_PROPERTY(Material3::TextStyle textStyle READ textStyle WRITE setTextStyle NOTIFY
+                       textStyleChanged FINAL)
     // How many lines there are, one at least
     Q_PROPERTY(int lineCount READ lineCount NOTIFY lineCountChanged FINAL)
     // Whether an EditorElement stands for the editor, as on iOS: the editor is as high as its whole
@@ -65,6 +70,9 @@ public:
 
     qreal lineHeight() const { return m_lineHeight; }
     void setLineHeight(qreal height);
+
+    TextStyle textStyle() const { return m_style; }
+    void setTextStyle(const TextStyle &style);
 
     int lineCount() const { return m_lineCount; }
 
@@ -90,6 +98,7 @@ public:
 signals:
     void editorChanged();
     void lineHeightChanged();
+    void textStyleChanged();
     void lineCountChanged();
     void hasElementChanged();
     // The cursor has moved, but not because a program set a text
@@ -103,6 +112,8 @@ private slots:
 
 private:
     void install();
+    // lays the document out anew with the layout's new line
+    void relayOut();
     void startDrag(const QMouseEvent *event);
     void answer(QInputMethodQueryEvent *query);
 
@@ -110,6 +121,7 @@ private:
     QPointer<QTextDocument> m_document;
     QPointer<LineLayout> m_layout;
     qreal m_lineHeight = 0;
+    TextStyle m_style;
     int m_lineCount = 1;
     // where the cursor was put after a program had set a text, or -1
     int m_placed = -1;

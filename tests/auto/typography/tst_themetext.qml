@@ -257,6 +257,62 @@ TestCase {
         verify(first.Theme.textTheme !== second.Theme.textTheme);
     }
 
+    // Theme.textScale scales the text theme: the font size the source keeps, the font and the
+    // line what is drawn (flutter 3.47.9: painting/text_style.dart:1346-1350, :1419); the
+    // letter spacing stays (tst_texttheme.cpp has the numbers of every case)
+    function test_textScale() {
+        const tree = createTree();
+        tree.Theme.platform = Theme.Android;
+        compare(tree.Theme.textTheme.bodyMedium.textScale, 1);
+        themeSpy.target = tree.grandchild.Theme;
+        themeSpy.clear();
+
+        tree.Theme.textScale = 1.3;
+        compare(themeSpy.count, 1);
+        const theme = tree.grandchild.Theme.textTheme;
+        compare(theme.bodyMedium.textScale, 1.3);
+        compare(theme.bodyMedium.fontSize, 14);
+        compare(theme.bodyMedium.letterSpacing, 0.25);
+        compare(theme.bodyMedium.font.pixelSize, 18);
+        compare(theme.bodyMedium.pixelLineHeight, 26);
+        compare(theme.titleLarge.font.pixelSize, 29);
+        compare(theme.titleLarge.pixelLineHeight, 36);
+        compare(tree.boundFont.pixelSize, 18);
+
+        tree.Theme.textScale = 0.82;
+        compare(themeSpy.count, 2);
+        compare(tree.boundFont.pixelSize, 11);
+        compare(tree.grandchild.Theme.textTheme.displayLarge.font.pixelSize, 47);
+        compare(tree.grandchild.Theme.textTheme.displayLarge.pixelLineHeight, 52);
+
+        // a copy keeps the scale; the size it takes is the source's
+        const copy = tree.grandchild.Theme.textTheme.bodyLarge.copyWith(40, Font.Bold);
+        compare(copy.textScale, 0.82);
+        compare(copy.fontSize, 40);
+        compare(copy.font.pixelSize, 33);
+
+        tree.Theme.textScale = undefined;
+        compare(themeSpy.count, 3);
+        compare(tree.boundFont.pixelSize, 14);
+        compare(tree.grandchild.Theme.textTheme.bodyMedium.pixelLineHeight, 20);
+    }
+
+    // TextScaler.clamp (flutter 3.47.9: painting/text_scaler.dart:91-100), as a control with
+    // a largest scale asks for it
+    function test_clampTextScale() {
+        const tree = createTree();
+        tree.Theme.platform = Theme.Android;
+        tree.Theme.textScale = 2;
+        const clamped = tree.Theme.textTheme.titleLarge.clampTextScale(1.3);
+        compare(clamped.textScale, 1.3);
+        compare(clamped.font.pixelSize, 29);
+        compare(clamped.pixelLineHeight, 36);
+        compare(tree.Theme.textTheme.titleLarge.clampTextScale(1.5, 3).textScale, 2);
+        tree.Theme.textScale = 1;
+        compare(tree.Theme.textTheme.titleLarge.clampTextScale(1.3).textScale, 1);
+        compare(tree.Theme.textTheme.titleLarge.clampTextScale(1.2, 1.3).font.pixelSize, 26);
+    }
+
     name: "ThemeText"
     when: windowShown
     width: 200

@@ -39,9 +39,12 @@ T.Label {
     // is given in pixels. The multiple is bodyMedium's also when the label has its own font
     // size: a TextStyle that sets a size only keeps the inherited height in the source
     // (flutter: widgets/text.dart:720). A label with the size 20 has lines of 29 pixels,
-    // 20 * 1.43 = 28.6 rounded.
+    // 20 * 1.43 = 28.6 rounded. A font of bodyMedium's size has bodyMedium's line, which at a
+    // text scale is the multiple of the scaled size before it was rounded
+    // (painting/text_style.dart:1419-1420, decision 0026): 22 at 1.1 (15.4 * 1.43), where the
+    // font has 15.
     lineHeightMode: Text.FixedHeight
-    lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.bodyMedium.lineHeight)
+    lineHeight: control.Theme.textTheme.bodyMedium.pixelLineHeightFor(control.font.pixelSize)
 
     // The glyphs stand in the middle of their line, as the source's styles have it
     // (TextLeadingDistribution.even, typography_defaults_m3.g.dart:150), where Qt Quick puts

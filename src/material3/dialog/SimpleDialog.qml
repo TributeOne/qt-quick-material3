@@ -31,7 +31,9 @@ import Material3
 //   SimpleDialogOption, ListTile, RadioListTile or any other item. A Repeater may make them; a
 //   model that only moves rows calls forceLayout() on the dialog afterwards.
 // - Around the rows are 12 above and 16 below and nothing at the sides (dialog.dart:1141). They
-//   scroll below the title, with these paddings, when the window is too low for them.
+//   scroll below the title, with these paddings, when the window is too low for them. The one
+//   below, and the one above where there is no title, are times paddingScale
+//   (dialog.dart:1305-1315), as are the title's to the sides and above (dialog.dart:1280-1288).
 // - The width goes in steps of 56 (dialog.dart:1324-1325): that of the widest row or the title in one
 //   line, rounded up, at least 280 and at most what the window leaves.
 // - There are no actions. A footer or standardButtons still work as in Dialog.
@@ -88,9 +90,9 @@ Dialog {
     QtObject {
         id: inner
 
-        // dialog.dart:1141
-        readonly property real above: 12
-        readonly property real below: 16
+        // dialog.dart:1141, scaled below, and above without a title (dialog.dart:1309-1314)
+        readonly property real above: control.title !== "" ? 12 : 12 * control.paddingScale
+        readonly property real below: 16 * control.paddingScale
 
         // Whether the dialog closes, as Dialog.qml has it
         property bool closing: false

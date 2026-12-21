@@ -45,8 +45,7 @@ import Material3
 // focus the keyboard gave, where the source takes any focus (ink_well.dart:1200); there
 // a tap gives none, here a click can. Space shows the pressed state while it is held;
 // Return and Enter click without a press image, where the source's InkWell starts a
-// splash on ActivateIntent (ink_well.dart:924). The paddings do not follow a text scale of the
-// system (button_style_button.dart:316-328). Not ported: style (ButtonStyle), the themes,
+// splash on ActivateIntent (ink_well.dart:924). Not ported: style (ButtonStyle), the themes,
 // iconAlignment, tooltips, the Expressive defaults. See also ButtonContainer.qml and
 // ButtonContent.qml.
 T.Button {
@@ -116,10 +115,11 @@ T.Button {
         // minimumSize (outlined_button_defaults_m3.g.dart:69-70)
         minimumWidth: 64
         minimumHeight: 40
-        // padding: 24 to the left and right (outlined_button.dart:534-538); with an icon
-        // 16 at the start and 24 at the end (outlined_button.dart:513)
-        paddingStart: control.icon.name !== "" ? 16 : 24
-        paddingEnd: 24
+        // padding: 24 to the left and right, 12 at the text scale 2 and 6 at 3
+        // (outlined_button.dart:532-543); with an icon 16, 8 and 4 at the start and 24, 12 and
+        // 6 at the end (outlined_button.dart:512-517)
+        paddingStart: control.icon.name !== "" ? geometry.scaledPadding(16, 8, 4) : geometry.scaledPadding(24, 12, 6)
+        paddingEnd: geometry.scaledPadding(24, 12, 6)
     }
 
     contentItem: ButtonContent {
@@ -127,14 +127,14 @@ T.Button {
 
         text: control.text
         font: control.font
-        lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.labelLarge.lineHeight)
+        lineHeight: control.Theme.textTheme.labelLarge.pixelLineHeightFor(control.font.pixelSize)
         // foregroundColor, which the icon follows (button_style_button.dart:424-432)
         color: control.enabled ? control.foregroundColor : control.disabledForegroundColor
         iconName: control.icon.name
         // iconSize (outlined_button_defaults_m3.g.dart:75)
         iconSize: 18
-        // Row.spacing (outlined_button.dart:577)
-        spacing: 8
+        // Row.spacing (outlined_button.dart:572-577)
+        spacing: geometry.iconSpacing
         mirrored: control.mirrored
         elide: control.elide
     }

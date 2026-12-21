@@ -149,6 +149,26 @@ TestCase {
         tryVerify(() => dialog.first.height === 56 && dialog.height === height + 20);
     }
 
+    // At the text scale 2 the paddings are a third (_scalePadding, dialog.dart:1267-1275,
+    // 1882-1887): the title's above and to the sides (:1280-1288), the rows' below, and above
+    // without a title (:1305-1315)
+    function test_paddingsAtTextScale() {
+        const dialog = makeDialog(optionsComponent, {}) as OptionsDialog;
+        dialog.Theme.textScale = 2;
+        open(dialog);
+        compare(dialog.paddingScale, 1 / 3);
+        compare(topIn(dialog, dialog.titleItem), 8);
+        compare(dialog.titleItem.mapToItem(dialog.background, 0, 0).x, 8);
+        const title = dialog.titleItem.height;
+        // 12 below the title stays
+        compare(topIn(dialog, dialog.first), 8 + title + 12);
+        const rows = dialog.second.y + dialog.second.height - dialog.first.y;
+        compare(dialog.height, 8 + title + 12 + rows + 16 / 3);
+        // without a title the rows have 4 above them
+        dialog.title = "";
+        tryCompare(dialog, "height", 4 + rows + 16 / 3);
+    }
+
     function test_manyRowsScroll() {
         const dialog = makeDialog(optionsComponent, {
             count: 30

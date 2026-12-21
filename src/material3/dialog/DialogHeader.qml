@@ -28,8 +28,8 @@ import Material3
 // The title wraps and is as wide as the dialog allows; its lines begin at the start edge,
 // and are centered below an icon (dialog.dart:849).
 //
-// Known deviations from the source: the paddings do not follow a text scale of the
-// system (dialog.dart:789-792, 815-821, 838-846).
+// The paddings to the sides and the one above the first part are times paddingScale, the
+// dialog's (dialog.dart:815-821, 838-846); those below stay.
 Item {
     id: root
 
@@ -37,6 +37,8 @@ Item {
     required property T.Dialog dialog
     // Its titleTextStyle, for the font and the height of the lines
     required property textStyle titleStyle
+    // Its paddingScale (Dialog.qml)
+    required property real paddingScale
 
     // The icon, by its name as Icon has it. Without a name there is no icon.
     property string icon
@@ -51,10 +53,10 @@ Item {
     readonly property bool hasIcon: root.icon !== ""
     readonly property bool hasContent: root.dialog.contentChildren.length > 0 || root.dialog.implicitContentHeight > 0
 
-    // dialog.dart:803-811
-    readonly property real iconHeight: root.hasIcon ? 24 + iconGlyph.height + (root.hasTitle ? 16 : root.hasContent ? 0 : 24) : 0
-    // dialog.dart:831, 833
-    readonly property real titleTop: root.hasIcon ? 0 : 24
+    // dialog.dart:803-811, the top scaled (dialog.dart:819)
+    readonly property real iconHeight: root.hasIcon ? 24 * root.paddingScale + iconGlyph.height + (root.hasTitle ? 16 : root.hasContent ? 0 : 24) : 0
+    // dialog.dart:831, 833, the top scaled without an icon (dialog.dart:842-844)
+    readonly property real titleTop: root.hasIcon ? 0 : 24 * root.paddingScale
     readonly property real titleBottom: root.hasContent ? 0 : 20
     readonly property real titleHeight: root.hasTitle ? root.titleTop + titleLabel.implicitHeight + root.titleBottom : 0
 
@@ -63,8 +65,9 @@ Item {
     readonly property bool shown: root.hasTitle || root.hasIcon
 
     // The widest child in one line, as the source's IntrinsicWidth asks for it
-    // (dialog.dart:930), with 24 to the left and the right (dialog.dart:801, 803, 830, 832)
-    implicitWidth: root.shown ? Math.max(root.hasTitle ? titleLabel.implicitWidth : 0, root.hasIcon ? iconGlyph.width : 0) + 48 : 0
+    // (dialog.dart:930), with 24 to the left and the right (dialog.dart:801, 803, 830, 832),
+    // scaled (dialog.dart:817-818, 840-841)
+    implicitWidth: root.shown ? Math.max(root.hasTitle ? titleLabel.implicitWidth : 0, root.hasIcon ? iconGlyph.width : 0) + 48 * root.paddingScale : 0
     implicitHeight: root.shown ? root.iconHeight + root.titleHeight : 0
     visible: root.shown
 
@@ -75,7 +78,7 @@ Item {
         // and the icon stands in its middle (flutter: widgets/icon.dart:354), between
         // whole pixels too
         x: (root.width - iconGlyph.width) / 2
-        y: 24 // dialog.dart:802
+        y: 24 * root.paddingScale // dialog.dart:802, 819
         visible: root.hasIcon
         name: root.icon
         // size: the icon theme's 24 (flutter: widgets/icon_theme_data.dart:52); the dialog
@@ -86,12 +89,12 @@ Item {
     Label {
         id: titleLabel
 
-        x: 24 // dialog.dart:830
+        x: 24 * root.paddingScale // dialog.dart:830, 840
         y: root.iconHeight + root.titleTop
         // The dialog's width, which the header gets from Qt as well, but only after the
         // content: a title that wrapped anew then would change the dialog's implicitHeight
         // while the dialog lays itself out for it, a binding loop
-        width: root.dialog.width - 48 // dialog.dart:830, 832
+        width: root.dialog.width - 48 * root.paddingScale // dialog.dart:830, 832, 840-841
         visible: root.hasTitle
         // the dialog has the title as its name
         Accessible.ignored: true

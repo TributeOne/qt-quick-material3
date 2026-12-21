@@ -125,8 +125,14 @@ import Material3
 // Qt gives them (dialog.dart:850-856); the line of the title is no element of its own, so
 // it is not read twice. The content and the buttons are elements of their own.
 //
-// For measuring and tests, read-only: background is the surface and titleItem the lines of
-// the title (null without a title). The buttons are footer.itemAt(i).
+// The paddings to the sides of the icon, the title and the content, and those above the first
+// of them, shrink with Theme.textScale, to a third of their value at a text scale of 2 and
+// above: paddingScale, the source's paddingScaleFactor (dialog.dart:786-792, 1882-1887), as
+// the source has it at dialog.dart:815-821, 838-846 and 869-877. The paddings between the
+// parts and those of the actions stay.
+//
+// For measuring and tests, read-only: background is the surface, titleItem the lines of
+// the title (null without a title) and paddingScale. The buttons are footer.itemAt(i).
 //
 // Known deviations from the source:
 // - A dialog that is closed while it opens, or opened while it closes, begins its fade
@@ -148,7 +154,6 @@ import Material3
 //   it is an item of Qt's own popup, which a style cannot reach, and Accessible set on a
 //   dialog does nothing ("Accessible attached property must be attached to an object
 //   deriving from Item or Action"). The content is read as an element of its own.
-// - The paddings do not follow a text scale of the system (dialog.dart:789-792).
 // - Before open(), a button of the footer that the app hides counts for the implicit
 //   size and the overflow of the buttons: every item of a closed popup is hidden, and Qt
 //   offers no public way to read an item's own visible flag below a hidden parent. An
@@ -184,6 +189,11 @@ T.Dialog {
 
     // The part, for measuring and tests
     readonly property Item titleItem: (control.header as DialogHeader)?.titleItem ?? null
+
+    // _scalePadding (dialog.dart:1882-1887) of the text scale at the font size 14
+    // (dialog.dart:786-792; titleLarge's size at :1267-1275 gives the same with a linear
+    // scaler): lerpDouble(1, 1 / 3, clamp(scale, 1, 2) - 1)
+    readonly property real paddingScale: 1 + (1 / 3 - 1) * (Math.min(Math.max(control.Theme.textScale, 1), 2) - 1)
 
     // A button of the style's footer that had the focus when the dialog closed keeps it
     // within the box's scope, and would have it again when the dialog opens: the focus
@@ -243,10 +253,11 @@ T.Dialog {
     focus: true
     closePolicy: control.barrierDismissible ? T.Popup.CloseOnEscape | T.Popup.CloseOnReleaseOutside : T.Popup.NoAutoClose
 
-    // contentPadding (dialog.dart:861-867)
-    leftPadding: 24
-    rightPadding: 24
-    topPadding: control.contentChildren.length > 0 || control.implicitContentHeight > 0 ? 16 : 0
+    // contentPadding (dialog.dart:861-867), the sides scaled, and the top where neither a
+    // title nor an icon is above it (dialog.dart:869-877)
+    leftPadding: 24 * control.paddingScale
+    rightPadding: 24 * control.paddingScale
+    topPadding: control.contentChildren.length > 0 || control.implicitContentHeight > 0 ? (((control.header as DialogHeader)?.shown ?? false) ? 16 : 16 * control.paddingScale) : 0
     bottomPadding: control.contentChildren.length > 0 || control.implicitContentHeight > 0 ? 24 : 0
 
     // dialog.dart:1843, 1855, 1869-1872; easeOut is Cubic(0.0, 0.0, 0.58, 1.0) (flutter:
@@ -443,6 +454,7 @@ T.Dialog {
     header: DialogHeader {
         dialog: control
         titleStyle: control.titleTextStyle
+        paddingScale: control.paddingScale
     }
 
     footer: DialogButtonBox {

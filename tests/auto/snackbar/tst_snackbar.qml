@@ -550,6 +550,24 @@ TestCase {
         }
     }
 
+    // The label of the action is measured with the scaler of the MediaQuery
+    // (snack_bar.dart:734-742): at the text scale 2 an action that fits beside the text at 1
+    // goes to a line of its own
+    function test_overflowAtTextScale() {
+        const stage = createStage(Theme.MacOS, false);
+        const bar = createBar(stage, {
+            "actionLabel": "Undo it all",
+            "showCloseIcon": false
+        });
+        openBar(bar);
+        const action = bar.actionItem.parent as TextButton;
+        verify((action.labelItem.implicitWidth + 12) / 330 <= 0.25);
+        verify(box(action).y < box(bar.labelItem).y + box(bar.labelItem).height, "beside the text at 1");
+        stage.Theme.textScale = 2;
+        verify((action.labelItem.implicitWidth + 12) / 330 > 0.25, "counted " + action.labelItem.implicitWidth);
+        tryVerify(() => box(action).y >= box(bar.labelItem).y + box(bar.labelItem).height, 1000, "below the text at 2");
+    }
+
     // Opening takes no focus: a text input keeps it and its typing (decision 1 of the
     // port: the source's bar is no route and takes no focus either)
     function test_focusNotStolen() {

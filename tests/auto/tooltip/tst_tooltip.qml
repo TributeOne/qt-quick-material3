@@ -248,6 +248,68 @@ TestCase {
         fuzzyCompare(line.y - outer.y, data.labelTop, 0.001, "label y");
     }
 
+    // The message is drawn with the scaler of the MediaQuery, as any Text (flutter 3.47.9:
+    // widgets/text.dart:750), without a clamp: its size of the platform (tooltip.dart:510-515)
+    // is scaled through copyWith; the minimum height is not (tooltip.dart:492-497)
+    function test_textScale_data(): list<var> {
+        return [
+            {
+                "tag": "ios 2",
+                "platform": Theme.IOS,
+                "scale": 2,
+                "fontSize": 28,
+                "line": 40,
+                "height": 48
+            },
+            {
+                "tag": "macos 2",
+                "platform": Theme.MacOS,
+                "scale": 2,
+                "fontSize": 24,
+                "line": 34,
+                "height": 42
+            },
+            {
+                "tag": "ios 1",
+                "platform": Theme.IOS,
+                "scale": 1,
+                "fontSize": 14,
+                "line": 20,
+                "height": 32
+            },
+            {
+                // 12 * 1.3 = 15.6: a font of 16 and the line of 15.6, round(22.31) = 22
+                // (painting/text_style.dart:1419-1420), not the 23 of 16 * 1.43
+                "tag": "macos 1.3",
+                "platform": Theme.MacOS,
+                "scale": 1.3,
+                "fontSize": 16,
+                "line": 22,
+                "height": 30
+            },
+            {
+                "tag": "macos 0.5",
+                "platform": Theme.MacOS,
+                "scale": 0.5,
+                "fontSize": 6,
+                "line": 9,
+                "height": 24
+            }
+        ];
+    }
+
+    function test_textScale(data: var) {
+        const stage = createStage();
+        stage.Theme.platform = data.platform;
+        stage.Theme.textScale = data.scale;
+        const tooltip = createTarget(stage, 180, 50).tooltip;
+        showNow(tooltip);
+        const label = tooltip.labelItem as Text;
+        compare(label.font.pixelSize, data.fontSize);
+        compare(label.lineHeight, data.line);
+        compare(box(tooltip.background).height, data.height);
+    }
+
     // positionDependentBox around the center of the target, 24 below or above it, 10 from
     // the window's edges
     function test_position_data(): list<var> {

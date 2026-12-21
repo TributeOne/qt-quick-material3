@@ -58,10 +58,12 @@ import Material3
 // Parts, for measuring and tests: background is the surface, without the room below it, and
 // labelItem the lines of the text.
 //
-// Known deviations from the source: the font of a system with large text is not held at 1.5 times
-// the size (banner.dart:374-388), since the style follows no such setting. Not ported: the form
-// that the source's ScaffoldMessenger shows, with its motion, its safe area, the Hero and
-// onVisible, and forceActionsBelow, overflowAlignment, minActionBarHeight, padding, margin,
+// The text, and the action while there is one, have a text scale of at most 1.5
+// (_kMaxContentTextScaleFactor, banner.dart:28, 428-443): the action has it as its Theme.textScale.
+// The actions below the text and leading follow Theme.textScale unclamped, as in the source.
+//
+// Not ported: the form that the source's ScaffoldMessenger shows, with its motion, its safe area,
+// the Hero and onVisible, and forceActionsBelow, overflowAlignment, minActionBarHeight, padding, margin,
 // leadingPadding, contentTextStyle, surfaceTintColor, shadowColor and MaterialBannerTheme.
 Item {
     id: root
@@ -196,9 +198,10 @@ Item {
         // TextAlign.start, by the layout and not by the letters. Qt turns the side round
         // itself where the text inherits the mirroring.
         horizontalAlignment: inner.mirrored && !label.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
-        // generated/banner_defaults_m3.g.dart:28
-        font: root.Theme.textTheme.bodyMedium.font
-        lineHeight: root.Theme.textTheme.bodyMedium.pixelLineHeight
+        // generated/banner_defaults_m3.g.dart:28, its text scale at most 1.5 (banner.dart:28,
+        // 428-436)
+        font: root.Theme.textTheme.bodyMedium.clampTextScale(1.5).font
+        lineHeight: root.Theme.textTheme.bodyMedium.clampTextScale(1.5).pixelLineHeight
     }
 
     OverflowBarLayout {
@@ -210,5 +213,9 @@ Item {
         height: bar.implicitHeight
         spacing: 8 // banner.dart:328
         mirrored: inner.mirrored
+        // The one action beside the text at a text scale of at most 1.5
+        // (MediaQuery.withClampedTextScaling, banner.dart:437-443): TextScaler.clamp of a linear
+        // scaler, with minScaleFactor 0 (flutter 3.47.9: painting/text_scaler.dart:91-100)
+        Theme.textScale: inner.single ? Math.min(root.Theme.textScale, 1.5) : root.Theme.textScale
     }
 }

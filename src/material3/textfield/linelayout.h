@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #pragma once
 
+#include "typography/textstyle.h"
+
 #include <QtGui/QAbstractTextDocumentLayout>
 
 QT_BEGIN_NAMESPACE
@@ -43,6 +45,11 @@ public:
 
     // The document is to be laid out anew afterwards (QTextDocument::markContentsDirty())
     void setLineHeight(qreal lineHeight) { m_lineHeight = lineHeight; }
+    // The style the document's font is from, where it is one: when its multiple is lineHeight,
+    // a font of the style's size has the style's line, the multiple of the scaled size before
+    // it was rounded (TextStyle::pixelLineHeightFor(), decision 0026). The document is to be
+    // laid out anew afterwards.
+    void setTextStyle(const TextStyle &style) { m_style = style; }
 
     // In pixels, whole ones, at the document's font
     qreal pixelLineHeight() const { return m_height; }
@@ -69,6 +76,7 @@ private:
     void layOut(const QTextBlock &block) const;
 
     qreal m_lineHeight;
+    TextStyle m_style;
     // of the document's font
     qreal m_height = 0;
     qreal m_baseline = 0;

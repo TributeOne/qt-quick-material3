@@ -256,7 +256,7 @@ FocusScope {
         empty: edit.length === 0 && edit.preeditText === ""
         mirrored: root.LayoutMirroring.enabled
         inputFont: root.font
-        inputLineHeight: TextLeading.pixelLineHeight(root.font.pixelSize, root.Theme.textTheme.bodyLarge.lineHeight)
+        inputLineHeight: root.Theme.textTheme.bodyLarge.pixelLineHeightFor(root.font.pixelSize)
         // the input, and the hint also while there is a text: the source keeps its room
         // (maintainHintSize, input_decorator.dart:1099-1103)
         inputHeight: Math.max(decoration.lineCount * decoration.inputLineHeight, root.placeholderText !== "" ? decoration.hintHeight : 0)
@@ -434,6 +434,8 @@ FocusScope {
         id: lines
 
         lineHeight: root.Theme.textTheme.bodyLarge.lineHeight
+        // the line of bodyLarge's font at a text scale (decision 0026), as inputLineHeight
+        textStyle: root.Theme.textTheme.bodyLarge
         editor: edit
 
         onCursorMoved: {

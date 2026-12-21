@@ -488,6 +488,66 @@ TestCase {
         verify(dialog.header.visible === (data.title !== undefined || data.icon !== undefined));
     }
 
+    // The paddings to the sides and above the first part shrink with the text scale, to a
+    // third at 2 and above: _scalePadding (dialog.dart:786-792, 1882-1887) as the source applies
+    // it (dialog.dart:815-821, 838-846, 869-877); those between the parts and below stay
+    function test_paddingsAtTextScale_data(): list<var> {
+        return [
+            {
+                "tag": "2",
+                "scale": 2,
+                "factor": 1 / 3
+            },
+            {
+                "tag": "1.5",
+                "scale": 1.5,
+                "factor": 2 / 3
+            },
+            {
+                "tag": "3",
+                "scale": 3,
+                "factor": 1 / 3
+            },
+            {
+                "tag": "1",
+                "scale": 1,
+                "factor": 1
+            },
+            {
+                "tag": "0.5",
+                "scale": 0.5,
+                "factor": 1
+            }
+        ];
+    }
+
+    function test_paddingsAtTextScale(data: var) {
+        const dialog = openScene({}, Theme.MacOS, false);
+        dialog.Theme.textScale = data.scale;
+        compare(dialog.paddingScale, data.factor);
+        const side = 24 * data.factor;
+        // title and content: the title's top scaled, the content's top 16 stays
+        compare(dialog.leftPadding, side);
+        compare(dialog.rightPadding, side);
+        compare(dialog.topPadding, 16);
+        compare(dialog.bottomPadding, 24);
+        fuzzyCompare(box(dialog.titleItem).x - box(dialog.background).x, side, 0.001, "title x");
+        fuzzyCompare(box(dialog.titleItem).y - box(dialog.background).y, side, 0.001, "title y");
+        fuzzyCompare(dialog.titleItem.width, dialog.width - 2 * side, 0.001, "title width");
+
+        // an icon above: its top scaled, the title right below it
+        dialog.icon = "info";
+        fuzzyCompare(box(dialog.iconItem).y - box(dialog.background).y, side, 0.001, "icon y");
+        fuzzyCompare(box(dialog.titleItem).y - box(dialog.iconItem).y, 24 + 16, 0.001, "title below the icon");
+        compare(dialog.topPadding, 16);
+
+        // content alone: its top scaled
+        dialog.icon = "";
+        dialog.title = "";
+        compare(dialog.topPadding, 16 * data.factor);
+        compare(dialog.bottomPadding, 24);
+    }
+
     // Written by an app with what Qt's Dialog has, the dialog is the source's: the places
     // of actions.enabled.macos.light.json
     function test_plainDialogLooksLikeTheSource() {

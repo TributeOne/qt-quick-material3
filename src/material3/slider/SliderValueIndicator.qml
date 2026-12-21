@@ -37,6 +37,9 @@ Item {
     // (slider_parts.dart:929, 949).
     readonly property real boxWidth: (Math.max(20, label.width) + 8) * root.motion.indicatorScale
     property real shift: 0
+    // valueIndicatorTextStyle (slider.dart:2319-2320) at a text scale of at most 1.3, in the
+    // branch of Material 3 (slider.dart:1010-1017)
+    readonly property textStyle textStyle: root.slider.Theme.textTheme.labelMedium.clampTextScale(1.3)
 
     // Finds the place again: the thumb moves, and so may a page below
     function follow() {
@@ -46,7 +49,7 @@ Item {
         const tip = root.parent.mapFromItem(null, center.x, center.y);
         root.x = tip.x;
         root.y = tip.y - 16;
-        root.shift = root.motion.indicatorShift(root.boxWidth, center.x, root.slider.Window.width);
+        root.shift = root.motion.indicatorShift(root.boxWidth, center.x, root.slider.Window.width, root.textStyle.textScale);
     }
 
     parent: root.shown ? root.slider.T.Overlay.overlay : root.slider
@@ -127,9 +130,8 @@ Item {
         textFormat: Text.PlainText
         elide: Text.ElideRight
         maximumLineCount: 1
-        // valueIndicatorTextStyle (slider.dart:2319-2320)
-        font: root.slider.Theme.textTheme.labelMedium.font
-        lineHeight: root.slider.Theme.textTheme.labelMedium.pixelLineHeight
+        font: root.textStyle.font
+        lineHeight: root.textStyle.pixelLineHeight
         color: root.slider.Theme.colorScheme.onPrimary
     }
 }

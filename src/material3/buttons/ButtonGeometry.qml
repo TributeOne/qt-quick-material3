@@ -32,6 +32,11 @@ import Material3
 //
 // The control's own paddings are the source's padding and what the sizes are made of, so
 // an app that sets a padding gets a button of the size that follows.
+//
+// The default paddings of the text buttons follow the text scale: scaledPadding() is the
+// source's ButtonStyleButton.scaledPadding for one side (button_style_button.dart:316-328),
+// at fontSizeMultiplier, and iconSpacing the gap between the icon and the label
+// (text_button.dart:488-500). Nothing else here depends on the text scale.
 QtObject {
     id: root
 
@@ -47,6 +52,32 @@ QtObject {
     property real paddingEnd: 0
     property real paddingTop: 0
     property real paddingBottom: 0
+
+    // The source's effectiveTextScale of a button: labelLarge's font size, scaled by
+    // Theme.textScale, over 14 (text_button.dart:460-462, filled_button.dart:622-624,
+    // outlined_button.dart:535-536). With an icon the source takes the size of the style's
+    // own textStyle or 14 (text_button.dart:431-434, filled_button.dart:587-590,
+    // outlined_button.dart:508-511); the style has no textStyle, and labelLarge is 14 in
+    // every text theme of it (typography.h), so the two are the same.
+    readonly property real fontSizeMultiplier: root.control.Theme.textTheme.labelLarge.fontSize * root.control.Theme.textScale / 14
+
+    // The gap between the icon and the label: lerpDouble(8, 4, clamp(multiplier, 1, 2) - 1)
+    // (text_button.dart:488-500, filled_button.dart:663-668, outlined_button.dart:572-577)
+    readonly property real iconSpacing: 8 + (4 - 8) * (Math.min(Math.max(root.fontSizeMultiplier, 1), 2) - 1)
+
+    // ButtonStyleButton.scaledPadding for one side (button_style_button.dart:316-328): the
+    // value at 1x up to a multiplier of 1, between the 1x and 2x values up to 2, between the
+    // 2x and 3x values up to 3, the 3x value above
+    function scaledPadding(geometry1x: real, geometry2x: real, geometry3x: real): real {
+        const multiplier = root.fontSizeMultiplier;
+        if (multiplier <= 1)
+            return geometry1x;
+        if (multiplier < 2)
+            return geometry1x + (geometry2x - geometry1x) * (multiplier - 1);
+        if (multiplier < 3)
+            return geometry2x + (geometry3x - geometry2x) * (multiplier - 2);
+        return geometry3x;
+    }
 
     // ButtonStyle.visualDensity as what it adds to a size (VisualDensity.baseSizeAdjustment)
     property point densityAdjustment: root.control.Theme.visualDensity.baseSizeAdjustment

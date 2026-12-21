@@ -147,7 +147,7 @@ T.TabButton {
             font: control.font
             color: look.color
             lineHeightMode: Text.FixedHeight
-            lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.titleSmall.lineHeight)
+            lineHeight: control.Theme.textTheme.titleSmall.pixelLineHeightFor(control.font.pixelSize)
             topPadding: TextLeading.topPadding(label.font, label.lineHeight, Text.AlignTop)
             bottomPadding: TextLeading.bottomPadding(label.font, label.lineHeight, Text.AlignTop)
         }

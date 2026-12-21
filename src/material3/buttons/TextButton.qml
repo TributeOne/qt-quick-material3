@@ -40,8 +40,7 @@ import Material3
 // focus the keyboard gave, where the source takes any focus (ink_well.dart:1200); there
 // a tap gives none, here a click can. Space shows the pressed state while it is held;
 // Return and Enter click without a press image, where the source's InkWell starts a
-// splash on ActivateIntent (ink_well.dart:924). The paddings do not follow a text scale of the
-// system (button_style_button.dart:316-328). Not ported: style (ButtonStyle), the themes,
+// splash on ActivateIntent (ink_well.dart:924). Not ported: style (ButtonStyle), the themes,
 // iconAlignment, tooltips, the Expressive defaults. See also ButtonContainer.qml and
 // ButtonContent.qml.
 T.Button {
@@ -106,12 +105,14 @@ T.Button {
         // minimumSize (text_button_defaults_m3.g.dart:69-70)
         minimumWidth: 64
         minimumHeight: 40
-        // padding: 12 to the left and right, 8 above and below (text_button.dart:465);
-        // with an icon 12 at the start and 16 at the end (text_button.dart:437)
-        paddingStart: 12
-        paddingEnd: control.icon.name !== "" ? 16 : 12
-        paddingTop: 8
-        paddingBottom: 8
+        // padding: 12 to the left and right, 8 above and below; at the text scale 2 8 to
+        // the sides and none above and below, at 3 4 to the sides (text_button.dart:459-471);
+        // with an icon 12 at the start and 16 at the end, 4 to the sides at 2 and 3
+        // (text_button.dart:435-442)
+        paddingStart: control.icon.name !== "" ? geometry.scaledPadding(12, 4, 4) : geometry.scaledPadding(12, 8, 4)
+        paddingEnd: control.icon.name !== "" ? geometry.scaledPadding(16, 4, 4) : geometry.scaledPadding(12, 8, 4)
+        paddingTop: geometry.scaledPadding(8, 0, 0)
+        paddingBottom: geometry.scaledPadding(8, 0, 0)
     }
 
     contentItem: ButtonContent {
@@ -119,14 +120,14 @@ T.Button {
 
         text: control.text
         font: control.font
-        lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.labelLarge.lineHeight)
+        lineHeight: control.Theme.textTheme.labelLarge.pixelLineHeightFor(control.font.pixelSize)
         // foregroundColor, which the icon follows (button_style_button.dart:424-432)
         color: control.enabled ? control.foregroundColor : control.disabledForegroundColor
         iconName: control.icon.name
         // iconSize (text_button_defaults_m3.g.dart:75)
         iconSize: 18
-        // Row.spacing (text_button.dart:500)
-        spacing: 8
+        // Row.spacing (text_button.dart:488-500)
+        spacing: geometry.iconSpacing
         mirrored: control.mirrored
         elide: control.elide
     }

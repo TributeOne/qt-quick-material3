@@ -140,9 +140,10 @@ T.Control {
         // The values the source takes for the padding of the tap target (SB:673-703): the
         // density of the theme, the font size of labelLarge, the padding of the style,
         // which the defaults do not set (EdgeInsets.zero, SB:677-678), and TextButton's
-        // minimum height of 40 (SB:689)
+        // minimum height of 40 (SB:689). The font size is the style's number, which the text
+        // scale leaves as it is (SB:683-684, decision 0026).
         readonly property point density: root.Theme.visualDensity.baseSizeAdjustment
-        readonly property real fontSize: root.Theme.textTheme.labelLarge.font.pixelSize
+        readonly property real fontSize: root.Theme.textTheme.labelLarge.fontSize
         readonly property real buttonHeight: Math.max(layout.fontSize + 2 * layout.density.y, 40 + layout.density.y)
         // The room above and below the outline (SB:697-703), with kMinInteractiveDimension
         // (constants.dart:27)

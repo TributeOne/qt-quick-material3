@@ -6,6 +6,7 @@
 #include <QtGui/QStyleHints>
 #include <QtTest/QSignalSpy>
 #include <QtTest/QTest>
+#include <QtCore/QRegularExpression>
 
 using Material3::Theme;
 
@@ -23,6 +24,13 @@ private slots:
     void systemChangesItsScheme();
     void selectionControlsChangeNothingElse();
     void selectionLookChangesNothingElse();
+    void textScale();
+    void textScaleRefusesValues_data();
+    void textScaleRefusesValues();
+    void textScaleScalesTheTextTheme();
+    void densityAndTapTargetSet();
+    void textScaleHasAMaximum_data();
+    void textScaleHasAMaximum();
 };
 
 static Theme::Platform hostPlatform()
@@ -50,6 +58,7 @@ void tst_Theme::defaults()
     QCOMPARE(theme->platform(), hostPlatform());
     QCOMPARE(theme->fontFamily(), QString());
     QVERIFY(!theme->colorSchemeSeed().isValid());
+    QCOMPARE(theme->textScale(), 1.0);
 }
 
 void tst_Theme::changeSignals()
@@ -198,6 +207,143 @@ void tst_Theme::selectionLookChangesNothingElse()
     QCOMPARE(colorSchemeSpy.count(), 0);
     QCOMPARE(textThemeSpy.count(), 0);
     QCOMPARE(platformSpy.count(), 0);
+}
+
+// The text scale: default 1, set once per change, reset without a parent to 1
+void tst_Theme::textScale()
+{
+    QObject object;
+    Theme *theme = Theme::qmlAttachedProperties(&object);
+    QSignalSpy scaleSpy(theme, &Theme::textScaleChanged);
+    QSignalSpy platformSpy(theme, &Theme::platformChanged);
+    QSignalSpy colorSchemeSpy(theme, &Theme::colorSchemeChanged);
+
+    theme->setTextScale(1.3);
+    theme->setTextScale(1.3);
+    QCOMPARE(theme->textScale(), 1.3);
+    QCOMPARE(scaleSpy.count(), 1);
+    theme->setTextScale(0.0);
+    QCOMPARE(theme->textScale(), 0.0);
+    QCOMPARE(scaleSpy.count(), 2);
+
+    theme->resetTextScale();
+    theme->resetTextScale();
+    QCOMPARE(theme->textScale(), 1.0);
+    QCOMPARE(scaleSpy.count(), 3);
+    QCOMPARE(platformSpy.count(), 0);
+    QCOMPARE(colorSchemeSpy.count(), 0);
+}
+
+void tst_Theme::textScaleRefusesValues_data()
+{
+    QTest::addColumn<qreal>("value");
+    QTest::newRow("negative") << -0.5;
+    QTest::newRow("nan") << qQNaN();
+    QTest::newRow("infinite") << qInf();
+}
+
+// TextScaler.linear asserts a factor of at least 0 (flutter 3.47.9:
+// painting/text_scaler.dart:79); the scale of a font is finite (:87)
+void tst_Theme::textScaleRefusesValues()
+{
+    QFETCH(qreal, value);
+    QObject object;
+    Theme *theme = Theme::qmlAttachedProperties(&object);
+    theme->setTextScale(1.5);
+    QSignalSpy scaleSpy(theme, &Theme::textScaleChanged);
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("textScale")));
+    theme->setTextScale(value);
+    QCOMPARE(theme->textScale(), 1.5);
+    QCOMPARE(scaleSpy.count(), 0);
+}
+
+// The text theme in effect carries the scale; the text theme changes once per change
+void tst_Theme::textScaleScalesTheTextTheme()
+{
+    QObject object;
+    Theme *theme = Theme::qmlAttachedProperties(&object);
+    theme->setPlatform(Theme::Android);
+    QSignalSpy textThemeSpy(theme, &Theme::textThemeChanged);
+    QCOMPARE(theme->textTheme().bodyMedium().textScale(), 1.0);
+    theme->setTextScale(2.0);
+    QCOMPARE(textThemeSpy.count(), 1);
+    QCOMPARE(theme->textTheme().bodyMedium().textScale(), 2.0);
+    QCOMPARE(theme->textTheme().bodyMedium().fontSize(), 14.0);
+    QCOMPARE(theme->textTheme().bodyMedium().font().pixelSize(), 28);
+    theme->resetTextScale();
+    QCOMPARE(textThemeSpy.count(), 2);
+    QCOMPARE(theme->textTheme().bodyMedium().font().pixelSize(), 14);
+}
+
+// The density and the tap target size are what the platform gets until set
+// (theme_data.dart:479-491), and the platform's again after a reset
+void tst_Theme::densityAndTapTargetSet()
+{
+    QObject object;
+    Theme *theme = Theme::qmlAttachedProperties(&object);
+    theme->setPlatform(Theme::Android);
+    QSignalSpy densitySpy(theme, &Theme::visualDensityChanged);
+    QSignalSpy tapTargetSpy(theme, &Theme::tapTargetSizeChanged);
+
+    theme->setVisualDensity(Material3::VisualDensity::compact());
+    theme->setVisualDensity(Material3::VisualDensity::compact());
+    QCOMPARE(theme->visualDensity(), Material3::VisualDensity::compact());
+    QCOMPARE(densitySpy.count(), 1);
+    theme->setTapTargetSize(Theme::ShrinkWrap);
+    theme->setTapTargetSize(Theme::ShrinkWrap);
+    QCOMPARE(theme->tapTargetSize(), Theme::ShrinkWrap);
+    QCOMPARE(tapTargetSpy.count(), 1);
+
+    // the platform no longer decides
+    theme->setPlatform(Theme::IOS);
+    QCOMPARE(theme->visualDensity(), Material3::VisualDensity::compact());
+    QCOMPARE(theme->tapTargetSize(), Theme::ShrinkWrap);
+    QCOMPARE(densitySpy.count(), 1);
+    QCOMPARE(tapTargetSpy.count(), 1);
+
+    theme->resetVisualDensity();
+    theme->resetTapTargetSize();
+    QCOMPARE(theme->visualDensity(), Material3::VisualDensity::standard());
+    QCOMPARE(theme->tapTargetSize(), Theme::Padded);
+    QCOMPARE(densitySpy.count(), 2);
+    QCOMPARE(tapTargetSpy.count(), 2);
+
+    // a value equal to the platform's is set all the same, and reports nothing
+    theme->setTapTargetSize(Theme::Padded);
+    QCOMPARE(tapTargetSpy.count(), 2);
+    theme->setPlatform(Theme::MacOS);
+    QCOMPARE(theme->tapTargetSize(), Theme::Padded);
+    QCOMPARE(theme->visualDensity(), Material3::VisualDensity::compact());
+    QCOMPARE(tapTargetSpy.count(), 2);
+    QCOMPARE(densitySpy.count(), 3);
+}
+
+void tst_Theme::textScaleHasAMaximum_data()
+{
+    QTest::addColumn<qreal>("value");
+    QTest::newRow("above the maximum") << Theme::maximumTextScale + 0.5;
+    QTest::newRow("1e9") << 1e9;
+    QTest::newRow("1e300") << 1e300;
+}
+
+// A scale above maximumTextScale is refused with a warning, as a negative one is; the maximum
+// itself is taken
+void tst_Theme::textScaleHasAMaximum()
+{
+    QFETCH(qreal, value);
+    QCOMPARE(Theme::maximumTextScale, 100.0);
+    QObject object;
+    Theme *theme = Theme::qmlAttachedProperties(&object);
+    theme->setTextScale(1.5);
+    QSignalSpy scaleSpy(theme, &Theme::textScaleChanged);
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("textScale")));
+    theme->setTextScale(value);
+    QCOMPARE(theme->textScale(), 1.5);
+    QCOMPARE(scaleSpy.count(), 0);
+
+    theme->setTextScale(Theme::maximumTextScale);
+    QCOMPARE(theme->textScale(), 100.0);
+    QCOMPARE(theme->textTheme().displayLarge().font().pixelSize(), 5700);
 }
 
 QTEST_MAIN(tst_Theme)

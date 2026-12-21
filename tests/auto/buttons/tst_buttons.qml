@@ -346,6 +346,233 @@ TestCase {
         compare(button.bottomPadding, 0);
     }
 
+    // ButtonStyleButton.scaledPadding (button_style_button.dart:316-328) of the defaults:
+    // text_button.dart:435-442, :459-471; filled_button.dart:592-598, :621-632;
+    // outlined_button.dart:512-517, :532-543; and the gap lerpDouble(8, 4, clamp(scale, 1, 2) - 1)
+    // (text_button.dart:488-500, filled_button.dart:663-668, outlined_button.dart:572-577).
+    // [start, end, top and bottom]
+    function test_labelButtonTextScale_data(): list<var> {
+        return [
+            {
+                "tag": "text 0.5",
+                "kind": "text",
+                "scale": 0.5,
+                "plain": [12, 12, 8],
+                "icon": [12, 16, 8],
+                "gap": 8
+            },
+            {
+                "tag": "text 1.5",
+                "kind": "text",
+                "scale": 1.5,
+                "plain": [10, 10, 4],
+                "icon": [8, 10, 4],
+                "gap": 6
+            },
+            {
+                "tag": "text 2",
+                "kind": "text",
+                "scale": 2,
+                "plain": [8, 8, 0],
+                "icon": [4, 4, 0],
+                "gap": 4
+            },
+            {
+                "tag": "text 2.5",
+                "kind": "text",
+                "scale": 2.5,
+                "plain": [6, 6, 0],
+                "icon": [4, 4, 0],
+                "gap": 4
+            },
+            {
+                "tag": "text 3.5",
+                "kind": "text",
+                "scale": 3.5,
+                "plain": [4, 4, 0],
+                "icon": [4, 4, 0],
+                "gap": 4
+            },
+            {
+                "tag": "filled 0.5",
+                "kind": "filled",
+                "scale": 0.5,
+                "plain": [24, 24, 0],
+                "icon": [16, 24, 0],
+                "gap": 8
+            },
+            {
+                "tag": "filled 1.5",
+                "kind": "filled",
+                "scale": 1.5,
+                "plain": [18, 18, 0],
+                "icon": [12, 18, 0],
+                "gap": 6
+            },
+            {
+                "tag": "filled 2",
+                "kind": "filled",
+                "scale": 2,
+                "plain": [12, 12, 0],
+                "icon": [8, 12, 0],
+                "gap": 4
+            },
+            {
+                "tag": "filled 2.5",
+                "kind": "filled",
+                "scale": 2.5,
+                "plain": [9, 9, 0],
+                "icon": [6, 9, 0],
+                "gap": 4
+            },
+            {
+                "tag": "filled 3.5",
+                "kind": "filled",
+                "scale": 3.5,
+                "plain": [6, 6, 0],
+                "icon": [4, 6, 0],
+                "gap": 4
+            },
+            {
+                "tag": "tonal 0.5",
+                "kind": "tonal",
+                "scale": 0.5,
+                "plain": [24, 24, 0],
+                "icon": [16, 24, 0],
+                "gap": 8
+            },
+            {
+                "tag": "tonal 1.5",
+                "kind": "tonal",
+                "scale": 1.5,
+                "plain": [18, 18, 0],
+                "icon": [12, 18, 0],
+                "gap": 6
+            },
+            {
+                "tag": "tonal 2",
+                "kind": "tonal",
+                "scale": 2,
+                "plain": [12, 12, 0],
+                "icon": [8, 12, 0],
+                "gap": 4
+            },
+            {
+                "tag": "tonal 2.5",
+                "kind": "tonal",
+                "scale": 2.5,
+                "plain": [9, 9, 0],
+                "icon": [6, 9, 0],
+                "gap": 4
+            },
+            {
+                "tag": "tonal 3.5",
+                "kind": "tonal",
+                "scale": 3.5,
+                "plain": [6, 6, 0],
+                "icon": [4, 6, 0],
+                "gap": 4
+            },
+            {
+                "tag": "outlined 0.5",
+                "kind": "outlined",
+                "scale": 0.5,
+                "plain": [24, 24, 0],
+                "icon": [16, 24, 0],
+                "gap": 8
+            },
+            {
+                "tag": "outlined 1.5",
+                "kind": "outlined",
+                "scale": 1.5,
+                "plain": [18, 18, 0],
+                "icon": [12, 18, 0],
+                "gap": 6
+            },
+            {
+                "tag": "outlined 2",
+                "kind": "outlined",
+                "scale": 2,
+                "plain": [12, 12, 0],
+                "icon": [8, 12, 0],
+                "gap": 4
+            },
+            {
+                "tag": "outlined 2.5",
+                "kind": "outlined",
+                "scale": 2.5,
+                "plain": [9, 9, 0],
+                "icon": [6, 9, 0],
+                "gap": 4
+            },
+            {
+                "tag": "outlined 3.5",
+                "kind": "outlined",
+                "scale": 3.5,
+                "plain": [6, 6, 0],
+                "icon": [4, 6, 0],
+                "gap": 4
+            }
+        ];
+    }
+
+    function test_labelButtonTextScale(data) {
+        const stage = createStage(Theme.IOS, false);
+        stage.Theme.textScale = data.scale;
+        const button = createButton(data.kind, stage, {});
+        compare(button.leftPadding, data.plain[0]);
+        compare(button.rightPadding, data.plain[1]);
+        compare(button.topPadding, data.plain[2]);
+        compare(button.bottomPadding, data.plain[2]);
+        button.icon.name = "add";
+        compare(button.leftPadding, data.icon[0]);
+        compare(button.rightPadding, data.icon[1]);
+        compare(button.topPadding, data.icon[2]);
+        fuzzyCompare(box(button, button.labelItem).x - box(button, button.iconItem).x - 18, data.gap, 0.001, "gap");
+        // the icon keeps its 18 (widgets/icon.dart:267-273)
+        compare(button.iconItem.width, 18);
+        // and back at 1
+        stage.Theme.textScale = 1;
+        compare(button.leftPadding, data.kind === "text" ? 12 : 16);
+        fuzzyCompare(box(button, button.labelItem).x - box(button, button.iconItem).x - 18, 8, 0.001, "gap at 1");
+    }
+
+    function test_labelButtonLineAtATextScale_data(): list<var> {
+        return [
+            {
+                "tag": "text",
+                "kind": "text"
+            },
+            {
+                "tag": "filled",
+                "kind": "filled"
+            },
+            {
+                "tag": "outlined",
+                "kind": "outlined"
+            }
+        ];
+    }
+
+    // The label's line at a text scale is the multiple of the scaled size before it is
+    // rounded (flutter 3.47.9: painting/text_style.dart:1349, :1419-1420): labelLarge
+    // (14 and 1.43, typography_defaults_m3.g.dart:102-108) at 1.1 has a font of 15 (15.4) and a line
+    // of 22 (15.4 * 1.43 = 22.02), not 21 (15 * 1.43). A size the app gives keeps the
+    // multiple of that size.
+    function test_labelButtonLineAtATextScale(data) {
+        const stage = createStage(Theme.IOS, false);
+        stage.Theme.textScale = 1.1;
+        const button = createButton(data.kind, stage, {
+            "text": "Label"
+        });
+        const content = button.contentItem as ButtonContent;
+        compare(button.font.pixelSize, 15);
+        compare(content.lineHeight, 22);
+        compare((button.labelItem as Text).height, 22);
+        button.font.pixelSize = 20;
+        compare(content.lineHeight, 29);
+    }
+
     // tools/golden/reference/icon_button/<variant>.enabled.<platform>.light.json: the
     // container is 40 x 40 on both platforms, the icon 24, the tap target 48 x 48 on ios
     function test_iconButtonSizes_data(): list<var> {

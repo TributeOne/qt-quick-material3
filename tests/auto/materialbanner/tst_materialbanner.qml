@@ -168,6 +168,42 @@ TestCase {
         compareBox(banner.action(1).background, [286.767, 12, 65.233, 32], "the action left");
     }
 
+    // The text and the one action beside it have a text scale of at most 1.5
+    // (_kMaxContentTextScaleFactor, banner.dart:28, :428-443); actions below the text are not
+    // clamped (:446)
+    function test_textScale() {
+        const banner = createBanner({});
+        const label = banner.labelItem as Label;
+        try {
+            stage.Theme.textScale = 2;
+            settle(banner);
+            // bodyMedium 14 * 1.5 = 21, its line 21 * 20 / 14 = 30
+            compare(label.font.pixelSize, 21);
+            compare(label.height, 30);
+            compare(banner.action(0).Theme.textScale, 1.5);
+            // labelLarge 14 * 1.5
+            compare(banner.action(0).font.pixelSize, 21);
+
+            banner.labels = ["Dismiss", "Action"];
+            settle(banner);
+            compare(label.font.pixelSize, 21);
+            compare(banner.action(0).Theme.textScale, 2);
+            compare(banner.action(0).font.pixelSize, 28);
+
+            stage.Theme.textScale = 1.2;
+            compare(banner.action(0).Theme.textScale, 1.2);
+            compare(label.font.pixelSize, 17);
+            banner.labels = ["Action"];
+            settle(banner);
+            compare(banner.action(0).Theme.textScale, 1.2);
+        } finally {
+            stage.Theme.textScale = undefined;
+        }
+        compare(label.font.pixelSize, 14);
+        compare(label.height, 20);
+        compare(banner.action(0).Theme.textScale, 1);
+    }
+
     // material_banner/raised.enabled.macos.light.json: no line, and the room below the surface
     function test_elevation() {
         const banner = createBanner({

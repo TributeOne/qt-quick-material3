@@ -2,6 +2,7 @@
 #include "color/colorscheme.h"
 #include "theme/theme.h"
 #include "typography/systemtracking_p.h"
+#include "typography/textleading.h"
 #include "typography/textstyle.h"
 #include "typography/texttheme.h"
 #include "typography/typography.h"
@@ -43,6 +44,20 @@ private slots:
     void copyWith();
     void copyWithoutASize();
     void defaultIsEmpty();
+    void scaled_data();
+    void scaled();
+    void scaleOneIsUnscaled();
+    void scaleIsPartOfTheTheme();
+    void scaledTracking();
+    void copyWithKeepsTheScale();
+    void clampTextScale();
+    void clampTextScaleRefuses_data();
+    void clampTextScaleRefuses();
+    void pixelLineHeightFor();
+    void scaleZeroHasOnePixel();
+    void scaledSizeSaturates();
+    void clampTextScaleToInfinity();
+    void cacheEvictsScales();
 };
 
 // The names of TextTheme's styles, in the order of text_theme.dart:143-231
@@ -358,6 +373,282 @@ void tst_TextTheme::defaultIsEmpty()
         QCOMPARE(style(theme, name), TextStyle());
         QCOMPARE(style(theme, name).fontSize(), 0.0);
         QVERIFY(!style(theme, name).color().isValid());
+    }
+}
+
+void tst_TextTheme::scaled_data()
+{
+    QTest::addColumn<qreal>("scale");
+    QTest::addColumn<int>("pixelSize");
+    QTest::addColumn<qreal>("pixelLineHeight");
+
+    // The source scales the font size and nothing else (flutter 3.47.9:
+    // painting/text_style.dart:1346-1350, :1419; text_scaler.dart:88); the line is the
+    // scaled size times the multiple, rounded as every line (textleading.h). The size of the
+    // font is rounded to whole pixels; the line is computed from the size before that:
+    // titleLarge at 1.3 has a font of 29 (28.6) and a line of 36 (36.32), not 37 (29 * 1.27).
+    QTest::newRow("displayLarge 1.3") << 1.3 << 74 << 83.0; // 74.1, 82.99
+    QTest::newRow("titleLarge 1.3") << 1.3 << 29 << 36.0; // 28.6, 36.32
+    QTest::newRow("bodyMedium 1.3") << 1.3 << 18 << 26.0; // 18.2, 26.03
+    QTest::newRow("labelSmall 1.3") << 1.3 << 14 << 21.0; // 14.3, 20.74
+    QTest::newRow("displayLarge 0.82") << 0.82 << 47 << 52.0; // 46.74, 52.35
+    QTest::newRow("titleLarge 0.82") << 0.82 << 18 << 23.0; // 18.04, 22.91
+    QTest::newRow("bodyMedium 0.82") << 0.82 << 11 << 16.0; // 11.48, 16.42
+    QTest::newRow("labelSmall 0.82") << 0.82 << 9 << 13.0; // 9.02, 13.08
+}
+
+void tst_TextTheme::scaled()
+{
+    QFETCH(qreal, scale);
+    QFETCH(int, pixelSize);
+    QFETCH(qreal, pixelLineHeight);
+
+    const QString name = QString::fromLatin1(QTest::currentDataTag()).section(u' ', 0, 0);
+    for (const Theme::Platform platform : { Theme::Android, Theme::IOS, Theme::Windows }) {
+        const TextTheme plain = Typography::textTheme(platform, ColorScheme::light());
+        const TextTheme theme = Typography::textTheme(platform, ColorScheme::light(), QString(),
+                                                      scale);
+        const TextStyle s = style(theme, qPrintable(name));
+        const TextStyle unscaled = style(plain, qPrintable(name));
+        QCOMPARE(s.textScale(), scale);
+        // the numbers stay the source's
+        QCOMPARE(s.fontSize(), unscaled.fontSize());
+        QCOMPARE(s.fontWeight(), unscaled.fontWeight());
+        QCOMPARE(s.letterSpacing(), unscaled.letterSpacing());
+        QCOMPARE(s.lineHeight(), unscaled.lineHeight());
+        QCOMPARE(s.color(), unscaled.color());
+        // what is drawn is scaled
+        QCOMPARE(s.font().pixelSize(), pixelSize);
+        QCOMPARE(s.pixelLineHeight(), pixelLineHeight);
+        QCOMPARE(s.font().families(), unscaled.font().families());
+        QCOMPARE(s.font().weight(), unscaled.font().weight());
+        // the letter spacing is not scaled; only the system font's own changes with the size
+        const qreal drawn = s.letterSpacing()
+                + Material3::SystemTracking::correction(s.font().families(), pixelSize);
+        QVERIFY2(qAbs(drawn - s.font().letterSpacing()) < 1.0 / 64.0,
+                 qPrintable(QString::number(s.font().letterSpacing())));
+    }
+}
+
+// The scale 1 is the text theme without a scale, to the last bit
+void tst_TextTheme::scaleOneIsUnscaled()
+{
+    for (const Theme::Platform platform :
+         { Theme::Android, Theme::IOS, Theme::Linux, Theme::MacOS, Theme::Windows }) {
+        const TextTheme plain = Typography::textTheme(platform, ColorScheme::light());
+        const TextTheme one = Typography::textTheme(platform, ColorScheme::light(), QString(), 1.0);
+        QCOMPARE(one, plain);
+        for (const char *name : styleNames) {
+            const TextStyle s = style(one, name);
+            QCOMPARE(s, style(plain, name));
+            QCOMPARE(s.textScale(), 1.0);
+            QCOMPARE(s.font(), style(plain, name).font());
+            QCOMPARE(s.font().pixelSize(), int(s.fontSize()));
+        }
+    }
+    const QStringList families{ QStringLiteral("Family A") };
+    QCOMPARE(TextStyle(families, 14, 400, 0.25, 1.43, Qt::black, 0, 1.0),
+             TextStyle(families, 14, 400, 0.25, 1.43, Qt::black));
+}
+
+void tst_TextTheme::scaleIsPartOfTheTheme()
+{
+    const TextTheme plain = Typography::textTheme(Theme::Android, ColorScheme::light());
+    const TextTheme scaled = Typography::textTheme(Theme::Android, ColorScheme::light(),
+                                                   QString(), 1.3);
+    QVERIFY(plain != scaled);
+    QVERIFY(plain.bodyMedium() != scaled.bodyMedium());
+    // kept apart: asking for one does not hand out the other
+    QCOMPARE(Typography::textTheme(Theme::Android, ColorScheme::light()).bodyMedium().textScale(),
+             1.0);
+    QCOMPARE(Typography::textTheme(Theme::Android, ColorScheme::light(), QString(), 1.3),
+             scaled);
+    // a scale whose fonts happen to round alike is still another style
+    const QStringList families{ QStringLiteral("Family A") };
+    QVERIFY(TextStyle(families, 14, 400, 0.25, 1.43, Qt::black, 0, 1.01)
+            != TextStyle(families, 14, 400, 0.25, 1.43, Qt::black));
+}
+
+// The spacing Apple's system font has of its own goes with the size it is drawn at, the scaled
+// one (systemtracking_p.h)
+void tst_TextTheme::scaledTracking()
+{
+    const QStringList families{ QStringLiteral(".AppleSystemUIFont") };
+    const qreal atFourteen = Material3::SystemTracking::correction(families, 14);
+    const qreal atTwentyEight = Material3::SystemTracking::correction(families, 28);
+    if (qAbs(atFourteen - atTwentyEight) < 2.0 / 64.0)
+        QSKIP("No font here with a spacing of its own that changes between 14 and 28 pixels.");
+
+    const TextStyle style(families, 14, 400, 0.25, 1.43, Qt::black, 17, 2.0);
+    QCOMPARE(style.font().pixelSize(), 28);
+    QVERIFY2(qAbs(style.font().letterSpacing() - (0.25 + atTwentyEight)) < 1.0 / 64.0,
+             qPrintable(QString::number(style.font().letterSpacing())));
+    QVERIFY(qAbs(style.font().letterSpacing() - (0.25 + atFourteen)) > 1.0 / 64.0);
+}
+
+// The source's copyWith takes the unscaled size; the scale is the theme's and stays
+void tst_TextTheme::copyWithKeepsTheScale()
+{
+    const TextTheme theme = Typography::textTheme(Theme::Android, ColorScheme::light(), QString(),
+                                                  2.0);
+    const TextStyle body = theme.bodyLarge();
+    const TextStyle larger = body.copyWith(40);
+    QCOMPARE(larger.textScale(), 2.0);
+    QCOMPARE(larger.fontSize(), 40);
+    QCOMPARE(larger.font().pixelSize(), 80);
+    QCOMPARE(larger.pixelLineHeight(), 120);
+    QCOMPARE(body.copyWith(40, QFont::Bold).textScale(), 2.0);
+    QCOMPARE(body.copyWith(40, QFont::Bold, 0).textScale(), 2.0);
+    QCOMPARE(body.copyWith(40, QFont::Bold, 0).letterSpacing(), 0);
+    // there and back
+    QCOMPARE(larger.copyWith(16), body);
+}
+
+// TextScaler.clamp of a linear scaler (flutter 3.47.9: painting/text_scaler.dart:91-100): the
+// scale is clamped into the range, the style stays otherwise
+void tst_TextTheme::clampTextScale()
+{
+    const auto themeAt = [](qreal scale) {
+        return Typography::textTheme(Theme::IOS, ColorScheme::light(), QString(), scale);
+    };
+    QCOMPARE(themeAt(2.0).titleLarge().clampTextScale(1.3), themeAt(1.3).titleLarge());
+    QCOMPARE(themeAt(2.0).titleLarge().clampTextScale(1.3).font().pixelSize(), 29);
+    QCOMPARE(themeAt(1.2).titleLarge().clampTextScale(1.3), themeAt(1.2).titleLarge());
+    QCOMPARE(themeAt(1.0).bodyMedium().clampTextScale(1.3), themeAt(1.0).bodyMedium());
+    QCOMPARE(themeAt(0.82).bodyMedium().clampTextScale(0.9, 1.3), themeAt(0.9).bodyMedium());
+    QCOMPARE(themeAt(2.0).bodyMedium().clampTextScale(0.9, 1.3), themeAt(1.3).bodyMedium());
+    QCOMPARE(themeAt(1.1).bodyMedium().clampTextScale(0.9, 1.3), themeAt(1.1).bodyMedium());
+    // a copy clamps as the style it was made from
+    QCOMPARE(themeAt(2.0).bodyMedium().copyWith(20).clampTextScale(1.3),
+             themeAt(1.3).bodyMedium().copyWith(20));
+    // min == max: that scale (text_scaler.dart:72-73)
+    QCOMPARE(themeAt(2.0).bodyMedium().clampTextScale(1.0, 1.0), themeAt(1.0).bodyMedium());
+}
+
+void tst_TextTheme::clampTextScaleRefuses_data()
+{
+    QTest::addColumn<qreal>("minimum");
+    QTest::addColumn<qreal>("maximum");
+    // the asserts of text_scaler.dart:93-96
+    QTest::newRow("max below min") << 1.3 << 1.0;
+    QTest::newRow("max nan") << 0.0 << qQNaN();
+    QTest::newRow("min infinite") << qInf() << qInf();
+    QTest::newRow("min negative") << -1.0 << 1.3;
+}
+
+// What the source asserts against is refused with a warning: the style stays as it is
+void tst_TextTheme::clampTextScaleRefuses()
+{
+    QFETCH(qreal, minimum);
+    QFETCH(qreal, maximum);
+    const TextStyle body = Typography::textTheme(Theme::Android, ColorScheme::light(), QString(),
+                                                 2.0)
+                                   .bodyMedium();
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("clampTextScale")));
+    QCOMPARE(body.clampTextScale(minimum, maximum), body);
+}
+
+// The line of a text item drawn with a size of its own: the style's line when the size is the
+// style's font's, which is the multiple of the size before rounding (flutter 3.47.9:
+// painting/text_style.dart:1419-1420), and otherwise the multiple of the size given.
+void tst_TextTheme::pixelLineHeightFor()
+{
+    const TextTheme plain = Typography::textTheme(Theme::Android, ColorScheme::light());
+    const TextTheme scaled = Typography::textTheme(Theme::Android, ColorScheme::light(), QString(),
+                                                   1.1);
+    // bodyMedium: 14 and 1.43 (typography_defaults_m3.g.dart:142-148)
+    QCOMPARE(plain.bodyMedium().pixelLineHeightFor(14), 20);
+    QCOMPARE(plain.bodyMedium().pixelLineHeightFor(20), 29);
+    // at 1.1 the font has 15 (15.4) and the line 22 (22.02), a font of 15 of its own 21
+    QCOMPARE(scaled.bodyMedium().font().pixelSize(), 15);
+    QCOMPARE(scaled.bodyMedium().pixelLineHeightFor(15), 22);
+    QCOMPARE(plain.bodyMedium().pixelLineHeightFor(15), 21);
+    QCOMPARE(scaled.bodyMedium().pixelLineHeightFor(20), 29);
+    // at the scale 1 it is the line of the size for every style
+    for (const char *name : styleNames) {
+        const TextStyle s = style(plain, name);
+        QCOMPARE(s.pixelLineHeightFor(s.font().pixelSize()),
+                 Material3::TextLeading::pixelLineHeight(s.font().pixelSize(), s.lineHeight()));
+    }
+}
+
+// Qt draws no font below one pixel (textstyle.cpp), so a style's scaled size has a floor of
+// one pixel for the font and its line alike, where the source draws nothing at the scale 0
+// (decision 0026): the line is the multiple of one pixel, never 0
+void tst_TextTheme::scaleZeroHasOnePixel()
+{
+    const TextTheme theme = Typography::textTheme(Theme::Android, ColorScheme::light(), QString(),
+                                                  0.0);
+    for (const char *name : styleNames) {
+        const TextStyle s = style(theme, name);
+        QCOMPARE(s.textScale(), 0.0);
+        QCOMPARE(s.font().pixelSize(), 1);
+        QCOMPARE(s.pixelLineHeight(),
+                 Material3::TextLeading::pixelLineHeight(1.0, s.lineHeight()));
+        QVERIFY2(s.pixelLineHeight() >= 1, name);
+        QCOMPARE(s.pixelLineHeightFor(1), s.pixelLineHeight());
+    }
+    // a size below one pixel at a scale: the same floor (bodyLarge, 1.5)
+    const TextStyle tiny = theme.bodyLarge().clampTextScale(0.05, 0.05); // 0.8 pixels
+    QCOMPARE(tiny.font().pixelSize(), 1);
+    QCOMPARE(tiny.pixelLineHeight(), 2.0);
+}
+
+// QFont takes a pixel size of at most an unsigned 16-bit integer (QFont::setPixelSize()): the
+// scaled size saturates there before it is rounded, for the font and its line
+void tst_TextTheme::scaledSizeSaturates()
+{
+    QTest::failOnWarning(QRegularExpression(QStringLiteral(".*")));
+    const QStringList families{ QStringLiteral("Family A") };
+    for (const qreal scale : { 1e9, 1e10, 1e300 }) {
+        const TextStyle s(families, 14, 400, 0.25, 1.5, Qt::black, 0, scale);
+        QCOMPARE(s.font().pixelSize(), int(TextStyle::maximumPixelSize));
+        QCOMPARE(s.pixelLineHeight(),
+                 Material3::TextLeading::pixelLineHeight(TextStyle::maximumPixelSize, 1.5));
+    }
+    QCOMPARE(TextStyle::maximumPixelSize, 65535.0);
+    const TextStyle body = Typography::textTheme(Theme::Android, ColorScheme::light()).bodyLarge();
+    QCOMPARE(body.copyWith(1e10).font().pixelSize(), 65535);
+    QCOMPARE(body.copyWith(qInf()).font().pixelSize(), 65535);
+    QCOMPARE(body.copyWith(65535).font().pixelSize(), 65535);
+    QCOMPARE(body.copyWith(65534).font().pixelSize(), 65534);
+}
+
+// TextScaler.clamp's default maxScaleFactor is infinity (flutter 3.47.9:
+// painting/text_scaler.dart:62): nothing to clamp, the same style
+void tst_TextTheme::clampTextScaleToInfinity()
+{
+    QTest::failOnWarning(QRegularExpression(QStringLiteral(".*")));
+    for (const qreal scale : { 0.0, 1.0, 2.5 }) {
+        const TextStyle s = Typography::textTheme(Theme::IOS, ColorScheme::light(), QString(),
+                                                  scale)
+                                    .titleLarge();
+        QCOMPARE(s.clampTextScale(qInf()), s);
+        QCOMPARE(s.clampTextScale(0.0, qInf()), s);
+        QCOMPARE(s.clampTextScale(qInf()).textScale(), scale);
+    }
+}
+
+// The last few text themes are kept (typography.h); past that many scales the ones asked for
+// again are built anew, and right
+void tst_TextTheme::cacheEvictsScales()
+{
+    const QList<qreal> scales{ 0.5, 0.75, 1.0, 1.1, 1.2, 1.3, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0 };
+    const auto check = [](qreal scale) {
+        const TextTheme theme = Typography::textTheme(Theme::Android, ColorScheme::light(),
+                                                      QString(), scale);
+        const TextStyle body = theme.bodyMedium();
+        QCOMPARE(body.textScale(), scale);
+        QCOMPARE(body.fontSize(), 14.0);
+        QCOMPARE(body.font().pixelSize(), qRound(14 * scale));
+        QCOMPARE(body.pixelLineHeight(),
+                 Material3::TextLeading::pixelLineHeight(14 * scale, 1.43));
+    };
+    for (int round = 0; round < 2; ++round) {
+        for (const qreal scale : scales)
+            check(scale);
+        for (auto it = scales.crbegin(); it != scales.crend(); ++it)
+            check(*it);
     }
 }
 

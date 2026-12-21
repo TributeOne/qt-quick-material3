@@ -126,7 +126,7 @@ T.Button {
 
         text: control.text
         font: control.font
-        lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.labelLarge.lineHeight)
+        lineHeight: control.Theme.textTheme.labelLarge.pixelLineHeightFor(control.font.pixelSize)
         // the same while disabled (floating_action_button.dart:518-521, 552-556)
         color: control.foregroundColor
         iconName: control.icon.name

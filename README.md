@@ -120,6 +120,9 @@ What an app sets:
 | `Theme.platform` | Whose conventions the controls follow: `Theme.Android`, `Theme.Fuchsia`, `Theme.IOS`, `Theme.Linux`, `Theme.MacOS`, `Theme.Windows`. Default: the platform the app runs on |
 | `Theme.fontFamily` | The font family. Default empty: the platform's own |
 | `Theme.colorSchemeSeed` | A color to compute the color scheme from. Default unset: the fixed baseline scheme |
+| `Theme.textScale` | How large text is drawn: the factor of the original's linear `TextScaler`, which an app there has from its `MediaQuery`. Default 1. It scales `Theme.textTheme` (see [Text](#text)). A value that is not finite, below 0 or above 100 is refused with a warning, and the value stays. Qt reports no text scale of the system: an app that follows one sets it here (decision 0026) |
+| `Theme.visualDensity` | How compact the controls are, `horizontal` and `vertical` from -4 to 4, with `baseSizeAdjustment` and the functions `adjustedWidth(width)` and `adjustedHeight(height)` for a control's smallest size. Set by name, `"standard"`, `"comfortable"` or `"compact"`, or by its numbers, `({ horizontal: -1, vertical: -1 })` (a number left out is 0; one outside -4 to 4 is moved to the nearer bound, with a warning; a name that is none of these is refused with a warning, and the density stays). Not set, or reset: the platform's, 0 on Android, Fuchsia and iOS, -2 on Linux, macOS and Windows, as the original's `ThemeData` takes it when none is given |
+| `Theme.tapTargetSize` | `Theme.Padded` (a small control takes taps in at least `Theme.minInteractiveDimension` in both directions) or `Theme.ShrinkWrap`. Not set, or reset: the platform's, `Theme.Padded` on Android, Fuchsia and iOS, `Theme.ShrinkWrap` on Linux, macOS and Windows |
 | `Theme.selectionControls` | Whose handles, menu and magnifier a selection in `TextField`, `MultilineTextField` and `SelectableText` has: `Theme.PlatformControls` (the default: the platform's own, as Qt's plugin for iOS shows them) or `Theme.StyleControls` (the style's). With `Theme.StyleControls` the style draws the original's parts, chosen by `Theme.platform` as the original chooses them (decisions 0023, 0024): on iOS the Cupertino ones, its handles, its toolbar with Cut, Copy, Paste, Select All and Share..., and its magnifier, or the system's edit menu and loupe where a tool shows them (`Theme.selectionMenu`, `Theme.selectionLoupe`); on Android the Material handles and the toolbar with Cut, Copy, Paste, Share and Select all; on Fuchsia the handles and the desktop menu with the same buttons; on Linux and Windows the desktop menu and no handles; on macOS the Cupertino desktop menu, or the system's where a tool shows it (`Theme.selectionMenu`), no handles, and the mouse of NSTextField and NSTextView with the original's of macOS (Shift selects from the anchor, a secondary click in a field of one line without the focus selects all of it, a drag from a double click goes word by word, a drag held beyond the field's edge scrolls on). A finger or a stylus shows them with the gestures of the platform (a tap, a double tap, a long press), the menu at the middle of the selection's top; a secondary click of a mouse or a touchpad shows the toolbar or the menu at the pointer. While a handle is dragged and while a long press is held, the magnifier shows on Android and iOS (not on Fuchsia, as in the original; on iOS the tool's loupe first), and a long press that moves selects word by word, or on iOS in a field that can be edited moves the cursor, which floats with the finger as in the original. A change takes the style's parts away at once; the platform's own follow from the next focus. With `Theme.StyleControls` the fields' `inputMethodHints` also have `Qt.ImhNoTextHandles` and `Qt.ImhNoEditMenu`, which the platform reads; the app's own hints stay, also from a binding. Not from the original's `ThemeData`, which chooses them per field |
 | `Theme.selectionLook` | Which family the parts of `Theme.StyleControls` are drawn in: `Theme.PlatformLook` (the default: the original's family of the platform, as described above) or `Theme.MaterialLook` (the Material parts on every platform: the drop handles, also the one of a cursor, the toolbar with the Material labels, the magnifier, and on macOS the Material desktop menu; `Theme.selectionMenu` and `Theme.selectionLoupe` are not asked). What a finger or a mouse does on the text stays the platform's: on iOS a long press in a field that can be edited still moves the cursor and selects no word, a double tap selects the word, the text scrolls at the edge, and the cursor keeps its look; on macOS the mouse keeps its rules. Only with `Theme.StyleControls`. Not from the original's `ThemeData`, which chooses the parts by the platform. Inherited like `Theme.selectionControls` |
 | `Theme.selectionMenu` | A tool from outside that shows the system's edit menu for a selection of `Theme.StyleControls` on iOS, where the original shows it, in a field that can be edited, and the system's context menu on macOS, for every text, at the pointer of a secondary click (the rectangle is empty there); `null` (the default): the style's toolbar. The style calls it by name: it reads `supported` before every opening and calls `show(item, rect, actions, text)` with the editor, the selection's box in its coordinates, the actions (`"cut"`, `"copy"`, `"paste"`, `"select"`, `"selectAll"`, `"lookUp"`, `"share"`) in their order, Look Up for a selection that is not empty as in the original's system menu, Select for the cursor in a text that is not empty and not hidden on iOS, which selects the word that ends or starts at the cursor, as UIKit's (the original's system menu has none; a tool that has no such entry may leave it out), and the selected text, and `hide()` when the toolbar would go; a `show()` that returns `false` leaves it to the style's toolbar. The tool says the choice with its signal `triggered(action, text)` (for `"paste"` a text that is not empty is pasted instead of the clipboard's) and a close by the system with `closed()`. Inherited like `Theme.selectionControls`; decision 0024 |
@@ -133,9 +136,7 @@ What follows from that, read-only:
 | `Theme.dark` | Whether the brightness in effect is dark |
 | `Theme.colorScheme` | The colors in effect, one property per role: `Theme.colorScheme.primary`, `Theme.colorScheme.onPrimary`, `Theme.colorScheme.surface`, ... and `Theme.colorScheme.brightness` (`Theme.Light` or `Theme.Dark`) |
 | `Theme.disabledColor` | Black or white at 38 %: the texts and icons of a list tile that cannot be used, for rows of an app's own |
-| `Theme.textTheme` | The text styles in effect, one property per style: `displayLarge`, `displayMedium`, `displaySmall`, `headlineLarge`, `headlineMedium`, `headlineSmall`, `titleLarge`, `titleMedium`, `titleSmall`, `bodyLarge`, `bodyMedium`, `bodySmall`, `labelLarge`, `labelMedium`, `labelSmall`. Each has `font` (family, pixel size, weight, letter spacing), `color`, `pixelLineHeight` (the height of a line in pixels), `lineHeight` (the same as a multiple of the font size) and the numbers `fontSize`, `fontWeight`, `letterSpacing` |
-| `Theme.visualDensity` | How compact the controls are on the platform, `horizontal` and `vertical` (0 on Android, Fuchsia and iOS, -2 on Linux, macOS and Windows), with `baseSizeAdjustment` and the functions `adjustedWidth(width)` and `adjustedHeight(height)` for a control's smallest size |
-| `Theme.tapTargetSize` | `Theme.Padded` (Android, Fuchsia, iOS: a small control takes taps in at least `Theme.minInteractiveDimension` in both directions) or `Theme.ShrinkWrap` (Linux, macOS, Windows) |
+| `Theme.textTheme` | The text styles in effect, one property per style: `displayLarge`, `displayMedium`, `displaySmall`, `headlineLarge`, `headlineMedium`, `headlineSmall`, `titleLarge`, `titleMedium`, `titleSmall`, `bodyLarge`, `bodyMedium`, `bodySmall`, `labelLarge`, `labelMedium`, `labelSmall`. Each has `font` (family, pixel size, weight, letter spacing), `color`, `pixelLineHeight` (the height of a line in pixels), `lineHeight` (the same as a multiple of the font size), the numbers `fontSize`, `fontWeight`, `letterSpacing` and `textScale`, the scale it is drawn at |
 | `Theme.minInteractiveDimension` | 48, the smallest width and height of what takes taps when `tapTargetSize` is `Theme.Padded` |
 
 A popup gets its theme from its parent item (`Popup.parent`, by default the item that
@@ -324,6 +325,27 @@ Label {
 - A line is a whole number of pixels high, as in the source: 20 for `bodyMedium`. A
   `Label` that only sets its own `font.pixelSize` keeps the multiple of `bodyMedium`, 1.43,
   rounded: 29 pixels at the size 20.
+- `Theme.textScale` scales the styles of `Theme.textTheme` as the original's `TextScaler`
+  scales its text: the font size and nothing else. A style keeps the original's number in
+  `fontSize` and has the scale in `textScale`; its `font` has the scaled size, rounded to whole
+  pixels (`titleLarge` at 1.3: 28.6, drawn at 29), and its `pixelLineHeight` is the scaled size
+  before that rounding times the multiple, rounded as every line (36.32, a line of 36). The
+  letter spacing is not scaled, as in the original; the spacing of the system font of iOS and
+  macOS is taken away for the size the font is drawn at, the scaled one. `copyWith(...)` takes
+  the unscaled size, as `fontSize` is, and keeps the style's scale.
+- A part that the original limits to a largest scale clamps the style:
+  `Theme.textTheme.titleLarge.clampTextScale(1.34)`, or `clampTextScale(min, max)`, is the same
+  style with its scale clamped into the range, as the original's `TextScaler.clamp`. A text
+  that is set in a font of its own, and not from a style, is not scaled.
+- The controls clamp where the original does: the title of `AppBar` (also a `titleContent`,
+  whose `Theme.textScale` is clamped) at 1.34, the labels of `NavigationBar` and the text of a
+  `Slider`'s value indicator at 1.3, the text of `MaterialBanner` and its one action beside it
+  at 1.5. What follows the scale beyond the text, as in the original: the default paddings and
+  the gap to the icon of `TextButton`, `FilledButton`, `OutlinedButton` and the segments of
+  `SegmentedButton` (the original's `ButtonStyleButton.scaledPadding`); the paddings to the sides
+  and at the top of a dialog, a third at 2 and above; the room for the floated label of a
+  `TextField` with an underline; the measure of a `SnackBar`'s action. The texts of the
+  selection's toolbars and of `Tooltip` scale without a clamp (decision 0026).
 - The texts inside the controls begin at the start of the layout, as the source's do: at the
   left, or at the right with `LayoutMirroring`. A `Label` of your own goes by its letters, as
   every text in Qt Quick; `horizontalAlignment: Text.AlignLeft` makes it go by the layout.
@@ -1017,7 +1039,11 @@ Column {
   Another scroller does the same: it sets the Flickable's `interactive` to false, writes its
   `contentY` or `contentX`, and tells these values as the two files say.
 - **AppBar:** the bar at the top of a page, for `ApplicationWindow.header` or `Page.header`:
-  56 high, a `title` in titleLarge (or `titleContent`), a `leading` item and `actions` as
+  `toolbarHeight` high, 56 by default (with the window's top inset above it while `primary`;
+  the leading slot stays 56 wide and the title and actions stay in its vertical middle; what
+  reaches beyond the toolbar is cut, neither drawn nor taking taps, as the original's
+  `ClipRect`; a negative height is 0), a `title` in titleLarge (or `titleContent`), a
+  `leading` item and `actions` as
   its children. With `canPop: true` (the app's route state) and no `leading` it shows a
   `BackButton`, or a `CloseButton` with `fullscreenDialog: true`, and emits
   `backRequested()`. The title is centered on iOS and macOS with fewer than two actions.
@@ -1482,6 +1508,16 @@ Each is stated where the code is, with its sources; the file is named here.
 - **The place of the glyphs in a line** is computed from the line height in whole pixels,
   where the source computes it from the product before rounding: the baseline differs by
   at most 0.1 pixels in the fifteen styles (`textstyle.h`).
+- **The text scale has a floor and a ceiling:** at `Theme.textScale` 0, and wherever a style's
+  scaled size is below one pixel, the original draws nothing; Qt has no font below one pixel, so
+  the style's font has one pixel and its line the multiple of that pixel, the two always fitting
+  together. A scaled size above 65535 pixels, the most `QFont` takes, is drawn at 65535.
+  `Theme.textScale` refuses a scale above 100 with a warning and keeps its value, as it does a
+  negative one; the original has no maximum (`src/material3/typography/textstyle.h`,
+  `src/material3/theme/theme.h`, decision 0026).
+- **A density of an unknown name:** `Theme.visualDensity: "tight"` is refused with a warning and
+  the density stays, set or the platform's; the original has no names to get wrong, its named
+  densities are constants (`src/material3/density/visualdensity.h`, decision 0027).
 - **The ellipsis of a single line that is cut off** stands at the end of its letters, where the
   original puts it at the end of the layout: in a mirrored layout a Latin label or helper text of
   a text field ends in "..." at the right, the original's at the left, and a Hebrew one that is not
@@ -1685,7 +1721,11 @@ Each is stated where the code is, with its sources; the file is named here.
   on Android. A drag goes on when the user types meanwhile. In a `Flickable` that gets lower
   while the keyboard is up the line is brought into view once more
   (`src/material3/reveal/caretreveal.h`).
-- **Dialog:** a fade that is turned around begins anew. No text-scale paddings. While it fades,
+- **AppBar:** in a toolbar lower than 48 an `IconButton` keeps its height of 48 with
+  `Theme.Padded` and is cut to the bar, where the original's constraints make it as high as
+  the bar; what is drawn and takes taps is the same part of it. A negative `toolbarHeight` is
+  0 (`src/material3/appbar/AppBar.qml`).
+- **Dialog:** a fade that is turned around begins anew. While it fades,
   what its content draws outside of the surface is not seen.
   Above the keyboard and in the middle of the safe area it is drawn moved, and its `x`
   and `y` stay those of the middle of the window. An app's own footer, such as a `RowLayout`, gets no padding from
@@ -1722,8 +1762,7 @@ Each is stated where the code is, with its sources; the file is named here.
 - **NavigationBar:** destinations are icons by name and a text, not any widget; no
   `animationDuration`, elevation, shadow, tint, indicator shape, overlay color, label style
   or padding, and no theme. Behind the on-screen keyboard the bar keeps the lower inset, which
-  is the source's `maintainBottomViewPadding: true`, not its default. The label's text scale
-  is not capped at 1.3, since the style has no text scale (`NavigationBar.qml`,
+  is the source's `maintainBottomViewPadding: true`, not its default (`NavigationBar.qml`,
   `NavigationDestination.qml`).
 - **The on-screen keyboard:** by default `ViewInsets.bottom` takes the keyboard's height
   from Qt and assumes it docked at the screen's lower edge; it changes when Qt reports

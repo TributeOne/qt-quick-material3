@@ -61,9 +61,11 @@ import Material3
 // holds a press back before it hands it on delays the slider by that time.
 //
 // Left out: the look of year2023: false; vertical sliders (orientation); allowedInteraction,
-// Slider.adaptive, showValueIndicator, the shapes and colors of SliderTheme; the text scale;
-// RangeSlider. A stylus is treated as a mouse. With from and to the same the source's slider
-// is disabled; here the app says so.
+// Slider.adaptive, showValueIndicator, the shapes and colors of SliderTheme; RangeSlider.
+// A stylus is treated as a mouse. With from and to the same the source's slider is disabled;
+// here the app says so.
+//
+// The value indicator's text follows Theme.textScale up to 1.3 (slider.dart:1010-1017).
 //
 // Assistive technology gets the value as a number: Qt has no text for the value of a slider,
 // where the source gives a percentage (slider.dart:2042-2056).

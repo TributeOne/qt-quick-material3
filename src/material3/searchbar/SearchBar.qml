@@ -420,7 +420,7 @@ T.TextField {
         readonly property real endInset: 2 * geometry.padding + trailingRow.width
         // The line of bodyLarge, 24, and the same multiple for a font size of the app's
         // (generated/typography_defaults_m3.g.dart:135, :138; textleading.h)
-        readonly property real lineHeight: TextLeading.pixelLineHeight(control.font.pixelSize, control.Theme.textTheme.bodyLarge.lineHeight)
+        readonly property real lineHeight: control.Theme.textTheme.bodyLarge.pixelLineHeightFor(control.font.pixelSize)
         // The top of the line: in the vertical middle (see above)
         readonly property real inputTop: (control.height - geometry.lineHeight) / 2
         // Text that is being composed is text (the source has it in the field's value)

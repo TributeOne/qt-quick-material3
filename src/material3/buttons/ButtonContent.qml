@@ -8,6 +8,7 @@
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
 
+pragma ComponentBehavior: Bound
 import QtQuick
 import Material3
 
@@ -42,6 +43,11 @@ import Material3
 // (constants.dart:39). An icon in an IconTheme has its color at once: iconColorFades false
 // (button.dart:410-411).
 //
+// An icon can also stand in the label's place, where the label is no text but an icon: the
+// child of a segment without a label (segmented_button.dart:580). It has the icon's size and
+// color and is laid out as the label is, after the icon and the gap; it keeps its size in a
+// room that is narrower.
+//
 // The icon keeps its size at every text scale, as the source's Icon does unless it is asked to
 // scale (flutter 3.47.9: widgets/icon.dart:267-273, applyTextScaling false); the button gives the gap,
 // which shrinks with the text scale (ButtonGeometry.iconSpacing).
@@ -59,6 +65,9 @@ Item {
     property string iconName
     property real iconSize: 0
     property color iconColor: root.color
+
+    // The icon in the label's place, by its name; only without a text
+    property string labelIconName
 
     // Row.spacing between icon and label (text_button.dart:500)
     property real spacing: 0
@@ -81,19 +90,21 @@ Item {
     // Whether the icon's color follows a change over 200 ms, as the label's does
     property bool iconColorFades: true
 
-    // The parts, for measuring and tests: the lines of the label and the square of the
-    // icon; null where there is none
-    readonly property Item labelItem: root.hasLabel ? label : null
+    // The parts, for measuring and tests: the lines of the label, or the icon in its place,
+    // and the square of the icon; null where there is none
+    readonly property Item labelItem: root.hasLabel ? label : root.hasLabelIcon ? labelIcon.item as Item : null
     readonly property Item iconItem: root.hasIcon ? icon : null
 
     readonly property bool hasLabel: root.text !== ""
+    readonly property bool hasLabelIcon: !root.hasLabel && root.labelIconName !== ""
     readonly property bool hasIcon: root.iconName !== ""
-    readonly property real gap: root.hasLabel && root.hasIcon ? root.spacing : 0
+    readonly property real gap: (root.hasLabel || root.hasLabelIcon) && root.hasIcon ? root.spacing : 0
     // The label on one line, and the row with it: the implicit width
-    readonly property real naturalRowWidth: (root.hasIcon ? root.iconSize : 0) + root.gap + (root.hasLabel ? label.implicitWidth : 0)
-    // The label as it is laid out: its own width, or the room beside the icon and the gap
-    readonly property real labelWidth: !root.hasLabel ? 0 : root.overflows ? label.implicitWidth : Math.min(label.implicitWidth, Math.max(0, root.width - (root.hasIcon ? root.iconSize : 0) - root.gap))
-    readonly property real labelHeight: root.hasLabel ? Math.max(1, label.lineCount) * root.lineHeight : 0
+    readonly property real naturalRowWidth: (root.hasIcon ? root.iconSize : 0) + root.gap + (root.hasLabel ? label.implicitWidth : root.hasLabelIcon ? root.iconSize : 0)
+    // The label as it is laid out: its own width, or the room beside the icon and the gap;
+    // the icon in its place keeps its size
+    readonly property real labelWidth: root.hasLabelIcon ? root.iconSize : !root.hasLabel ? 0 : root.overflows ? label.implicitWidth : Math.min(label.implicitWidth, Math.max(0, root.width - (root.hasIcon ? root.iconSize : 0) - root.gap))
+    readonly property real labelHeight: root.hasLabel ? Math.max(1, label.lineCount) * root.lineHeight : root.hasLabelIcon ? root.iconSize : 0
     readonly property real rowWidth: (root.hasIcon ? root.iconSize : 0) + root.gap + root.labelWidth
     readonly property real rowX: root.horizontalAlignment === Qt.AlignLeft ? 0 : root.horizontalAlignment === Qt.AlignRight ? root.width - root.rowWidth : (root.width - root.rowWidth) / 2
 
@@ -115,6 +126,30 @@ Item {
 
             ColorAnimation {
                 duration: 200 // constants.dart:39
+            }
+        }
+    }
+
+    // The icon in the label's place, where the label would be; made only for a content
+    // that has one, since every button of the style has a content
+    Loader {
+        id: labelIcon
+
+        x: root.mirrored ? root.rowX : root.rowX + root.rowWidth - root.iconSize
+        y: (root.height - root.iconSize) / 2
+        active: root.hasLabelIcon
+
+        sourceComponent: Icon {
+            name: root.labelIconName
+            size: root.iconSize
+            color: root.iconColor
+
+            Behavior on color {
+                enabled: root.iconColorFades
+
+                ColorAnimation {
+                    duration: 200 // constants.dart:39
+                }
             }
         }
     }

@@ -572,7 +572,9 @@ Column {
   the on-screen keyboard none of it. A floating `SnackBar` does not move the button in the
   original; it is shown above it.
 - **SegmentedButton:** its segments are `ButtonSegment` declarations (`label`, `iconName`,
-  `enabled`), told apart by their index. `selected` is a list of indices that the app
+  `enabled`), told apart by their index. A segment has a label, an icon or both; one without
+  a label shows its icon alone, or after the check while selected, and its `tooltip` is its
+  name for assistive technology. `selected` is a list of indices that the app
   owns: a tap only asks for a new one with `selectionChanged(selection)`, by the
   original's rules (`multiSelectionEnabled`, `emptySelectionAllowed`). The selected
   segment shows a check (`showSelectedIcon`, `selectedIconName`); `enabled: false`
@@ -581,8 +583,8 @@ Column {
   wide as the widest, and a width given to the button is split equally. A label that does
   not fit wraps, and the segments grow with it; where a height given to the button is too
   low for its lines, what reaches beyond the outline is cut there, as in the original. Not
-  ported: segments without a label, the vertical direction, and the outline in two colors
-  where only some segments are disabled.
+  ported: the vertical direction, and the outline in two colors where only some segments
+  are disabled.
 - `Divider`, `ListTile` and `LinearProgressIndicator` have no width of their own; give
   them one. A divider is one logical pixel thick, a `thickness` of 0 is a hairline of one
   screen pixel ([decision 0016](docs/decisions/0016-divider-thickness.md)).
@@ -1119,7 +1121,8 @@ Column {
   is the name, and a tooltip beside a text is the description), a
   checkable `IconButton` is a button that is selected while checked, a segment of a
   `SegmentedButton` a button that is selected while its segment is (and, except on iOS,
-  checked, since Qt tells the other platforms only that), a `TabButton` and a
+  checked, since Qt tells the other platforms only that), named by its label or, without
+  one, its `tooltip`, a `TabButton` and a
   `NavigationDestination` the role of a tab that is selected in the same way and can be
   pressed, with "Tab 1 of 3" as the description, a `RadioButton` and a `RadioListTile`
   the role of a radio button that is checked or not, also where the app's model chooses, the

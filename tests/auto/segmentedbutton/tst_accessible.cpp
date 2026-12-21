@@ -25,6 +25,7 @@ private slots:
     void checkedState_data();
     void checkedState();
     void buttonName();
+    void iconOnlyName();
 
 private:
     std::unique_ptr<QQuickItem> create(const QByteArray &qml);
@@ -168,6 +169,50 @@ void tst_SegmentedButtonAccessible::buttonName()
     QVERIFY(button);
     QCOMPARE(segmentAt(button.get(), 0)->objectName(), QStringLiteral("day"));
     QCOMPARE(segmentAt(button.get(), 1)->objectName(), QString());
+}
+
+// A segment without a label is named by its tooltip, which is then not its description as
+// well. The source has nothing else for it: the segment is its TextButton with the icon as
+// child and the Tooltip around it (segmented_button.dart:580, 647-657), and a tooltip is
+// the label of an element that has no other on iOS (flutter 3.47.9: engine/src/flutter/
+// shell/platform/darwin/ios/framework/Source/SemanticsObject.mm:528-530), as with an
+// IconButton (buttons/IconButton.qml). A segment with a label keeps it as name and its
+// tooltip as description; one with neither has no name.
+void tst_SegmentedButtonAccessible::iconOnlyName()
+{
+    const std::unique_ptr<QQuickItem> button = create(
+            "SegmentedButton {\n"
+            "    selected: [1]\n"
+            "    ButtonSegment { iconName: \"today\"; tooltip: \"Day\" }\n"
+            "    ButtonSegment { iconName: \"date_range\"; tooltip: \"Week\" }\n"
+            "    ButtonSegment { iconName: \"calendar_month\" }\n"
+            "    ButtonSegment { label: \"Year\"; tooltip: \"The whole year\" }\n"
+            "}");
+    QVERIFY(button);
+    const QStringList names { QStringLiteral("Day"), QStringLiteral("Week"), QString(),
+                              QStringLiteral("Year") };
+    const QStringList descriptions { QString(), QString(), QString(),
+                                     QStringLiteral("The whole year") };
+    for (int i = 0; i < 4; ++i) {
+        QQuickItem *segment = segmentAt(button.get(), i);
+        QVERIFY(segment);
+        QAccessibleInterface *interface = QAccessible::queryAccessibleInterface(segment);
+        QVERIFY(interface);
+        QCOMPARE(interface->role(), QAccessible::Button);
+        QCOMPARE(interface->text(QAccessible::Name), names.at(i));
+        QCOMPARE(interface->text(QAccessible::Description), descriptions.at(i));
+        QCOMPARE(bool(interface->state().selected), i == 1);
+        // neither the icon nor the check beside it is an element of its own
+        QCOMPARE(interface->childCount(), 0);
+    }
+
+    // the name follows the tooltip
+    QObject *first = segmentAt(button.get(), 0)->property("segment").value<QObject *>();
+    QVERIFY(first);
+    first->setProperty("tooltip", QStringLiteral("Today"));
+    QCOMPARE(QAccessible::queryAccessibleInterface(segmentAt(button.get(), 0))
+                     ->text(QAccessible::Name),
+             QStringLiteral("Today"));
 }
 
 int main(int argc, char **argv)

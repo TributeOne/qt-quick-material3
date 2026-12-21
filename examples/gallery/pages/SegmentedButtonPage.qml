@@ -7,12 +7,14 @@ import Material3
 
 // SegmentedButton: three segments at their own width, two buttons as wide as the page,
 // a disabled button, a disabled segment, a multiple selection that may be empty, segments
-// with icons and a button without the check. Every button takes taps the way an app does:
-// selectionChanged writes selected. Below each a line names the selection.
+// with icons, segments with icons only and a button without the check. Every button takes
+// taps the way an app does: selectionChanged writes selected. Below each a line names the
+// selection.
 Item {
     id: root
 
-    // The line below a button: the labels of its selected segments, in their order
+    // The line below a button: the labels of its selected segments, in their order, or the
+    // tooltips of those without a label
     component SelectionText: Label {
         required property SegmentedButton button
 
@@ -22,8 +24,10 @@ Item {
     function selectionOf(button: SegmentedButton): string {
         const labels = [];
         for (let i = 0; i < button.segments.length; ++i) {
-            if (button.selected.indexOf(i) >= 0)
-                labels.push(button.segments[i].label);
+            if (button.selected.indexOf(i) < 0)
+                continue;
+            const segment = button.segments[i];
+            labels.push(segment.label !== "" ? segment.label : segment.tooltip);
         }
         return labels.length > 0 ? labels.join(", ") : qsTr("none");
     }
@@ -249,6 +253,37 @@ Item {
 
             SelectionText {
                 button: withIcons
+            }
+
+            SectionTitle {
+                text: qsTr("Icons only")
+            }
+
+            SegmentedButton {
+                id: iconsOnly
+
+                objectName: "iconsOnly"
+                selected: [1]
+                onSelectionChanged: selection => iconsOnly.selected = selection
+
+                ButtonSegment {
+                    iconName: "calendar_view_day"
+                    tooltip: qsTr("Day")
+                }
+
+                ButtonSegment {
+                    iconName: "calendar_view_week"
+                    tooltip: qsTr("Week")
+                }
+
+                ButtonSegment {
+                    iconName: "calendar_view_month"
+                    tooltip: qsTr("Month")
+                }
+            }
+
+            SelectionText {
+                button: iconsOnly
             }
 
             SectionTitle {

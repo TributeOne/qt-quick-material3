@@ -7,10 +7,11 @@ import Material3
 // SegmentedButton and ButtonSegment: the sizes of the button and its segments per platform
 // (segmented_button.dart, the TextButton of each segment), a width that is given, labels
 // that wrap, the colors per state against the generated defaults
-// (generated/segmented_button_defaults_m3.g.dart), the selected icon, the paddings, the
-// rules of the selection, the mouse and the keyboard, the mirrored layout and the disabled
-// button and segment. The role and the selected state as assistive technology sees them:
-// tst_accessible.cpp. The pixels of the dividers and the rounded ends:
+// (generated/segmented_button_defaults_m3.g.dart), the selected icon, the paddings,
+// segments without a label, the rules of the selection, the mouse and the keyboard, the
+// mirrored layout and the disabled button and segment. The role, the name and the selected
+// state as assistive technology sees them: tst_accessible.cpp. The pixels of the dividers,
+// the rounded ends and the icons of segments without a label:
 // tst_segmentedbuttonpixels.qml.
 //
 // The labels are set in Roboto, the family of the reference, loaded from tools/golden/fonts.
@@ -74,6 +75,11 @@ TestCase {
 
     function container(button: SegmentedButton, index: int): ButtonContainer {
         return testCase.segment(button, index).background as ButtonContainer;
+    }
+
+    // The icon in the label's place of a segment without a label
+    function ownIcon(button: SegmentedButton, index: int): Icon {
+        return testCase.segment(button, index).labelItem as Icon;
     }
 
     function labelOf(button: SegmentedButton, index: int): Text {
@@ -820,6 +826,221 @@ TestCase {
         compare(button.width, 3 * segment(button, 0).width);
     }
 
+    // A segment without a label shows its icon in the label's place: the source's
+    // segment.label ?? segment.icon (segmented_button.dart:580). It has no icon beside it
+    // unless it is selected and shows the check (:582-586), so it has the TextButton's
+    // paddings of 12 and 12 (text_button.dart:465), the icon of 18 (DEF:82) in the middle,
+    // and the minimum width of 64 (text_button_defaults_m3.g.dart:69-70); with the check
+    // the row of check, gap and icon and the paddings 12 and 16 (:588-627), 72 wide. Every
+    // segment is as wide as the widest (:970-990).
+    function test_iconOnly() {
+        const stage = createStage(Theme.IOS, false);
+        const button = createTemporaryObject(iconOnlyComponent, stage) as SegmentedButton;
+        verify(button);
+        selections.target = button;
+        selections.clear();
+        const plain = segment(button, 0);
+        const checked = segment(button, 1);
+        compare(plain.text, "");
+        compare(plain.iconItem, null, "no icon beside the label");
+        const own = plain.labelItem as Icon;
+        verify(own instanceof Icon, "the icon in the label's place");
+        compare(own.name, "today");
+        compare(own.width, 18);
+        compare(own.height, 18);
+        compare(plain.leftPadding, 12);
+        compare(plain.rightPadding, 12);
+        compare(plain.topPadding, 8);
+        compare(plain.bottomPadding, 8);
+
+        compare((checked.iconItem as Icon).name, "check");
+        compare((checked.labelItem as Icon).name, "date_range");
+        compare(checked.leftPadding, 12);
+        compare(checked.rightPadding, 16);
+        compare(button.implicitWidth, 3 * 72);
+        compare(button.width, 3 * 72);
+        compare(button.height, 48);
+        for (let i = 0; i < 3; ++i)
+            compare(segment(button, i).width, 72, "segment " + i);
+        // the icon alone in the middle of the segment
+        compareBox(box(plain, own), [(72 - 18) / 2, 15, 18, 18], "icon alone");
+        // the check, the gap of 8 and the icon fill the room between the paddings
+        compareBox(box(checked, checked.iconItem), [12, 15, 18, 18], "check");
+        compareBox(box(checked, checked.labelItem), [12 + 18 + 8, 15, 18, 18], "icon after the check");
+        compare((segment(button, 2).labelItem as Icon).name, "calendar_month");
+
+        // another selected icon
+        button.selectedIconName = "done";
+        compare((checked.iconItem as Icon).name, "done");
+        compare((checked.labelItem as Icon).name, "date_range");
+
+        // without the check the selected segment shows its own icon only, with the paddings
+        // 12 and 12, and every segment has the minimum width
+        button.showSelectedIcon = false;
+        compare(checked.iconItem, null);
+        compare((checked.labelItem as Icon).name, "date_range");
+        compare(checked.leftPadding, 12);
+        compare(checked.rightPadding, 12);
+        compare(button.width, 3 * 64);
+        compareBox(box(checked, checked.labelItem), [(64 - 18) / 2, 15, 18, 18], "selected icon alone");
+
+        // the compact density: 8 off the minimum width and the height
+        button.showSelectedIcon = true;
+        stage.Theme.platform = Theme.MacOS;
+        compare(button.height, 32);
+        compare(button.width, 3 * 72);
+        compare(plain.topPadding, 0);
+        compareBox(box(plain, own), [(72 - 18) / 2, 7, 18, 18], "compact");
+
+        // a tap selects it as any segment
+        mouseClick(plain);
+        compareSelection(0, [0], "tap on the icon");
+    }
+
+    // The icon in the label's place has the foreground color of the segment's state, as the
+    // check does: the icon theme of the button (button_style_button.dart:423-431, 578-582),
+    // which follows a change over 200 ms
+    function test_iconOnlyColors() {
+        const stage = createStage(Theme.MacOS, false);
+        const scheme = stage.Theme.colorScheme;
+        const button = createTemporaryObject(iconOnlyComponent, stage) as SegmentedButton;
+        verify(button);
+        selections.target = button;
+        selections.clear();
+        compare(testCase.ownIcon(button, 1).color, scheme.onSecondaryContainer);
+        compare((segment(button, 1).iconItem as Icon).color, scheme.onSecondaryContainer);
+        compare(testCase.ownIcon(button, 0).color, scheme.onSurface);
+        compare(container(button, 1).color, scheme.secondaryContainer);
+
+        button.segments[0].enabled = false;
+        verify(!segment(button, 0).enabled);
+        const disabled = withOpacity(scheme.onSurface, 0.38);
+        tryVerify(() => testCase.sameColor(testCase.ownIcon(button, 0).color, disabled), 2000);
+        mouseClick(segment(button, 0));
+        compare(selections.count, 0, "a disabled segment takes no tap");
+
+        button.enabled = false;
+        tryVerify(() => testCase.sameColor(testCase.ownIcon(button, 1).color, disabled), 2000);
+        compare(container(button, 1).color, Qt.rgba(0, 0, 0, 0));
+        compare((segment(button, 1).iconItem as Icon).name, "check");
+    }
+
+    // Segments with and without a label in one button: each lays out its own content, and
+    // all are as wide as the widest of them (segmented_button.dart:580-627, 970-990)
+    function test_mixedSegments() {
+        const stage = createStage(Theme.IOS, false);
+        const button = createTemporaryObject(mixedComponent, stage) as SegmentedButton;
+        verify(button);
+        const iconOnly = segment(button, 0);
+        const week = segment(button, 1);
+        const month = segment(button, 2);
+        compare((iconOnly.labelItem as Icon).name, "today");
+        compare(iconOnly.iconItem, null);
+        compare(week.text, "Week");
+        compare((week.iconItem as Icon).name, "check");
+        verify(week.labelItem instanceof Text);
+        compare(month.text, "Month");
+        compare((month.iconItem as Icon).name, "calendar_month");
+        const widest = Math.max(64, 12 + 18 + 8 + (week.labelItem as Text).implicitWidth + 16, 12 + 18 + 8 + (month.labelItem as Text).implicitWidth + 16);
+        fuzzyCompare(button.width, 3 * widest, 0.001, "width");
+        for (let i = 0; i < 3; ++i)
+            fuzzyCompare(segment(button, i).width, widest, 0.001, "segment " + i);
+        compareBox(box(iconOnly, iconOnly.labelItem), [(widest - 18) / 2, 15, 18, 18], "icon alone");
+        compare(iconOnly.rightPadding, 12);
+
+        // selected, the segment without a label shows the check before its icon
+        button.selected = [0];
+        compare((iconOnly.iconItem as Icon).name, "check");
+        compare((iconOnly.labelItem as Icon).name, "today");
+        compare(iconOnly.rightPadding, 16);
+        compare(week.iconItem, null);
+    }
+
+    // The icon in the label's place counts for the clip as a label does, at the place it is
+    // drawn: in a button lower than the icon it reaches out of the stadium, and the clip is
+    // drawn (segmented_button.dart:1082-1103); where it fits, the clip is not
+    function test_iconOnlyClip() {
+        const stage = createStage(Theme.IOS, false);
+        const button = createTemporaryObject(iconOnlyComponent, stage) as SegmentedButton;
+        verify(button);
+        const clip = findChild(button, "segmentClip") as Item;
+        verify(clip);
+        verify(!clip.visible, "the icons fit");
+        // the stadium from 5 to 19, the icons of 18 from 3 to 21
+        button.height = 24;
+        tryCompare(clip, "visible", true);
+        button.height = 48;
+        tryCompare(clip, "visible", false);
+        // the stadium from 5 to 25, the icons from 6 to 24 in the content from 8 to 22
+        button.height = 30;
+        wait(0);
+        verify(!clip.visible, "the icons fit a button 30 high");
+    }
+
+    // At the text scale 2 the paddings above and below are 0: the icons from 15 to 33 in
+    // the stadium from 5 to 43
+    function test_iconOnlyClipAtTextScale() {
+        const stage = createStage(Theme.IOS, false);
+        stage.Theme.textScale = 2;
+        const button = createTemporaryObject(iconOnlyComponent, stage) as SegmentedButton;
+        verify(button);
+        const clip = findChild(button, "segmentClip") as Item;
+        compare(segment(button, 0).topPadding, 0);
+        wait(0);
+        verify(!clip.visible, "the icons fit at the text scale 2");
+    }
+
+    // The compact density: no paddings above and below, the stadium from 1 to 31, the icons
+    // from 7 to 25, unselected and after the check
+    function test_iconOnlyClipCompact() {
+        const stage = createStage(Theme.MacOS, false);
+        const button = createTemporaryObject(iconOnlyComponent, stage) as SegmentedButton;
+        verify(button);
+        const clip = findChild(button, "segmentClip") as Item;
+        compare(button.height, 32);
+        compare(segment(button, 0).topPadding, 0);
+        wait(0);
+        verify(!clip.visible, "the icons fit the compact button");
+        button.selected = [0, 2];
+        wait(0);
+        verify(!clip.visible, "the icons fit the compact button, selected");
+        button.showSelectedIcon = false;
+        wait(0);
+        verify(!clip.visible, "the icons fit the compact button without the check");
+    }
+
+    // A segment needs a label or an icon, which the source asserts
+    // (segmented_button.dart:30); here it is warned about, and the segment is drawn empty
+    function test_segmentWithoutLabelAndIcon() {
+        ignoreWarning(new RegExp("ButtonSegment: a segment needs a label or an icon"));
+        const empty = createTemporaryObject(segmentComponent, testCase) as ButtonSegment;
+        verify(empty);
+        const labelled = createTemporaryObject(segmentComponent, testCase, {
+            label: "Day"
+        }) as ButtonSegment;
+        verify(labelled);
+        const withIcon = createTemporaryObject(segmentComponent, testCase, {
+            iconName: "today"
+        }) as ButtonSegment;
+        verify(withIcon);
+    }
+
+    // In a mirrored layout the check is on the right of the segment's icon
+    // (segmented_button.dart:620-627 in a right-to-left Row)
+    function test_iconOnlyMirrored() {
+        const stage = createStage(Theme.IOS, false);
+        const button = createTemporaryObject(iconOnlyComponent, stage) as SegmentedButton;
+        verify(button);
+        button.LayoutMirroring.enabled = true;
+        const checked = segment(button, 1);
+        verify(checked.mirrored);
+        compare(checked.leftPadding, 16);
+        compare(checked.rightPadding, 12);
+        compareBox(box(checked, checked.labelItem), [16, 15, 18, 18], "icon on the left");
+        compareBox(box(checked, checked.iconItem), [16 + 18 + 8, 15, 18, 18], "check on the right");
+        compareBox(box(segment(button, 0), segment(button, 0).labelItem), [(72 - 18) / 2, 15, 18, 18], "icon alone");
+    }
+
     function hasSegment(button: SegmentedButton, index: int): bool {
         return button.itemAt(index) !== null;
     }
@@ -908,6 +1129,47 @@ TestCase {
 
             ButtonSegment {
                 label: "Second"
+            }
+        }
+    }
+
+    Component {
+        id: iconOnlyComponent
+
+        SegmentedButton {
+            selected: [1]
+
+            ButtonSegment {
+                iconName: "today"
+            }
+
+            ButtonSegment {
+                iconName: "date_range"
+            }
+
+            ButtonSegment {
+                iconName: "calendar_month"
+            }
+        }
+    }
+
+    Component {
+        id: mixedComponent
+
+        SegmentedButton {
+            selected: [1]
+
+            ButtonSegment {
+                iconName: "today"
+            }
+
+            ButtonSegment {
+                label: "Week"
+            }
+
+            ButtonSegment {
+                label: "Month"
+                iconName: "calendar_month"
             }
         }
     }

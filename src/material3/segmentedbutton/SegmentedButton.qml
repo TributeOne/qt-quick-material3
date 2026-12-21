@@ -41,6 +41,10 @@ import Material3
 // not empty unless allowed, at most one selected unless multiSelectionEnabled) is not
 // checked; the button shows what it is given.
 //
+// A segment without a label shows its icon in the label's place, alone in the middle, or
+// after the check while it is selected (SB:580-586); such segments and segments with a
+// label can be in one button.
+//
 // The layout (SB:970-1032): every segment is as wide as the widest segment would be by
 // itself, a TextButton with its label and its icon, and as high as the tallest of them at
 // that width; the button is their number times that width. A width given to the button
@@ -63,7 +67,8 @@ import Material3
 // Focus and keyboard: each enabled segment is a focus stop of its own, which Space, Return
 // and Enter select; the arrow keys do nothing. The focus shows on the segment as on a
 // TextButton. For assistive technology each segment is a button, selected while it is
-// selected (SB:651-657), with its segment's tooltip as description.
+// selected (SB:651-657), named by its label with its segment's tooltip as description, or,
+// without a label, named by the tooltip.
 //
 // A segment with a tooltip shows it in a Tooltip around the segment's button (SB:63,
 // 647-648), which a mouse resting on the segment or a long press of a finger shows
@@ -75,7 +80,7 @@ import Material3
 // i + 1. The button itself is the tap target; contentItem holds the segments.
 //
 // Not ported: style (ButtonStyle) and styleFrom, the themes, the segments' value
-// (the index is used), a segment without a label, iconAlignment, the vertical direction,
+// (the index is used), iconAlignment, the vertical direction,
 // expandedInsets (an app gives the button a width), the outline in two colors where some
 // segments are disabled (the outline then has the enabled color, SB:1162-1181; a divider
 // between two disabled segments has the disabled one), the semantic flag of a group of
@@ -264,13 +269,28 @@ T.Control {
                 for (const part of parts) {
                     if (!part || !part.visible || part.width <= 0 || part.height <= 0)
                         continue;
-                    const left = item.x + item.contentItem.x + part.x;
-                    const top = item.y + item.contentItem.y + part.y;
+                    const place = layout.placeOf(part);
+                    const left = place.x;
+                    const top = place.y;
                     if (!layout.inClip(left, top) || !layout.inClip(left + part.width, top) || !layout.inClip(left, top + part.height) || !layout.inClip(left + part.width, top + part.height))
                         return true;
                 }
             }
             return false;
+        }
+
+        // The place of a part of a segment in the segments' box, which has the layout's
+        // coordinates: the places of the part and of every item above it added up, at any
+        // depth (the icon in a label's place is inside a Loader). Reading them makes the
+        // binding of contentOverflows follow each; none of them is transformed.
+        function placeOf(part: Item): point {
+            let x = 0;
+            let y = 0;
+            for (let at = part; at && at !== segmentBox; at = at.parent) {
+                x += at.x;
+                y += at.y;
+            }
+            return Qt.point(x, y);
         }
 
         // Whether the point is inside the stadium of clipRect; a rectangle is inside when

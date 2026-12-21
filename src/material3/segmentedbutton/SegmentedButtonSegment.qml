@@ -44,15 +44,25 @@ import Material3
 //   while selected and enabled, the label and the icon in the foreground color, which
 //   changes over 200 ms while the fill changes at once (material.dart:471-475, 550;
 //   button_style_button.dart:578-582).
-// - The icon is the check while the segment is selected and the SegmentedButton shows it,
-//   the segment's own icon else (SB:582-586), 18 pixels (DEF:82), 8 before the label
-//   (SB:621-627), less at a text scale above 1 (SB:615-623).
+// - The icon beside the label is the check while the segment is selected and the
+//   SegmentedButton shows it, else the segment's own icon where it has a label
+//   (SB:582-586), 18 pixels (DEF:82), 8 before the label (SB:621-627), less at a text scale
+//   above 1 (SB:615-623).
+// - A segment without a label has its own icon in the label's place (SB:580): the icon
+//   alone in the middle, with the paddings 12 and 12 of a TextButton without an icon, since
+//   it has none beside it (SB:584-585); selected with the check, the check, the gap and its
+//   icon, with the paddings 12 and 16. The icon has the label's color and the size of an
+//   icon (button_style_button.dart:578-582, DEF:82).
 //
-// The segment's tooltip is a Tooltip around the button (SB:647-648).
+// The segment's tooltip is a Tooltip around the button (SB:647-648). For assistive
+// technology it is the segment's description beside a label, and the name of a segment
+// without one: the source has nothing else to name it by, and a tooltip is the label of an
+// element without one on iOS (flutter 3.47.9: engine/src/flutter/shell/platform/darwin/ios/
+// framework/Source/SemanticsObject.mm:528-530), as with an IconButton (IconButton.qml).
 //
 // Parts, read-only, for measuring and tests: background is the container (the clipped
-// area), labelItem the lines of the label and iconItem the square of the icon (null where
-// there is none). The segment itself is its tap target.
+// area), labelItem the lines of the label, or the icon in its place, and iconItem the square
+// of the icon beside it (null where there is none). The segment itself is its tap target.
 //
 // Known deviations from the source: those of TextButton (see TextButton.qml).
 T.Button {
@@ -85,8 +95,9 @@ T.Button {
     readonly property real cornerRadius: Math.max(0, control.height - control.topInset - control.bottomInset) / 2
 
     text: control.segment.label
-    // SB:582-586
-    icon.name: control.selected && control.showSelectedIcon ? control.selectedIcon : control.segment.iconName
+    // SB:582-586: the check, or the segment's icon beside its label; a segment without a
+    // label has its icon in the label's place (content.labelIconName)
+    icon.name: control.selected && control.showSelectedIcon ? control.selectedIcon : control.text !== "" ? control.segment.iconName : ""
     // SB:643
     enabled: control.segment.enabled
 
@@ -108,6 +119,8 @@ T.Button {
     // A segment is a button that is selected or not, as the source's Semantics says
     // (SB:651-657), not a check box; see IconButton.qml for what the platforms make of it
     Accessible.role: Accessible.Button
+    // The label, or the tooltip of a segment without one (see above)
+    Accessible.name: control.text !== "" ? control.text : control.segment.tooltip
     Accessible.selected: control.selected
     // Only iOS is told by Qt that a button is selected; macOS, Windows and Android say
     // whether it is checked, and that only of one that can be (Qt 6.11.3:
@@ -178,8 +191,9 @@ T.Button {
         minimumWidth: 64
         minimumHeight: 40
         // padding: 12 to the left and right, 8 above and below, scaled as a TextButton's
-        // (text_button.dart:459-471); with an icon 12 at the start and 16 at the end, 4 to
-        // the sides at the text scale 2 and 3 (SB:600-614)
+        // (text_button.dart:459-471); with an icon, the check or one beside a label, 12 at the
+        // start and 16 at the end, 4 to the sides at the text scale 2 and 3 (SB:588, 600-614);
+        // an icon in the label's place is no icon there
         paddingStart: control.icon.name !== "" ? geometry.scaledPadding(12, 4, 4) : geometry.scaledPadding(12, 8, 4)
         paddingEnd: control.icon.name !== "" ? geometry.scaledPadding(16, 4, 4) : geometry.scaledPadding(12, 8, 4)
         paddingTop: geometry.scaledPadding(8, 0, 0)
@@ -194,6 +208,8 @@ T.Button {
         lineHeight: control.Theme.textTheme.labelLarge.pixelLineHeightFor(control.font.pixelSize)
         color: defaults.foregroundColor
         iconName: control.icon.name
+        // the child of a segment without a label (SB:580)
+        labelIconName: control.text === "" ? control.segment.iconName : ""
         // iconSize (DEF:82)
         iconSize: 18
         // Row.spacing (SB:615-623)
@@ -207,10 +223,12 @@ T.Button {
         id: sensor
     }
 
-    // The segment's tooltip around its button, whose description it is (SB:647-657)
+    // The segment's tooltip around its button (SB:647-657): its description beside a label,
+    // which is then the name; without one the tooltip is the name (see above)
     AttachedTooltip {
         target: control
         message: control.segment.tooltip
+        excludeFromSemantics: control.text === ""
     }
 
     background: ButtonContainer {

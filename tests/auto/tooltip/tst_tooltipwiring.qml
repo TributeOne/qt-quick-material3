@@ -173,7 +173,8 @@ TestCase {
     }
 
     // A segment with a tooltip shows it while the mouse is on that segment; one without
-    // shows none. The tooltip is the description of the segment, whose name is its label.
+    // shows none. The tooltip is the description of the segment, whose name is its label;
+    // a segment without a label is named by it.
     function test_segment() {
         const button = createTemporaryObject(segmentedComponent, createStage(), {
             "x": 20,
@@ -187,6 +188,12 @@ TestCase {
         wait(50);
         compare(tooltipOf(second), null);
         compare(second.Accessible.description, "");
+        // a segment without a label shows its tooltip too, which is then its name and not
+        // its description (segmentedbutton/tst_accessible.cpp)
+        const third = button.itemAt(2);
+        hoverShows(third, "The whole year");
+        compare(third.Accessible.name, "The whole year");
+        compare(third.Accessible.description, "");
     }
 
     SignalSpy {
@@ -254,6 +261,11 @@ TestCase {
 
             ButtonSegment {
                 label: "Month"
+            }
+
+            ButtonSegment {
+                iconName: "calendar_month"
+                tooltip: "The whole year"
             }
         }
     }

@@ -2,14 +2,16 @@
 //
 // SegmentedButton: three segments at their own width, two buttons as wide as the page,
 // a disabled button, a disabled segment, a multiple selection that may be empty, segments
-// with icons and a button without the check. Every button takes taps the way an app does:
-// onSelectionChanged writes selected. Below each a line names the selection.
+// with icons, segments with icons only and a button without the check. Every button takes
+// taps the way an app does: onSelectionChanged writes selected. Below each a line names the
+// selection.
 //
 // Full width is expandedInsets EdgeInsets.zero (segmented_button.dart:713-721): the
 // page's content width, 16 from each edge. The line below a button is the Qt page's
 // Label, a Text here: the labels of the selected segments in their order, "none" when
-// nothing is selected. The whole button is disabled with onSelectionChanged null, where
-// the Qt page sets enabled false.
+// nothing is selected. A segment with an icon only has its label as tooltip, as the Qt
+// page's segments without a label have. The whole button is disabled with
+// onSelectionChanged null, where the Qt page sets enabled false.
 
 import 'package:material_ui/material_ui.dart';
 
@@ -67,6 +69,17 @@ class SegmentedButtonPage extends StatelessWidget {
             Icons.calendar_view_month,
           ],
         ),
+        SectionTitle('Icons only', topMargin: 16, titleSmall: true),
+        _Segments(
+          labels: _days,
+          initial: <String>{'Week'},
+          icons: <IconData>[
+            Icons.calendar_view_day,
+            Icons.calendar_view_week,
+            Icons.calendar_view_month,
+          ],
+          iconsOnly: true,
+        ),
         SectionTitle('No check', topMargin: 16, titleSmall: true),
         _Segments(
           labels: _days,
@@ -91,6 +104,7 @@ class _Segments extends StatefulWidget {
     this.multiSelectionEnabled = false,
     this.emptySelectionAllowed = false,
     this.showSelectedIcon = true,
+    this.iconsOnly = false,
   });
 
   final List<String> labels;
@@ -108,6 +122,9 @@ class _Segments extends StatefulWidget {
   final bool multiSelectionEnabled;
   final bool emptySelectionAllowed;
   final bool showSelectedIcon;
+
+  /// Segments without a label: the icon alone, the label as the tooltip.
+  final bool iconsOnly;
 
   @override
   State<_Segments> createState() => _SegmentsState();
@@ -129,8 +146,9 @@ class _SegmentsState extends State<_Segments> {
         for (int i = 0; i < widget.labels.length; ++i)
           ButtonSegment<String>(
             value: widget.labels[i],
-            label: Text(widget.labels[i]),
+            label: widget.iconsOnly ? null : Text(widget.labels[i]),
             icon: icons == null ? null : Icon(icons[i]),
+            tooltip: widget.iconsOnly ? widget.labels[i] : null,
             enabled: !widget.disabled.contains(widget.labels[i]),
           ),
       ],

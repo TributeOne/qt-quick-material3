@@ -48,6 +48,11 @@ foreach(file IN LISTS cpp_tests)
        OR target STREQUAL "tst_sidesheet_sidesheetanimation")
         target_link_libraries(${target} PRIVATE Qt6::GuiPrivate)
     endif()
+    # the widths of Core Text that the system font's spacing is measured against
+    if(APPLE AND target STREQUAL "tst_typography_systemtracking")
+        target_link_libraries(${target} PRIVATE "-framework CoreText"
+                              "-framework CoreFoundation")
+    endif()
     add_test(NAME ${part}/${name} COMMAND ${target})
     set_tests_properties(${part}/${name} PROPERTIES
         FAIL_REGULAR_EXPRESSION "${qml_error_expression}"

@@ -148,7 +148,8 @@ bool Theme::Inputs::resolvesAs(const Inputs &other) const
 {
     return brightness == other.brightness && platform == other.platform
             && fontFamily == other.fontFamily && colorSchemeSeed == other.colorSchemeSeed
-            && textScale == other.textScale && visualDensity == other.visualDensity
+            && textScale == other.textScale && nativeTracking == other.nativeTracking
+            && visualDensity == other.visualDensity
             && tapTargetSize == other.tapTargetSize;
 }
 
@@ -278,6 +279,18 @@ void Theme::setTextScale(qreal textScale)
 void Theme::resetTextScale()
 {
     resetInput(TextScaleInput);
+}
+
+void Theme::setNativeTracking(bool nativeTracking)
+{
+    Inputs inputs = m_inputs;
+    inputs.nativeTracking = nativeTracking;
+    setExplicit(NativeTrackingInput, inputs);
+}
+
+void Theme::resetNativeTracking()
+{
+    resetInput(NativeTrackingInput);
 }
 
 void Theme::setVisualDensity(const VisualDensity &visualDensity)
@@ -523,6 +536,8 @@ Theme::Inputs Theme::inheritedInputs(const Theme *parent) const
         inputs.colorSchemeSeed = m_inputs.colorSchemeSeed;
     if (m_explicit & TextScaleInput)
         inputs.textScale = m_inputs.textScale;
+    if (m_explicit & NativeTrackingInput)
+        inputs.nativeTracking = m_inputs.nativeTracking;
     if (m_explicit & VisualDensityInput)
         inputs.visualDensity = m_inputs.visualDensity;
     if (m_explicit & TapTargetSizeInput)
@@ -579,6 +594,8 @@ void Theme::setInputs(const Inputs &inputs)
         emit colorSchemeSeedChanged();
     if (old.textScale != m_inputs.textScale)
         emit textScaleChanged();
+    if (old.nativeTracking != m_inputs.nativeTracking)
+        emit nativeTrackingChanged();
     if (old.selectionControls != m_inputs.selectionControls)
         emit selectionControlsChanged();
     if (old.selectionLook != m_inputs.selectionLook)
@@ -621,7 +638,8 @@ void Theme::resolve()
     // theme_data.dart:599-606, scaled as the source's text is drawn with the TextScaler of
     // its MediaQuery (textstyle.h)
     const TextTheme textTheme = Typography::textTheme(m_inputs.platform, colorScheme,
-                                                      m_inputs.fontFamily, m_inputs.textScale);
+                                                      m_inputs.fontFamily, m_inputs.textScale,
+                                                      m_inputs.nativeTracking);
     // theme_data.dart:491: visualDensity ??= the platform's
     const VisualDensity visualDensity =
             m_inputs.visualDensity.value_or(defaultDensityForPlatform(m_inputs.platform));

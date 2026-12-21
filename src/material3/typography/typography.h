@@ -53,10 +53,15 @@ public:
     // sizes above, their fonts and lines are scaled (textstyle.h). 1: no scale, the same
     // styles as without it.
     //
+    // nativeTracking draws the styles in Apple's system font as Core Text does, with the
+    // font's own spacing once and without the spacing of the source (textstyle.h). Other
+    // families keep the source's spacing; false: the source's styles.
+    //
     // Needs the QGuiApplication. The last few results are kept and shared: the many items
     // that ask for the same theme get the same data.
     static TextTheme textTheme(Theme::Platform platform, const ColorScheme &colorScheme,
-                               const QString &fontFamily = QString(), qreal textScale = 1.0);
+                               const QString &fontFamily = QString(), qreal textScale = 1.0,
+                               bool nativeTracking = false);
 };
 
 } // namespace Material3

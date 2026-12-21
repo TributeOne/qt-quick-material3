@@ -3,6 +3,7 @@
 
 #include <QtGui/QColor>
 #include <QtGui/QGuiApplication>
+#include <QtGui/QRawFont>
 #include <QtGui/QStyleHints>
 #include <QtTest/QSignalSpy>
 #include <QtTest/QTest>
@@ -31,6 +32,8 @@ private slots:
     void densityAndTapTargetSet();
     void textScaleHasAMaximum_data();
     void textScaleHasAMaximum();
+    void nativeTracking();
+    void nativeTrackingOnlyForTheSystemFont();
 };
 
 static Theme::Platform hostPlatform()
@@ -346,6 +349,66 @@ void tst_Theme::textScaleHasAMaximum()
     QCOMPARE(theme->textTheme().displayLarge().font().pixelSize(), 5700);
 }
 
-QTEST_MAIN(tst_Theme)
+// Native tracking: default false, reported once per change, reset without a parent to false
+void tst_Theme::nativeTracking()
+{
+    QObject object;
+    Theme *theme = Theme::qmlAttachedProperties(&object);
+    QCOMPARE(theme->nativeTracking(), false);
+    QSignalSpy trackingSpy(theme, &Theme::nativeTrackingChanged);
+    QSignalSpy scaleSpy(theme, &Theme::textScaleChanged);
+    QSignalSpy platformSpy(theme, &Theme::platformChanged);
 
+    theme->setNativeTracking(true);
+    theme->setNativeTracking(true);
+    QCOMPARE(theme->nativeTracking(), true);
+    QCOMPARE(trackingSpy.count(), 1);
+    theme->setNativeTracking(false);
+    QCOMPARE(theme->nativeTracking(), false);
+    QCOMPARE(trackingSpy.count(), 2);
+    theme->setNativeTracking(true);
+    theme->resetNativeTracking();
+    theme->resetNativeTracking();
+    QCOMPARE(theme->nativeTracking(), false);
+    QCOMPARE(trackingSpy.count(), 4);
+    QCOMPARE(scaleSpy.count(), 0);
+    QCOMPARE(platformSpy.count(), 0);
+}
+
+// The text theme changes only where the first family is Apple's system font: another family
+// keeps the source's spacing, and its styles stay equal
+void tst_Theme::nativeTrackingOnlyForTheSystemFont()
+{
+    QObject object;
+    Theme *theme = Theme::qmlAttachedProperties(&object);
+    theme->setPlatform(Theme::MacOS);
+    theme->setFontFamily(QStringLiteral("Roboto"));
+    QSignalSpy textThemeSpy(theme, &Theme::textThemeChanged);
+    const Material3::TextTheme roboto = theme->textTheme();
+    theme->setNativeTracking(true);
+    QCOMPARE(textThemeSpy.count(), 0);
+    QCOMPARE(theme->textTheme(), roboto);
+    QVERIFY(!theme->textTheme().bodyLarge().nativeTracking());
+    QCOMPARE(theme->textTheme().bodyLarge().font().letterSpacing(), 0.5);
+
+    // the system font by its name: with the platform plugin offscreen the system font is
+    // another one
+    const QString systemFont = QStringLiteral(".AppleSystemUIFont");
+    const QRawFont raw = QRawFont::fromFont(QFont(systemFont));
+    if (raw.familyName() != systemFont || raw.fontTable("trak").isEmpty())
+        QSKIP("not an Apple system, or its font has no spacing of its own");
+    theme->setFontFamily(systemFont);
+    const Material3::TextTheme native = theme->textTheme();
+    QVERIFY(native.bodyLarge().nativeTracking());
+    QCOMPARE(native.bodyLarge().letterSpacing(), 0.5);
+    textThemeSpy.clear();
+    theme->setNativeTracking(false);
+    QCOMPARE(textThemeSpy.count(), 1);
+    QVERIFY(theme->textTheme() != native);
+    QVERIFY(!theme->textTheme().bodyLarge().nativeTracking());
+    QVERIFY(theme->textTheme().bodyLarge().font().letterSpacing()
+            != native.bodyLarge().font().letterSpacing());
+}
+
+QTEST_MAIN(tst_Theme)
 #include "tst_theme.moc"

@@ -34,6 +34,7 @@ before changing it.
 | [0026](0026-text-scale.md) | The text scale is a Theme input that scales the text theme |
 | [0027](0027-writable-density-and-tap-target-size.md) | The visual density and the tap target size can be set on Theme |
 | [0028](0028-popups-hear-every-input-change.md) | A popup's Theme hears of every input change of its source, without a signal |
+| [0029](0029-native-tracking.md) | Native tracking is an opt-in Theme input for Apple's system font |
 
 ## Adding a record
 

@@ -34,6 +34,34 @@ SystemTracking::Added SystemTracking::addedTo(qreal own, qreal byFont, qreal byS
     return nearest;
 }
 
+qreal SystemTracking::drawnOnce(Added added, qreal byFont, qreal byShaper)
+{
+    if (added == Unknown)
+        return 0;
+    return byFont - (added & ByFont ? byFont : 0) - (added & ByShaper ? byShaper : 0);
+}
+
+bool SystemTracking::canDrawOnce(Added added)
+{
+    return added != Unknown;
+}
+
+#ifdef Q_OS_DARWIN
+// The name Qt has for the system font
+static const QString systemFamily = QStringLiteral(".AppleSystemUIFont");
+#endif
+
+bool SystemTracking::isSystemFont(const QStringList &families)
+{
+#ifdef Q_OS_DARWIN
+    return !families.isEmpty() && families.first() == systemFamily;
+#else
+    // the name finds another font, which has no spacing of its own
+    Q_UNUSED(families)
+    return false;
+#endif
+}
+
 #ifdef Q_OS_DARWIN
 
 namespace {
@@ -101,42 +129,92 @@ SystemTracking::Added addedByQt(const QFont &font, qreal pointsPerPixel)
                                    line.naturalTextWidth() / count);
 }
 
+// What this Qt adds, measured once in a program, and the size in points it gives the shaper
+struct Measured
+{
+    qreal points = 1;
+    SystemTracking::Added added = SystemTracking::Unknown;
+};
+
+const Measured &measured()
+{
+    static const Measured measured = [] {
+        const QFont font = measuredFont(systemFamily);
+        const qreal points = pointsPerPixel(font);
+        return Measured{ points, addedByQt(font, points) };
+    }();
+    return measured;
+}
+
+// The two spacings of the font for a size in pixels, in ems: byFont at that size, byShaper at
+// the size the shaper is given. A window that is being resized may go through many sizes.
+struct Spacings
+{
+    qreal byFont = 0;
+    qreal byShaper = 0;
+};
+
+Spacings spacingsAt(int pixelSize)
+{
+    static QBasicMutex mutex;
+    static QHash<int, Spacings> kept;
+    const QMutexLocker locker(&mutex);
+    const auto found = kept.constFind(pixelSize);
+    if (found != kept.constEnd())
+        return *found;
+    const Spacings spacings{ advanceAt(pixelSize).spacing,
+                             advanceAt(pixelSize * measured().points).spacing };
+    if (kept.size() >= 1024)
+        kept.clear();
+    kept.insert(pixelSize, spacings);
+    return spacings;
+}
+
 } // namespace
 
 qreal SystemTracking::correction(const QStringList &families, int pixelSize)
 {
-    // The name Qt has for the system font
-    static const QString systemFamily = QStringLiteral(".AppleSystemUIFont");
-    if (pixelSize <= 0 || families.isEmpty() || families.first() != systemFamily)
+    if (pixelSize <= 0 || !isSystemFont(families))
         return 0;
-
-    // A window that is being resized may go through many sizes
-    static QBasicMutex mutex;
-    static QHash<int, qreal> kept;
-    static const QFont measured = measuredFont(systemFamily);
-    static const qreal points = pointsPerPixel(measured);
-    static const SystemTracking::Added added = addedByQt(measured, points);
-    const QMutexLocker locker(&mutex);
+    const Added added = measured().added;
     if (added == Nothing || added == Unknown)
         return 0;
-    const auto found = kept.constFind(pixelSize);
-    if (found != kept.constEnd())
-        return *found;
+    const Spacings spacings = spacingsAt(pixelSize);
     qreal spacing = 0;
     if (added & ByFont)
-        spacing += advanceAt(pixelSize).spacing;
+        spacing += spacings.byFont;
     if (added & ByShaper)
-        spacing += advanceAt(pixelSize * points).spacing;
-    const qreal correction = -spacing * pixelSize;
-    if (kept.size() >= 1024)
-        kept.clear();
-    kept.insert(pixelSize, correction);
-    return correction;
+        spacing += spacings.byShaper;
+    return -spacing * pixelSize;
+}
+
+bool SystemTracking::drawsNatively(const QStringList &families)
+{
+    return isSystemFont(families) && canDrawOnce(measured().added);
+}
+
+qreal SystemTracking::nativeCorrection(const QStringList &families, int pixelSize)
+{
+    if (pixelSize <= 0 || !drawsNatively(families))
+        return 0;
+    const Spacings spacings = spacingsAt(pixelSize);
+    return drawnOnce(measured().added, spacings.byFont * pixelSize,
+                     spacings.byShaper * pixelSize);
 }
 
 #else
 
 qreal SystemTracking::correction(const QStringList &, int)
+{
+    return 0;
+}
+
+bool SystemTracking::drawsNatively(const QStringList &)
+{
+    return false;
+}
+
+qreal SystemTracking::nativeCorrection(const QStringList &, int)
 {
     return 0;
 }

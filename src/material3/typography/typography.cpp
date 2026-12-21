@@ -6,6 +6,7 @@
 // (BSD-3-Clause, see LICENSE).
 
 #include "typography.h"
+#include "systemtracking_p.h"
 #include "texttheme_p.h"
 
 #include <QtGui/QFontDatabase>
@@ -140,7 +141,8 @@ static qreal opticalSizeOf(FamilyTheme theme, int style)
 }
 
 TextTheme Typography::textTheme(Theme::Platform platform, const ColorScheme &colorScheme,
-                                const QString &fontFamily, qreal textScale)
+                                const QString &fontFamily, qreal textScale,
+                                bool nativeTracking)
 {
     static_assert(std::size(englishLike) == TextTheme::StyleCount);
 
@@ -163,18 +165,27 @@ TextTheme Typography::textTheme(Theme::Platform platform, const ColorScheme &col
         QRgb color;
         QString fontFamily;
         qreal textScale;
+        bool nativeTracking;
         TextTheme theme;
     };
     static QBasicMutex mutex;
     static QList<Entry> entries; // the most recently used first
     const int maxEntries = 8;
 
+    // Native tracking where it changes nothing is none, so that equal themes share a result
+    if (nativeTracking) {
+        const QStringList first = fontFamily.isEmpty() ? familiesOf(familyTheme).family
+                                                       : QStringList{ fontFamily };
+        nativeTracking = SystemTracking::drawsNatively(first);
+    }
+
     const QRgb rgba = color.rgba();
     const QMutexLocker locker(&mutex);
     for (int i = 0; i < entries.size(); ++i) {
         const Entry &entry = entries.at(i);
         if (entry.familyTheme == familyTheme && entry.color == rgba
-            && entry.fontFamily == fontFamily && entry.textScale == textScale) {
+            && entry.fontFamily == fontFamily && entry.textScale == textScale
+            && entry.nativeTracking == nativeTracking) {
             if (i > 0)
                 entries.move(i, 0);
             return entries.first().theme;
@@ -196,13 +207,13 @@ TextTheme Typography::textTheme(Theme::Platform platform, const ColorScheme &col
                                     geometry.letterSpacing, geometry.lineHeight,
                                     QColor::fromRgba(rgba),
                                     fontFamily.isEmpty() ? opticalSizeOf(familyTheme, i) : 0,
-                                    textScale);
+                                    textScale, nativeTracking);
     }
     const TextTheme theme(data);
 
     if (entries.size() == maxEntries)
         entries.removeLast();
-    entries.prepend({ familyTheme, rgba, fontFamily, textScale, theme });
+    entries.prepend({ familyTheme, rgba, fontFamily, textScale, nativeTracking, theme });
     return theme;
 }
 

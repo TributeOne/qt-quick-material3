@@ -55,6 +55,14 @@ namespace Material3 {
 //
 //     font: Theme.textTheme.titleLarge.clampTextScale(1.34).font
 //
+// nativeTracking (Theme.nativeTracking) draws Apple's system font as Core Text alone draws it:
+// the font's own spacing for the size once (systemtracking_p.h) and none of the source's
+// letterSpacing, which stays the source's number. A spacing a component gives to
+// copyWith(fontSize, fontWeight, letterSpacing) is drawn on top of the font's own; copies of
+// other sizes and clampTextScale() keep both. Only where the first family is the system font
+// and Qt's spacings could be measured (SystemTracking::drawsNatively()): elsewhere
+// nativeTracking is false and the style is the source's.
+//
 // The source's layout rounds the height of every line to whole pixels (textleading.h): the
 // fifteen styles have lines of 64, 52, 44, 40, 36, 32, 28, 24, 20, 24, 20, 16, 20, 16 and 16
 // pixels, which are the line heights of the Material type scale the multiples were made
@@ -95,6 +103,7 @@ class TextStyle
     Q_PROPERTY(int fontWeight READ fontWeight FINAL)
     Q_PROPERTY(qreal letterSpacing READ letterSpacing FINAL)
     Q_PROPERTY(qreal textScale READ textScale FINAL)
+    Q_PROPERTY(bool nativeTracking READ nativeTracking FINAL)
     QML_VALUE_TYPE(textStyle)
 
 public:
@@ -106,14 +115,15 @@ public:
     // that has them for several sizes (the axis opsz); 0 leaves it to the font. It is not
     // scaled. textScale scales the font size as it is drawn, at least 0. The scaled size,
     // fontSize * textScale, is kept between one pixel, the least Qt draws, and
-    // maximumPixelSize, for the font and the line alike (decision 0026).
+    // maximumPixelSize, for the font and the line alike (decision 0026). nativeTracking asks
+    // for the system font's own spacing in place of letterSpacing (see above).
     // The largest size a style's font is drawn at, in pixels: QFont takes a pixel size of at
     // most an unsigned 16-bit integer (QFont::setPixelSize()). A larger scaled size, of a
     // fontSize or a textScale out of range, saturates here before it is rounded.
     static constexpr qreal maximumPixelSize = 65535.0;
     TextStyle(const QStringList &families, qreal fontSize, int fontWeight, qreal letterSpacing,
               qreal lineHeight, const QColor &color, qreal opticalSize = 0,
-              qreal textScale = 1.0);
+              qreal textScale = 1.0, bool nativeTracking = false);
 
     // The same style in another size in pixels, weight and letter spacing: the source's copyWith.
     // What is not given stays, and so does the multiple lineHeight. The size is the unscaled
@@ -153,12 +163,20 @@ public:
     int fontWeight() const { return m_fontWeight; }
     qreal letterSpacing() const { return m_letterSpacing; }
     qreal textScale() const { return m_textScale; }
+    // Whether the font draws Apple's system font as Core Text does, with its own spacing once
+    // and without the source's letterSpacing: asked for (Theme.nativeTracking) and the first
+    // family the system font. letterSpacing stays the source's number all the same.
+    bool nativeTracking() const { return m_nativeTracking; }
 
     friend bool operator==(const TextStyle &a, const TextStyle &b) { return a.equals(b); }
     friend bool operator!=(const TextStyle &a, const TextStyle &b) { return !a.equals(b); }
 
 private:
     bool equals(const TextStyle &other) const;
+    // sets the letter spacing of m_font from the members
+    void drawSpacing();
+    TextStyle copy(qreal fontSize, int fontWeight, qreal letterSpacing, qreal textScale,
+                   bool spacingGiven) const;
 
     QFont m_font;
     QColor m_color;
@@ -168,6 +186,9 @@ private:
     qreal m_letterSpacing = 0.0;
     qreal m_opticalSize = 0.0;
     qreal m_textScale = 1.0;
+    bool m_nativeTracking = false;
+    // whether letterSpacing was given to copyWith, and so is drawn with native tracking too
+    bool m_spacingGiven = false;
 };
 
 } // namespace Material3

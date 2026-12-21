@@ -58,6 +58,8 @@ class Theme : public QQuickAttachedPropertyPropagator
                RESET resetColorSchemeSeed NOTIFY colorSchemeSeedChanged FINAL)
     Q_PROPERTY(qreal textScale READ textScale WRITE setTextScale RESET resetTextScale
                NOTIFY textScaleChanged FINAL)
+    Q_PROPERTY(bool nativeTracking READ nativeTracking WRITE setNativeTracking
+               RESET resetNativeTracking NOTIFY nativeTrackingChanged FINAL)
     Q_PROPERTY(SelectionControls selectionControls READ selectionControls
                WRITE setSelectionControls RESET resetSelectionControls
                NOTIFY selectionControlsChanged FINAL)
@@ -179,6 +181,17 @@ public:
     void setTextScale(qreal textScale);
     void resetTextScale();
 
+    // Whether text in Apple's system font is drawn as the system draws it: the font's own
+    // spacing for the size once (Core Text's), and none of the source's letterSpacing.
+    // Default: false, the source's spacing. Only where the first family of the text theme is
+    // the system font by Qt's name for it, .AppleSystemUIFont: the platform's own on iOS and
+    // macOS, or that name as fontFamily (which, as every fontFamily, also drops the pinned
+    // optical size). Other families keep the source's spacing, and so does a Qt whose spacings
+    // could not be measured (systemtracking_p.h). textTheme carries it (textstyle.h).
+    bool nativeTracking() const { return m_inputs.nativeTracking; }
+    void setNativeTracking(bool nativeTracking);
+    void resetNativeTracking();
+
     // Default: PlatformControls. The text controls tell the platform when they get the focus
     // (EditorHints).
     SelectionControls selectionControls() const { return m_inputs.selectionControls; }
@@ -283,6 +296,7 @@ signals:
     void fontFamilyChanged();
     void colorSchemeSeedChanged();
     void textScaleChanged();
+    void nativeTrackingChanged();
     void selectionControlsChanged();
     void selectionLookChanged();
     void selectionShareChanged();
@@ -311,6 +325,7 @@ private:
         QString fontFamily;
         QColor colorSchemeSeed;
         qreal textScale = 1.0;
+        bool nativeTracking = false;
         // no value: the platform's
         std::optional<VisualDensity> visualDensity;
         std::optional<TapTargetSize> tapTargetSize;
@@ -340,6 +355,7 @@ private:
         TextScaleInput = 0x200,
         VisualDensityInput = 0x400,
         TapTargetSizeInput = 0x800,
+        NativeTrackingInput = 0x1000,
     };
 
     // the property is named like the constant, which a member function cannot be

@@ -400,6 +400,63 @@ TestCase {
         textScaleSpy.target = null;
     }
 
+    // Native tracking: false unless set, inherited as the other inputs are, reset to the
+    // parent's or, without a parent, to false
+    function test_nativeTrackingInherited() {
+        const tree = createTree();
+        compare(tree.Theme.nativeTracking, false);
+        compare(tree.grandchild.Theme.nativeTracking, false);
+        nativeTrackingSpy.target = tree.grandchild.Theme;
+        nativeTrackingSpy.clear();
+
+        tree.Theme.nativeTracking = true;
+        compare(tree.child.Theme.nativeTracking, true);
+        compare(tree.grandchild.Theme.nativeTracking, true);
+        compare(nativeTrackingSpy.count, 1);
+        tree.Theme.nativeTracking = true;
+        compare(nativeTrackingSpy.count, 1);
+
+        tree.child.Theme.nativeTracking = false;
+        compare(tree.Theme.nativeTracking, true);
+        compare(tree.grandchild.Theme.nativeTracking, false);
+        compare(nativeTrackingSpy.count, 2);
+
+        tree.child.Theme.nativeTracking = undefined;
+        compare(tree.grandchild.Theme.nativeTracking, true);
+        compare(nativeTrackingSpy.count, 3);
+        tree.Theme.nativeTracking = undefined;
+        compare(tree.Theme.nativeTracking, false);
+        compare(tree.grandchild.Theme.nativeTracking, false);
+        compare(nativeTrackingSpy.count, 4);
+        nativeTrackingSpy.target = null;
+    }
+
+    // A popup takes native tracking from its parent item, also a change while it is open, and
+    // its text theme follows where the family is Apple's system font
+    function test_nativeTrackingOfAPopup() {
+        const window = createTemporaryObject(windowComponent, testCase) as PopupWindow;
+        verify(window);
+        window.Theme.fontFamily = ".AppleSystemUIFont";
+        window.Theme.nativeTracking = true;
+        window.popup.open();
+        compare(window.popup.Theme.nativeTracking, true);
+        compare(window.popupContent.Theme.nativeTracking, true);
+        const apple = Qt.platform.os === "osx" || Qt.platform.os === "ios";
+        compare(window.popupContent.Theme.textTheme.bodyLarge.nativeTracking,
+                window.Theme.textTheme.bodyLarge.nativeTracking);
+        compare(window.popupContent.Theme.textTheme.bodyLarge.letterSpacing, 0.5);
+
+        window.pane.Theme.nativeTracking = false;
+        compare(window.popup.Theme.nativeTracking, false);
+        compare(window.popupContent.Theme.nativeTracking, false);
+        compare(window.popupContent.Theme.textTheme.bodyLarge.nativeTracking, false);
+        window.pane.Theme.nativeTracking = undefined;
+        compare(window.popupContent.Theme.nativeTracking, true);
+        if (apple)
+            verify(window.popupContent.Theme.textTheme.bodyLarge.nativeTracking);
+        window.popup.close();
+    }
+
     // TextScaler.linear asserts a factor of at least 0 (flutter 3.47.9:
     // painting/text_scaler.dart:79): such a value is refused with a warning
     function test_textScaleRefusesValues() {
@@ -611,6 +668,12 @@ TestCase {
         id: textScaleSpy
 
         signalName: "textScaleChanged"
+    }
+
+    SignalSpy {
+        id: nativeTrackingSpy
+
+        signalName: "nativeTrackingChanged"
     }
 
     SignalSpy {

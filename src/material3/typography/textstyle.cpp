@@ -33,7 +33,7 @@ qreal scaledPixelSize(qreal fontSize, qreal textScale)
 
 TextStyle::TextStyle(const QStringList &families, qreal fontSize, int fontWeight,
                      qreal letterSpacing, qreal lineHeight, const QColor &color,
-                     qreal opticalSize, qreal textScale)
+                     qreal opticalSize, qreal textScale, bool nativeTracking)
     : m_color(color)
     , m_lineHeight(lineHeight)
     , m_fontSize(fontSize)
@@ -41,6 +41,7 @@ TextStyle::TextStyle(const QStringList &families, qreal fontSize, int fontWeight
     , m_letterSpacing(letterSpacing)
     , m_opticalSize(opticalSize)
     , m_textScale(textScale)
+    , m_nativeTracking(nativeTracking && SystemTracking::drawsNatively(families))
 {
     // Only these are set, and so only these are what a control that is given the
     // font, or inherits it, takes from it; everything else stays the system's.
@@ -53,6 +54,24 @@ TextStyle::TextStyle(const QStringList &families, qreal fontSize, int fontWeight
     m_font.setPixelSize(qRound(scaledPixelSize(fontSize, textScale)));
     // The source's FontWeight.w100 to w900 are the numbers of QFont::Weight
     m_font.setWeight(QFont::Weight(fontWeight));
+    drawSpacing();
+    if (opticalSize > 0)
+        m_font.setVariableAxis("opsz", float(opticalSize));
+}
+
+void TextStyle::drawSpacing()
+{
+    const QStringList families = m_font.families();
+    // With native tracking the system font is drawn as Core Text draws it: its own spacing for
+    // the size once, and of the source's letterSpacing nothing, unless a component gave one to
+    // copyWith (textstyle.h)
+    if (m_nativeTracking) {
+        m_font.setLetterSpacing(QFont::AbsoluteSpacing,
+                                (m_spacingGiven ? m_letterSpacing : 0)
+                                        + SystemTracking::nativeCorrection(families,
+                                                                           m_font.pixelSize()));
+        return;
+    }
     // The source's letterSpacing is in logical pixels (flutter:
     // painting/text_style.dart:631-632). QFont keeps it in 64ths of a pixel and cuts the rest
     // off, see the known differences in textstyle.h. The text scale does not scale it, as the
@@ -60,10 +79,21 @@ TextStyle::TextStyle(const QStringList &families, qreal fontSize, int fontWeight
     // a spacing of its own for the size it is drawn at, the scaled one, which the source does
     // not draw (systemtracking_p.h).
     m_font.setLetterSpacing(QFont::AbsoluteSpacing,
-                            letterSpacing
+                            m_letterSpacing
                                     + SystemTracking::correction(families, m_font.pixelSize()));
-    if (opticalSize > 0)
-        m_font.setVariableAxis("opsz", float(opticalSize));
+}
+
+TextStyle TextStyle::copy(qreal fontSize, int fontWeight, qreal letterSpacing, qreal textScale,
+                          bool spacingGiven) const
+{
+    TextStyle style(m_font.families(), fontSize, fontWeight, letterSpacing, m_lineHeight, m_color,
+                    m_opticalSize, textScale, m_nativeTracking);
+    // only where it changes what is drawn, so that every other copy equals a style made anew
+    if (spacingGiven && style.m_nativeTracking) {
+        style.m_spacingGiven = true;
+        style.drawSpacing();
+    }
+    return style;
 }
 
 TextStyle TextStyle::copyWith(qreal fontSize) const
@@ -73,13 +103,12 @@ TextStyle TextStyle::copyWith(qreal fontSize) const
 
 TextStyle TextStyle::copyWith(qreal fontSize, int fontWeight) const
 {
-    return copyWith(fontSize, fontWeight, m_letterSpacing);
+    return copy(fontSize, fontWeight, m_letterSpacing, m_textScale, m_spacingGiven);
 }
 
 TextStyle TextStyle::copyWith(qreal fontSize, int fontWeight, qreal letterSpacing) const
 {
-    return TextStyle(m_font.families(), fontSize, fontWeight, letterSpacing, m_lineHeight, m_color,
-                     m_opticalSize, m_textScale);
+    return copy(fontSize, fontWeight, letterSpacing, m_textScale, true);
 }
 
 TextStyle TextStyle::clampTextScale(qreal maxScaleFactor) const
@@ -102,8 +131,7 @@ TextStyle TextStyle::clampTextScale(qreal minScaleFactor, qreal maxScaleFactor) 
     const qreal textScale = qBound(minScaleFactor, m_textScale, maxScaleFactor);
     if (textScale == m_textScale)
         return *this;
-    return TextStyle(m_font.families(), m_fontSize, m_fontWeight, m_letterSpacing, m_lineHeight,
-                     m_color, m_opticalSize, textScale);
+    return copy(m_fontSize, m_fontWeight, m_letterSpacing, textScale, m_spacingGiven);
 }
 
 qreal TextStyle::pixelLineHeight() const
@@ -125,6 +153,8 @@ bool TextStyle::equals(const TextStyle &other) const
     return m_fontSize == other.m_fontSize && m_fontWeight == other.m_fontWeight
             && m_letterSpacing == other.m_letterSpacing && m_lineHeight == other.m_lineHeight
             && m_opticalSize == other.m_opticalSize && m_textScale == other.m_textScale
+            && m_nativeTracking == other.m_nativeTracking
+            && m_spacingGiven == other.m_spacingGiven
             && m_color == other.m_color
             && m_font == other.m_font;
 }

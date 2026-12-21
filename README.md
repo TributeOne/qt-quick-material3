@@ -121,6 +121,7 @@ What an app sets:
 | `Theme.fontFamily` | The font family. Default empty: the platform's own |
 | `Theme.colorSchemeSeed` | A color to compute the color scheme from. Default unset: the fixed baseline scheme |
 | `Theme.textScale` | How large text is drawn: the factor of the original's linear `TextScaler`, which an app there has from its `MediaQuery`. Default 1. It scales `Theme.textTheme` (see [Text](#text)). A value that is not finite, below 0 or above 100 is refused with a warning, and the value stays. Qt reports no text scale of the system: an app that follows one sets it here (decision 0026) |
+| `Theme.nativeTracking` | Whether text in Apple's system font is spaced as native apps space it: the font's own tracking once and none of the letter spacing of Material 3. Default `false`: the original's spacing. Only where the first family of the text theme is the system font, `.AppleSystemUIFont`: the platform's own on iOS and macOS, or that name set as `Theme.fontFamily`, which then also draws the font's own optical size. Other families keep the original's spacing (see [Text](#text), decision 0029) |
 | `Theme.visualDensity` | How compact the controls are, `horizontal` and `vertical` from -4 to 4, with `baseSizeAdjustment` and the functions `adjustedWidth(width)` and `adjustedHeight(height)` for a control's smallest size. Set by name, `"standard"`, `"comfortable"` or `"compact"`, or by its numbers, `({ horizontal: -1, vertical: -1 })` (a number left out is 0; one outside -4 to 4 is moved to the nearer bound, with a warning; a name that is none of these is refused with a warning, and the density stays). Not set, or reset: the platform's, 0 on Android, Fuchsia and iOS, -2 on Linux, macOS and Windows, as the original's `ThemeData` takes it when none is given |
 | `Theme.tapTargetSize` | `Theme.Padded` (a small control takes taps in at least `Theme.minInteractiveDimension` in both directions) or `Theme.ShrinkWrap`. Not set, or reset: the platform's, `Theme.Padded` on Android, Fuchsia and iOS, `Theme.ShrinkWrap` on Linux, macOS and Windows |
 | `Theme.selectionControls` | Whose handles, menu and magnifier a selection in `TextField`, `MultilineTextField` and `SelectableText` has: `Theme.PlatformControls` (the default: the platform's own, as Qt's plugin for iOS shows them) or `Theme.StyleControls` (the style's). With `Theme.StyleControls` the style draws the original's parts, chosen by `Theme.platform` as the original chooses them (decisions 0023, 0024): on iOS the Cupertino ones, its handles, its toolbar with Cut, Copy, Paste, Select All and Share..., and its magnifier, or the system's edit menu and loupe where a tool shows them (`Theme.selectionMenu`, `Theme.selectionLoupe`); on Android the Material handles and the toolbar with Cut, Copy, Paste, Share and Select all; on Fuchsia the handles and the desktop menu with the same buttons; on Linux and Windows the desktop menu and no handles; on macOS the Cupertino desktop menu, or the system's where a tool shows it (`Theme.selectionMenu`), no handles, and the mouse of NSTextField and NSTextView with the original's of macOS (Shift selects from the anchor, a secondary click in a field of one line without the focus selects all of it, a drag from a double click goes word by word, a drag held beyond the field's edge scrolls on). A finger or a stylus shows them with the gestures of the platform (a tap, a double tap, a long press), the menu at the middle of the selection's top; a secondary click of a mouse or a touchpad shows the toolbar or the menu at the pointer. While a handle is dragged and while a long press is held, the magnifier shows on Android and iOS (not on Fuchsia, as in the original; on iOS the tool's loupe first), and a long press that moves selects word by word, or on iOS in a field that can be edited moves the cursor, which floats with the finger as in the original. A change takes the style's parts away at once; the platform's own follow from the next focus. With `Theme.StyleControls` the fields' `inputMethodHints` also have `Qt.ImhNoTextHandles` and `Qt.ImhNoEditMenu`, which the platform reads; the app's own hints stay, also from a binding. Not from the original's `ThemeData`, which chooses them per field |
@@ -136,7 +137,7 @@ What follows from that, read-only:
 | `Theme.dark` | Whether the brightness in effect is dark |
 | `Theme.colorScheme` | The colors in effect, one property per role: `Theme.colorScheme.primary`, `Theme.colorScheme.onPrimary`, `Theme.colorScheme.surface`, ... and `Theme.colorScheme.brightness` (`Theme.Light` or `Theme.Dark`) |
 | `Theme.disabledColor` | Black or white at 38 %: the texts and icons of a list tile that cannot be used, for rows of an app's own |
-| `Theme.textTheme` | The text styles in effect, one property per style: `displayLarge`, `displayMedium`, `displaySmall`, `headlineLarge`, `headlineMedium`, `headlineSmall`, `titleLarge`, `titleMedium`, `titleSmall`, `bodyLarge`, `bodyMedium`, `bodySmall`, `labelLarge`, `labelMedium`, `labelSmall`. Each has `font` (family, pixel size, weight, letter spacing), `color`, `pixelLineHeight` (the height of a line in pixels), `lineHeight` (the same as a multiple of the font size), the numbers `fontSize`, `fontWeight`, `letterSpacing` and `textScale`, the scale it is drawn at |
+| `Theme.textTheme` | The text styles in effect, one property per style: `displayLarge`, `displayMedium`, `displaySmall`, `headlineLarge`, `headlineMedium`, `headlineSmall`, `titleLarge`, `titleMedium`, `titleSmall`, `bodyLarge`, `bodyMedium`, `bodySmall`, `labelLarge`, `labelMedium`, `labelSmall`. Each has `font` (family, pixel size, weight, letter spacing), `color`, `pixelLineHeight` (the height of a line in pixels), `lineHeight` (the same as a multiple of the font size), the numbers `fontSize`, `fontWeight`, `letterSpacing` and `textScale`, the scale it is drawn at, and `nativeTracking`, whether native tracking is in effect |
 | `Theme.minInteractiveDimension` | 48, the smallest width and height of what takes taps when `tapTargetSize` is `Theme.Padded` |
 
 A popup gets its theme from its parent item (`Popup.parent`, by default the item that
@@ -333,6 +334,11 @@ Label {
   letter spacing is not scaled, as in the original; the spacing of the system font of iOS and
   macOS is taken away for the size the font is drawn at, the scaled one. `copyWith(...)` takes
   the unscaled size, as `fontSize` is, and keeps the style's scale.
+- `Theme.nativeTracking: true` spaces the system font of iOS and macOS as native apps do: the
+  font's own tracking for the drawn size once, and none of the letter spacing of Material 3
+  (bodyLarge's "Supporting text" 112.41 pixels wide instead of 124.59). `letterSpacing` stays
+  the original's number; a spacing given to `copyWith(size, weight, letterSpacing)` is drawn on
+  top. The large styles keep the original's pinned optical size (decision 0029).
 - A part that the original limits to a largest scale clamps the style:
   `Theme.textTheme.titleLarge.clampTextScale(1.34)`, or `clampTextScale(min, max)`, is the same
   style with its scale clamped into the range, as the original's `TextScaler.clamp`. A text
@@ -1517,6 +1523,13 @@ Each is stated where the code is, with its sources; the file is named here.
   `Theme.textScale` refuses a scale above 100 with a warning and keeps its value, as it does a
   negative one; the original has no maximum (`src/material3/typography/textstyle.h`,
   `src/material3/theme/theme.h`, decision 0026).
+- **Native tracking:** with `Theme.nativeTracking` the system font of iOS and macOS is spaced
+  as native apps space it, not as the original spaces it: 0.8 pixels narrower per glyph at 16
+  pixels. Its known limit is the pinned optical size: the shapes stay the original's, those
+  for 17 points on macOS and for 29 on iOS's seven large styles, where native text takes the
+  shapes of its size. displayLarge on macOS is 421.55 pixels wide where native text is
+  370.61. Without the input the original's spacing is drawn
+  (`src/material3/typography/textstyle.h`, decision 0029).
 - **A density of an unknown name:** `Theme.visualDensity: "tight"` is refused with a warning and
   the density stays, set or the platform's; the original has no names to get wrong, its named
   densities are constants (`src/material3/density/visualdensity.h`, decision 0027).

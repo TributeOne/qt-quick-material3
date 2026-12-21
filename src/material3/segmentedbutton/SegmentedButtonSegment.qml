@@ -27,13 +27,16 @@ import Material3
 //   SegmentedButton gives every segment the same size, so the segment is always given its
 //   size.
 // - The shape is a rectangle without rounded corners (SB:561). The SegmentedButton clips
-//   its segments to the stadium inside its outline (SB:1085-1103): only the outer ends are
-//   rounded, and nothing reaches the outline's stroke or the room of the tap target above
-//   and below it. Here the container is that clipped area: the insets take it in from the
-//   segment's box, by verticalInset above and below and by 1 at an outer end, and the
-//   outer corners have the radius of half its height. The state layer and the ripple are
-//   clipped with it. The ripple still grows in the TextButton's whole box, the segment's
-//   box with the tap target: the SegmentedButton gives its children that height
+//   its segments, all they draw, to the stadium inside its outline (SB:1082-1103): only the
+//   outer ends are rounded, and nothing reaches the outline's stroke or the room of the tap
+//   target above and below it. Here the container is that clipped area: the insets take it
+//   in from the segment's box, by verticalInset above and below and by 1 at an outer end,
+//   and the outer corners have the radius of half its height. The state layer and the
+//   ripple are clipped with it. The label and the icon are not: a label of more lines than
+//   the segment has room for reaches out of the container, and the SegmentedButton then
+//   clips the segments to the stadium itself (SegmentedButton.qml). The ripple still grows
+//   in the TextButton's whole box, the segment's box with the tap target: the
+//   SegmentedButton gives its children that height
 //   (segmented_button.dart:1055-1068), the tap target's padding hands it on to the
 //   InkWell (button_style_button.dart:725-731), and the ripple takes its target radius and
 //   middle from the InkWell's box (ink_ripple.dart:43-53, 239-244).

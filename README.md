@@ -572,9 +572,11 @@ Column {
   segment shows a check (`showSelectedIcon`, `selectedIconName`); `enabled: false`
   disables the whole button. A segment's `tooltip` shows over it, and its
   `buttonObjectName` is the `objectName` of its button, for tests. Every segment is as
-  wide as the widest, and a width given to the button is split equally. Not ported:
-  segments without a label, the vertical direction, and the outline in two colors where
-  only some segments are disabled.
+  wide as the widest, and a width given to the button is split equally. A label that does
+  not fit wraps, and the segments grow with it; where a height given to the button is too
+  low for its lines, what reaches beyond the outline is cut there, as in the original. Not
+  ported: segments without a label, the vertical direction, and the outline in two colors
+  where only some segments are disabled.
 - `Divider`, `ListTile` and `LinearProgressIndicator` have no width of their own; give
   them one. A divider is one logical pixel thick, a `thickness` of 0 is a hairline of one
   screen pixel ([decision 0016](docs/decisions/0016-divider-thickness.md)).
@@ -1752,6 +1754,13 @@ Each is stated where the code is, with its sources; the file is named here.
 - **MaterialBanner:** only the form that a page has in it. The one the `ScaffoldMessenger` shows,
   with its motion and its announcement, is not ported, nor are the paddings and
   `forceActionsBelow` (`src/material3/materialbanner/MaterialBanner.qml`).
+- **SegmentedButton:** a label higher than the room between a segment's paddings stays centred
+  and is cut only at the stadium inside the outline; the original's text shrinks to that room,
+  starts at its top and is cut at its bottom (`button_style_button.dart:563-568`; flutter:
+  `rendering/paragraph.dart:972, 985-987, 1056`). The cut at the stadium runs through an offscreen
+  layer, and only while a label or an icon reaches out of the stadium; the original clips every
+  segment always (`segmented_button.dart:1082-1103`;
+  `src/material3/segmentedbutton/SegmentedButton.qml`).
 - **FloatingActionButton:** the extended form only; no regular, small or large button, no
   `isExtended` false, hero, shape, or colors and elevations of the states as properties, and
   nothing of the `Scaffold`'s places, their animation and the way the button appears

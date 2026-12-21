@@ -54,7 +54,11 @@ import Material3
 // on their boundary and as high as the outline. The outline is the color scheme's outline,
 // onSurface at 0.12 while the button is disabled (DEF:83-88). The source draws the outline
 // over the segments; here it is the background below them, which draws the same, since
-// neither the fill nor the state layer of a segment reaches the stroke.
+// nothing of a segment reaches the stroke: the source clips every segment to the stadium
+// inside the outline (SB:1082-1103). The fill and the state layer of a segment are drawn
+// in that shape already; a label or an icon that reaches out of it, the lines of a label in
+// a button given a height lower than they need, has the segments drawn through a clip to the
+// stadium, which is there only while something reaches out.
 //
 // Focus and keyboard: each enabled segment is a focus stop of its own, which Space, Return
 // and Enter select; the arrow keys do nothing. The focus shows on the segment as on a
@@ -241,33 +245,123 @@ T.Control {
                 root.selectionChanged(updated);
         }
 
-        Repeater {
-            id: segmentRepeater
+        // The stadium inside the outline, which the source clips every segment to
+        // (SB:1082-1103): the outline's box, in the middle of the tap target, taken in by
+        // the stroke's inset of 1 (flutter: painting/borders.dart:303,
+        // painting/stadium_border.dart:86-91), with the radius of half its height
+        readonly property rect clipRect: Qt.rect(1, layout.tapTargetPadding / 2 + 1, Math.max(0, layout.width - 2), Math.max(0, layout.height - layout.tapTargetPadding - 2))
+        readonly property real clipRadius: Math.min(layout.clipRect.width, layout.clipRect.height) / 2
 
-            model: root.segments
-
-            delegate: SegmentedButtonSegment {
-                id: segmentItem
-
-                required property ButtonSegment modelData
-                required property int index
-
-                objectName: segmentItem.modelData.buttonObjectName
-                segment: segmentItem.modelData
-                x: layout.visualIndex(segmentItem.index) * layout.segmentWidth
-                width: layout.segmentWidth
-                height: layout.height
-                selected: layout.isSelected(segmentItem.index)
-                showSelectedIcon: root.showSelectedIcon
-                selectedIcon: root.selectedIconName
-                leftEnd: layout.visualIndex(segmentItem.index) === 0
-                rightEnd: layout.visualIndex(segmentItem.index) === layout.count - 1
-                // half the tap target's padding and the outline's stroke (SB:1082-1088)
-                verticalInset: layout.tapTargetPadding / 2 + 1
-                // the direction of the whole button (SB:533, 720)
-                LayoutMirroring.enabled: root.mirrored
-                onClicked: layout.press(segmentItem.index)
+        // Whether a label or an icon reaches out of that stadium. The fill and the state
+        // layer of a segment never do (see SegmentedButtonSegment.qml), so the clip only
+        // cuts something then, and is drawn only then.
+        readonly property bool contentOverflows: {
+            for (let i = 0; i < segmentRepeater.count; ++i) {
+                const item = segmentRepeater.itemAt(i) as SegmentedButtonSegment;
+                if (!item || !item.contentItem)
+                    continue;
+                const parts = [item.labelItem, item.iconItem];
+                for (const part of parts) {
+                    if (!part || !part.visible || part.width <= 0 || part.height <= 0)
+                        continue;
+                    const left = item.x + item.contentItem.x + part.x;
+                    const top = item.y + item.contentItem.y + part.y;
+                    if (!layout.inClip(left, top) || !layout.inClip(left + part.width, top) || !layout.inClip(left, top + part.height) || !layout.inClip(left + part.width, top + part.height))
+                        return true;
+                }
             }
+            return false;
+        }
+
+        // Whether the point is inside the stadium of clipRect; a rectangle is inside when
+        // its four corners are, since the stadium is convex
+        function inClip(x: real, y: real): bool {
+            const area = layout.clipRect;
+            const radius = layout.clipRadius;
+            const cx = Math.max(area.x + radius, Math.min(x, area.x + area.width - radius));
+            const cy = Math.max(area.y + radius, Math.min(y, area.y + area.height - radius));
+            return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= radius * radius + 0.0001;
+        }
+
+        // The segments, which the clip below draws in place of themselves while it cuts
+        // something
+        Item {
+            id: segmentBox
+
+            anchors.fill: parent
+
+            Repeater {
+                id: segmentRepeater
+
+                model: root.segments
+
+                delegate: SegmentedButtonSegment {
+                    id: segmentItem
+
+                    required property ButtonSegment modelData
+                    required property int index
+
+                    objectName: segmentItem.modelData.buttonObjectName
+                    segment: segmentItem.modelData
+                    x: layout.visualIndex(segmentItem.index) * layout.segmentWidth
+                    width: layout.segmentWidth
+                    height: layout.height
+                    selected: layout.isSelected(segmentItem.index)
+                    showSelectedIcon: root.showSelectedIcon
+                    selectedIcon: root.selectedIconName
+                    leftEnd: layout.visualIndex(segmentItem.index) === 0
+                    rightEnd: layout.visualIndex(segmentItem.index) === layout.count - 1
+                    // half the tap target's padding and the outline's stroke (SB:1082-1088)
+                    verticalInset: layout.tapTargetPadding / 2 + 1
+                    // the direction of the whole button (SB:533, 720)
+                    LayoutMirroring.enabled: root.mirrored
+                    onClicked: layout.press(segmentItem.index)
+                }
+            }
+        }
+
+        // The clip of SB:1082-1103 while a label or an icon reaches out of the stadium: the
+        // segments taken as a picture of the stadium's box and drawn cut to the stadium,
+        // antialiased as the source's clipPath. Below the dividers, which the source draws
+        // unclipped.
+        ShaderEffectSource {
+            id: clipPicture
+
+            visible: false
+            sourceItem: layout.contentOverflows ? segmentBox : null
+            hideSource: layout.contentOverflows
+            sourceRect: layout.clipRect
+            textureSize: Qt.size(Math.ceil(layout.clipRect.width * root.Screen.devicePixelRatio), Math.ceil(layout.clipRect.height * root.Screen.devicePixelRatio))
+            smooth: true
+        }
+
+        ShaderEffect {
+            id: clip
+
+            // one unit around the stadium for its antialiased edge
+            readonly property real margin: 1
+            readonly property size itemSize: Qt.size(clip.width, clip.height)
+            readonly property point shapeOrigin: Qt.point(clip.margin, clip.margin)
+            readonly property size shapeSize: Qt.size(layout.clipRect.width, layout.clipRect.height)
+            readonly property size radii: Qt.size(layout.clipRadius, layout.clipRadius)
+            readonly property color shadowColor: "#00000000"
+            readonly property color borderColor: "#00000000"
+            readonly property real shadowSigma: 0
+            readonly property real shadowSpread: 0
+            readonly property real shadowOuter: 0
+            readonly property real hasPicture: 1
+            readonly property real borderWidth: 0
+            readonly property ShaderEffectSource picture: clipPicture
+
+            objectName: "segmentClip"
+            visible: layout.contentOverflows
+            x: layout.clipRect.x - clip.margin
+            y: layout.clipRect.y - clip.margin
+            width: layout.clipRect.width + 2 * clip.margin
+            height: layout.clipRect.height + 2 * clip.margin
+            // a picture clipped to a rounded rectangle (the module's shader of the
+            // Cupertino magnifier and toolbar)
+            fragmentShader: "qrc:/qt/qml/Material3/textfield/cupertinoshape.frag.qsb"
         }
 
         // The dividers, over the segments (SB:1137-1145): a line of the side's width (1)

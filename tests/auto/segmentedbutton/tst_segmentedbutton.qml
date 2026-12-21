@@ -336,6 +336,37 @@ TestCase {
         tryCompare(button, "height", 48);
     }
 
+    // The source paints every segment clipped to the stadium inside the outline
+    // (segmented_button.dart:1082-1103). Only a label or an icon can reach out of it, so the
+    // clip is drawn while one does: here the label of the middle segment, of more lines than
+    // a button of a given height has room for. The pixels: tst_segmentedbuttonpixels.qml.
+    function test_clipWhileContentOverflows() {
+        const stage = createStage(Theme.IOS, false);
+        const button = createButton(stage, {
+            width: 300
+        });
+        const clip = findChild(button, "segmentClip") as Item;
+        verify(clip);
+        verify(!clip.visible, "one line fits");
+        button.height = 48;
+        button.segments[1].label = "Longer labels";
+        tryVerify(() => labelOf(button, 1).lineCount > 1);
+        // the lines of 20 in the 32 between the paddings reach out of the stadium from 5 to
+        // 43
+        const lines = labelOf(button, 1).lineCount;
+        fuzzyCompare(box(button, labelOf(button, 1)).y, 24 - 10 * lines, 0.001, "label top");
+        tryCompare(clip, "visible", true);
+        // the stadium's box, with one more around it for the antialiased edge
+        compareBox(box(button, clip), [0, 4, 300, 40], "clip");
+        // on one line again, or with the room the lines need, nothing reaches out
+        button.segments[1].label = "Day";
+        tryCompare(clip, "visible", false);
+        button.segments[1].label = "Longer labels";
+        tryCompare(clip, "visible", true);
+        button.height = 16 + 20 * lines;
+        tryCompare(clip, "visible", false);
+    }
+
     function test_colors_data(): var {
         return [
             {

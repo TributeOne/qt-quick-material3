@@ -633,27 +633,33 @@ TestCase {
         const list = createTemporaryObject(reuseListComponent, testCase.parent) as ReuseList;
         verify(list);
         list.Theme.platform = Theme.IOS;
-        const check = index => {
-            let row = null;
-            tryVerify(() => (row = list.itemAtIndex(index) as ListTile) !== null);
-            const what = "row " + index;
-            const size = index % 2 ? 40 : 20;
-            compare(row.trailing.x, row.contentItem.width - size, what);
-            compare(row.trailing.y, (row.contentItem.height - size) / 2, what);
-            compare(row.titleContent.width, row.contentItem.width - size - 16 - 40, what);
-            compare(row.titleContent.x, 40, what);
-            compare((row.leading as Icon).color, index % 3 === 0 ? row.Theme.colorScheme.primary : row.Theme.colorScheme.onSurfaceVariant, what);
-            return row;
-        };
-        check(0);
-        check(1);
+        testCase.checkReusedRow(list, 0);
+        testCase.checkReusedRow(list, 1);
         for (let at = 0; at <= 41; ++at) {
             list.positionViewAtIndex(at, ListView.Beginning);
             waitForRendering(list);
         }
         verify(list.made < 30, "rows made: " + list.made);
         for (let index = 42; index < 45; ++index)
-            check(index);
+            testCase.checkReusedRow(list, index);
+    }
+
+    // The arrow function captures list and index, which qmllint then checks nowhere in this
+    // function (CONTRIBUTING.md): the row is checked in one that takes it
+    function rowAt(list: ListView, index: int): ListTile {
+        tryVerify(() => list.itemAtIndex(index) !== null);
+        return list.itemAtIndex(index) as ListTile;
+    }
+
+    function checkReusedRow(list: ListView, index: int) {
+        const row = testCase.rowAt(list, index);
+        const what = "row " + index;
+        const size = index % 2 ? 40 : 20;
+        compare(row.trailing.x, row.contentItem.width - size, what);
+        compare(row.trailing.y, (row.contentItem.height - size) / 2, what);
+        compare(row.titleContent.width, row.contentItem.width - size - 16 - 40, what);
+        compare(row.titleContent.x, 40, what);
+        compare((row.leading as Icon).color, index % 3 === 0 ? row.Theme.colorScheme.primary : row.Theme.colorScheme.onSurfaceVariant, what);
     }
 
     // A row of a list goes with what is in it: the tile writes nothing to its content items any

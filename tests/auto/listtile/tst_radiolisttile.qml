@@ -262,6 +262,12 @@ TestCase {
         compare(tile.height, 3 * 24 + 16);
         tile.titleElide = Text.ElideRight;
         tryCompare(tile, "height", 56);
+        // ListTile's titleMaximumLineCount (tst_listtile.qml has the rest)
+        compare(tile.titleMaximumLineCount, 2147483647);
+        tile.titleMaximumLineCount = 2;
+        compare((tile.titleItem as Text).lineCount, 2);
+        verify((tile.titleItem as Text).truncated);
+        compare(tile.height, 2 * 24 + 16);
     }
 
     // radio_list_tile.dart:747-753: the texts and icons of a selected tile have the

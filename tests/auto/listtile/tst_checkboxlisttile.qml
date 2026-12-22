@@ -266,6 +266,24 @@ TestCase {
         compare((tile.titleItem as Text).color, (tile.contentItem as ListTileContent).disabledColor);
     }
 
+    // ListTile's titleElide and titleMaximumLineCount (tst_listtile.qml has the rest): a
+    // title of two lines at most, the second ending in an ellipsis
+    function test_titleMaximumLineCount() {
+        const stage = createStage(Theme.IOS);
+        const tile = stage.tile;
+        tile.title = "A title that is too long for the one line of a tile of this width, so it needs more";
+        const titleText = tile.titleItem as Text;
+        verify(titleText.lineCount > 2);
+        compare(tile.titleMaximumLineCount, 2147483647);
+        tile.titleElide = Text.ElideRight;
+        compare(titleText.lineCount, 1);
+        compare(tile.height, 56);
+        tile.titleMaximumLineCount = 2;
+        compare(titleText.lineCount, 2);
+        verify(titleText.truncated);
+        compare(tile.height, 2 * 24 + 16);
+    }
+
     // checkbox_list_tile.dart:604-611: the texts and icons of a selected tile have the
     // color scheme's secondary
     function test_selected() {

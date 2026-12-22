@@ -321,6 +321,60 @@ TestCase {
         return test_twoLinesStayCentered_data();
     }
 
+    function test_twoLineTitle_data() {
+        return [
+            {
+                tag: "-2",
+                vertical: -2
+            },
+            {
+                tag: "0",
+                vertical: 0
+            }
+        ];
+    }
+
+    // A title of two lines at most (titleMaximumLineCount with titleElide), with and without
+    // native lines: the title is as high as its two lines, and the tile, the subtitle and
+    // the centring follow them as they follow any title of two lines
+    function test_twoLineTitle(data) {
+        for (const nativeLineHeight of [false, true]) {
+            for (const withSubtitle of [false, true]) {
+                const stage = createStage(data.vertical, nativeLineHeight);
+                const tile = stage.tile;
+                if (nativeLineHeight && !tile.Theme.textTheme.bodyLarge.nativeLineHeight)
+                    skip("native lines are not in effect here");
+                tile.title = "A title that is much too long for one line of the tile, and too long for two lines of it as well, so it is cut at the end of the second";
+                tile.titleElide = Text.ElideRight;
+                tile.titleMaximumLineCount = 2;
+                if (!withSubtitle)
+                    tile.subtitle = "";
+                const message = "native " + nativeLineHeight + ", subtitle " + withSubtitle;
+                const title = tile.titleItem as Text;
+                const content = tile.contentItem;
+                compare(title.lineCount, 2, message);
+                verify(title.truncated, message);
+                fuzzyCompare(title.height, 2 * tile.Theme.textTheme.bodyLarge.pixelLineHeight, 0.001, message);
+                if (!withSubtitle) {
+                    const height = Math.max(56 + 4 * data.vertical, title.height + 2 * tile.minVerticalPadding);
+                    fuzzyCompare(content.height, height, 0.001, message);
+                    fuzzyCompare(title.y * 2 + title.height, content.height, 0.001, message);
+                    continue;
+                }
+                const subtitle = tile.subtitleItem as Text;
+                compare(subtitle.lineCount, 1, message);
+                const expected = sourcePlaces(tile, data.vertical, nativeLineHeight);
+                fuzzyCompare(title.y, expected.titleY, 0.001, message);
+                fuzzyCompare(subtitle.y, expected.subtitleY, 0.001, message);
+                fuzzyCompare(content.height, expected.height, 0.001, message);
+                compare(tile.height, content.height, message);
+                // apart and inside the tile
+                verify(title.y + title.height <= subtitle.y + 0.001, message);
+                verify(title.y >= 0 && subtitle.y + subtitle.height <= content.height + 0.001, message);
+            }
+        }
+    }
+
     component Stage: Item {
         property alias tile: tile
 

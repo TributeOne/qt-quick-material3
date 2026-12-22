@@ -775,6 +775,59 @@ TestCase {
         verify(!subtitleText.truncated);
     }
 
+    // titleMaximumLineCount is the title's maxLines, as subtitleMaximumLineCount is the
+    // subtitle's (list_tile.dart:440-441): with titleElide Text.ElideRight the last line
+    // allowed ends in an ellipsis, without it the lines after it are left out. The tile
+    // and the subtitle follow the lines that are drawn.
+    function test_titleMaximumLineCount() {
+        const stage = createStage(Theme.IOS, 200);
+        stage.width = 120;
+        const tile = stage.tile;
+        compare(tile.titleMaximumLineCount, 2147483647);
+        tile.title = "A title that is much too long for a tile this narrow";
+        const titleText = tile.titleItem as Text;
+        verify(titleText.lineCount > 2);
+
+        // an ellipsis without a limit: one line, as before
+        tile.titleElide = Text.ElideRight;
+        compare(titleText.lineCount, 1);
+        verify(titleText.truncated);
+        compare(titleText.height, 24);
+        compare(tile.height, 56);
+
+        // two lines, the second ending in an ellipsis; a tile of one line grows to them and
+        // centres them (list_tile.dart:1625-1627)
+        tile.titleMaximumLineCount = 2;
+        compare(titleText.lineCount, 2);
+        verify(titleText.truncated);
+        compare(titleText.height, 48);
+        compare(tile.height, 2 * 8 + 48);
+        compare(titleText.y * 2 + titleText.height, tile.contentItem.height);
+
+        // with a subtitle of one line the texts do not fit the targets of two lines and are
+        // stacked between the paddings (list_tile.dart:1647-1662)
+        tile.subtitle = "Subtitle";
+        const subtitleText = tile.subtitleItem as Text;
+        compare(subtitleText.lineCount, 1);
+        compare(titleText.y, 8);
+        compare(subtitleText.y, 8 + 48);
+        compare(tile.height, 8 + 48 + 20 + 8);
+
+        // maxLines alone cuts after the last line, without an ellipsis (TextOverflow.clip)
+        tile.titleElide = Text.ElideNone;
+        compare(titleText.lineCount, 2);
+        verify(titleText.truncated);
+        compare(titleText.height, 48);
+        compare(tile.height, 8 + 48 + 20 + 8);
+
+        // no limit again: an ellipsis gives one line, and the tile is one of two lines
+        tile.titleMaximumLineCount = 2147483647;
+        tile.titleElide = Text.ElideRight;
+        compare(titleText.lineCount, 1);
+        compare(titleText.height, 24);
+        compare(tile.height, 72);
+    }
+
     function test_elideMirrored() {
         const stage = createStage(Theme.IOS, 200);
         stage.width = 120;

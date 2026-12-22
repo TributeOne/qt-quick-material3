@@ -238,8 +238,8 @@ TestCase {
         verify(!tile.checked);
     }
 
-    // ListTile's titleElide, subtitleElide and subtitleMaximumLineCount (tst_listtile.qml
-    // has the rest)
+    // ListTile's titleElide, subtitleElide, titleMaximumLineCount and
+    // subtitleMaximumLineCount (tst_listtile.qml has the rest)
     function test_elide() {
         const stage = createStage(Theme.IOS);
         stage.height = 200;
@@ -263,6 +263,12 @@ TestCase {
         compare(subtitleText.lineCount, 2);
         verify(subtitleText.truncated);
         compare(tile.height, 88); // list_tile.dart:1503
+        compare(tile.titleMaximumLineCount, 2147483647);
+        tile.titleMaximumLineCount = 2;
+        compare(titleText.lineCount, 2);
+        verify(titleText.truncated);
+        // stacked between the paddings (list_tile.dart:1647-1662)
+        compare(tile.height, 8 + 48 + 40 + 8);
     }
 
     // ListTile's titleContent and subtitleContent (tst_listtile.qml has the rest): a row of

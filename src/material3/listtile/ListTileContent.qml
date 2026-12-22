@@ -36,6 +36,7 @@ ListTileTexts {
     property real minTileHeight: root.defaultTileHeight
     property int titleElide: Text.ElideNone
     property int subtitleElide: Text.ElideNone
+    property int titleMaximumLineCount: 2147483647
     property int subtitleMaximumLineCount: 2147483647
 
     // _RenderListTile._defaultTileHeight (list_tile.dart:1499-1507)
@@ -61,7 +62,8 @@ ListTileTexts {
     readonly property real titleLineHeight: root.drawnTitleStyle.pixelLineHeight
     readonly property real subtitleLineHeight: root.drawnSubtitleStyle.pixelLineHeight
 
-    // An ellipsis without a limit of the lines makes the subtitle one line, as the title
+    // An ellipsis without a limit of the lines makes a text one line
+    readonly property bool titleOneLine: root.titleElide !== Text.ElideNone && root.titleMaximumLineCount === 2147483647
     readonly property bool subtitleOneLine: root.subtitleElide !== Text.ElideNone && root.subtitleMaximumLineCount === 2147483647
 
     // The items the content has made its children, to let go of them when they are replaced
@@ -178,10 +180,12 @@ ListTileTexts {
         textFormat: Text.PlainText
         // a Text of the source wraps unless it is told otherwise (flutter:
         // widgets/text.dart:67); with an ellipsis and no maxLines it is the first line,
-        // cut (flutter 3.47.9: painting/text_painter.dart:928-943)
-        wrapMode: root.titleElide === Text.ElideNone ? Text.Wrap : Text.NoWrap
+        // cut, and with maxLines the last line allowed is the one that is cut (flutter
+        // 3.47.9: painting/text_painter.dart:928-943); Text.elide cuts a line of a wrapped
+        // text only with Text.ElideRight
+        wrapMode: root.titleOneLine ? Text.NoWrap : Text.Wrap
         elide: root.titleElide
-        maximumLineCount: root.titleElide === Text.ElideNone ? 2147483647 : 1
+        maximumLineCount: root.titleOneLine ? 1 : root.titleMaximumLineCount
         // TextAlign.start, by the layout and not by the letters. Qt turns the side round
         // itself where the text inherits the mirroring.
         horizontalAlignment: root.mirrored && !titleText.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
@@ -203,9 +207,7 @@ ListTileTexts {
         visible: root.showsSubtitleText
         text: root.subtitle
         textFormat: Text.PlainText
-        // as the title, and with maxLines the last line allowed is the one that is cut
-        // (painting/text_painter.dart:928-943); Text.elide cuts a line of a wrapped text
-        // only with Text.ElideRight
+        // as the title
         wrapMode: root.subtitleOneLine ? Text.NoWrap : Text.Wrap
         elide: root.subtitleElide
         maximumLineCount: root.subtitleOneLine ? 1 : root.subtitleMaximumLineCount

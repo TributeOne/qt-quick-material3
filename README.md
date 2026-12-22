@@ -609,9 +609,10 @@ Column {
   placed by their `baselineOffset`. On a `ListTile`, `titleTextStyle` and
   `subtitleTextStyle` take a style of `Theme.textTheme` for font and line height (the
   color stays the tile's), and
-  `titleElide`, `subtitleElide` and `subtitleMaximumLineCount` cut the texts, which wrap
-  by default. `interactive: false` on a `ListTile` or an `ItemDelegate` makes a row that
-  only shows something: enabled colors, but no tap, focus or state. A press on such a
+  `titleElide`, `subtitleElide`, `titleMaximumLineCount` and `subtitleMaximumLineCount`
+  cut the texts, which wrap by default: the overflow and maxLines of a `Text` that an app
+  gives the source as its title or subtitle. `interactive: false` on a `ListTile` or an
+  `ItemDelegate` makes a row that only shows something: enabled colors, but no tap, focus or state. A press on such a
   row goes to what lies behind it, in a list to the list. The texts of a tile, and of an
   `ItemDelegate`, go over to their new color in 200 ms when it is selected or enabled, or no
   longer; the icons change at once, as in the source. A delegate that a view with `reuseItems`

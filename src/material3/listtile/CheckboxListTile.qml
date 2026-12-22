@@ -94,6 +94,7 @@ T.CheckDelegate {
     property real minTileHeight: content.defaultTileHeight
     property int titleElide: Text.ElideNone
     property int subtitleElide: Text.ElideNone
+    property int titleMaximumLineCount: 2147483647
     property int subtitleMaximumLineCount: 2147483647
     property color tileColor: "#00000000"
     property color selectedTileColor: "#00000000"
@@ -201,6 +202,7 @@ T.CheckDelegate {
         minTileHeight: control.minTileHeight
         titleElide: control.titleElide
         subtitleElide: control.subtitleElide
+        titleMaximumLineCount: control.titleMaximumLineCount
         subtitleMaximumLineCount: control.subtitleMaximumLineCount
         // checkbox_list_tile.dart:606-611: no check box theme, so the color scheme's
         // secondary

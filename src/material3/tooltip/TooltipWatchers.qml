@@ -56,9 +56,11 @@ QtObject {
 
     // The target in touchHost, and no more of it: a handler over the rest would take
     // the place of one that is not there for whoever asks what a press would reach (a
-    // scroller that lets a drag begin at once on a blank spot)
+    // scroller that lets a drag begin at once on a blank spot). Nothing while the target
+    // is hidden, also by an ancestor: its visible is then all the binding reads, so a list
+    // that scrolls hidden targets (a closed row's buttons) does not run it.
     readonly property rect touchRect: {
-        if (!root.target || !root.touchHost)
+        if (!root.target || !root.touchHost || !root.target.visible)
             return Qt.rect(0, 0, 0, 0);
         // read for the binding: mapFromItem() does not tell when an item in between moves
         let moved = 0;

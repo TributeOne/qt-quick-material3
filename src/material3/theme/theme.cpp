@@ -11,6 +11,7 @@
 
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
+#include <QtQml/QQmlEngine>
 #include <QtQml/qqml.h>
 #include <QtQml/qqmlinfo.h>
 #include <QtGui/QGuiApplication>
@@ -433,12 +434,41 @@ Theme::TapTargetSize Theme::defaultTapTargetSize(Platform platform)
 void Theme::attachedParentChange(QQuickAttachedPropertyPropagator *newParent,
                                  QQuickAttachedPropertyPropagator *oldParent)
 {
-    Q_UNUSED(oldParent);
     // A popup that follows its parent item ignores the window Qt finds for it.
     if (m_source)
         return;
-    // Without a new parent the values stay as they are, as in Qt's own styles.
-    if (const Theme *parent = qobject_cast<Theme *>(newParent))
+    const Theme *parent = qobject_cast<Theme *>(newParent);
+    // Without a new parent the values stay as they are.
+    if (!parent)
+        return;
+    // An item that leaves its parent or its window keeps them too. Qt finds the object
+    // attached to the engine for it then, as the last resort of its search
+    // (findAttachedParent() in qquickattachedpropertypropagator.cpp, qtdeclarative 6.11.3),
+    // and its defaults would run every binding on the values in it again: a view's row
+    // that goes is taken out of the window before it is deleted. Placed again, it takes
+    // the values of its new place, also where that is the engine's object again, which Qt
+    // does not report as a change.
+    if (oldParent && isEngines(parent)) {
+        if (auto *item = qobject_cast<QQuickItem *>(this->parent()); item && !item->window()) {
+            connect(item, &QQuickItem::windowChanged, this, &Theme::placedAgain,
+                    Qt::ConnectionType(Qt::UniqueConnection | Qt::SingleShotConnection));
+            return;
+        }
+    }
+    setInputs(inheritedInputs(parent));
+}
+
+// Whether the given Theme is the one attached to the engine
+bool Theme::isEngines(const Theme *theme)
+{
+    return theme && qobject_cast<const QQmlEngine *>(theme->parent());
+}
+
+// The item kept its values out of its window (attachedParentChange()) and is in a window
+// again. A new attached parent has given it its values already.
+void Theme::placedAgain()
+{
+    if (const Theme *parent = qobject_cast<Theme *>(attachedParent()); isEngines(parent))
         setInputs(inheritedInputs(parent));
 }
 

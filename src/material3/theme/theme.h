@@ -29,7 +29,8 @@ namespace Material3 {
 // The attached type Theme: what an app sets to choose how the controls look, and what the
 // controls read. A value set on an item or a window holds for it and everything below it
 // until an item below sets its own; resetting a property (assigning undefined in QML) makes
-// it follow the parent again.
+// it follow the parent again. An item that leaves its window keeps its values, without a
+// change signal, until it is placed again (a view's row before it is deleted).
 //
 // A popup follows its parent item (Popup.parent), before and after it opens, and not the
 // window Qt Quick Controls hangs it into once it is open: what it shows has the theme of
@@ -328,6 +329,8 @@ protected:
 private slots:
     // The popup this object is attached to has another parent item
     void popupParentChange();
+    // The item this object is attached to is in a window again
+    void placedAgain();
 
 private:
     // What can be set, and is inherited
@@ -376,6 +379,7 @@ private:
     // the property is named like the constant, which a member function cannot be
     qreal minimumInteractiveDimension() const { return minInteractiveDimension; }
     Inputs inheritedInputs(const Theme *parent) const;
+    static bool isEngines(const Theme *theme);
     // Where this object takes the values not set on it from: the Theme of the parent item
     // of the popup it is attached to, otherwise the attached parent Qt found
     Theme *inheritanceSource() const;

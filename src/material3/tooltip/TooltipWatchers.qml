@@ -58,15 +58,63 @@ QtObject {
     // the place of one that is not there for whoever asks what a press would reach (a
     // scroller that lets a drag begin at once on a blank spot). Nothing while the target
     // is hidden, also by an ancestor: its visible is then all the binding reads, so a list
-    // that scrolls hidden targets (a closed row's buttons) does not run it.
+    // that scrolls hidden targets (a closed row's buttons) does not run it. A target
+    // watched in itself is its own size; one watched in an ancestor is followed there
+    // (Followed).
     readonly property rect touchRect: {
         if (!root.target || !root.touchHost || !root.target.visible)
             return Qt.rect(0, 0, 0, 0);
-        // read for the binding: mapFromItem() does not tell when an item in between moves
-        let moved = 0;
-        for (let item = root.target; item && item !== root.touchHost; item = item.parent)
-            moved += item.x + item.y;
-        return root.touchHost.mapFromItem(root.target, Qt.rect(0, 0, root.target.width, root.target.height));
+        if (root.touchHost === root.target)
+            return Qt.rect(0, 0, root.target.width, root.target.height);
+        return root.followed?.place ?? Qt.rect(0, 0, 0, 0);
+    }
+
+    // Whether a shown target is watched in an ancestor, and so followed there
+    readonly property bool following: root.target !== null && root.touchHost !== null && root.touchHost !== root.target && root.target.visible
+
+    // The place of a shown target in the ancestor it is watched in, read through every
+    // item in between: mapFromItem() does not tell when one of them moves. An object of
+    // its own, there only while the target is followed and made anew for another target or
+    // another ancestor: Qt goes on waking a binding for every x and y it has once read,
+    // also when it reads them no more (Qt 6.11.3: the bindable properties, unlike those
+    // with a change signal only). A binding that stayed would run on every frame of a
+    // scroll for each target that was once watched in an ancestor of the list, a page's
+    // rows after the page was disabled for a while.
+    component Followed: QtObject {
+        id: one
+
+        required property Item target
+        required property Item host
+
+        readonly property rect place: {
+            let moved = 0;
+            for (let item = one.target; item && item !== one.host; item = item.parent)
+                moved += item.x + item.y;
+            return one.host.mapFromItem(one.target, Qt.rect(0, 0, one.target.width, one.target.height));
+        }
+    }
+
+    // The one that follows now, set as it is made and taken away with it
+    property Followed followed: null
+
+    readonly property Instantiator follower: Instantiator {
+        model: root.following ? [
+            {
+                "target": root.target,
+                "host": root.touchHost
+            }
+        ] : []
+        delegate: Followed {
+            required property var modelData
+
+            target: modelData.target
+            host: modelData.host
+        }
+        onObjectAdded: (index, object) => root.followed = object as Followed
+        onObjectRemoved: (index, object) => {
+            if (root.followed === object)
+                root.followed = null;
+        }
     }
 
     // A finger or a stylus on the target, the source's Listener (raw_tooltip.dart:

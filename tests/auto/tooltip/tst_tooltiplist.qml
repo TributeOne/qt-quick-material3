@@ -144,6 +144,26 @@ TestCase {
         }
     }
 
+    // Rows in a frame that can be disabled, as a page is while another one covers it
+    component FramedRows: Item {
+        id: framed
+
+        property bool covered: false
+        readonly property Rows list: rows
+
+        width: 360
+        height: 240
+
+        Item {
+            anchors.fill: parent
+            enabled: !framed.covered
+
+            Rows {
+                id: rows
+            }
+        }
+    }
+
     // A list of a kind and the button with a tooltip in its row 3
     function createList(kind: string): var {
         const component = kind === "swipe" ? swipeRowsComponent : kind === "tile" ? tileRowsComponent : rowsComponent;
@@ -274,6 +294,57 @@ TestCase {
         for (const stop of counter.stops)
             stop();
         compare(counter.names.length, 0, "changes: " + counter.names.join(", "));
+    }
+
+    // The button of an enabled row in a frame that is disabled for a while: meanwhile it is
+    // watched in the frame, through the view, and followed as the list moves. Enabled
+    // again it is watched in itself and nothing follows it any more: Qt goes on waking a
+    // binding for every x and y it has once read, and the list moves on every frame of a
+    // scroll.
+    function test_enabledAgainNothingFollows() {
+        const framed = createTemporaryObject(framedRowsComponent, testCase.parent) as FramedRows;
+        verify(framed);
+        const list = framed.list;
+        list.forceLayout();
+        const button = buttonOf(list, 2);
+        const watchers = holderOf(button).watchers;
+        verify(watchers);
+        compare(watchers.touchHost, button, "watched in itself");
+        compare(watchers.following, false, "nothing to follow");
+        compare(watchers.touchRect, Qt.rect(0, 0, 40, 40));
+
+        framed.covered = true;
+        compare(watchers.touchHost, framed, "watched in the frame");
+        compare(watchers.touchArea.parent, framed);
+        compare(watchers.following, true, "followed through the view");
+        compare(watchers.touchRect, Qt.rect(8, 100, 40, 40));
+        list.contentY = 20;
+        list.forceLayout();
+        compare(watchers.touchRect, Qt.rect(8, 80, 40, 40), "follows the list");
+
+        framed.covered = false;
+        compare(watchers.touchHost, button, "watched in itself again");
+        compare(watchers.touchArea.parent, button);
+        compare(watchers.following, false, "followed no more");
+        compare(watchers.followed, null, "what followed is gone");
+        compare(watchers.touchRect, Qt.rect(0, 0, 40, 40));
+        const counter = countChanges(watchers);
+        for (let y = 25; y <= 60; y += 5) {
+            list.contentY = y;
+            list.forceLayout();
+            wait(0);
+        }
+        for (const stop of counter.stops)
+            stop();
+        compare(counter.names.length, 0, "changes: " + counter.names.join(", "));
+
+        // covered once more, it is followed from where it is now
+        framed.covered = true;
+        compare(watchers.following, true);
+        compare(watchers.touchRect, Qt.rect(8, 40, 40, 40));
+        list.contentY = 70;
+        list.forceLayout();
+        compare(watchers.touchRect, Qt.rect(8, 30, 40, 40));
     }
 
     // After a scroll, a long press shows the tooltip where its disabled button is now and
@@ -485,6 +556,12 @@ TestCase {
         id: rowsComponent
 
         Rows {}
+    }
+
+    Component {
+        id: framedRowsComponent
+
+        FramedRows {}
     }
 
     Component {

@@ -125,6 +125,10 @@ carry a header saying so:
 - `src/material3/swipeablelistitem/swipearea.h`,
   `src/material3/swipeablelistitem/swipearea.cpp` (the press of `DragFilter`, from the
   framework, with the Android library, see below)
+- `src/material3/bottomsheet/BottomSheetSurface.qml`
+- `src/material3/gesture/VerticalDrag.qml` (from the framework),
+  `src/material3/gesture/touchpadpan.h`, `src/material3/gesture/touchpadpan.cpp` (from the
+  framework and its macOS embedder, "Copyright 2013 The Flutter Authors")
 
 `material_ui` is distributed under the following license. The Flutter framework is
 distributed under the same terms, with the copyright line "Copyright 2014 The Flutter

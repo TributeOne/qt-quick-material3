@@ -142,8 +142,9 @@ import Material3
 //   has none either), constraints, clipBehavior, shape, elevation and shadowColor (the
 //   shadow is transparent), dragHandleColor, dragHandleSize, the hover state of the drag
 //   handle, onDragStart and onDragEnd, the route's semantics label, barrierLabel,
-//   useRootNavigator, anchorPoint and the display features, the persistent bottom sheet
-//   (showBottomSheet) and the BottomSheet widget alone.
+//   useRootNavigator, anchorPoint and the display features, the bottom sheet of
+//   showBottomSheet (the Scaffold's persistent one is StandardBottomSheet) and the
+//   BottomSheet widget alone.
 T.Popup {
     id: control
 
@@ -166,7 +167,7 @@ T.Popup {
     property color backgroundColor: control.Theme.colorScheme.surfaceContainerLow
 
     // The part, for measuring and tests
-    readonly property Item dragHandleItem: control.showDragHandle ? handleBar : null
+    readonly property Item dragHandleItem: surface.dragHandleItem
 
     // The place of the popup's parent in the overlay, from which x and y are counted
     function parentOrigin(): point {
@@ -233,65 +234,26 @@ T.Popup {
         property: "progress"
     }
 
-    // The drag (bottom_sheet.dart:289-352). Two handlers with the slops of their devices;
+    // The drag (bottom_sheet.dart:289-352), on the surface (VerticalDrag in the background);
     // whether a drag may begin is decided at the press.
     QtObject {
         id: drag
 
-        // The press is on a part that does not move the sheet: a Flickable that scrolls,
-        // or, without enableDrag, anything but the drag handle
-        property bool blocked: false
-        // The pointer's y in the scene at the last update. Not the handler's
-        // activeTranslation, which counts from the press, where the source counts from the
-        // moment the drag begins (flutter 3.47.9: gestures/monodrag.dart:801-812).
-        property real lastY: 0
-
-        // Whether the item at the point of the sheet's surface, or one of its parents in
-        // the sheet, is a Flickable that can scroll vertically: one with more content than
-        // room. Its interactive is not asked: a scroller other than Qt's own sets it to
-        // false on the list that it scrolls.
-        function inScrollable(item: Item, x: real, y: real): bool {
-            for (let child = item.childAt(x, y); child; child = child.childAt(x, y)) {
-                const mapped = child.mapFromItem(item, x, y);
-                x = mapped.x;
-                y = mapped.y;
-                item = child;
-                const flickable = child as Flickable;
-                if (flickable && flickable.flickableDirection !== Flickable.HorizontalFlick && !(flickable.atYBeginning && flickable.atYEnd))
-                    return true;
-            }
-            return false;
-        }
-
-        function inHandle(x: real, y: real): bool {
-            return control.showDragHandle && x >= handleBox.x && x < handleBox.x + handleBox.width && y >= handleBox.y && y < handleBox.y + handleBox.height;
-        }
-
-        // A press on the surface at (x, y)
-        function pressed(x: real, y: real) {
-            if (motion.closing) {
-                drag.blocked = true;
-                return;
-            }
-            if (!control.enableDrag) {
-                drag.blocked = !drag.inHandle(x, y);
-                return;
-            }
+        // Whether a press on the surface at (x, y) is on a part that does not move the
+        // sheet: a Flickable that scrolls, or, without enableDrag, anything but the drag
+        // handle
+        function blockedAt(x: real, y: real): bool {
+            if (motion.closing)
+                return true;
+            if (!control.enableDrag)
+                return !surface.inHandle(x, y);
             const content = control.contentItem;
             const inContent = content.mapFromItem(control.background, x, y);
-            drag.blocked = drag.inScrollable(content, inContent.x, inContent.y);
-        }
-
-        function started(sceneY: real) {
-            drag.lastY = sceneY;
-            // the route animation itself (bottom_sheet.dart:764-773)
-            motion.split = 1;
+            return surfaceDrag.inScrollable(content, inContent.x, inContent.y);
         }
 
         // value -= primaryDelta / height (bottom_sheet.dart:305-315)
-        function moved(sceneY: real) {
-            const delta = sceneY - drag.lastY;
-            drag.lastY = sceneY;
+        function moved(delta: real) {
             if (motion.closing || delta === 0 || control.height <= 0)
                 return;
             run.stop();
@@ -379,95 +341,26 @@ T.Popup {
         }
     }
 
-    // The Material (bottom_sheet.dart:417-424): the color, the shape, no shadow
-    background: Rectangle {
-        // bottom_sheet_defaults_m3.g.dart:15-17
-        topLeftRadius: 28
-        topRightRadius: 28
-        bottomLeftRadius: 0
-        bottomRightRadius: 0
+    // The Material (bottom_sheet.dart:417-424) with the drag handle (BottomSheetSurface)
+    background: BottomSheetSurface {
+        id: surface
+
         color: control.backgroundColor
+        showDragHandle: control.showDragHandle
+        dragHandleName: qsTr("Dismiss") // material_localizations.dart:1239
+        onDismissRequested: control.close()
 
-        // The drag handle's box: kMinInteractiveDimension square (bottom_sheet.dart:495-498),
-        // at the top in the middle (Alignment.topCenter, bottom_sheet.dart:430)
-        Item {
-            id: handleBox
+        // The drag of the sheet: after 1 px with a mouse or a touchpad, after 18 px with a
+        // finger or a pen (VerticalDrag)
+        VerticalDrag {
+            id: surfaceDrag
 
-            x: (parent.width - width) / 2
-            y: 0
-            width: Math.max(handleBar.width, Theme.minInteractiveDimension)
-            height: Math.max(handleBar.height, Theme.minInteractiveDimension)
-            visible: control.showDragHandle
-
-            Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Dismiss") // material_localizations.dart:1239
-            Accessible.onPressAction: control.close()
-
-            Rectangle {
-                id: handleBar
-
-                x: (parent.width - width) / 2
-                y: (parent.height - height) / 2
-                // dragHandleSize (bottom_sheet_defaults_m3.g.dart:40)
-                width: 32
-                height: 4
-                radius: height / 2 // bottom_sheet.dart:503
-                // dragHandleColor (bottom_sheet_defaults_m3.g.dart:37), at full opacity
-                color: control.Theme.colorScheme.onSurfaceVariant
-            }
-        }
-
-        // A mouse or a touchpad: hit slop 1 (flutter 3.47.9: gestures/constants.dart:103)
-        DragHandler {
-            id: preciseDrag
-
-            target: null
-            enabled: !motion.closing
-            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-            dragThreshold: 1
-            xAxis.enabled: false
-            yAxis.enabled: !drag.blocked
-            onGrabChanged: (transition, point) => {
-                if (transition === PointerDevice.GrabPassive)
-                    drag.pressed(point.position.x, point.position.y);
-            }
-            onActiveChanged: {
-                if (preciseDrag.active)
-                    drag.started(preciseDrag.centroid.scenePosition.y);
-                else
-                    drag.ended(preciseDrag.centroid.velocity.y);
-            }
-            onCentroidChanged: {
-                if (preciseDrag.active)
-                    drag.moved(preciseDrag.centroid.scenePosition.y);
-            }
-        }
-
-        // A finger or a pen: hit slop kTouchSlop, 18 (flutter 3.47.9:
-        // gestures/constants.dart:65, gestures/events.dart:2552-2563)
-        DragHandler {
-            id: touchDrag
-
-            target: null
-            enabled: !motion.closing
-            acceptedDevices: PointerDevice.TouchScreen | PointerDevice.Stylus
-            dragThreshold: 18
-            xAxis.enabled: false
-            yAxis.enabled: !drag.blocked
-            onGrabChanged: (transition, point) => {
-                if (transition === PointerDevice.GrabPassive)
-                    drag.pressed(point.position.x, point.position.y);
-            }
-            onActiveChanged: {
-                if (touchDrag.active)
-                    drag.started(touchDrag.centroid.scenePosition.y);
-                else
-                    drag.ended(touchDrag.centroid.velocity.y);
-            }
-            onCentroidChanged: {
-                if (touchDrag.active)
-                    drag.moved(touchDrag.centroid.scenePosition.y);
-            }
+            handling: !motion.closing
+            onPressed: (x, y) => surfaceDrag.blocked = drag.blockedAt(x, y)
+            // the route animation itself (bottom_sheet.dart:764-773)
+            onStarted: motion.split = 1
+            onMoved: delta => drag.moved(delta)
+            onEnded: velocity => drag.ended(velocity)
         }
     }
 

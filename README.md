@@ -950,15 +950,16 @@ Column {
   controller is the type itself: `size` and `pixels` say where the sheet is, `animateTo(size,
   duration, easing)` and `jumpTo(size)` move it, without a snap after them, and end a drag
   that is on its way: the finger moves nothing more until it has come down again;
-  `reset()` puts it back to `initialChildSize`, which it then follows again. A release
-  counts as a fling within the limits of the source's scroll physics for `Theme.platform`:
-  from 50 to 8000 px/s, on iOS from 100 to 8000 and on macOS from 100 to 64000. A sheet that
-  was dragged and finds itself on no snap size, after its room or its ends changed, snaps
-  again. A finger or a
-  pen drags it, and so do two fingers on a touchpad where Qt tells their begin and end,
-  which is macOS; a pressed mouse and a mouse wheel do not, as in the source, so a page for
-  a desktop without such a touchpad gives it a button that calls `animateTo()`. A list
-  inside that can scroll keeps its own drags and its own scrolling.
+  `reset()` puts it back to `initialChildSize`, which it then follows again. A handler of
+  `sizeChanged()` finds the new `size`, while `pixels` and `availableHeight` are still those of
+  the size before; it may call `jumpTo()`, `reset()` and `animateTo()`. A release counts as a
+  fling within the limits of the source's scroll physics for `Theme.platform`: from 50 to 8000
+  px/s, on iOS from 100 to 8000 and on macOS from 100 to 64000. A sheet that was dragged and
+  finds itself on no snap size, after its room or its ends changed, snaps again. A finger or a
+  pen drags it, and so do two fingers on a touchpad where Qt tells their begin and end, which
+  is macOS; a pressed mouse and a mouse wheel do not, as in the source, so a page for a desktop
+  without such a touchpad gives it a button that calls `animateTo()`. A list inside that can
+  scroll keeps its own drags and its own scrolling.
   Content is its children, `width: sheet.availableWidth; height: sheet.availableHeight`.
 
   ```qml

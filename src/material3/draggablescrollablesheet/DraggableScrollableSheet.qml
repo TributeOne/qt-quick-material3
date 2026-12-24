@@ -56,7 +56,10 @@ import Material3
 // here:
 // - size, pixels (read-only): the size of the moment and the height in pixels that goes
 //   with it (:80-89). sizeChanged() stands for the source's listeners and its
-//   DraggableScrollableNotification.
+//   DraggableScrollableNotification. Its handler finds the new size; pixels and
+//   availableHeight follow after the handlers and are still those of the size before. The
+//   handler may call jumpTo(), reset() and animateTo(): the sheet then has the size it was
+//   last given, and an animation begun there runs.
 // - animateTo(size, duration, easing): moves the sheet to the size, kept within the ends,
 //   in the milliseconds (above 0) along the curve, a list as those of Easings (:133-165).
 // - jumpTo(size): the same at once (:179-191).
@@ -175,8 +178,15 @@ Item {
     property int snapAnimationDuration: 0
     default property alias contentData: contentBox.data
 
-    // DraggableScrollableController.size and pixels (:80-89)
-    readonly property real size: extent.size
+    // DraggableScrollableController.size and pixels (:80-89). The size is the extent's own
+    // value and no binding to it: what hears sizeChanged() may move the sheet in it, as the
+    // Scaffold resets its bottom sheet from the sheet's notification (:591-605, 833-844;
+    // scaffold.dart:2529-2546), and a binding that is told of a new value while it tells
+    // its own keeps the old one, as a binding loop. As the extent's own value it is also
+    // told only when it changes: a sheet made at the default initial size, 0.5, emits no
+    // sizeChanged() when it is made, where a binding would emit one for its first value. A
+    // sheet made at another initial size emits it once.
+    readonly property alias size: extent.size
     readonly property real pixels: DraggableSheetExtent.sizeToPixels(extent.size, extent.availablePixels, control.maxChildSize)
     readonly property real availableWidth: contentBox.width
     readonly property real availableHeight: contentBox.height

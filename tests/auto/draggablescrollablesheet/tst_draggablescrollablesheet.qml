@@ -87,6 +87,49 @@ TestCase {
         }
     }
 
+    // A sheet that something moves to 0.5 when it tells another size, with reset(), with
+    // jumpTo() or, at the first size it tells, with animateTo(). It keeps what it is told
+    // and what pixels and availableHeight are while it is told.
+    component ListeningSheet: Sheet {
+        id: listeningSheet
+
+        property bool listening: false
+        property string moves: "jumpTo"
+        property list<real> told
+        property list<real> pixelsThen
+        property list<real> heightThen
+
+        onSizeChanged: {
+            if (!listeningSheet.listening)
+                return;
+            listeningSheet.told.push(listeningSheet.size);
+            listeningSheet.pixelsThen.push(listeningSheet.pixels);
+            listeningSheet.heightThen.push(listeningSheet.availableHeight);
+            if (listeningSheet.size === 0.5)
+                return;
+            if (listeningSheet.moves === "reset")
+                listeningSheet.reset();
+            else if (listeningSheet.moves === "jumpTo")
+                listeningSheet.jumpTo(0.5);
+            else if (listeningSheet.told.length === 1)
+                listeningSheet.animateTo(0.5, 100, Easings.linear);
+        }
+    }
+
+    // A sheet that counts how often it tells its size, from its making on
+    component CountingSheet: DraggableScrollableSheet {
+        id: countingSheet
+
+        property int told: 0
+
+        anchors.fill: parent
+        onSizeChanged: ++countingSheet.told
+    }
+
+    // How far the sheets on the standard curve were ahead of those on a line, as shares of
+    // the way (test_animateToFollowsItsCurve)
+    property list<real> leads
+
     function createSheet(component: Component, properties: var): DraggableScrollableSheet {
         const sheet = createTemporaryObject(component, testCase.parent, properties) as DraggableScrollableSheet;
         verify(sheet);
@@ -158,6 +201,26 @@ TestCase {
         id: roomComponent
 
         Room {}
+    }
+
+    Component {
+        id: listeningComponent
+
+        ListeningSheet {}
+    }
+
+    Component {
+        id: countingComponent
+
+        CountingSheet {}
+    }
+
+    Component {
+        id: countingFromAnotherSizeComponent
+
+        CountingSheet {
+            initialChildSize: 0.3
+        }
     }
 
     Component {
@@ -456,6 +519,36 @@ TestCase {
         testCase.waitForSize(sheet, 0.25);
     }
 
+    // The lead of a sheet on a curve over one on a line, while the one on the line is
+    // between 0.2 and 0.7 of the way from 0.5 to 1
+    function noteLead(curved: DraggableScrollableSheet, line: DraggableScrollableSheet) {
+        const way = (line.size - 0.5) / 0.5;
+        if (way >= 0.2 && way <= 0.7)
+            testCase.leads.push((curved.size - line.size) / 0.5);
+    }
+
+    // animateTo follows the curve it is given (draggable_scrollable_sheet.dart:160-164, the
+    // curve at :163). On the standard curve, Cubic(0.2, 0.0, 0.0, 1.0), a sheet is at 0.88
+    // of its way at half the time, where one on a line is at the middle, and it is ahead
+    // of the one on a line by 0.30 of the way after 0.2 of the time, by 0.38 at half of it
+    // and by 0.26 after 0.7 of it, and by no less between them. The test reads no clock:
+    // the two sheets begin in the same turn, so the animations' one clock moves both, and
+    // they are compared whenever the curved one tells its size. Should that one be told
+    // before the other has moved in a step, its lead only looks larger.
+    function test_animateToFollowsItsCurve() {
+        const curved = testCase.createSheet(sheetComponent, {}) as Sheet;
+        const line = testCase.createSheet(sheetComponent, {}) as Sheet;
+        testCase.leads = [];
+        curved.sizeChanged.connect(() => testCase.noteLead(curved, line));
+        curved.animateTo(1.0, 1000, Easings.standard);
+        line.animateTo(1.0, 1000, Easings.linear);
+        testCase.waitForSize(curved, 1.0);
+        testCase.waitForSize(line, 1.0);
+        verify(testCase.leads.length > 0, "no step between 0.2 and 0.7 of the time");
+        for (const lead of testCase.leads)
+            verify(lead > 0.15, "the sheet on the curve is ahead by " + lead + " of the way");
+    }
+
     // DraggableScrollableController.jumpTo (draggable_scrollable_sheet.dart:179-191)
     function test_jumpTo() {
         const sheet = testCase.createSheet(sheetComponent, {
@@ -505,6 +598,88 @@ TestCase {
         sheet.initialChildSize = 0.4;
         wait(200);
         compare(sheet.size, 0.4);
+    }
+
+    // What hears sizeChanged() may move the sheet in it, with reset(), jumpTo() or
+    // animateTo(), as the Scaffold resets its bottom sheet from the sheet's notification
+    // (scaffold.dart:2529-2546; draggable_scrollable_sheet.dart:591-605, 833-844): the sheet
+    // then has the size it was last given, and an animation begun there runs to its end.
+    // What hears it finds the new size, while pixels and availableHeight are still those of
+    // the size before.
+    function test_movedWhileItTellsItsSize_data(): list<var> {
+        return [
+            {
+                "tag": "reset",
+                "moves": "reset"
+            },
+            {
+                "tag": "jumpTo",
+                "moves": "jumpTo"
+            },
+            {
+                "tag": "animateTo",
+                "moves": "animateTo"
+            }
+        ];
+    }
+
+    function test_movedWhileItTellsItsSize(data: var) {
+        const sheet = testCase.createSheet(listeningComponent, {
+            "moves": data.moves
+        }) as ListeningSheet;
+        failOnWarning(/.?/);
+        sheet.jumpTo(0.8);
+        compare(sheet.size, 0.8);
+        fuzzyCompare(sheet.pixels, 640, 0.001);
+        sheet.listening = true;
+        sheet.jumpTo(0.6);
+        if (data.moves === "animateTo") {
+            // the animation has begun and not yet moved
+            compare(sheet.size, 0.6);
+            testCase.waitForSize(sheet, 0.5);
+            wait(200);
+            compare(sheet.size, 0.5);
+            verify(sheet.told.length >= 2);
+            compare(sheet.told[sheet.told.length - 1], 0.5);
+            for (let i = 1; i < sheet.told.length; ++i)
+                verify(sheet.told[i] < sheet.told[i - 1], "told " + sheet.told);
+        } else {
+            compare(sheet.size, 0.5);
+            compare(sheet.told, [0.6, 0.5]);
+        }
+        compare(sheet.told[0], 0.6);
+        fuzzyCompare(sheet.pixels, 400, 0.001);
+        compare(sheet.availableHeight, 400);
+        // inside the handler: the 640 px of the size 0.8
+        fuzzyCompare(sheet.pixelsThen[0], 640, 0.001);
+        fuzzyCompare(sheet.heightThen[0], 640, 0.001);
+    }
+
+    // A sheet at the default initial size tells no size when it is made, since it is there
+    // from the beginning; one with another initial size tells that one, once
+    function test_sizeToldWhenMade_data(): list<var> {
+        return [
+            {
+                "tag": "default",
+                "component": countingComponent,
+                "size": 0.5,
+                "told": 0
+            },
+            {
+                "tag": "another",
+                "component": countingFromAnotherSizeComponent,
+                "size": 0.3,
+                "told": 1
+            }
+        ];
+    }
+
+    function test_sizeToldWhenMade(data: var) {
+        const sheet = testCase.createSheet(data.component, {}) as CountingSheet;
+        compare(sheet.size, data.size);
+        compare(sheet.told, data.told);
+        sheet.jumpTo(0.7);
+        compare(sheet.told, data.told + 1);
     }
 
     // A drag that moves the sheet ends a running animation

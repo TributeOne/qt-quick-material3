@@ -766,6 +766,34 @@ scrim is in the picture only.
   1432-1437`), fades in along `Curves.ease` over the same 250 ms
   (`bottom_sheet.dart:1264-1270`; framework `widgets/routes.dart:1869`).
 
+## standard_bottom_sheet
+
+The `bottomSheet` of a `Scaffold` over the whole scene of 360 x 560, a
+`DraggableScrollableSheet(expand: false)` with a `ListView` of three
+`ListTile`s with an icon each. `draggable` (light and dark; `ios`, `macos`)
+has the states `low` (the size 0.1) and `high` (the size 0.7). Parts
+`container` (the sheet's Material), `label_0` to `label_2` (the titles) and
+`icon_0` to `icon_2` (the leading icons); in `low` only the first row is
+measured.
+
+- The Scaffold gives the sheet the body's room, here the scene, lets it be as
+  high as it asks for and puts it in the middle of the bottom edge
+  (`scaffold.dart:1250-1261`). The sheet is as wide as the scene (at most 640,
+  `generated/bottom_sheet_defaults_m3.g.dart:18`).
+- The `DraggableScrollableSheet` asks for its size times the room (framework
+  `widgets/draggable_scrollable_sheet.dart:716-721`): 56 in `low`, 392 in
+  `high`, so the container's top is 504 and 168.
+- Upper corners 28 (`generated/bottom_sheet_defaults_m3.g.dart:15-17`), color
+  `surfaceContainerLow` (line 25), no shadow (line 31). No drag handle: the
+  persistent sheet has `enableDrag` false (`scaffold.dart:2701`), without
+  which the theme's `showDragHandle` does not count
+  (`bottom_sheet.dart:392-393`).
+- Nothing moves: the persistent sheet's controller stands at 1.0
+  (`scaffold.dart:2527-2528`).
+- The tiles are 56 high on `ios` and 48 on `macos`. In `low` on `macos` the
+  upper 8 of the second row are inside the sheet, above its title and icon,
+  which begin 12 below the row's top; the list cuts the rest.
+
 ## popup_menu
 
 `PopupMenuButton` with three items, the third disabled, in a scene of

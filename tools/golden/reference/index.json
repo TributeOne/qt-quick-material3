@@ -2588,6 +2588,25 @@
       ]
     },
     {
+      "id": "standard_bottom_sheet/draggable",
+      "size": [
+        360,
+        560
+      ],
+      "states": [
+        "low",
+        "high"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "popup_menu/menu",
       "size": [
         240,

@@ -34,6 +34,7 @@ import 'scenes/shapes.dart';
 import 'scenes/simple_dialog.dart';
 import 'scenes/slider.dart';
 import 'scenes/snack_bar.dart';
+import 'scenes/standard_bottom_sheet.dart';
 import 'scenes/switch.dart';
 import 'scenes/tabs.dart';
 import 'scenes/text_button.dart';
@@ -73,6 +74,7 @@ final List<Scene> allScenes = <Scene>[
   ...alertDialogScenes,
   ...simpleDialogScenes,
   ...bottomSheetScenes,
+  ...standardBottomSheetScenes,
   ...popupMenuScenes,
   ...snackBarScenes,
   ...materialBannerScenes,

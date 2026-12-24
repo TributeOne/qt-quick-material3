@@ -615,6 +615,39 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
 
+    testWidgets('Standard Bottom Sheet: one row high, pulled up and down', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Standard Bottom Sheet');
+      // the test's platform is Android: a row is 56 high
+      final Finder sheet = find.byType(BottomSheet);
+      expect(tester.getRect(sheet), const Rect.fromLTWH(0, 1544, 400, 56));
+
+      // the page behind the sheet takes its taps
+      await tester.tap(find.text('Tap the page'));
+      await tester.pump();
+      expect(find.text('Taps: 1'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Pull up'));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(sheet), const Rect.fromLTWH(0, 0, 400, 1600));
+      expect(find.text('Item 5'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Pull down'));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(sheet).top, moreOrLessEquals(1544));
+
+      // the sheet at rest stays one row high when the page grows or shrinks
+      await tester.binding.setSurfaceSize(const Size(400, 2000));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(sheet).top, moreOrLessEquals(1944));
+      expect(tester.getRect(sheet).height, moreOrLessEquals(56));
+      await tester.binding.setSurfaceSize(const Size(400, 1200));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(sheet).top, moreOrLessEquals(1144));
+      expect(tester.getRect(sheet).height, moreOrLessEquals(56));
+    });
+
     testWidgets('State Layer: surfaces of the original\'s ink', (tester) async {
       await pumpPage(tester, 'State Layer');
       expect(find.text('small radius'), findsOneWidget);

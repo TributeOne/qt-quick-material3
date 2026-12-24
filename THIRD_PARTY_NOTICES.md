@@ -125,7 +125,8 @@ carry a header saying so:
 - `src/material3/swipeablelistitem/swipearea.h`,
   `src/material3/swipeablelistitem/swipearea.cpp` (the press of `DragFilter`, from the
   framework, with the Android library, see below)
-- `src/material3/bottomsheet/BottomSheetSurface.qml`
+- `src/material3/bottomsheet/StandardBottomSheet.qml`,
+  `src/material3/bottomsheet/BottomSheetSurface.qml`
 - `src/material3/draggablescrollablesheet/DraggableScrollableSheet.qml`,
   `src/material3/draggablescrollablesheet/draggablesheetextent.h`,
   `src/material3/draggablescrollablesheet/draggablesheetextent.cpp` (the

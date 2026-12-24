@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -883,6 +883,59 @@ Column {
   `enableDrag` (drag down to close; a list inside that can scroll keeps its own drags),
   `isDismissible` (a tap on the scrim or Escape closes it), `useSafeArea`,
   `backgroundColor`. Content is its children, `width: sheet.availableWidth`.
+- **StandardBottomSheet:** the source's standard bottom sheet in its persistent form,
+  `Scaffold.bottomSheet`: a surface at the bottom of the page while the page behind it stays
+  usable. It is an item of the page and no popup: give it the room the sheet may take
+  (`anchors.fill: parent` in the page's content) and declare it after what it lies over. The
+  surface stands at the bottom of that room, in its middle, at most 640 wide, as high as its
+  content's `implicitHeight` and no higher than the room; only the surface takes the pointer.
+  It has the modal sheet's surface (`backgroundColor`), no drag handle, no animation and no
+  `close()`, as the source's persistent sheet has none. Content is its children,
+  `width: sheet.availableWidth`. What moves it is a `DraggableScrollableSheet` with
+  `expand: false` as its content: the surface is as high as that sheet is at the moment.
+  Such a sheet is reset when it is back at its initial size, as the source's `Scaffold`
+  resets it: it then follows a new `initialChildSize`, so a resting size that is a share of
+  a height that changes stays right.
+
+  ```qml
+  Page {
+      ListView {
+          anchors.fill: parent
+          model: 40
+          delegate: ListTile {
+              required property int index
+
+              width: ListView.view.width
+              title: qsTr("Row %1").arg(index + 1)
+          }
+      }
+
+      StandardBottomSheet {
+          anchors.fill: parent
+
+          DraggableScrollableSheet {
+              id: draggable
+
+              expand: false
+              initialChildSize: 0.1
+              minChildSize: 0.1
+              snap: true
+
+              Item {
+                  width: draggable.availableWidth
+                  height: draggable.availableHeight
+                  clip: true
+
+                  ListTile {
+                      width: parent.width
+                      title: qsTr("Pull up")
+                      onClicked: draggable.animateTo(1.0, Durations.medium2, Easings.standard)
+                  }
+              }
+          }
+      }
+  }
+  ```
 - **DraggableScrollableSheet:** a sheet at the bottom of its room that a finger drags between
   sizes. It is the widget of that name in the framework's widgets library, which Material's
   standard bottom sheet stands on
@@ -1873,6 +1926,12 @@ Each is stated where the code is, with its sources; the file is named here.
   drag is Qt's estimate; it closes where material_ui asks a `PopScope` first; no
   coupling with a `DraggableScrollableSheet` inside it, no shape, elevation or animation
   style (`BottomSheet.qml`).
+- **StandardBottomSheet:** as wide as the room whatever its content; the page gives it its
+  room, where the source's `Scaffold` lays it out itself. Only the persistent sheet,
+  `Scaffold.bottomSheet`: no `showBottomSheet` (the sheet that slides in and is dragged
+  away), no scrim over the body and no shrinking floating action button above 70 %, no
+  reset of the sheet on "back", no keyboard inset, no shape, elevation or constraints
+  (`StandardBottomSheet.qml`).
 - **DraggableScrollableSheet:** the sheet and a list inside it are not coupled: the source
   moves the sheet through the list's scroll position, grows it to its largest size and then
   scrolls the list; here a drag that begins on a `Flickable` that can scroll is the list's at

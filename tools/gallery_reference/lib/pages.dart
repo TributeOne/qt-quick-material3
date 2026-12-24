@@ -43,6 +43,7 @@ import 'pages/simple_dialog_page.dart';
 import 'pages/slider_page.dart';
 import 'pages/snack_bar_messenger_page.dart';
 import 'pages/snack_bar_page.dart';
+import 'pages/standard_bottom_sheet_page.dart';
 import 'pages/state_layer_page.dart';
 import 'pages/tab_bar_view_page.dart';
 import 'pages/tabs_page.dart';
@@ -108,6 +109,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Slider', (_) => const SliderPage()),
   GalleryPage('Snack Bar Messenger', (_) => const SnackBarMessengerPage()),
   GalleryPage('Snack Bar', (_) => const SnackBarPage()),
+  GalleryPage('Standard Bottom Sheet', (_) => const StandardBottomSheetPage()),
   GalleryPage('State Layer', (_) => const StateLayerPage()),
   GalleryPage.absent('Swipeable List Item'),
   GalleryPage('Tab Bar View', (_) => const TabBarViewPage()),

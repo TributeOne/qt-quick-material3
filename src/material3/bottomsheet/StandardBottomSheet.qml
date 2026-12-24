@@ -48,18 +48,32 @@ import Material3
 // SideSheet does). The content is the sheet's children; the sheet gives it its width as
 // availableWidth and its height as availableHeight.
 //
-// Property:
+// Properties:
 // - backgroundColor: the surface, by default surfaceContainerLow. The source's Scaffold
 //   passes none for its bottomSheet (scaffold.dart:2559-2575): the color is that of the
 //   theme's BottomSheetThemeData, for which this property stands (bottom_sheet.dart:383-384).
+// - maxWidth: the largest width of the surface, by default 640; Infinity for a surface as
+//   wide as the room. It is the maxWidth of the source's constraints, which are those of
+//   the theme's BottomSheetThemeData for the Scaffold's bottomSheet too, and the defaults'
+//   BoxConstraints(maxWidth: 640) without them (scaffold.dart:3610-3611,
+//   bottom_sheet.dart:381-382, bottom_sheet_theme.dart:109,
+//   bottom_sheet_defaults_m3.g.dart:18). One below 0 or one that is no number, which the
+//   source asserts against (flutter: widgets/basic.dart:2879-2880, rendering/box.dart:
+//   560-581, 600-602), gives a surface without a width.
+// - radius: the radius of the surface's upper corners, by default 28; 0 for square corners.
+//   The lower corners are square. It stands for the source's shape, which is that of the
+//   theme's BottomSheetThemeData for the Scaffold's bottomSheet, and the defaults' rounded
+//   rectangle with the upper corners 28 without one (scaffold.dart:2559-2575, 3642,
+//   bottom_sheet.dart:390, 423, bottom_sheet_theme.dart:86-90,
+//   bottom_sheet_defaults_m3.g.dart:15-17).
 //
 // Place and size. The room is the sheet's own box, which the page gives it: in the source
 // what lies between the app bar and the bars at the bottom, the body's room
-// (scaffold.dart:1250-1257). The surface is as wide as the room, at most 640, in its middle
-// (bottom_sheet_defaults_m3.g.dart:18, bottom_sheet.dart:442-448), and its bottom is the
-// room's (scaffold.dart:1258-1261). It is as high as its content asks for, implicitHeight,
-// and no higher than the room (scaffold.dart:1221-1222, 1254). The content lies in a box as
-// wide as the surface and as high as the room, from the surface's top: the constraints the
+// (scaffold.dart:1250-1257). The surface is as wide as the room, at most maxWidth, in its
+// middle (bottom_sheet.dart:442-448), and its bottom is the room's
+// (scaffold.dart:1258-1261). It is as high as its content asks for, implicitHeight, and no
+// higher than the room (scaffold.dart:1221-1222, 1254). The content lies in a box as wide
+// as the surface and as high as the room, from the surface's top: the constraints the
 // source gives it. A DraggableScrollableSheet without expand takes that box's height as its
 // room and asks for its size of it, so the surface is as high as the sheet inside is at the
 // moment; with expand it would ask for the whole room at every size
@@ -67,10 +81,11 @@ import Material3
 // its implicitHeight and scrolls in availableHeight.
 //
 // The surface (background) is the modal sheet's (BottomSheetSurface): backgroundColor, the
-// upper corners 28 and the lower ones square, no shadow and no tint
+// upper corners radius and the lower ones square, no shadow and no tint
 // (bottom_sheet_defaults_m3.g.dart:13-17, 25-31). It does not clip its content
-// (bottom_sheet.dart:391, Clip.none). A Label in it has bodyMedium, the Material's text
-// style (material.dart:472), as everywhere in the style.
+// (bottom_sheet.dart:391, Clip.none), so nothing follows the corners but the surface:
+// content that reaches into a rounded corner is seen there. A Label in it has bodyMedium,
+// the Material's text style (material.dart:472), as everywhere in the style.
 //
 // The pointer. Only the surface takes it: what lies in the room beside the surface and
 // above it is the page's, as the Scaffold's body is. The surface takes every press, the
@@ -93,10 +108,11 @@ import Material3
 //
 // A DraggableScrollableSheet as the content is reset when it is back at its initial size
 // after it was above it: it counts as unchanged again and follows a new initialChildSize
-// (DraggableScrollableSheet.reset()). The source's Scaffold does this through the entry it
-// puts into the route's history while the sheet is above its initial size, and which it
-// removes when the sheet is back (persistentBottomSheetExtentChanged, scaffold.dart:
-// 2529-2546, 2561-2563).
+// (DraggableScrollableSheet.reset()). The reset runs while the sheet tells its size, as in
+// the source, so a sheet that comes back a rounding beside its initial size stands on it.
+// The source's Scaffold does this through the entry it puts into the route's history while
+// the sheet is above its initial size, and which it removes when the sheet is back
+// (persistentBottomSheetExtentChanged, scaffold.dart:2529-2546, 2561-2563).
 //
 // For assistive technology the sheet is nothing of its own: in the source it is a container
 // without a name and, as a persistent sheet, without an action (scaffold.dart:3622-3624,
@@ -107,7 +123,7 @@ import Material3
 // Known deviations from the source:
 // - The source's sheet is as wide as its content, at most 640; content that fills the
 //   width, as a ListTile or a ListView does, makes it as wide as the room. Here the sheet
-//   is as wide as the room, at most 640, whatever the content (as BottomSheet).
+//   is as wide as the room, at most maxWidth, whatever the content (as BottomSheet).
 // - The source builds Scaffold.bottomSheet into the Scaffold's own layout; here the page
 //   gives the sheet its room, with anchors or a size.
 // - The Scaffold hears a DraggableScrollableSheet anywhere below its bottomSheet
@@ -120,13 +136,18 @@ import Material3
 //   such a sheet to its initial size through the entry in the route's history
 //   (scaffold.dart:2531-2541); the
 //   keyboard's inset, behind which the source extends the surface while it lifts the content
-//   (scaffold.dart:1188-1195, 3605-3647); constraints, shape, elevation and clipBehavior
-//   (scaffold.dart:3511-3514).
+//   (scaffold.dart:1188-1195, 3605-3647); of the constraints all but maxWidth (minWidth
+//   and the heights), shape other than the radius of the upper corners, elevation and
+//   clipBehavior (scaffold.dart:3511-3514).
 Item {
     id: control
 
     // bottom_sheet_defaults_m3.g.dart:25, bottom_sheet.dart:383-384
     property color backgroundColor: control.Theme.colorScheme.surfaceContainerLow
+    // constraints.maxWidth (bottom_sheet.dart:381-382, bottom_sheet_defaults_m3.g.dart:18)
+    property real maxWidth: BottomSheetMotion.maxWidth
+    // shape (bottom_sheet.dart:390, bottom_sheet_defaults_m3.g.dart:15-17)
+    property real radius: Shapes.extraLargeTop
     default property alias contentData: contentBox.data
 
     readonly property real availableWidth: surface.width
@@ -163,12 +184,18 @@ Item {
 
         x: (control.width - surface.width) / 2
         y: control.height - surface.height
-        // constraints (bottom_sheet_defaults_m3.g.dart:18) within the room's width
-        // (scaffold.dart:1253)
-        width: Math.min(BottomSheetMotion.maxWidth, control.width)
+        // constraints (bottom_sheet.dart:381-382, 442-448) within the room's width
+        // (scaffold.dart:1253). Never below 0, and 0 for a maxWidth that is no number,
+        // which Math.max() would hand on and the item would not take, keeping the width it
+        // had.
+        width: isNaN(control.maxWidth) ? 0 : Math.max(0, Math.min(control.maxWidth, control.width))
         // scaffold.dart:1254
         height: Math.max(0, Math.min(control.height, surface.implicitContentHeight))
         color: control.backgroundColor
+        // shape (bottom_sheet.dart:423): BorderRadius.vertical(top:)
+        // (bottom_sheet_defaults_m3.g.dart:16)
+        topLeftRadius: control.radius
+        topRightRadius: control.radius
 
         // persistentBottomSheetExtentChanged (scaffold.dart:2529-2546) with
         // precisionErrorTolerance (flutter: foundation/constants.dart:71). Removing the

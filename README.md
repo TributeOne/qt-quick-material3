@@ -887,15 +887,17 @@ Column {
   `Scaffold.bottomSheet`: a surface at the bottom of the page while the page behind it stays
   usable. It is an item of the page and no popup: give it the room the sheet may take
   (`anchors.fill: parent` in the page's content) and declare it after what it lies over. The
-  surface stands at the bottom of that room, in its middle, at most 640 wide, as high as its
-  content's `implicitHeight` and no higher than the room; only the surface takes the pointer.
-  It has the modal sheet's surface (`backgroundColor`), no drag handle, no animation and no
-  `close()`, as the source's persistent sheet has none. Content is its children,
-  `width: sheet.availableWidth`. What moves it is a `DraggableScrollableSheet` with
-  `expand: false` as its content: the surface is as high as that sheet is at the moment.
-  Such a sheet is reset when it is back at its initial size, as the source's `Scaffold`
-  resets it: it then follows a new `initialChildSize`, so a resting size that is a share of
-  a height that changes stays right.
+  surface stands at the bottom of that room, in its middle, at most `maxWidth` wide (640,
+  the source's default constraints; `Infinity` for a surface as wide as the room), as high
+  as its content's `implicitHeight` and no higher than the room; only the surface takes the
+  pointer. It has the modal sheet's surface (`backgroundColor`; `radius`, the radius of its
+  upper corners, 28 as the source's default shape and 0 for square corners), no drag
+  handle, no animation and no `close()`, as the source's persistent sheet has none. Content
+  is its children, `width: sheet.availableWidth`. What moves it is a
+  `DraggableScrollableSheet` with `expand: false` as its content: the surface is as high as
+  that sheet is at the moment. Such a sheet is reset when it is back at its initial size, as
+  the source's `Scaffold` resets it: it then follows a new `initialChildSize`, so a resting
+  size that is a share of a height that changes stays right.
 
   ```qml
   Page {
@@ -1931,7 +1933,8 @@ Each is stated where the code is, with its sources; the file is named here.
   room, where the source's `Scaffold` lays it out itself. Only the persistent sheet,
   `Scaffold.bottomSheet`: no `showBottomSheet` (the sheet that slides in and is dragged
   away), no scrim over the body and no shrinking floating action button above 70 %, no
-  reset of the sheet on "back", no keyboard inset, no shape, elevation or constraints
+  reset of the sheet on "back", no keyboard inset, no elevation, of the shape only the
+  `radius` of the upper corners, and of the constraints only `maxWidth`
   (`StandardBottomSheet.qml`).
 - **DraggableScrollableSheet:** the sheet and a list inside it are not coupled: the source
   moves the sheet through the list's scroll position, grows it to its largest size and then

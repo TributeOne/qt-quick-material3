@@ -126,7 +126,11 @@ TestCase {
     }
 
     function createDraggablePage(): DraggablePage {
-        const page = createTemporaryObject(draggablePageComponent, testCase.parent, {}) as DraggablePage;
+        return testCase.createDraggablePageIn(testCase.parent);
+    }
+
+    function createDraggablePageIn(parent: Item): DraggablePage {
+        const page = createTemporaryObject(draggablePageComponent, parent, {}) as DraggablePage;
         verify(page);
         return page;
     }
@@ -181,6 +185,15 @@ TestCase {
         }
     }
 
+    Component {
+        id: tallRoomComponent
+
+        Item {
+            width: 700
+            height: 700
+        }
+    }
+
     FrameAnimation {
         id: frames
 
@@ -195,6 +208,52 @@ TestCase {
         compare(testCase.box(page.sheet.background), Qt.rect(30, 600, 640, 200));
         compare(page.sheet.availableWidth, 640);
         compare(page.sheet.availableHeight, 200);
+    }
+
+    // constraints (bottom_sheet.dart:381-382, 442-448), of which maxWidth is the largest
+    // width: the 640 of the defaults unless the app sets another, and none with Infinity
+    function test_maxWidth() {
+        const page = testCase.createPage(testCase.parent, {});
+        compare(page.sheet.maxWidth, 640);
+        page.sheet.maxWidth = Infinity;
+        compare(testCase.box(page.sheet.background), Qt.rect(0, 600, 700, 200));
+        compare(page.sheet.availableWidth, 700);
+        page.sheet.maxWidth = 300;
+        compare(testCase.box(page.sheet.background), Qt.rect(200, 600, 300, 200));
+        compare(page.sheet.availableWidth, 300);
+    }
+
+    // A maxWidth below 0 or one that is no number gives a surface without a width, never one
+    // of a negative width. The source has no such sheet: its ConstrainedBox asserts
+    // constraints without a NaN and with no largest width below the smallest (flutter
+    // 3.47.9: widgets/basic.dart:2879-2880, rendering/box.dart:560-581, 600-602).
+    function test_maxWidthOutOfRange_data(): list<var> {
+        return [
+            {
+                "tag": "negative",
+                "maxWidth": -100
+            },
+            {
+                "tag": "negative infinity",
+                "maxWidth": -Infinity
+            },
+            {
+                "tag": "not a number",
+                "maxWidth": NaN
+            }
+        ];
+    }
+
+    function test_maxWidthOutOfRange(data: var) {
+        const page = testCase.createPage(testCase.parent, {});
+        failOnWarning(/.?/);
+        page.sheet.maxWidth = 300;
+        page.sheet.maxWidth = data.maxWidth;
+        compare(page.sheet.background.width, 0);
+        compare(page.sheet.availableWidth, 0);
+        compare(testCase.box(page.sheet.background), Qt.rect(350, 600, 0, 200));
+        page.sheet.maxWidth = 300;
+        compare(page.sheet.background.width, 300);
     }
 
     // The room is what the page gives the sheet (scaffold.dart:1252-1257): a narrower one
@@ -262,6 +321,26 @@ TestCase {
         compare(surface.bottomRightRadius, 0);
         for (const child of surface.children)
             verify(!(child instanceof ElevationShadow));
+    }
+
+    // shape (bottom_sheet.dart:390, 423), of which radius is the radius of the upper
+    // corners: the 28 of the defaults (bottom_sheet_defaults_m3.g.dart:15-17) unless the app
+    // sets another, and square corners with 0. The lower corners stay square.
+    function test_radius() {
+        const page = testCase.createPage(testCase.parent, {});
+        const surface = page.sheet.background as Rectangle;
+        verify(surface);
+        compare(page.sheet.radius, 28);
+        page.sheet.radius = 0;
+        compare(surface.topLeftRadius, 0);
+        compare(surface.topRightRadius, 0);
+        compare(surface.bottomLeftRadius, 0);
+        compare(surface.bottomRightRadius, 0);
+        page.sheet.radius = 12;
+        compare(surface.topLeftRadius, 12);
+        compare(surface.topRightRadius, 12);
+        compare(surface.bottomLeftRadius, 0);
+        compare(surface.bottomRightRadius, 0);
     }
 
     function test_backgroundColor() {
@@ -382,6 +461,58 @@ TestCase {
         draggable.initialChildSize = 0.2;
         compare(draggable.size, 0.2);
         fuzzyCompare(page.sheet.background.height, 160, 0.001);
+    }
+
+    // A sheet that comes back beside its initial size, within the tolerance and not on it,
+    // is reset as well (scaffold.dart:2530, 2542-2544), and the reset, which runs while the
+    // sheet tells its size, is the size it then has (flutter 3.47.9:
+    // widgets/draggable_scrollable_sheet.dart:591-605, 833-844)
+    function test_draggableSheetResetBesideItsInitialSize() {
+        const page = testCase.createDraggablePage();
+        const draggable = page.draggable;
+        failOnWarning(/.?/);
+        draggable.jumpTo(0.5);
+        draggable.jumpTo(0.25 + 1e-12);
+        compare(draggable.size, 0.25);
+        compare(page.sheet.background.height, 200);
+        // reset: it follows a new initial size
+        draggable.minChildSize = 0.2;
+        draggable.initialChildSize = 0.2;
+        compare(draggable.size, 0.2);
+    }
+
+    // The snap that brings a dragged sheet back to its rest comes by in steps of pixels,
+    // whose sum is the initial size only to a rounding (flutter 3.47.9:
+    // widgets/draggable_scrollable_sheet.dart:572-584, 978-998): 0.1 of 700 px are
+    // 70.00000000000001 px. The sheet ends exactly on its initial size, and reset.
+    function test_draggableSheetSnapsBackToItsInitialSize() {
+        const room = createTemporaryObject(tallRoomComponent, testCase.parent) as Item;
+        const page = testCase.createDraggablePageIn(room);
+        const draggable = page.draggable;
+        draggable.minChildSize = 0.1;
+        draggable.initialChildSize = 0.1;
+        draggable.snap = true;
+        compare(draggable.size, 0.1);
+        testCase.skipIfActivationLost();
+        failOnWarning(/.?/);
+        const touch = touchEvent(testCase);
+        // the room ends at 700, and the sheet is 70 high
+        touch.press(0, testCase, 350, 680).commit();
+        for (const y of [650, 620, 561, 503, 447]) {
+            testCase.waitForFrames();
+            touch.move(0, testCase, 350, y).commit();
+        }
+        testCase.waitForFrames();
+        verify(draggable.size > 0.3);
+        verify(draggable.size < 0.5);
+        // a finger at rest: the nearer end, which is the initial size
+        wait(100);
+        touch.release(0, testCase, 350, 447).commit();
+        tryVerify(() => testCase.sizeIs(draggable, 0.1));
+        testCase.waitForFrames();
+        compare(draggable.size, 0.1);
+        draggable.initialChildSize = 0.2;
+        compare(draggable.size, 0.2);
     }
 
     // A click on the content of the sheet inside is the content's

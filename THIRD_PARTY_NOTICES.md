@@ -126,7 +126,11 @@ carry a header saying so:
   `src/material3/swipeablelistitem/swipearea.cpp` (the press of `DragFilter`, from the
   framework, with the Android library, see below)
 - `src/material3/bottomsheet/BottomSheetSurface.qml`
-- `src/material3/gesture/VerticalDrag.qml` (from the framework),
+- `src/material3/draggablescrollablesheet/DraggableScrollableSheet.qml`,
+  `src/material3/draggablescrollablesheet/draggablesheetextent.h`,
+  `src/material3/draggablescrollablesheet/draggablesheetextent.cpp` (the
+  `DraggableScrollableSheet` of the framework's widgets library, docs/decisions/0031),
+  `src/material3/gesture/VerticalDrag.qml` (from the framework),
   `src/material3/gesture/touchpadpan.h`, `src/material3/gesture/touchpadpan.cpp` (from the
   framework and its macOS embedder, "Copyright 2013 The Flutter Authors")
 

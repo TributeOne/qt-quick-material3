@@ -24,6 +24,10 @@ messages, issues and pull requests.
   specification's own numbers, with its origin named, its own way of writing references
   and tests against the origin's values in the place of the image comparison and the
   counter gallery ([decision 0025](docs/decisions/0025-parts-the-source-lacks.md)).
+- A widget of the framework's widgets library enters only when a Material part of the source
+  needs it for a component of Material 3, and is then ported as the Material library is,
+  under the widget's name
+  ([decision 0031](docs/decisions/0031-parts-of-the-widgets-library.md)).
 - No imitation of a platform's own look. `Theme.platform` selects what the source itself
   does differently per platform, nothing more.
 
@@ -277,6 +281,7 @@ The existing parts:
 | `reveal` | `CaretReveal`, which scrolls the Flickables around a text input so that the line being edited shows, and the singleton `Reveal`, where a Flickable has to stand for a part of it to show, with the arithmetic as functions (`reveal.h`). Not for apps: `FlickableScroll` (one Flickable on its way, also for the tab bar) |
 | `dialog` | The style's `Dialog` and `DialogButtonBox`, the extra types `AlertDialog`, `SimpleDialog` and `SimpleDialogOption`. Parts: `background`, `iconItem`, `titleItem`, `contentTextItem`, an option's `labelItem`; buttons through `footer.itemAt(i)`. Not for apps: `SimpleDialogRows`, the rows of a `SimpleDialog`, `DialogHeader`, `DialogBarrier` (also the bottom sheet's scrim), `DialogButtonBoxLayout` |
 | `bottomsheet` | The extra type `BottomSheet` on `T.Popup`, the source's modal bottom sheet. Parts: `background` (the surface where it is at the moment), `dragHandleItem` (the bar of the drag handle). Not for apps: `BottomSheetSurface`, its surface with the drag handle, `BottomSheetMotion` |
+| `draggablescrollablesheet` | From the framework's widgets library (decision 0031): the extra type `DraggableScrollableSheet` on `Item`, a sheet at the bottom of its room that a finger drags between sizes, with the source's controller as its own `size`, `pixels`, `animateTo()`, `jumpTo()` and `reset()`. No parts: it draws nothing. Not for apps: `DraggableSheetExtent` (`draggablesheetextent.h`), its sizes and its snap as functions |
 | `sidesheet` | The extra type `SideSheet`, from mdc-android (decision 0025): standard (an item of the page), `coplanar`, `detached`, and `modal` (a `T.Dialog` popup in it). Parts: `background` (the surface where it is at the moment), `headlineItem`, `backButtonItem`, `closeButtonItem`, `actionsItem`, `contentItem`; `popup`. Not for apps: `SideSheetMotion` (`sidesheetmotion.h`), its numbers and rules as functions |
 | `menu` | The style's `Menu`, `MenuItem`, `MenuSeparator`, the extra type `PopupMenuButton`. Parts: the menu's `background`, `MenuItem.labelItem`, `MenuSeparator.dividerItem`, the button's `background`. Not for apps: `MenuEntries`, `MenuMotion`, `MenuEntryTracker` |
 | `snackbar` | The extra type `SnackBar` on `T.Popup` and the extra type `SnackBarMessenger`, an object that shows messages one after the other in one of them (`snackBar`). Parts: `background` (the sliding surface at a moment), `labelItem`, `actionItem` (the painted box of the action), `closeIconItem` (the 24 square). Not for apps: `SnackBarMargin`, `SnackBarMotion`, `ItemParent` (`itemparent.h`), an object that knows the item it is declared in |

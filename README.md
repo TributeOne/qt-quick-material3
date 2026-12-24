@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -883,6 +883,51 @@ Column {
   `enableDrag` (drag down to close; a list inside that can scroll keeps its own drags),
   `isDismissible` (a tap on the scrim or Escape closes it), `useSafeArea`,
   `backgroundColor`. Content is its children, `width: sheet.availableWidth`.
+- **DraggableScrollableSheet:** a sheet at the bottom of its room that a finger drags between
+  sizes. It is the widget of that name in the framework's widgets library, which Material's
+  standard bottom sheet stands on
+  ([decision 0031](docs/decisions/0031-parts-of-the-widgets-library.md)), and it draws nothing
+  itself. Sizes are shares of the room's height: `initialChildSize` (0.5), `minChildSize`
+  (0.25), `maxChildSize` (1.0). With `snap` the sheet goes on to a snap size when the finger
+  lifts, the nearer one after a rest and the next in the finger's direction otherwise:
+  the two ends and what `snapSizes` adds between them, in `snapAnimationDuration` milliseconds
+  or, at 0, at 1600 px/s at least. `expand` (true): the sheet fills its room, which is its
+  own box, and its child lies at the bottom of it; without it the sheet is only as high as
+  its child, a share of its parent's height (its `implicitHeight`). The source's
+  controller is the type itself: `size` and `pixels` say where the sheet is, `animateTo(size,
+  duration, easing)` and `jumpTo(size)` move it, without a snap after them, and end a drag
+  that is on its way: the finger moves nothing more until it has come down again;
+  `reset()` puts it back to `initialChildSize`, which it then follows again. A release
+  counts as a fling within the limits of the source's scroll physics for `Theme.platform`:
+  from 50 to 8000 px/s, on iOS from 100 to 8000 and on macOS from 100 to 64000. A sheet that
+  was dragged and finds itself on no snap size, after its room or its ends changed, snaps
+  again. A finger or a
+  pen drags it, and so do two fingers on a touchpad where Qt tells their begin and end,
+  which is macOS; a pressed mouse and a mouse wheel do not, as in the source, so a page for
+  a desktop without such a touchpad gives it a button that calls `animateTo()`. A list
+  inside that can scroll keeps its own drags and its own scrolling.
+  Content is its children, `width: sheet.availableWidth; height: sheet.availableHeight`.
+
+  ```qml
+  DraggableScrollableSheet {
+      id: sheet
+
+      anchors.fill: parent
+      initialChildSize: 0.1
+      minChildSize: 0.1
+      snap: true
+
+      Rectangle {
+          width: sheet.availableWidth
+          height: sheet.availableHeight
+          color: Theme.colorScheme.surfaceContainerLow
+
+          TapHandler {
+              onTapped: sheet.animateTo(sheet.size < 1 ? 1 : 0.1, Durations.medium2, Easings.standard)
+          }
+      }
+  }
+  ```
 - **A dialog or a sheet made when it is opened:** what is written into a `Dialog` or a
   `BottomSheet` is made with the page, as everywhere in QML; the source builds it when it
   shows it. Qt's `Loader` makes it at the first opening, which spares a page with many of them:
@@ -1826,7 +1871,20 @@ Each is stated where the code is, with its sources; the file is named here.
   it out: `modal` only stops input (6.11.3).
 - **BottomSheet:** as wide as the room whatever its content; the velocity at the end of a
   drag is Qt's estimate; it closes where material_ui asks a `PopScope` first; no
-  `DraggableScrollableSheet`, shape, elevation or animation style (`BottomSheet.qml`).
+  coupling with a `DraggableScrollableSheet` inside it, no shape, elevation or animation
+  style (`BottomSheet.qml`).
+- **DraggableScrollableSheet:** the sheet and a list inside it are not coupled: the source
+  moves the sheet through the list's scroll position, grows it to its largest size and then
+  scrolls the list; here a drag that begins on a `Flickable` that can scroll is the list's at
+  every size, and any other drag on the sheet moves it. Without `snap` the sheet stays where
+  the drag ends, where the source lets it coast. Two fingers on a touchpad drag it only on
+  macOS, where Qt tells the phases of the scroll; when they lift in the move, the first event
+  of the system's momentum still moves the sheet, since Qt does not tell it from a move of
+  the fingers. The velocity at a release is that of Android's tracker, not the source's
+  estimate for iOS and macOS. A finger drags after 18 px on every device, where the source
+  takes the touch slop that Android tells. No `DraggableScrollableActuator`, no
+  notifications (`sizeChanged()` instead), no `shouldCloseOnMinExtent`
+  (`src/material3/draggablescrollablesheet/DraggableScrollableSheet.qml`).
 - **SideSheet** (against mdc-android, its origin): the scrim follows the sheet's progress,
   since neither origin says how it fades (Android's window manager dims the window); the
   modal sheet slides its whole way, its width and its margin, where Android translates the

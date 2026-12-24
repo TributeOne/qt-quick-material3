@@ -36,6 +36,7 @@ before changing it.
 | [0028](0028-popups-hear-every-input-change.md) | A popup's Theme hears of every input change of its source, without a signal |
 | [0029](0029-native-tracking.md) | Native tracking is an opt-in Theme input for Apple's system font |
 | [0030](0030-native-line-height.md) | Native line height is an opt-in Theme input for Apple's system font |
+| [0031](0031-parts-of-the-widgets-library.md) | A part of the framework's widgets library may enter when a Material part of the source needs it |
 
 ## Adding a record
 

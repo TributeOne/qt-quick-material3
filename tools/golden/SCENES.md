@@ -279,6 +279,114 @@ check) or `icon_0..2`, `tap_target` (the button's box). Disabled is
 | button height (tap target) | 48 | 32 |
 | container (outline) height | 40, 4 below the top | 32 |
 
+### filter_chip
+
+`FilterChip` with the label "Albums", the flat one, 160 x 80; `ios` and
+`macos`. `label` (not selected) and `selected` (selected, with the check mark):
+states `enabled`, `hovered`, `focused`, `pressed-0150`, `disabled`; light and
+dark. `select` (light): the chip is selected (`selecting-0060`,
+`selecting-0120`) or deselected (`deselecting-0030`) right after its first
+frame. `avatar` (`Icon(Icons.album)` as the avatar; light and dark): `enabled`
+(not selected) and `selected`. `delete` (a chip with `onDeleted`; light and
+dark): `enabled` and `disabled`. `delete_button` (the same chip, the pointer
+and the focus on its delete icon, without the delete button's tooltip; light
+and dark): `hovered`, `focused`, `pressed-0150`.
+
+Parts: `container` (the chip's `Material`, `chip.dart:1385`), `label`, `avatar`
+(the glyph of the avatar's icon, 18), `checkmark` (the square the check mark is
+painted in, computed: it has no box of its own), `tap_target` (the chip's outer
+box). `checkmark` is a part of `selected`, of every state of `select` and of
+the state `selected` of `avatar`. `delete_icon` (the glyph of the delete icon,
+18) is a part of `delete` and `delete_button`. Disabled is `onSelected: null`
+(`filter_chip.dart:250`); the disabled chip of `delete` keeps `onDeleted`.
+
+- The chip is a `RawChip` with the defaults of
+  `generated/filter_chip_defaults_m3.g.dart` (`filter_chip.dart:255-302`): a
+  rounded rectangle of 8 (line 13), padding 8 (line 100), the label in
+  `labelLarge` with 8 to each side (lines 35, 111-119).
+- The render object is as high as its content, 20, the label's line, since the
+  32 of `_kChipHeight` less the padding is 16 (`chip.dart:38, 1931-1934`), with
+  half of the density's vertical adjustment and the padding: 36, or 32 with the
+  compact density (lines 1947-1956). The `Material` is 1 larger on every side:
+  the chip paints its fill and its side with an `Ink` (lines 1413-1417), which
+  pads its child by the width of the shape's side
+  (`ink_decoration.dart:263-270, 321-324`; framework:
+  `painting/shape_decoration.dart:178`, `painting/borders.dart:303, 666`), also
+  where the side is transparent, as on a selected chip. So the label is 17 from
+  the left and 9 from the top of the container, 7 on `macos`.
+- Where the theme pads tap targets the chip's outer box is at least 48 by 48
+  with the density's adjustment, the `Material` in its middle (lines
+  1468-1483).
+- The slot of the avatar is a square of the content's height, 20 (lines
+  1861-1862). A selected chip that shows its check mark has it without an
+  avatar too: the chip is 20 wider (lines 1864-1868). The check mark is painted
+  in three quarters of the slot, an eighth in (lines 2166-2171): 15, at 11.5 in
+  the container. An icon as the avatar is 18 (defaults, line 96), in the slot's
+  middle. Over an avatar the check mark is painted on a scrim, `#191919` at
+  0x60 of 0xff, in the slot's circle (lines 51, 2152-2165).
+- Colors (defaults, lines 35-97): the label `onSurfaceVariant`, the side
+  `outlineVariant` and no fill; selected the fill `secondaryContainer`, a
+  transparent side, the label and the check mark `onSecondaryContainer`; an
+  avatar's icon `primary`, selected `onSecondaryContainer`. Disabled: the
+  label, the check mark and the icon `onSurface` through a layer of 0x61 of
+  0xff (`chip.dart:41, 2089-2101`), the side `onSurface` at 0.12, selected no
+  side and a fill of `onSurface` at 0.12. The `Material` below the fill is
+  opaque, in the theme's `canvasColor`, `surface` (`material.dart:452-455`,
+  `theme_data.dart:546`). The side is painted twice, by the `Ink` and by the
+  `Material` over all it holds (`material.dart:203, 943-949`), so a translucent
+  side is denser than its color says.
+- The ink is the theme's: the chip's `InkWell` is given no color
+  (`chip.dart:1392-1409`), so hovered is black at 0.04, focused at 0.12, and
+  the press a highlight `#bcbcbc` at 0x66 with a splash `#c8c8c8` at 0x66, in
+  dark white and `#cccccc` at 0x40 (`theme_data.dart:561-562, 595-596`). The
+  splash begins on the chip's middle line wherever the touch is
+  (`chip.dart:1550-1571`).
+- `select`: the selection runs 195 ms and the avatar's drawer 150 ms, along
+  `Curves.fastOutSlowIn` (`chip.dart:44, 47, 1042-1062`). The slot opens with
+  the drawer: 12.267 of its 20 after 60 ms and 19.506 after 120 ms, and the
+  check mark's strokes are drawn in the selection's last 150 ms (lines 45,
+  1050, 2131-2148). On the way back the slot closes within the first 100 of the
+  selection's 195 as shares of the drawer's 150 ms (still 17.667 after 30 ms)
+  and the whole check mark fades within 50 ms (lines 46, 48, 1051, 1060,
+  2113-2125). The fill, the label's color and the `Ink`'s side change at once
+  (lines 1153-1175), the `Material`'s side over 75 ms (lines 980, 1389): at
+  `selecting-0060` a rest of it is still around the selected chip.
+- `delete`: a chip with `onDeleted` has a delete icon, `Icons.clear` at 18
+  (`filter_chip.dart:261`), in the middle of a slot like the avatar's after the
+  label's padding (`chip.dart:1875-1882, 2047-2049`): the chip is 20 wider, the
+  icon 74.56 from the container's left. Its color is `onSurfaceVariant`,
+  selected `onSecondaryContainer`, disabled `onSurface` through the layer of
+  0x61 of 0xff (defaults, lines 76-80; `chip.dart:2225-2249`).
+- `delete_button`: the delete icon is a button of its own, an `InkWell` with a
+  `CircleBorder` (`chip.dart:1291-1297`), and a tap in the last 28 of the width
+  inside the padding, or in the padding after them, at any height, is its tap
+  (lines 1886-1909, 2377-2414). Its highlights are circles in its box, the
+  icon's 18, in the theme's colors as the chip's; its splash has a radius of
+  0.45 of 32 and is not held in that box (lines 1293-1295, 2343-2374). The chip
+  around it stays hovered under the pointer, and shows the focus while the
+  delete button has it, since its `InkWell` has the focus of all that is in it
+  (`ink_well.dart:1194-1203`): `hovered` is 0.04 on the chip and 0.04 more in
+  the circle, `focused` 0.12 and 0.12 more. The chip shows no press
+  (`ink_well.dart:1205-1210`). The tap of the delete button competes with the
+  tap of the chip, so its tap down comes at the recognizer's deadline, 100 ms
+  after the touch (framework: `gestures/tap.dart:212, 343-345`,
+  `gestures/constants.dart:14`; the scene's `pressDelay`): `pressed-0150` is 50
+  ms of the highlight, a quarter of `#bcbcbc` at 0x66, and of the splash. The
+  scene has an empty `deleteButtonTooltipMessage`, which is no tooltip
+  (`tooltip.dart:545-547`): the "Delete" of the default
+  (`material_localizations.dart:1086`) would lie over the hovered picture.
+
+| Measured | ios | macos |
+|---|---|---|
+| chip height (tap target) | 48 | 34 |
+| container | 38 high, 5 below the top | 34 high |
+| container width | 82.561, selected or with an avatar 102.561 | the same |
+| label | 48.561 x 20, 17 from the container's left (37 after the slot), 9 from its top | 7 from its top |
+| check mark | 15 x 15, 11.5 from the container's left and top | 9.5 from its top |
+| avatar's icon | 18 x 18, 10 from the container's left and top | 8 from its top |
+| container width with a delete icon | 102.561 | the same |
+| delete icon | 18 x 18, 74.56 from the container's left, 10 from its top | 8 from its top |
+
 ## list_tile
 
 Scenes 360 wide, the tile over the full width; `ios` and `macos`.

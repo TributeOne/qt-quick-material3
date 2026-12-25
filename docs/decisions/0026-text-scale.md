@@ -57,8 +57,8 @@ at the scale 0 and has no maximum.
   `pixelLineHeight` when the font has the style's size, otherwise the size times the multiple,
   rounded, as before. A font does not say which style it is from, so the size decides: a font
   of the style's size, whatever its family, has the style's line. This holds for `Label`
-  (bodyMedium), the label buttons, `FloatingActionButton`, `MenuItem` and `SegmentedButton`'s
-  segments (labelLarge), `TabButton` (titleSmall), `TextField`, `MultilineTextField` and
+  (bodyMedium), the label buttons, `FloatingActionButton`, `MenuItem`, `SegmentedButton`'s
+  segments and `FilterChip` (labelLarge), `TabButton` (titleSmall), `TextField`, `MultilineTextField` and
   `SearchBar` (bodyLarge), and `SelectableText` while its `lineHeight` is bodyMedium's
   multiple. The editors of `MultilineTextField` and `SelectableText` lay out their lines
   themselves and are given the style as well (`EditorLines.textStyle`).
@@ -83,6 +83,13 @@ at the scale 0 and has no maximum.
     icon and the label, `lerpDouble(8, 4, clamp(scale, 1, 2) - 1)`, in `ButtonGeometry`
     (`fontSizeMultiplier`, `scaledPadding()`, `iconSpacing`). Paddings an app or another
     part sets (the buttons of the selection's toolbars) are not scaled, as in the source;
+  - the padding to each side of a `FilterChip`'s label,
+    `lerp(8, 4, clamp(scale(fontSize) / 14 - 1, 0, 1))`
+    (`generated/filter_chip_defaults_m3.g.dart:111-119`), in `ChipLayout`
+    (`labelPaddingFor()`). The slots of its avatar, with the check mark, and of its delete
+    icon are squares of its line's height without code of their own (`chip.dart:1861-1862,
+    1875-1877, 1931-1934`), and the strip of its delete button is measured with that padding
+    and that slot (`chip.dart:2403-2409`); the icons in the slots keep their 18;
   - the paddings of the dialogs, `_scalePadding` (`dialog.dart:786-792, 1267-1275,
     1882-1887`): to the sides of the icon, the title and the content, and above the first
     of them, applied as `dialog.dart:815-821, 838-846, 869-877, 1280-1315` do;

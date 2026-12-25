@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "scene": "filter_chip/select",
+  "state": "selecting-0060",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    160,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        32.586,
+        21,
+        94.828,
+        38
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        61.853,
+        30,
+        48.561,
+        20
+      ],
+      "baseline": 44.795
+    },
+    "checkmark": {
+      "kind": "surface",
+      "rect": [
+        36.353,
+        32.5,
+        15,
+        15
+      ]
+    },
+    "tap_target": {
+      "kind": "surface",
+      "rect": [
+        32.586,
+        16,
+        94.828,
+        48
+      ]
+    }
+  }
+}

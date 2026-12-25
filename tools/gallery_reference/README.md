@@ -87,7 +87,7 @@ is enough to check that it builds: `flutter build ios --release --no-codesign`.
   with a value filled in is not compared. `--strict` also fails while a page is pending.
 - A QML page that declares an inline component `Heading` or `SectionTitle` marks its
   section headings with it (App Bar, Bottom App Bar, Bottom Sheet, Card, Checkbox,
-  Expansion Tile, Radio,
+  Expansion Tile, Filter Chip, Radio,
   Segmented Button, Slider). There a heading and a text are two kinds: a QML heading is a `SectionTitle` in Dart, a QML
   `PageText` a `PageText`, and both kinds keep their order together, so a heading is never
   matched with a body text. The other pages have their headings as `PageText`s; there a

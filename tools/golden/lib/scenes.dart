@@ -13,6 +13,7 @@ import 'scenes/divider.dart';
 import 'scenes/elevation.dart';
 import 'scenes/expansion_tile.dart';
 import 'scenes/filled_button.dart';
+import 'scenes/filter_chip.dart';
 import 'scenes/floating_action_button.dart';
 import 'scenes/icon.dart';
 import 'scenes/icon_button.dart';
@@ -57,6 +58,7 @@ final List<Scene> allScenes = <Scene>[
   ...iconButtonScenes,
   ...floatingActionButtonScenes,
   ...segmentedButtonScenes,
+  ...filterChipScenes,
   ...listTileScenes,
   ...expansionTileScenes,
   ...checkboxScenes,

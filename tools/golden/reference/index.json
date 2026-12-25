@@ -1061,6 +1061,127 @@
       ]
     },
     {
+      "id": "filter_chip/label",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "filter_chip/selected",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "filter_chip/select",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "selecting-0060",
+        "selecting-0120",
+        "deselecting-0030"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "filter_chip/avatar",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "selected"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "filter_chip/delete",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "filter_chip/delete_button",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "hovered",
+        "focused",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "list_tile/one_line",
       "size": [
         360,

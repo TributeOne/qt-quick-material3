@@ -314,6 +314,57 @@ void main() {
       expect(tester.getSize(find.byType(Card)).height, closed + 8 * 48);
     });
 
+    testWidgets(
+      'Filter Chip: a tap selects a chip, a disabled one takes none',
+      (tester) async {
+        await pumpPage(tester, 'Filter Chip');
+        expect(find.text('Filter chips'), findsOneWidget);
+        expect(find.byType(FilterChip), findsNWidgets(18));
+        expect(find.text('Selected: Albums'), findsOneWidget);
+        expect(find.text('Selected: Artists'), findsOneWidget);
+
+        await tester.tap(find.text('Playlists'));
+        await tester.pumpAndSettle();
+        expect(find.text('Selected: Albums, Playlists'), findsOneWidget);
+        await tester.tap(find.text('Albums').first);
+        await tester.pumpAndSettle();
+        expect(find.text('Selected: Playlists'), findsOneWidget);
+
+        // the chips of "Disabled"
+        await tester.tap(find.text('Albums').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Selected: Artists, Songs'), findsOneWidget);
+        expect(find.byTooltip('Only what is on this device'), findsOneWidget);
+      },
+    );
+
+    testWidgets('Filter Chip: a deleted chip goes and comes back', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Filter Chip');
+      expect(find.text('Selected: Rock'), findsOneWidget);
+      expect(find.byTooltip('Delete'), findsNWidgets(3));
+
+      // the delete icon of "Rock", the second of the three
+      await tester.tap(find.byIcon(Icons.clear).at(1));
+      await tester.pumpAndSettle();
+      expect(find.text('Rock'), findsNothing);
+      expect(find.byTooltip('Delete'), findsNWidgets(2));
+      // the last of the lines "Selected: none"; "With a tooltip" has one too
+      expect(find.text('Selected: Rock'), findsNothing);
+
+      // the label of a chip that can be deleted still selects it
+      await tester.tap(find.text('Jazz'));
+      await tester.pumpAndSettle();
+      expect(find.text('Selected: Jazz'), findsOneWidget);
+
+      await tester.tap(find.text('Bring back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rock'), findsOneWidget);
+      expect(find.byType(FilterChip), findsNWidgets(18));
+      expect(find.text('Selected: Jazz'), findsOneWidget);
+    });
+
     testWidgets('Floating Action Button: a fixed bar moves the button up', (
       tester,
     ) async {

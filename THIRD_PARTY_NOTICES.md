@@ -67,6 +67,12 @@ carry a header saying so:
   `dialog.dart`); the rest of them comes from material-components-android, below
 - `src/material3/buttons/FloatingActionButton.qml`
 - `src/material3/card/Card.qml`
+- `src/material3/chip/FilterChip.qml`, `src/material3/chip/ChipContainer.qml`,
+  `src/material3/chip/ChipInk.qml`, `src/material3/chip/ChipContent.qml`,
+  `src/material3/chip/chiplayout.h`, `src/material3/chip/chiplayout.cpp`,
+  `src/material3/chip/chipmotion.h`, `src/material3/chip/chipmotion.cpp` (the last two with
+  the framework), `src/material3/chip/ChipDeleteButton.qml` (with the framework),
+  `src/material3/chip/ChipDeleteInk.qml`
 - `src/material3/dialog/SimpleDialog.qml`, `src/material3/dialog/SimpleDialogOption.qml`
 - `src/material3/dialog/simpledialogrows.h`, `src/material3/dialog/simpledialogrows.cpp` (from
   the framework)

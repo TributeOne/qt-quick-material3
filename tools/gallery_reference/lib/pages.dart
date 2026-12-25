@@ -23,6 +23,7 @@ import 'pages/dialog_page.dart';
 import 'pages/divider_page.dart';
 import 'pages/elevation_page.dart';
 import 'pages/expansion_tile_page.dart';
+import 'pages/filter_chip_page.dart';
 import 'pages/floating_action_button_page.dart';
 import 'pages/icons_page.dart';
 import 'pages/list_tile_page.dart';
@@ -85,6 +86,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Divider', (_) => const DividerPage()),
   GalleryPage('Elevation', (_) => const ElevationPage()),
   GalleryPage('Expansion Tile', (_) => const ExpansionTilePage()),
+  GalleryPage('Filter Chip', (_) => const FilterChipPage()),
   GalleryPage(
     'Floating Action Button',
     (_) => const FloatingActionButtonPage(),

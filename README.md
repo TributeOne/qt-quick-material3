@@ -29,7 +29,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `FilterChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
@@ -361,7 +361,10 @@ Label {
   `Slider`'s value indicator at 1.3, the text of `MaterialBanner` and its one action beside it
   at 1.5. What follows the scale beyond the text, as in the original: the default paddings and
   the gap to the icon of `TextButton`, `FilledButton`, `OutlinedButton` and the segments of
-  `SegmentedButton` (the original's `ButtonStyleButton.scaledPadding`); the paddings to the sides
+  `SegmentedButton` (the original's `ButtonStyleButton.scaledPadding`); the padding beside the
+  label of a `FilterChip`, 8 that become 4 at 2, and the square of its avatar and its check
+  mark, which is as high as its line, as is the room of its delete icon; the paddings to the
+  sides
   and at the top of a dialog, a third at 2 and above; the room for the floated label of a
   `TextField` with an underline; the measure of a `SnackBar`'s action. The texts of the
   selection's toolbars and of `Tooltip` scale without a clamp (decision 0026).
@@ -600,6 +603,54 @@ Column {
   low for its lines, what reaches beyond the outline is cut there, as in the original. Not
   ported: the vertical direction, and the outline in two colors where only some segments
   are disabled.
+- **FilterChip:** the original's flat filter chip. `text` is its label and `checked` the
+  original's `selected`; it is `checkable` from the start, so a tap toggles it and
+  `toggled()` tells of it, where the original only calls `onSelected` and leaves the change
+  to the app. A selected chip shows a check mark before its label and grows by its room
+  (`showCheckmark`). `avatar` is an item before the label, an `Icon` for example, which gets
+  the chip's size and color for icons; the check mark of a selected chip is then drawn over
+  it. `tooltip` shows a tooltip over the chip. `enabled: false` is the original's chip
+  without `onSelected`. Several chips stand in a `Wrap` or a row of the app's. A chip that
+  is given a size keeps the container it wants, in its middle, as the original's does, and
+  only one that is given less has a smaller one, with its label cut. A selected chip has a
+  slight shadow while a pointer presses it, as the original's has. Not ported:
+  `FilterChip.elevated`, and the properties for other colors, shapes and paddings of the
+  label.
+
+  `deletable: true` is the original's chip with `onDeleted`: it has a delete icon after its
+  label (`deleteIcon`, an icon's name, "clear" by default), and the end of the chip is a
+  button of its own. A tap there, at any height of the chip, tells `deleted()` and neither
+  toggles nor clicks the chip; what a deletion does is the app's. The Tab key reaches the
+  delete button after the chip, and Space, Return and Enter delete there.
+  `deleteButtonTooltipMessage` ("Delete" by default) is that button's tooltip and its name
+  for assistive technology; with an empty message the button has no tooltip and is named
+  "Delete". A disabled chip keeps the icon, cannot be deleted and shows no tooltip of the
+  delete button.
+
+  ```qml
+  Wrap {
+      spacing: 8
+
+      FilterChip {
+          text: qsTr("Albums")
+          checked: true
+      }
+
+      FilterChip {
+          text: qsTr("On this device")
+          avatar: Icon {
+              name: "download_done"
+          }
+          onToggled: library.onlyLocal = checked
+      }
+
+      FilterChip {
+          text: qsTr("Jazz")
+          deletable: true
+          onDeleted: genres.remove(text)
+      }
+  }
+  ```
 - `Divider`, `ListTile` and `LinearProgressIndicator` have no width of their own; give
   them one. A divider is one logical pixel thick, a `thickness` of 0 is a hairline of one
   screen pixel ([decision 0016](docs/decisions/0016-divider-thickness.md)).
@@ -1228,7 +1279,7 @@ Column {
   is the target's `Accessible.description` unless `excludeFromSemantics`. Qt's attached
   `ToolTip` is not styled and stays Qt's. `IconButton`, `FloatingActionButton`,
   `PopupMenuButton` ("Show menu"
-  by default), `BackButton` ("Back"), `CloseButton` ("Close"), `ButtonSegment` and
+  by default), `BackButton` ("Back"), `CloseButton` ("Close"), `ButtonSegment`, `FilterChip` and
   `NavigationDestination` (its label by default, 42 above it) have a `tooltip` property that
   shows one.
 - Popups (dialogs, menus, snack bars, tooltips) take the theme of the item they are
@@ -1239,7 +1290,11 @@ Column {
   checkable `IconButton` is a button that is selected while checked, a segment of a
   `SegmentedButton` a button that is selected while its segment is (and, except on iOS,
   checked, since Qt tells the other platforms only that), named by its label or, without
-  one, its `tooltip`, a `TabButton` and a
+  one, its `tooltip`, a `FilterChip` a button that is selected while it is `checked`, told
+  in the same way, with its `tooltip` as description, or as name while it has no text (the
+  delete button of a chip that can be deleted is a button of its own inside it, named by
+  `deleteButtonTooltipMessage`, or "Delete" where that is empty), a
+  `TabButton` and a
   `NavigationDestination` the role of a tab that is selected in the same way and can be
   pressed, with "Tab 1 of 3" as the description, a `RadioButton` and a `RadioListTile`
   the role of a radio button that is checked or not, also where the app's model chooses, the
@@ -1905,6 +1960,35 @@ Each is stated where the code is, with its sources; the file is named here.
   layer, and only while a label or an icon reaches out of the stadium; the original clips every
   segment always (`segmented_button.dart:1082-1103`;
   `src/material3/segmentedbutton/SegmentedButton.qml`).
+- **FilterChip:** a label that does not fit ends in an ellipsis, where the original fades it
+  out (`chip.dart:1427`). An avatar that is given or taken away while the chip is shown
+  appears and goes at once, where the original fades it over 150 ms (`chip.dart:1434-1438`);
+  its room opens and closes as in the original. The scrim under the check mark of a disabled
+  chip with an avatar covers the avatar's whole circle, where the original's covers only what
+  the avatar painted (`chip.dart:2156-2158, 2198-2204`). A chip that is wider than its
+  container, one narrower than the padded tap target or one that was given more width,
+  takes a press beside the container too, the original only above and below
+  (`chip.dart:1550-1571`). A tap toggles the chip itself; set `checkable: false` to decide
+  in `clicked()` as the original's `onSelected` does. The splash of a chip with a `tooltip`
+  begins with the press of a finger, where the original's begins 100 ms later or with the
+  lift, since its tap competes with the tooltip's long press (as `NavigationDestination`
+  has it). No elevated chip
+  (`src/material3/chip/FilterChip.qml`, `src/material3/chip/ChipContent.qml`).
+  The delete button: for assistive technology it is as large as the strip that takes its
+  taps, the last 28 inside the chip's padding with the padding after them, as high as the
+  chip, where the original gives it a square of 48, or 40 with shrunk tap targets, changed
+  by the density, around the icon (`chip.dart:1276-1285, 2455-2462`), and its tooltip is
+  around that strip, where the original's is around the icon. `deleteIcon` is an icon's
+  name and no widget, and there is no `deleteIconColor`. A delete button that is taken away
+  is gone at once and takes no tap while its icon fades out. An icon that comes back while
+  it fades out goes on from where it is, where the original begins a new one beside the old.
+  With a mouse on the delete button of a chip that has a `tooltip`, both tooltips are
+  hovered, where the original shows the delete button's alone. On iOS, Qt's bridge lists
+  the children of an element before the element, so VoiceOver may read the "Delete" of a
+  chip before the chip; not yet checked on a device. The radius of its splash is
+  14.4, also where the app gave the chip other paddings, which the original adds
+  (`chip.dart:1293`; `src/material3/chip/ChipDeleteButton.qml`,
+  `src/material3/chip/ChipDeleteInk.qml`).
 - **FloatingActionButton:** the extended form only; no regular, small or large button, no
   `isExtended` false, hero, shape, or colors and elevations of the states as properties, and
   nothing of the `Scaffold`'s places, their animation and the way the button appears
@@ -1975,7 +2059,8 @@ Each is stated where the code is, with its sources; the file is named here.
   style, constraints, theme or haptic feedback (`src/material3/tooltip/Tooltip.qml`).
 - **Few texts of the library:** it carries the source's English texts, marked for
   translation, only where a part needs a name or a tooltip: "Back" and "Close" of
-  `BackButton` and `CloseButton`, "Show menu" of `PopupMenuButton`, "Dismiss" of the
+  `BackButton` and `CloseButton`, "Show menu" of `PopupMenuButton`, "Delete" of the delete
+  button of a `FilterChip`, "Dismiss" of the
   bottom sheet's drag handle, "Expanded", "Collapsed", "double tap to collapse" and "double tap
   to expand" of `ExpansionTile` (docs/decisions/0018). The source's "Popup menu", the
   "Dismiss" of the dialog's and the menu's barrier and the snack bar's "Close" are not

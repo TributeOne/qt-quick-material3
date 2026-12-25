@@ -289,6 +289,80 @@ TestCase {
         compare(button.contentItem.height, button.availableHeight);
     }
 
+    // IconAlignment.end of a kind of button (button_style_button.dart:61-67)
+    function iconAlignmentEnd(kind: string): int {
+        return kind === "text" ? TextButton.End : kind === "outlined" ? OutlinedButton.End : FilledButton.End;
+    }
+
+    // tools/golden/reference/<component>/icon_end.enabled.<platform>.light.json, moved as
+    // above. [start, end] are the paddings with an icon, which the alignment leaves
+    // (text_button.dart:437, filled_button.dart:594, outlined_button.dart:513); y is the
+    // top of the container and of the label's line.
+    function test_labelButtonIconAlignment_data(): list<var> {
+        const rows = [];
+        const kinds = [["text", 12, 16, 88.618], ["filled", 16, 24, 100.618], ["tonal", 16, 24, 100.618], ["outlined", 16, 24, 100.618]];
+        for (const kind of kinds) {
+            rows.push({
+                "tag": kind[0] + ", ios",
+                "kind": kind[0],
+                "platform": Theme.IOS,
+                "start": kind[1],
+                "end": kind[2],
+                "width": kind[3],
+                "container": [4, 40],
+                "labelY": 14
+            });
+            rows.push({
+                "tag": kind[0] + ", macos",
+                "kind": kind[0],
+                "platform": Theme.MacOS,
+                "start": kind[1],
+                "end": kind[2],
+                "width": kind[3],
+                "container": [0, 32],
+                "labelY": 6
+            });
+        }
+        return rows;
+    }
+
+    // With IconAlignment.end the row is the label and then the icon
+    // (text_button.dart:498-504, filled_button.dart:675-681, outlined_button.dart:584-590):
+    // the label begins at the start padding and the icon follows after the gap of 8; the
+    // button is as wide as with the icon at the start. In a mirrored layout the icon is on
+    // the left.
+    function test_labelButtonIconAlignment(data) {
+        const stage = createStage(data.platform, false);
+        const button = createButton(data.kind, stage, {
+            "iconName": "add"
+        });
+        // IconAlignment.start is the default (text_button.dart:497, filled_button.dart:674,
+        // outlined_button.dart:583)
+        compare(button.iconAlignment, TextButton.Start);
+        compareBox(box(button, button.iconItem), data.start, data.labelY + 1, 18, 18, "icon at the start");
+
+        button.iconAlignment = iconAlignmentEnd(data.kind);
+        fuzzyCompare(button.width, data.width, textTolerance, "tap target width");
+        compareBox(box(button, button.background), 0, data.container[0], data.width, data.container[1], "container");
+        compare(button.leftPadding, data.start);
+        compare(button.rightPadding, data.end);
+        compareBox(box(button, button.labelItem), data.start, data.labelY, 34.618, 20, "label");
+        compareBox(box(button, button.iconItem), data.start + 34.618 + 8, data.labelY + 1, 18, 18, "icon");
+
+        // mirrored: the end padding, the icon, the gap, the label, the start padding
+        button.LayoutMirroring.enabled = true;
+        fuzzyCompare(button.width, data.width, textTolerance, "mirrored tap target width");
+        compare(button.leftPadding, data.end);
+        compare(button.rightPadding, data.start);
+        compareBox(box(button, button.iconItem), data.end, data.labelY + 1, 18, 18, "mirrored icon");
+        compareBox(box(button, button.labelItem), data.end + 18 + 8, data.labelY, 34.618, 20, "mirrored label");
+
+        // and with the icon at the start again it is on the right there
+        button.iconAlignment = TextButton.Start;
+        compareBox(box(button, button.labelItem), data.end, data.labelY, 34.618, 20, "mirrored label, start");
+        compareBox(box(button, button.iconItem), data.end + 34.618 + 8, data.labelY + 1, 18, 18, "mirrored icon, start");
+    }
+
     // The paddings are the source's: text_button.dart:465 and :437,
     // filled_button.dart:625-627 and :594, outlined_button.dart:534-538 and :513; the
     // compact density of macos takes 8 off the vertical ones and leaves the horizontal
@@ -338,6 +412,21 @@ TestCase {
         compare(button.rightPadding, data.icon[0]);
         verify(box(button, button.iconItem).x > box(button, button.labelItem).x);
         button.LayoutMirroring.enabled = false;
+
+        // the icon at the end leaves the paddings where they are (the same lines: the
+        // source's defaults do not read the alignment)
+        button.iconAlignment = iconAlignmentEnd(data.kind);
+        compare(button.leftPadding, data.icon[0]);
+        compare(button.rightPadding, data.icon[1]);
+        compare(button.topPadding, data.icon[2]);
+        compare(button.bottomPadding, data.icon[2]);
+        verify(box(button, button.iconItem).x > box(button, button.labelItem).x);
+        button.LayoutMirroring.enabled = true;
+        compare(button.leftPadding, data.icon[1]);
+        compare(button.rightPadding, data.icon[0]);
+        verify(box(button, button.iconItem).x < box(button, button.labelItem).x);
+        button.LayoutMirroring.enabled = false;
+        button.iconAlignment = TextButton.Start;
 
         stage.Theme.platform = Theme.MacOS;
         compare(button.leftPadding, data.icon[0]);
@@ -531,6 +620,13 @@ TestCase {
         fuzzyCompare(box(button, button.labelItem).x - box(button, button.iconItem).x - 18, data.gap, 0.001, "gap");
         // the icon keeps its 18 (widgets/icon.dart:267-273)
         compare(button.iconItem.width, 18);
+        // the same paddings and the same gap with the icon at the end
+        button.iconAlignment = iconAlignmentEnd(data.kind);
+        compare(button.leftPadding, data.icon[0]);
+        compare(button.rightPadding, data.icon[1]);
+        compare(button.topPadding, data.icon[2]);
+        fuzzyCompare(box(button, button.iconItem).x - box(button, button.labelItem).x - button.labelItem.width, data.gap, 0.001, "gap, icon at the end");
+        button.iconAlignment = TextButton.Start;
         // and back at 1
         stage.Theme.textScale = 1;
         compare(button.leftPadding, data.kind === "text" ? 12 : 16);
@@ -1510,6 +1606,22 @@ TestCase {
         compare(label.height, label.lineCount * 20);
         verify(button.height > containerHeightFor(button, 1));
         compare(button.height, containerHeightFor(button, label.lineCount));
+
+        // the icon at the end: the label, as wide as the same room, and then the gap and
+        // the icon (text_button.dart:503, filled_button.dart:680, outlined_button.dart:589)
+        if (data.iconName !== "") {
+            const lines = label.lineCount;
+            button.iconAlignment = iconAlignmentEnd(data.kind);
+            fuzzyCompare(label.width, labelRoom(button), 0.001, "label as wide as the room, icon at the end");
+            compare(label.lineCount, lines);
+            compare(button.height, containerHeightFor(button, lines));
+            const endLabelBox = box(button, label);
+            const endIconBox = box(button, button.iconItem);
+            fuzzyCompare(endLabelBox.x, button.leftPadding, 0.001, "label x, icon at the end");
+            fuzzyCompare(endIconBox.x, button.leftPadding + labelRoom(button) + 8, 0.001, "icon x, icon at the end");
+            fuzzyCompare(endIconBox.x + 18, button.width - button.rightPadding, 0.001, "icon ends at the end padding");
+            fuzzyCompare(endIconBox.y + 9, endLabelBox.y + lines * 10, 0.001, "icon centered beside the lines, icon at the end");
+        }
     }
 
     function test_elideRight_data(): list<var> {
@@ -1587,6 +1699,12 @@ TestCase {
             button.elide = Text.ElideRight;
             compare(label.lineCount, 1, kind);
             verify(label.truncated, kind);
+            // the icon at the end is on the left there, the label on its right
+            button.iconAlignment = iconAlignmentEnd(kind);
+            fuzzyCompare(label.width, labelRoom(button), 0.001, kind + " label width, icon at the end");
+            fuzzyCompare(box(content, button.iconItem).x, 0, 0.001, kind + " icon x, icon at the end");
+            fuzzyCompare(box(content, label).x, 26, 0.001, kind + " label x, icon at the end");
+            compare(label.effectiveHorizontalAlignment, Text.AlignRight, kind);
         }
     }
 

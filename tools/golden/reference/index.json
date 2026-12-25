@@ -663,6 +663,24 @@
       ]
     },
     {
+      "id": "text_button/icon_end",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
       "id": "filled_button/label",
       "size": [
         160,
@@ -686,6 +704,24 @@
     },
     {
       "id": "filled_button/icon",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "filled_button/icon_end",
       "size": [
         160,
         80
@@ -743,6 +779,24 @@
       ]
     },
     {
+      "id": "filled_tonal_button/icon_end",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
       "id": "outlined_button/label",
       "size": [
         160,
@@ -766,6 +820,24 @@
     },
     {
       "id": "outlined_button/icon",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "outlined_button/icon_end",
       "size": [
         160,
         80

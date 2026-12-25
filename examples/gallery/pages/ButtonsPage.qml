@@ -6,7 +6,8 @@ import Material3
 
 // The buttons: TextButton, FilledButton (also tonal), OutlinedButton and the four variants
 // of IconButton. Each row of label buttons has the button with and without an icon,
-// enabled and disabled; below the outlined ones, one in the error color of the scheme
+// enabled and disabled; the text buttons end with one whose icon stands after the label
+// (iconAlignment); below the outlined ones, one in the error color of the scheme
 // (foregroundColor and sideColor). The last row of icon buttons are toggle buttons: a
 // click checks them. The line at the top counts the clicks. The rows wrap when the window
 // is narrower than a row, as on a phone.
@@ -112,6 +113,14 @@ Item {
                     enabled: false
                     text: qsTr("Label")
                     icon.name: "add"
+                }
+
+                TextButton {
+                    objectName: "textButtonIconEnd"
+                    text: qsTr("Label")
+                    icon.name: "add"
+                    iconAlignment: TextButton.End
+                    onClicked: ++root.clicks
                 }
             }
 

@@ -171,9 +171,11 @@ the box of the glyph, a square of the icon's size.
 ### text_button, filled_button, filled_tonal_button, outlined_button
 
 Per component: `label` (states `enabled`, `hovered`, `focused`, `pressed-0150`,
-`disabled`; light and dark) and `icon` (the `.icon` constructor; `enabled`,
-`disabled`; light). `filled_tonal_button` is `FilledButton.tonal`. Platforms
-`ios` and `macos`.
+`disabled`; light and dark), `icon` (the `.icon` constructor; `enabled`,
+`disabled`; light) and `icon_end` (the same with `IconAlignment.end`,
+`button_style_button.dart:61-67`: the label, then the icon; the paddings and
+the sizes are those of `icon`). `filled_tonal_button` is `FilledButton.tonal`.
+Platforms `ios` and `macos`.
 
 Parts: `container` is the button's `Material`, `label`, `icon` (18 px,
 `generated/filled_button_defaults_m3.g.dart:94`), `tap_target` the outer box.

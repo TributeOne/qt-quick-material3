@@ -12,7 +12,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Material3
 
-// The content of a button of the style: an icon, a label, or the icon before the label.
+// The content of a button of the style: an icon, a label, or the icon before or after the
+// label.
 // Not for apps: a helper of TextButton, FilledButton, OutlinedButton, IconButton
 // and FloatingActionButton, which assign it as their contentItem.
 //
@@ -21,6 +22,10 @@ import Material3
 // (button_style_button.dart:563-572), between whole pixels too. With both, the icon comes
 // first and the label after a gap, both centered vertically: the Row of the icon
 // constructors (text_button.dart:498-504). In a mirrored layout the icon is on the right.
+// With iconAtEnd the label comes first and the icon after the gap, the source's
+// IconAlignment.end (button_style_button.dart:61-67), which changes the order of the row's
+// children and nothing else (text_button.dart:501-503, filled_button.dart:678-680,
+// outlined_button.dart:587-589); in a mirrored layout the icon is then on the left.
 //
 // A room narrower than the content is given to the label: the Align hands its child the
 // width loosely, and the label is Flexible beside the icon (text_button.dart:501,
@@ -74,6 +79,9 @@ Item {
 
     property bool mirrored: false
 
+    // The icon after the label: IconAlignment.end (button_style_button.dart:61-67)
+    property bool iconAtEnd: false
+
     // How a label that does not fit its room is cut: Text.ElideNone wraps it into lines,
     // any other value makes it one line with an ellipsis (Text.elide)
     property int elide: Text.ElideNone
@@ -98,6 +106,8 @@ Item {
     readonly property bool hasLabel: root.text !== ""
     readonly property bool hasLabelIcon: !root.hasLabel && root.labelIconName !== ""
     readonly property bool hasIcon: root.iconName !== ""
+    // The side of the icon: the start of the row, or its end, as the layout has them
+    readonly property bool iconOnRight: root.mirrored !== root.iconAtEnd
     readonly property real gap: (root.hasLabel || root.hasLabelIcon) && root.hasIcon ? root.spacing : 0
     // The label on one line, and the row with it: the implicit width
     readonly property real naturalRowWidth: (root.hasIcon ? root.iconSize : 0) + root.gap + (root.hasLabel ? label.implicitWidth : root.hasLabelIcon ? root.iconSize : 0)
@@ -114,7 +124,7 @@ Item {
     Icon {
         id: icon
 
-        x: root.mirrored ? root.rowX + root.rowWidth - root.iconSize : root.rowX
+        x: root.iconOnRight ? root.rowX + root.rowWidth - root.iconSize : root.rowX
         y: (root.height - root.iconSize) / 2
         visible: root.hasIcon
         name: root.iconName
@@ -135,7 +145,7 @@ Item {
     Loader {
         id: labelIcon
 
-        x: root.mirrored ? root.rowX : root.rowX + root.rowWidth - root.iconSize
+        x: root.iconOnRight ? root.rowX : root.rowX + root.rowWidth - root.iconSize
         y: (root.height - root.iconSize) / 2
         active: root.hasLabelIcon
 
@@ -160,7 +170,7 @@ Item {
     Text {
         id: label
 
-        x: root.mirrored ? root.rowX : root.rowX + root.rowWidth - root.labelWidth
+        x: root.iconOnRight ? root.rowX : root.rowX + root.rowWidth - root.labelWidth
         y: (root.height - root.labelHeight) / 2
         width: root.labelWidth
         height: root.labelHeight

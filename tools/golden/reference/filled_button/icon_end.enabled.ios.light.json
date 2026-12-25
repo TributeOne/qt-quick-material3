@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "scene": "filled_button/icon_end",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    160,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.13.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        29.691,
+        20,
+        100.618,
+        40
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        45.691,
+        30,
+        34.618,
+        20
+      ],
+      "baseline": 44.795
+    },
+    "icon": {
+      "kind": "icon",
+      "rect": [
+        88.309,
+        31,
+        18,
+        18
+      ]
+    },
+    "tap_target": {
+      "kind": "surface",
+      "rect": [
+        29.691,
+        16,
+        100.618,
+        48
+      ]
+    }
+  }
+}

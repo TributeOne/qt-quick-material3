@@ -9,26 +9,36 @@ import 'label_button.dart';
 final List<Scene> filledButtonScenes = <Scene>[
   ...labelButtonScenes(
     'filled_button',
-    ({required Key key, required VoidCallback? onPressed, Widget? icon}) =>
-        icon == null
+    ({
+      required Key key,
+      required VoidCallback? onPressed,
+      Widget? icon,
+      IconAlignment? iconAlignment,
+    }) => icon == null
         ? FilledButton(key: key, onPressed: onPressed, child: buttonLabel)
         : FilledButton.icon(
             key: key,
             onPressed: onPressed,
             icon: icon,
             label: buttonLabel,
+            iconAlignment: iconAlignment,
           ),
   ),
   ...labelButtonScenes(
     'filled_tonal_button',
-    ({required Key key, required VoidCallback? onPressed, Widget? icon}) =>
-        icon == null
+    ({
+      required Key key,
+      required VoidCallback? onPressed,
+      Widget? icon,
+      IconAlignment? iconAlignment,
+    }) => icon == null
         ? FilledButton.tonal(key: key, onPressed: onPressed, child: buttonLabel)
         : FilledButton.tonalIcon(
             key: key,
             onPressed: onPressed,
             icon: icon,
             label: buttonLabel,
+            iconAlignment: iconAlignment,
           ),
   ),
 ];

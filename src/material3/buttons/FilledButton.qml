@@ -16,8 +16,8 @@ import Material3
 // with icon.name their icon constructors.
 //
 // From Qt: text is the label (the source's child), icon.name the icon of the source's
-// icon constructor, by its name as Icon has it, 18 pixels and before the label; enabled,
-// clicked() and pressAndHold() as with every button. The four paddings are the source's
+// icon constructor, by its name as Icon has it, 18 pixels and before the label, or after
+// it with iconAlignment; enabled, clicked() and pressAndHold() as with every button. The four paddings are the source's
 // padding, bound to its defaults and changed by the visual density; an app may set them.
 //
 // The control is the tap target and the background the container: where the theme pads
@@ -41,10 +41,16 @@ import Material3
 // a tap gives none, here a click can. Space shows the pressed state while it is held;
 // Return and Enter click without a press image, where the source's InkWell starts a
 // splash on ActivateIntent (ink_well.dart:924). Not ported: style (ButtonStyle), the themes,
-// iconAlignment, tooltips, the Expressive defaults. See also ButtonContainer.qml and
+// tooltips, the Expressive defaults. See also ButtonContainer.qml and
 // ButtonContent.qml.
 T.Button {
     id: control
+
+    // IconAlignment (button_style_button.dart:61-67)
+    enum IconAlignment {
+        Start,
+        End
+    }
 
     // FilledButton.tonal (filled_button.dart:172): the fill is the secondary container
     property bool tonal: false
@@ -70,6 +76,11 @@ T.Button {
     // another value makes it one line with an ellipsis, Text.ElideRight the source's
     // TextOverflow.ellipsis (see ButtonContent.qml)
     property int elide: Text.ElideNone
+
+    // Where the icon stands beside the label, the icon constructor's iconAlignment
+    // (filled_button.dart:152, 213): FilledButton.Start, the default, before it, FilledButton.End after it
+    // (filled_button.dart:670-680). The paddings stay as they are.
+    property int iconAlignment: FilledButton.Start
 
     // The parts, for measuring and tests
     readonly property Item labelItem: content.labelItem
@@ -133,6 +144,7 @@ T.Button {
         // Row.spacing (filled_button.dart:663-668)
         spacing: geometry.iconSpacing
         mirrored: control.mirrored
+        iconAtEnd: control.iconAlignment === FilledButton.End
         elide: control.elide
     }
 

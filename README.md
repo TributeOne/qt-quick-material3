@@ -563,7 +563,9 @@ Column {
   `OutlinedButton` also takes `sideColor`, the color of its outline in every state.
   A label too long for its button wraps into lines and the button grows, as in the
   original; `elide: Text.ElideRight` on `TextButton`, `FilledButton` or `OutlinedButton`
-  makes it one line ending in an ellipsis instead.
+  makes it one line ending in an ellipsis instead. Their icon stands before the label;
+  `iconAlignment: TextButton.End` (`FilledButton.End`, `OutlinedButton.End`), the original's
+  `IconAlignment.end`, puts it after the label, with the paddings unchanged.
 - **FloatingActionButton:** the original's extended form, `icon.name` with `text` or a
   `text` alone, 56 high on every platform, with a shadow that a mouse raises. Its label is
   one line whatever the width, and a disabled one looks like an enabled one, as in the

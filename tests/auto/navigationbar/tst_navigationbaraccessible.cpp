@@ -32,11 +32,13 @@ private slots:
     void disabled();
     void checkedState_data();
     void checkedState();
+    void checkedToldOnce();
 
 private:
     std::unique_ptr<QQuickItem> create(const QByteArray &qml);
     static QQuickItem *destinationAt(QQuickItem *bar, int index);
     static QAccessibleInterface *interfaceAt(QQuickItem *bar, int index);
+    static QObject *accessibleOf(QQuickItem *item);
 
     QQuickView m_view;
 };
@@ -199,6 +201,41 @@ void tst_NavigationBarAccessible::checkedState()
             QCOMPARE(bool(interface->state().checked), !ios && i == chosen);
         }
     }
+}
+
+// The Accessible of an item: the attached object, a child of the item
+QObject *tst_NavigationBarAccessible::accessibleOf(QQuickItem *item)
+{
+    for (QObject *child : item->children()) {
+        if (child->inherits("QQuickAccessibleAttached"))
+            return child;
+    }
+    return nullptr;
+}
+
+// A change of the choice is told once per destination, not also the old state again in
+// between: the template writes the new checked before it tells of its own change
+// (accessibility/TellsChecked.qml)
+void tst_NavigationBarAccessible::checkedToldOnce()
+{
+    const std::unique_ptr<QQuickItem> bar = create(threeDestinations);
+    QVERIFY(bar);
+    QObject *first = accessibleOf(destinationAt(bar.get(), 0));
+    QObject *second = accessibleOf(destinationAt(bar.get(), 1));
+    QVERIFY(first);
+    QVERIFY(second);
+    QSignalSpy firstTold(first, SIGNAL(checkedChanged(bool)));
+    QSignalSpy secondTold(second, SIGNAL(checkedChanged(bool)));
+    bar->setProperty("currentIndex", 0);
+    QCOMPARE(firstTold.count(), 1);
+    QCOMPARE(secondTold.count(), 1);
+    QVERIFY(interfaceAt(bar.get(), 0)->state().checked);
+    QVERIFY(!interfaceAt(bar.get(), 1)->state().checked);
+    bar->setProperty("currentIndex", 1);
+    QCOMPARE(firstTold.count(), 2);
+    QCOMPARE(secondTold.count(), 2);
+    QVERIFY(!interfaceAt(bar.get(), 0)->state().checked);
+    QVERIFY(interfaceAt(bar.get(), 1)->state().checked);
 }
 
 int main(int argc, char **argv)

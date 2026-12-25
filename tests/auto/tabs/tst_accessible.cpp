@@ -27,11 +27,13 @@ private slots:
     void pressActionOfTheApp();
     void checkedState_data();
     void checkedState();
+    void checkedToldOnce();
 
 private:
     std::unique_ptr<QQuickItem> create(const QByteArray &qml);
     static QQuickItem *tabAt(QQuickItem *bar, int index);
     static QAccessibleInterface *interfaceAt(QQuickItem *bar, int index);
+    static QObject *accessibleOf(QQuickItem *item);
 
     QQuickView m_view;
 };
@@ -72,6 +74,16 @@ QQuickItem *tst_TabsAccessible::tabAt(QQuickItem *bar, int index)
 QAccessibleInterface *tst_TabsAccessible::interfaceAt(QQuickItem *bar, int index)
 {
     return QAccessible::queryAccessibleInterface(tabAt(bar, index));
+}
+
+// The Accessible of an item: the attached object, a child of the item
+QObject *tst_TabsAccessible::accessibleOf(QQuickItem *item)
+{
+    for (QObject *child : item->children()) {
+        if (child->inherits("QQuickAccessibleAttached"))
+            return child;
+    }
+    return nullptr;
 }
 
 // SemanticsRole.tabBar and SemanticsRole.tab, selected (tabs.dart:2187-2209)
@@ -186,6 +198,31 @@ void tst_TabsAccessible::checkedState()
             QCOMPARE(bool(interface->state().checked), !ios && i == chosen);
         }
     }
+}
+
+// A change of the choice is told once per tab, not also the old state again in between: the
+// template writes the new checked before it tells of its own change
+// (accessibility/TellsChecked.qml)
+void tst_TabsAccessible::checkedToldOnce()
+{
+    const std::unique_ptr<QQuickItem> bar = create(threeTabs);
+    QVERIFY(bar);
+    QObject *first = accessibleOf(tabAt(bar.get(), 0));
+    QObject *second = accessibleOf(tabAt(bar.get(), 1));
+    QVERIFY(first);
+    QVERIFY(second);
+    QSignalSpy firstTold(first, SIGNAL(checkedChanged(bool)));
+    QSignalSpy secondTold(second, SIGNAL(checkedChanged(bool)));
+    bar->setProperty("currentIndex", 0);
+    QCOMPARE(firstTold.count(), 1);
+    QCOMPARE(secondTold.count(), 1);
+    QVERIFY(interfaceAt(bar.get(), 0)->state().checked);
+    QVERIFY(!interfaceAt(bar.get(), 1)->state().checked);
+    bar->setProperty("currentIndex", 1);
+    QCOMPARE(firstTold.count(), 2);
+    QCOMPARE(secondTold.count(), 2);
+    QVERIFY(!interfaceAt(bar.get(), 0)->state().checked);
+    QVERIFY(interfaceAt(bar.get(), 1)->state().checked);
 }
 
 int main(int argc, char **argv)

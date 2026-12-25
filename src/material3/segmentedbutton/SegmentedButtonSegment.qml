@@ -122,36 +122,20 @@ T.Button {
     // The label, or the tooltip of a segment without one (see above)
     Accessible.name: control.text !== "" ? control.text : control.segment.tooltip
     Accessible.selected: control.selected
-    // Only iOS is told by Qt that a button is selected; macOS, Windows and Android say
-    // whether it is checked, and that only of one that can be (Qt 6.11.3:
-    // quiaccessibilityelement.mm:176, qcocoaaccessibility.mm:402-406,
-    // qwindowsuiamainprovider.cpp:316-319, androidjniaccessibility.cpp:808-809). Both on iOS
-    // would say it twice.
+    // iOS alone is told by Qt that a button is selected, the other platforms that it is
+    // checked, and the template writes its own over both, which is false
+    // (accessibility/TellsChecked.qml)
     Accessible.checkable: tellsChecked.checkable
     Accessible.checked: tellsChecked.checked
-    // The template writes its own over them, which is false, when the button is made while
-    // assistive technology is on, and when that is switched on later
-    // (QQuickAbstractButton::accessibilityActiveChanged())
-    Accessible.onCheckableChanged: tellsChecked.keep()
-    Accessible.onCheckedChanged: tellsChecked.keep()
+    Accessible.onCheckableChanged: tellsChecked.keep(control.selected)
+    Accessible.onCheckedChanged: tellsChecked.keep(control.selected)
 
-    QtObject {
+    TellsChecked {
         id: tellsChecked
 
         objectName: "tellsChecked"
-
-        property bool checkable: Qt.platform.os !== "ios"
-        readonly property bool checked: tellsChecked.checkable && control.selected
-
-        onCheckableChanged: tellsChecked.keep()
-        onCheckedChanged: tellsChecked.keep()
-
-        function keep(): void {
-            if (control.Accessible.checkable !== tellsChecked.checkable)
-                control.Accessible.checkable = tellsChecked.checkable;
-            if (control.Accessible.checked !== tellsChecked.checked)
-                control.Accessible.checked = tellsChecked.checked;
-        }
+        control: control
+        selected: control.selected
     }
 
     // The keyboard gives the focus, a tap or a click does not, as in the source

@@ -71,14 +71,13 @@ T.TabButton {
     Accessible.description: control.TabBar.tabBar === null ? "" : qsTr("Tab %1 of %2").arg(control.TabBar.index + 1).arg(control.TabBar.tabBar.count) // material_localizations.dart:1172-1176
     Accessible.selected: control.checked
     Accessible.onPressAction: control.click()
-    // iOS alone is told by Qt that it is selected, the other platforms that it is checked, as
-    // with a segment, and the template writes its own over both when assistive technology is
-    // switched on: see segmentedbutton/SegmentedButtonSegment.qml
-    Accessible.checkable: look.checkable
-    Accessible.checked: look.checkable && control.checked
-    Accessible.onCheckableChanged: look.tellChecked()
-    Accessible.onCheckedChanged: look.tellChecked()
-    onCheckedChanged: look.tellChecked()
+    // iOS alone is told by Qt that it is selected, the other platforms that it is checked,
+    // and the template writes its own over both when assistive technology is switched on
+    // (accessibility/TellsChecked.qml)
+    Accessible.checkable: tellsChecked.checkable
+    Accessible.checked: tellsChecked.checked
+    Accessible.onCheckableChanged: tellsChecked.keep(control.checked)
+    Accessible.onCheckedChanged: tellsChecked.keep(control.checked)
 
     // The keyboard gives the focus, a tap or a click does not: the source's InkWell takes none
     // (ink_well.dart). So a text field keeps it, and the on-screen keyboard stays. The template
@@ -104,17 +103,18 @@ T.TabButton {
     Keys.onLeftPressed: event => event.accepted = look.strip !== null && look.strip.focusBeside(control, -1)
     Keys.onRightPressed: event => event.accepted = look.strip !== null && look.strip.focusBeside(control, 1)
 
+    TellsChecked {
+        id: tellsChecked
+
+        control: control
+        selected: control.checked
+        // the platform's, which the look knows (tabstrip.h)
+        checkable: look.checkable
+    }
+
     // The label, its layout and colors, and what is made when it is needed (tabstrip.h)
     contentItem: TabLook {
         id: look
-
-        function tellChecked(): void {
-            const checked = look.checkable && control.checked;
-            if (control.Accessible.checkable !== look.checkable)
-                control.Accessible.checkable = look.checkable;
-            if (control.Accessible.checked !== checked)
-                control.Accessible.checked = checked;
-        }
 
         objectName: "look"
         tab: control
@@ -127,7 +127,6 @@ T.TabButton {
         iconName: control.icon.name
         checked: control.checked
         colorScheme: control.Theme.colorScheme
-        onCheckableChanged: look.tellChecked()
 
         // placed, and as wide as its text or the room, by the TabLook
         Text {

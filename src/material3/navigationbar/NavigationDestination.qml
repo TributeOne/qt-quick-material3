@@ -109,13 +109,13 @@ T.TabButton {
         if (control.enabled)
             control.click();
     }
-    // iOS alone is told by Qt that it is selected, the other platforms that it is checked, as
-    // with a segment, and the template writes its own over both when assistive technology is
-    // switched on: see segmentedbutton/SegmentedButtonSegment.qml
+    // iOS alone is told by Qt that it is selected, the other platforms that it is checked,
+    // and the template writes its own over both when assistive technology is switched on
+    // (accessibility/TellsChecked.qml)
     Accessible.checkable: tellsChecked.checkable
     Accessible.checked: tellsChecked.checked
-    Accessible.onCheckableChanged: tellsChecked.keep()
-    Accessible.onCheckedChanged: tellsChecked.keep()
+    Accessible.onCheckableChanged: tellsChecked.keep(control.checked)
+    Accessible.onCheckedChanged: tellsChecked.keep(control.checked)
 
     // The keyboard gives the focus, a tap or a click does not: the source's InkResponse takes
     // none (ink_well.dart). So a text field keeps it, and the on-screen keyboard stays. The
@@ -166,22 +166,12 @@ T.TabButton {
         }
     }
 
-    QtObject {
+    TellsChecked {
         id: tellsChecked
 
-        property bool checkable: Qt.platform.os !== "ios"
-        readonly property bool checked: tellsChecked.checkable && control.checked
-
-        function keep(): void {
-            if (control.Accessible.checkable !== tellsChecked.checkable)
-                control.Accessible.checkable = tellsChecked.checkable;
-            if (control.Accessible.checked !== tellsChecked.checked)
-                control.Accessible.checked = tellsChecked.checked;
-        }
-
         objectName: "tellsChecked"
-        onCheckableChanged: tellsChecked.keep()
-        onCheckedChanged: tellsChecked.keep()
+        control: control
+        selected: control.checked
     }
 
     // The selection and the indicator's fade (navigationmotion.h)

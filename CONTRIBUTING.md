@@ -247,7 +247,7 @@ The existing parts:
 
 | Part | What |
 |---|---|
-| `accessibility` | Not for apps: the singleton `FadedIn`, with which a popup whose contents fade in tells iOS that they are there (`Menu`) |
+| `accessibility` | Not for apps: the singleton `FadedIn`, with which a popup whose contents fade in tells iOS that they are there (`Menu`), and `TellsChecked`, with which a button that is selected or not tells each platform so in the way it hears (the segments of `SegmentedButton`, `TabButton`, `NavigationDestination`, `FilterChip`) |
 | `theme` | The attached type `Theme` |
 | `controls` | The controls of the style: `ApplicationWindow`, `Page`, `Label` |
 | `color` | The value type of `Theme.colorScheme` (baseline and seed schemes), the singleton `ElevationOverlay`. Not for apps: the source's arithmetic with colors (`colormath.h`) |

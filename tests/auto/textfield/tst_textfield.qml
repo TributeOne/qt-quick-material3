@@ -1484,7 +1484,7 @@ TestCase {
 
     // The colors of the states, by the source's rules: the border side
     // (generated/input_decorator_defaults_m3.g.dart:45-89, input_decorator.dart:2312-2325),
-    // the fill (:38-41, input_decorator.dart:139, :2184-2189, theme_data.dart:562), the
+    // the fill (:38-41, input_decorator.dart:139, :2184-2189, theme_data.dart:564), the
     // label (:117-162), the input (generated/text_field_defaults_m3.g.dart:10-16), the
     // supporting text (:165-177), the suffix icon (:103-114) and the cursor
     // (text_field.dart:1235-1238, app.dart:966-967)

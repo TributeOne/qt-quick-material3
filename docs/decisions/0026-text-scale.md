@@ -75,7 +75,7 @@ at the scale 0 and has no maximum.
   - `MaterialBanner`'s text at 1.5, and its one action beside the text through the action
     bar's `Theme.textScale` (`banner.dart:28, 428-443`);
   - the text of `Slider`'s value indicator at 1.3, with the edge padding of a box wider than
-    the window times that scale (`slider.dart:1010-1017`, `slider_parts.dart:893, 895`).
+    the window times that scale (`slider.dart:938-945`, `slider_parts.dart:893, 895`).
 - What depends on the scale beyond the font, ported where the source has it:
   - the default paddings of `TextButton`, `FilledButton`, `OutlinedButton` and of
     `SegmentedButton`'s segments by `ButtonStyleButton.scaledPadding`
@@ -90,9 +90,9 @@ at the scale 0 and has no maximum.
     icon are squares of its line's height without code of their own (`chip.dart:1861-1862,
     1875-1877, 1931-1934`), and the strip of its delete button is measured with that padding
     and that slot (`chip.dart:2403-2409`); the icons in the slots keep their 18;
-  - the paddings of the dialogs, `_scalePadding` (`dialog.dart:786-792, 1267-1275,
-    1882-1887`): to the sides of the icon, the title and the content, and above the first
-    of them, applied as `dialog.dart:815-821, 838-846, 869-877, 1280-1315` do;
+  - the paddings of the dialogs, `_scalePadding` (`dialog.dart:798-804, 1281-1289,
+    1896-1901`): to the sides of the icon, the title and the content, and above the first
+    of them, applied as `dialog.dart:827-833, 850-858, 881-889, 1294-1329` do;
   - the room for the floated label of a `TextField` with an underline,
     `textScaler.scale(4 + 0.75 * fontSize)` (`input_decorator.dart:2661-2664`);
   - `SnackBar` measures its action's label as drawn, so the overflow of the action

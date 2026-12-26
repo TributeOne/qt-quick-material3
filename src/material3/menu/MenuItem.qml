@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its PopupMenuItem (popup_menu.dart) with the
 // defaults of generated/popup_menu_defaults_m3.g.dart, and the colors a bare InkWell takes
 // from the theme (ink_well.dart, theme_data.dart).
@@ -26,11 +26,11 @@ import Material3
 //   is a minimum (popup_menu.dart:444-445).
 // - State feedback is that of a bare InkWell (popup_menu.dart:463-472), which takes its
 //   colors from the theme and not from the color scheme: hovered 4 % and focused 12 % of
-//   black, in a dark theme of white (ink_well.dart:1429-1432, theme_data.dart:561-562);
+//   black, in a dark theme of white (ink_well.dart:1429-1432, theme_data.dart:563-564);
 //   pressed the theme's highlight color, 0x66BCBCBC and in a dark theme 0x40CCCCCC
-//   (ink_well.dart:1427-1428, theme_data.dart:595), with a ripple in the theme's splash
+//   (ink_well.dart:1427-1428, theme_data.dart:597), with a ripple in the theme's splash
 //   color, 0x66C8C8C8 and in a dark theme 0x40CCCCCC (ink_well.dart:1440-1443,
-//   theme_data.dart:596), both as they are, at their own alphas.
+//   theme_data.dart:598), both as they are, at their own alphas.
 //   The hover layer follows the hover of a mouse (HoverSensor), never of a finger, and the
 //   focus layer visualFocus. An entry that is only the menu's current one (highlighted)
 //   shows nothing by that: the menu makes an entry current when the pointer is on it,
@@ -202,10 +202,10 @@ T.MenuItem {
             // pressed highlight has another one than the hovered and the focused one here
             StateLayer {
                 anchors.fill: parent
-                // theme_data.dart:561-562
+                // theme_data.dart:563-564
                 color: control.Theme.dark ? "#ffffff" : "#000000"
-                hoverOpacity: 0.04 // theme_data.dart:562
-                focusOpacity: 0.12 // theme_data.dart:561
+                hoverOpacity: 0.04 // theme_data.dart:564
+                focusOpacity: 0.12 // theme_data.dart:563
                 enabled: control.enabled
                 hovered: sensor.hovered
                 focused: control.visualFocus
@@ -215,7 +215,7 @@ T.MenuItem {
                 id: pressLayer
 
                 anchors.fill: parent
-                // highlightColor and splashColor (theme_data.dart:595-596). The opacity 1
+                // highlightColor and splashColor (theme_data.dart:597-598). The opacity 1
                 // shows each at its own alpha, as the source paints them
                 // (ink_well.dart:1427-1428, 1440-1443).
                 color: control.Theme.dark ? "#40cccccc" : "#66bcbcbc"

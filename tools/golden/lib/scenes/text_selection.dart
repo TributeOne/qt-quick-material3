@@ -2,7 +2,7 @@
 // or the selection, the drop-shaped handles and the magnifier. They are what
 // a TextField gets on android (lib/src/text_field.dart:1668-1671 for the
 // handles, lib/src/adaptive_text_selection_toolbar.dart:321-322 for the
-// toolbar, lib/src/magnifier.dart:50-51 for the magnifier); ios and macos
+// toolbar, lib/src/magnifier.dart:55-56 for the magnifier); ios and macos
 // get the Cupertino ones (decision 0024). Two scenes take those on ios:
 // `cupertino_handles_selection` and `cupertino_magnifier`.
 //
@@ -38,13 +38,13 @@ const String _androidNote =
     'reference rendered with platform android, where the package uses its '
     'Material selection controls; the port shows them on ios as well '
     '(text_field.dart:1630-1633, 1668-1671; '
-    'adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)';
+    'adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:52-61)';
 
 /// What index.json says about the scenes with the Cupertino selection parts.
 const String _iosNote =
     'reference rendered with platform ios, where the package uses the '
     'Cupertino handles and magnifier of cupertino_ui '
-    '(text_field.dart:1630-1650; magnifier.dart:36-58); decision 0024';
+    '(text_field.dart:1630-1650; magnifier.dart:41-63); decision 0024';
 
 /// What index.json says about the desktop toolbar scene.
 const String _linuxNote =
@@ -169,8 +169,8 @@ Future<void> _selectWord(SceneDriver driver) async {
 }
 
 // The buttons of both Material toolbars set a text style without a font
-// family (lib/src/text_selection_toolbar_text_button.dart:173-177 and
-// lib/src/desktop_text_selection_toolbar_button.dart:12-17), and nothing
+// family (lib/src/text_selection_toolbar_text_button.dart:182-186 and
+// lib/src/desktop_text_selection_toolbar_button.dart:14-19), and nothing
 // above them can add one: the theme's fontFamily does not reach their labels.
 // An app shows them in the default font of the system, which on android is
 // Roboto. The test engine's default font is its box font and cannot be
@@ -181,7 +181,7 @@ Future<void> _selectWord(SceneDriver driver) async {
 const TextStyle _systemFont = TextStyle(fontFamily: 'Roboto');
 
 // The label style of the desktop button, copied from
-// lib/src/desktop_text_selection_toolbar_button.dart:12-17.
+// lib/src/desktop_text_selection_toolbar_button.dart:14-19.
 const TextStyle _desktopLabel = TextStyle(
   inherit: false,
   fontSize: 14.0,
@@ -264,7 +264,7 @@ Scene _scene(
 
 /// TextMagnifier.adaptiveMagnifierConfiguration is a static field, so the
 /// platform of the first capture that reads it fixes its
-/// shouldDisplayHandlesInMagnifier (material_ui magnifier.dart:39-40). After an
+/// shouldDisplayHandlesInMagnifier (material_ui magnifier.dart:44-45). After an
 /// ios scene the handles would then lie inside the lens on android as well,
 /// which an android app never shows (widgets/text_selection.dart:1199-1203).
 /// It is made again here for the platform of the capture, as the field's
@@ -282,7 +282,7 @@ void _platformMagnifierConfiguration() {
 /// lens, 1.25 lines high, centred in it, its baseline the line's baseline
 /// magnified 1.25 times about the lens centre. The lens magnifies the point
 /// below its centre at which the line's middle lies by Magnifier._magnification
-/// (material_ui magnifier.dart:287, 350-353), so the line's glyphs are drawn
+/// (material_ui magnifier.dart:375, 438-441), so the line's glyphs are drawn
 /// there; the Qt side declares the same box.
 (Rect, double?)? _lensText(Element magnifier, RenderBox scene) {
   const double scale = 1.25;

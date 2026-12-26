@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its TextField (text_field.dart,
 // generated/text_field_defaults_m3.g.dart) with the InputDecoration it is given
 // (input_decorator.dart). Two rules come from the Flutter framework

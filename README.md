@@ -1756,7 +1756,7 @@ Each is stated where the code is, with its sources; the file is named here.
   `src/material3/shadow/physicalshadow.h`).
 - **`Icon`'s default color is not a role of the color scheme**: black at 87 % on a light
   theme (`#dd000000`) and white on a dark one, as the source sets it in Material 3 too
-  (`theme_data.dart:620-622`, `constants.dart:63` and `:69`, cited in
+  (`theme_data.dart:622-624`, `constants.dart:63` and `:69`, cited in
   `src/material3/icons/Icon.qml`). A control sets the color its defaults name.
 - **Accessibility of a dialog**: Qt makes an open dialog one element with the role of a
   dialog and its `title` as name, and `Accessible.name` or `Accessible.description` set on
@@ -1958,7 +1958,7 @@ Each is stated where the code is, with its sources; the file is named here.
   starts at its top and is cut at its bottom (`button_style_button.dart:563-568`; flutter:
   `rendering/paragraph.dart:972, 985-987, 1056`). The cut at the stadium runs through an offscreen
   layer, and only while a label or an icon reaches out of the stadium; the original clips every
-  segment always (`segmented_button.dart:1082-1103`;
+  segment always (`segmented_button.dart:1087-1108`;
   `src/material3/segmentedbutton/SegmentedButton.qml`).
 - **FilterChip:** a label that does not fit ends in an ellipsis, where the original fades it
   out (`chip.dart:1427`). An avatar that is given or taken away while the chip is shown

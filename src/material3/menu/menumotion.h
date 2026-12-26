@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the opening and closing animation of its popup menu
 // and the rule for the menu's width, from its _PopupMenu and its _PopupMenuRoute
 // (popup_menu.dart), with the framework's curve Interval (Flutter 3.41.7,

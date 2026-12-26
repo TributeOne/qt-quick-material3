@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its Tab (tabs.dart:118) with the InkWell, the colors
 // and the semantics its TabBar puts around it (tabs.dart:251-356, 2066-2206) and the Material 3
 // defaults (generated/tabs_defaults_m3.g.dart).

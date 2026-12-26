@@ -6,7 +6,7 @@
 // The values are ThemeData's visualDensity and materialTapTargetSize, and
 // kMinInteractiveDimension (constants.dart:27), which the Qt side's
 // Theme.minInteractiveDimension ports. What the density makes of a height is
-// VisualDensity.effectiveConstraints (theme_data.dart:3454), the Qt side's
+// VisualDensity.effectiveConstraints (theme_data.dart:3489), the Qt side's
 // adjustedHeight().
 
 import 'package:material_ui/material_ui.dart';

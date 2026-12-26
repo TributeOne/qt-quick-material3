@@ -13,9 +13,9 @@
 // and its name only while accessibility is in use, so this is a program of its own that
 // switches it on before anything is loaded.
 //
-// The source: the dialog has a role of its own (dialog.dart:93, 317, 958) and is named by
-// its title (dialog.dart:850-856), whose line is no element beside it; the content is
-// read as what it is (dialog.dart:881).
+// The source: the dialog has a role of its own (dialog.dart:93, 317, 972) and is named by
+// its title (dialog.dart:862-868), whose line is no element beside it; the content is
+// read as what it is (dialog.dart:893).
 class tst_DialogAccessible : public QObject
 {
     Q_OBJECT
@@ -127,7 +127,7 @@ void tst_DialogAccessible::roleAndName()
     QVERIFY2(!names.contains(QStringLiteral("Delete the file?")), qPrintable(names.join(',')));
     QVERIFY(names.contains(QStringLiteral("OK")));
     QVERIFY(names.contains(QStringLiteral("Cancel")));
-    // read in the source's order (dialog.dart:922-927): the content, then the buttons as
+    // read in the source's order (dialog.dart:936-941): the content, then the buttons as
     // they stand, Cancel before OK; the content's element is its text
     QVERIFY(names.contains(content));
     QVERIFY2(names.indexOf(content) < names.indexOf(QStringLiteral("Cancel")),

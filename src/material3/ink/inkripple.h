@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages) and the Flutter framework 3.47.9
 // (https://github.com/flutter/flutter): the functions below are what its InkRipple
 // (ink_ripple.dart), its InkHighlight (ink_highlight.dart) and the state of its InkResponse
@@ -22,7 +22,7 @@ namespace Material3 {
 // a moment after the press, for a ripple that is still held, was confirmed (the press was
 // released) or was canceled. Nothing here reads a clock. All times are in milliseconds.
 //
-// The source also has InkSparkle, the default on Android (theme_data.dart:509-513), and
+// The source also has InkSparkle, the default on Android (theme_data.dart:511-515), and
 // InkSplash. They are not ported: on every platform the ripple is this one.
 struct InkRipple
 {

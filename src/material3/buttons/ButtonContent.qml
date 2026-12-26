@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the child its ButtonStyleButton
 // (button_style_button.dart) aligns in the padded container, and the row of icon and label
 // of the buttons' icon constructors (text_button.dart, filled_button.dart,
@@ -21,14 +21,14 @@ import Material3
 // stands in the middle of that room, as the source's Align does
 // (button_style_button.dart:563-572), between whole pixels too. With both, the icon comes
 // first and the label after a gap, both centered vertically: the Row of the icon
-// constructors (text_button.dart:498-504). In a mirrored layout the icon is on the right.
+// constructors (text_button.dart:609-615). In a mirrored layout the icon is on the right.
 // With iconAtEnd the label comes first and the icon after the gap, the source's
 // IconAlignment.end (button_style_button.dart:61-67), which changes the order of the row's
-// children and nothing else (text_button.dart:501-503, filled_button.dart:678-680,
+// children and nothing else (text_button.dart:612-614, filled_button.dart:678-680,
 // outlined_button.dart:587-589); in a mirrored layout the icon is then on the left.
 //
 // A room narrower than the content is given to the label: the Align hands its child the
-// width loosely, and the label is Flexible beside the icon (text_button.dart:501,
+// width loosely, and the label is Flexible beside the icon (text_button.dart:612,
 // filled_button.dart:679, outlined_button.dart:588). The label is then as wide as the
 // room beside the icon and the gap, and its text wraps there, as the source's Text with
 // its default soft wrap does: at word boundaries, and inside a word that does not fit a
@@ -40,7 +40,7 @@ import Material3
 // width is always that of the label on one line, so the room never depends on the lines.
 // With overflows there is no room to keep to: the label keeps its width and the content, still
 // in the middle, stands out of a room that is narrower, as the source's _ChildOverflowBox has it
-// (floating_action_button.dart:682-737).
+// (floating_action_button.dart:934-989).
 //
 // The colors of the label and of the icon follow a change over 200 ms, linearly: the
 // source's Material animates its text style (material.dart:471-473) and the button the
@@ -74,7 +74,7 @@ Item {
     // The icon in the label's place, by its name; only without a text
     property string labelIconName
 
-    // Row.spacing between icon and label (text_button.dart:500)
+    // Row.spacing between icon and label (text_button.dart:602, 611)
     property real spacing: 0
 
     property bool mirrored: false
@@ -91,8 +91,8 @@ Item {
 
     // Where the content stands in a room that is wider: in the middle (Qt.AlignHCenter), the
     // source's default, or at the left or the right (Qt.AlignLeft, Qt.AlignRight), as the
-    // buttons of a selection's toolbar align it (text_selection_toolbar_text_button.dart:77,
-    // desktop_text_selection_toolbar_button.dart:64)
+    // buttons of a selection's toolbar align it (text_selection_toolbar_text_button.dart:79,
+    // desktop_text_selection_toolbar_button.dart:73)
     property int horizontalAlignment: Qt.AlignHCenter
 
     // Whether the icon's color follows a change over 200 ms, as the label's does

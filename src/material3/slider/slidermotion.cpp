@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages) and the framework, see slidermotion.h.
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
 // BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
@@ -115,7 +115,7 @@ void SliderMotion::setEnabled(bool enabled)
         return;
     m_enabled = enabled;
     if (m_ready)
-        m_enable.run(enabled); // slider.dart:1425-1441
+        m_enable.run(enabled); // slider.dart:1353-1369
     else
         m_enable.setValue(enabled ? 1.0 : 0.0);
     emit inputsChanged();
@@ -222,7 +222,7 @@ void SliderMotion::trackPointer(const QPointF &place)
     updateHover();
 }
 
-// _updateForFocus (slider.dart:1509-1521)
+// _updateForFocus (slider.dart:1437-1449)
 void SliderMotion::setFocused(bool focused)
 {
     if (m_focused == focused)
@@ -260,7 +260,7 @@ void SliderMotion::setClock(qreal milliseconds)
 
 // As the template's, with the handle and the paddings Slider.qml gives it
 // (Qt 6.11.3: QQuickSliderPrivate::positionAt()); in the source _getValueFromGlobalPosition
-// (slider.dart:1629-1643)
+// (slider.dart:1557-1571)
 double SliderMotion::positionAt(qreal x) const
 {
     if (m_travelLength <= 0.0)
@@ -274,7 +274,7 @@ double SliderMotion::dragPosition() const
     return m_snaps ? snapped(m_drag, m_division) : m_drag;
 }
 
-// The setter of value (slider.dart:1321-1343)
+// The setter of value (slider.dart:1249-1271)
 void SliderMotion::retarget()
 {
     const double target = m_interacting ? dragPosition() : snapped(m_position, m_division);
@@ -293,7 +293,7 @@ void SliderMotion::retarget()
     update();
 }
 
-// hoveringThumb and _updateForHover (slider.dart:1487-1497, 1523-1533, 1773-1775). As in the
+// hoveringThumb and _updateForHover (slider.dart:1415-1425, 1451-1461, 1701-1703). As in the
 // source a thumb that moves away from under a pointer at rest changes nothing.
 void SliderMotion::updateHover()
 {
@@ -341,7 +341,7 @@ void SliderMotion::beginInteraction(qreal x)
     retarget();
 }
 
-// _handleDragUpdate (slider.dart:1714-1741)
+// _handleDragUpdate (slider.dart:1642-1669)
 void SliderMotion::beginDelivery(qreal x, bool last)
 {
     m_delivering = true;
@@ -358,8 +358,8 @@ void SliderMotion::endDelivery()
         endPress();
 }
 
-// _endInteraction (slider.dart:1694-1708), which also follows when the gesture is taken away
-// (onCancel, :1233): the value the user saw last counts
+// _endInteraction (slider.dart:1622-1636), which also follows when the gesture is taken away
+// (onCancel, :1161): the value the user saw last counts
 void SliderMotion::endPress()
 {
     m_input.abort();
@@ -497,7 +497,7 @@ void SliderMotion::advance(double elapsed)
     }
     double excess = 0.0;
     if (m_pressTimer.advance(elapsed, &excess)) {
-        // _handleTapDown (slider.dart:1747-1749)
+        // _handleTapDown (slider.dart:1675-1677)
         const QPointer<SliderMotion> alive(this);
         m_input.hold();
         if (!alive)
@@ -524,7 +524,7 @@ void SliderMotion::update()
         emit placeChanged();
     }
 
-    // The overlay's color by state (slider.dart:2304-2316): dragged before hovered, which is
+    // The overlay's color by state (slider.dart:2232-2244): dragged before hovered, which is
     // a mouse anywhere over the slider, before focused. Without a state it is transparent, so
     // after a finger the circle is gone at once.
     const QColor primary = m_colors.primary();
@@ -549,7 +549,7 @@ void SliderMotion::update()
         emit overlayChanged();
     }
 
-    // slider.dart:1918-1921
+    // slider.dart:1846-1849
     const bool indicatorShown = m_enabled && m_division > 0.0
             && m_indicator.status != AnimationController::Dismissed;
     const double indicatorScale = curvedAt(m_indicator.value);

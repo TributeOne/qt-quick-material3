@@ -40,16 +40,16 @@ private slots:
 
 void tst_VisualDensity::constants()
 {
-    // theme_data.dart:3310
+    // theme_data.dart:3345
     QCOMPARE(VisualDensity().horizontal(), 0.0);
     QCOMPARE(VisualDensity().vertical(), 0.0);
-    // theme_data.dart:3327
+    // theme_data.dart:3362
     QCOMPARE(VisualDensity::standard(), VisualDensity(0.0, 0.0));
-    // theme_data.dart:3337
+    // theme_data.dart:3372
     QCOMPARE(VisualDensity::comfortable(), VisualDensity(-1.0, -1.0));
-    // theme_data.dart:3347
+    // theme_data.dart:3382
     QCOMPARE(VisualDensity::compact(), VisualDensity(-2.0, -2.0));
-    // theme_data.dart:3317 and :3320
+    // theme_data.dart:3352 and :3355
     QCOMPARE(VisualDensity::minimumDensity, -4.0);
     QCOMPARE(VisualDensity::maximumDensity, 4.0);
 
@@ -58,7 +58,7 @@ void tst_VisualDensity::constants()
     QCOMPARE(VisualDensity(-2.0, 1.0).vertical(), 1.0);
 }
 
-// theme_data.dart:3429-3436: four logical pixels per step of density
+// theme_data.dart:3464-3471: four logical pixels per step of density
 void tst_VisualDensity::baseSizeAdjustment()
 {
     QCOMPARE(VisualDensity::standard().baseSizeAdjustment(), QPointF(0.0, 0.0));
@@ -74,7 +74,7 @@ void tst_VisualDensity::adjustedHeight_data()
     QTest::addColumn<qreal>("compact");
     QTest::addColumn<qreal>("comfortable");
 
-    // The minimum heights of effectiveConstraints (theme_data.dart:3462-3466) for the base
+    // The minimum heights of effectiveConstraints (theme_data.dart:3497-3501) for the base
     // heights the first controls have
     QTest::newRow("40") << 40.0 << 32.0 << 36.0;
     QTest::newRow("48") << 48.0 << 40.0 << 44.0;
@@ -94,7 +94,7 @@ void tst_VisualDensity::adjustedHeight()
     QCOMPARE(VisualDensity::comfortable().adjustedHeight(base), comfortable);
 }
 
-// theme_data.dart:3457-3461
+// theme_data.dart:3492-3496
 void tst_VisualDensity::adjustedWidth()
 {
     QCOMPARE(VisualDensity::standard().adjustedWidth(64.0), 64.0);
@@ -107,7 +107,7 @@ void tst_VisualDensity::adjustedWidth()
     QCOMPARE(VisualDensity(0.0, -2.0).adjustedHeight(40.0), 32.0);
 }
 
-// The lower bound of the source's clamp (theme_data.dart:3459, :3464)
+// The lower bound of the source's clamp (theme_data.dart:3494, :3499)
 void tst_VisualDensity::neverNegative()
 {
     QCOMPARE(VisualDensity::compact().adjustedHeight(4.0), 0.0);
@@ -121,7 +121,7 @@ void tst_VisualDensity::densityOfPlatform_data()
     QTest::addColumn<Theme::Platform>("platform");
     QTest::addColumn<VisualDensity>("density");
 
-    // VisualDensity.defaultDensityForPlatform, theme_data.dart:3374-3379
+    // VisualDensity.defaultDensityForPlatform, theme_data.dart:3409-3414
     QTest::newRow("android") << Theme::Android << VisualDensity::standard();
     QTest::newRow("fuchsia") << Theme::Fuchsia << VisualDensity::standard();
     QTest::newRow("ios") << Theme::IOS << VisualDensity::standard();
@@ -148,7 +148,7 @@ void tst_VisualDensity::tapTargetSizeOfPlatform_data()
     QTest::addColumn<Theme::Platform>("platform");
     QTest::addColumn<Theme::TapTargetSize>("tapTargetSize");
 
-    // theme_data.dart:479-488
+    // theme_data.dart:481-490
     QTest::newRow("android") << Theme::Android << Theme::Padded;
     QTest::newRow("fuchsia") << Theme::Fuchsia << Theme::Padded;
     QTest::newRow("ios") << Theme::IOS << Theme::Padded;
@@ -216,7 +216,7 @@ void tst_VisualDensity::fromName_data()
 {
     QTest::addColumn<QString>("name");
     QTest::addColumn<VisualDensity>("density");
-    // the source's named densities, theme_data.dart:3327, :3337, :3347
+    // the source's named densities, theme_data.dart:3362, :3372, :3382
     QTest::newRow("standard") << QStringLiteral("standard") << VisualDensity::standard();
     QTest::newRow("comfortable") << QStringLiteral("comfortable") << VisualDensity::comfortable();
     QTest::newRow("compact") << QStringLiteral("compact") << VisualDensity::compact();
@@ -237,7 +237,7 @@ void tst_VisualDensity::unknownName()
 }
 
 // What QML writes is kept between minimumDensity and maximumDensity
-// (theme_data.dart:3311-3314), with a warning
+// (theme_data.dart:3346-3349), with a warning
 void tst_VisualDensity::settersClamp()
 {
     VisualDensity density;

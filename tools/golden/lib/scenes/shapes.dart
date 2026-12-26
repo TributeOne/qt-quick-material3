@@ -1,6 +1,6 @@
 // The M3 shape scale as filled boxes.
 //
-// material_ui 1.13.0 has no public constants for the scale. Each corner size
+// material_ui 1.14.0 has no public constants for the scale. Each corner size
 // below is the literal the package's defaults use for at least one component
 // (files under lib/src/generated/ of the package unless a path is given):
 //

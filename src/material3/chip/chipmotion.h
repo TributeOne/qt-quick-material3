@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the motion of its chips, the controllers of its
 // RawChip and what its render object paints with them (chip.dart), and from the Flutter
 // framework 3.47.9 (https://github.com/flutter/flutter): its Interval and the constant

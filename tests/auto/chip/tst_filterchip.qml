@@ -379,7 +379,7 @@ TestCase {
 
     // The colors of the defaults (generated/filter_chip_defaults_m3.g.dart:35-97), over the
     // opaque surface the chip's Material paints first (material.dart:452-455,
-    // theme_data.dart:546). The content of a disabled chip is drawn at 0x61 of 0xff
+    // theme_data.dart:548). The content of a disabled chip is drawn at 0x61 of 0xff
     // (chip.dart:41, 2089-2101).
     function test_colors_data(): var {
         return [
@@ -696,7 +696,7 @@ TestCase {
     }
 
     // The ink is the theme's, since the chip's InkWell is given no color (chip.dart:
-    // 1392-1409; theme_data.dart:561-562, 595-596): hovered black at 0.04 (white in a dark
+    // 1392-1409; theme_data.dart:563-564, 597-598): hovered black at 0.04 (white in a dark
     // theme), focused at 0.12, the pressed highlight #bcbcbc at 0x66 and the splash #c8c8c8
     // at 0x66, in a dark theme both #cccccc at 0x40. A mouse over the chip shows the hover.
     function test_ink_data(): var {

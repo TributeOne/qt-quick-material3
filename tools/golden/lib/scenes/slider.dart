@@ -4,12 +4,12 @@
 // own. The thumb, the tick marks and the value indicator have no boxes either:
 // they are compared by their pixels.
 //
-// The original's slider is as high as it may be (slider.dart:1801-1803). The
+// The original's slider is as high as it may be (slider.dart:1729-1731). The
 // column sets no limit, so it takes the 48 of its own.
 //
 // A press goes down in the middle of the box, so the value becomes 0.5. The
 // original's slider has no rival for the touch here and takes the value at the
-// press: its tap and its drag are a team (slider.dart:1225-1240), one member of
+// press: its tap and its drag are a team (slider.dart:1153-1168), one member of
 // the gesture arena, which wins at once when it is alone
 // (flutter: gestures/arena.dart:254-275). So the scene has no press delay. The
 // port waits for 100 ms, as the original does in a list. So only a press that is

@@ -9,7 +9,7 @@ import '../scene.dart';
 // the platform changes nothing in a line of text.
 const String _samePlatforms =
     'one platform: picture and parts were identical on ios, macos and android '
-    'with SDK 3.47.9 and package 1.13.0';
+    'with SDK 3.47.9 and package 1.14.0';
 
 const String _sample = 'Hamburg 123';
 

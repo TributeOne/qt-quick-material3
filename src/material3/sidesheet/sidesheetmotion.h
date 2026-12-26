@@ -17,7 +17,7 @@
 // Copyright (C) 2006 The Android Open Source Project. Copyright 2009, The Android Open Source
 // Project.
 // All three are used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md.
-// From Flutter's Material library (the package material_ui 1.13.0,
+// From Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the space between a dialog's actions, which stands in
 // for the space between the sheet's actions (dialog.dart). Copyright 2013 The Flutter Authors.
 // Used under the BSD 3-Clause License, see THIRD_PARTY_NOTICES.md.
@@ -145,7 +145,7 @@ public:
     static constexpr qreal actionsBottomPadding = 24.0;
     static constexpr qreal maxWidth = 400.0;
     // The space between the bottom actions is given by neither origin; it is the nearest part
-    // of the pinned source, the space between a dialog's actions (dialog.dart:887,
+    // of the pinned source, the space between a dialog's actions (dialog.dart:899,
     // DialogButtonBox.qml)
     static constexpr qreal actionsSpacing = 8.0;
 

@@ -15,4 +15,4 @@ dependencies:
   flutter_test:
     sdk: flutter
   # Exactly the version the port follows. No caret.
-  material_ui: 1.13.0
+  material_ui: 1.14.0

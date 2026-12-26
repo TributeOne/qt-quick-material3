@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): what its Slider paints below the
 // thumb: RoundedRectSliderTrackShape and RoundSliderTickMarkShape (slider_parts.dart:427-647)
 // and RoundSliderOverlayShape (slider_value_indicator_shape.dart:190-238).
@@ -13,7 +13,7 @@ import Material3
 
 // The track of a slider, its background: the inactive and the active part, the secondary
 // part, the overlay around the thumb and the tick marks, in the order the source paints them
-// (slider.dart:1857-1916). Not an interface for apps.
+// (slider.dart:1785-1844). Not an interface for apps.
 //
 // Nothing here is in a layout and the implicit size never changes: a new value moves and
 // resizes rectangles, and that is all.
@@ -34,7 +34,7 @@ Item {
     property Item overlayItem: null
 
     // BaseSliderTrackShape.getPreferredRect (slider_parts.dart:224-259): the radius of the
-    // overlay from each end, trackHeight 4 (slider.dart:2261) in the middle
+    // overlay from each end, trackHeight 4 (slider.dart:2189) in the middle
     readonly property real trackLeft: 24
     readonly property real trackRight: Math.max(root.trackLeft, root.width - 24)
     readonly property real trackHeight: 4
@@ -48,7 +48,7 @@ Item {
     readonly property bool rightDrawn: root.thumbCenter < root.trackRight - root.trackHeight / 2
     readonly property real secondaryX: root.trackLeft + (root.mirrored ? 1 - root.secondaryPosition : root.secondaryPosition) * (root.trackRight - root.trackLeft)
 
-    // _minPreferredTrackWidth and the overlay (slider.dart:1254, 1779-1793)
+    // _minPreferredTrackWidth and the overlay (slider.dart:1182, 1707-1721)
     implicitWidth: 144 + 48
     implicitHeight: 48
 
@@ -119,7 +119,7 @@ Item {
     }
 
     // Circles with a quarter of the track's height as their radius (slider_parts.dart:598-604),
-    // on the way of the thumb (slider.dart:1889-1915)
+    // on the way of the thumb (slider.dart:1817-1843)
     Repeater {
         id: ticks
 

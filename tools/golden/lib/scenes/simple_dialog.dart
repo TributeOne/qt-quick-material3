@@ -1,4 +1,4 @@
-// SimpleDialog (lib/src/dialog.dart:1131), opened with showDialog and captured settled, in a
+// SimpleDialog (lib/src/dialog.dart:1145), opened with showDialog and captured settled, in a
 // scene of 400 x 320, which leaves it 320.
 //
 // `options` has two options, `radios` two list tiles with a radio button. `container` is the

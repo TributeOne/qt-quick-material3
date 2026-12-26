@@ -105,7 +105,7 @@ TestCase {
             {
                 tag: "light",
                 brightness: Theme.Light,
-                // 4 % of black over #f3edf7 (theme_data.dart:562), the pixel of
+                // 4 % of black over #f3edf7 (theme_data.dart:564), the pixel of
                 // tools/golden/reference/popup_menu/menu.item_hovered.macos.light.png
                 hovered: Qt.rgba(0xf3 * 0.96 / 255, 0xed * 0.96 / 255, 0xf7 * 0.96 / 255, 1),
                 surface: "#f3edf7"

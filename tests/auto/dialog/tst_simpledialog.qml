@@ -113,7 +113,7 @@ TestCase {
         testCase.clicks = 0;
     }
 
-    // Title 24 + 28, then 12, rows of 8 + 20 + 8, and 16 (dialog.dart:1083, 1138, 1141)
+    // Title 24 + 28, then 12, rows of 8 + 20 + 8, and 16 (dialog.dart:1097, 1152, 1155)
     function test_sizes() {
         const dialog = makeDialog(optionsComponent, {}) as OptionsDialog;
         const closedHeight = dialog.implicitHeight;
@@ -136,7 +136,7 @@ TestCase {
         verify(Qt.colorEqual((dialog.first.labelItem as Label).color, dialog.Theme.colorScheme.onSurface));
         verify(!dialog.flickable.interactive || !dialog.flickable.clip);
 
-        // in steps of 56 (dialog.dart:1325)
+        // in steps of 56 (dialog.dart:1339)
         dialog.second.implicitWidth = 300;
         tryCompare(dialog, "width", 336);
         compare(dialog.first.width, 336);
@@ -149,9 +149,9 @@ TestCase {
         tryVerify(() => dialog.first.height === 56 && dialog.height === height + 20);
     }
 
-    // At the text scale 2 the paddings are a third (_scalePadding, dialog.dart:1267-1275,
-    // 1882-1887): the title's above and to the sides (:1280-1288), the rows' below, and above
-    // without a title (:1305-1315)
+    // At the text scale 2 the paddings are a third (_scalePadding, dialog.dart:1281-1289,
+    // 1896-1901): the title's above and to the sides (:1294-1302), the rows' below, and above
+    // without a title (:1319-1329)
     function test_paddingsAtTextScale() {
         const dialog = makeDialog(optionsComponent, {}) as OptionsDialog;
         dialog.Theme.textScale = 2;

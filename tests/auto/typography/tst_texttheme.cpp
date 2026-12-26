@@ -60,7 +60,7 @@ private slots:
     void cacheEvictsScales();
 };
 
-// The names of TextTheme's styles, in the order of text_theme.dart:143-231
+// The names of TextTheme's styles, in the order of text_theme.dart:191-279
 static const char *const styleNames[] = {
     "displayLarge", "displayMedium", "displaySmall", "headlineLarge", "headlineMedium",
     "headlineSmall", "titleLarge", "titleMedium", "titleSmall", "bodyLarge",
@@ -160,13 +160,13 @@ void tst_TextTheme::familyOfPlatform_data()
     QTest::addColumn<Theme::Platform>("platform");
     QTest::addColumn<QString>("family");
 
-    // typography.dart:252-258 chooses the theme, the lines below are its first family
-    QTest::newRow("android") << Theme::Android << QStringLiteral("Roboto"); // :413
-    QTest::newRow("fuchsia") << Theme::Fuchsia << QStringLiteral("Roboto"); // :413
-    QTest::newRow("windows") << Theme::Windows << QStringLiteral("Segoe UI"); // :605
-    QTest::newRow("linux") << Theme::Linux << QStringLiteral("Roboto"); // :808
-    // CupertinoSystemDisplay (:1032), CupertinoSystemText (:1074) and .AppleSystemUIFont
-    // (:1228) are the source's names for the system font
+    // typography.dart:347-353 chooses the theme, the lines below are its first family
+    QTest::newRow("android") << Theme::Android << QStringLiteral("Roboto"); // :576
+    QTest::newRow("fuchsia") << Theme::Fuchsia << QStringLiteral("Roboto"); // :576
+    QTest::newRow("windows") << Theme::Windows << QStringLiteral("Segoe UI"); // :768
+    QTest::newRow("linux") << Theme::Linux << QStringLiteral("Roboto"); // :971
+    // CupertinoSystemDisplay (:1195), CupertinoSystemText (:1237) and .AppleSystemUIFont
+    // (:1391) are the source's names for the system font
     QTest::newRow("ios") << Theme::IOS << systemFamily();
     QTest::newRow("macos") << Theme::MacOS << systemFamily();
 }
@@ -199,7 +199,7 @@ void tst_TextTheme::appleFamilyIsTheSystemFont()
 
 void tst_TextTheme::linuxHasTheFallbackList()
 {
-    // typography.dart:808 and _helsinkiFontFallbacks, :791-798
+    // typography.dart:971 and _helsinkiFontFallbacks, :954-961
     const QStringList expected = {
         QStringLiteral("Roboto"),      QStringLiteral("Ubuntu"),
         QStringLiteral("Adwaita Sans"), QStringLiteral("Cantarell"),
@@ -228,7 +228,7 @@ void tst_TextTheme::fontFamilyReplacesAll_data()
     QTest::newRow("windows") << Theme::Windows;
 }
 
-// theme_data.dart:604-606
+// theme_data.dart:606-608
 void tst_TextTheme::fontFamilyReplacesAll()
 {
     QFETCH(Theme::Platform, platform);
@@ -251,7 +251,7 @@ void tst_TextTheme::fontFamilyReplacesAll()
 }
 
 // TextTheme.apply(fontFamily:) replaces the family and leaves the fallback families as they
-// are (text_theme.dart:430-431, where theme_data.dart:605 passes no fontFamilyFallback).
+// are (text_theme.dart:678-679, where theme_data.dart:607 passes no fontFamilyFallback).
 void tst_TextTheme::fontFamilyKeepsTheFallbackList()
 {
     const QString family = QStringLiteral("Family A");
@@ -275,8 +275,8 @@ void tst_TextTheme::fontFamilyKeepsTheFallbackList()
     }
 }
 
-// Every style has the color scheme's onSurface, light and dark (typography.dart:231-240
-// with theme_data.dart:602).
+// Every style has the color scheme's onSurface, light and dark (typography.dart:240-245, 371-380
+// with theme_data.dart:604).
 void tst_TextTheme::colors()
 {
     // generated/color_scheme_defaults.g.dart:50 and :102

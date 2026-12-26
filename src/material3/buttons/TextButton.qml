@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
-// https://github.com/flutter/packages): its TextButton (text_button.dart:97) with the
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
+// https://github.com/flutter/packages): its TextButton (text_button.dart:105) with the
 // Material 3 defaults (generated/text_button_defaults_m3.g.dart) on its
 // ButtonStyleButton (button_style_button.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
@@ -24,10 +24,10 @@ import Material3
 // high and wide and the container lies in its middle. A button that is given a size has a
 // container of that size.
 //
-// The colors follow the source's styleFrom (text_button.dart:198-250): each is bound to
+// The colors follow the source's styleFrom (text_button.dart:220-274): each is bound to
 // the default and an app overrides it by assigning. The icon follows foregroundColor, and
 // so does the state layer unless overlayColor is set. A backgroundColor without a
-// disabledBackgroundColor holds for the disabled button too (text_button.dart:233).
+// disabledBackgroundColor holds for the disabled button too (text_button.dart:257).
 //
 // A label too long for the button wraps into lines and the button grows, as in the
 // source; elide makes it one line with an ellipsis instead (see ButtonContent.qml).
@@ -58,10 +58,10 @@ T.Button {
     property color backgroundColor: "#00000000"
     // text_button_defaults_m3.g.dart:33
     property color disabledForegroundColor: Qt.rgba(control.Theme.colorScheme.onSurface.r, control.Theme.colorScheme.onSurface.g, control.Theme.colorScheme.onSurface.b, 0.38)
-    // text_button.dart:233
+    // text_button.dart:257
     property color disabledBackgroundColor: control.backgroundColor
 
-    // The color of the state layer, styleFrom's overlayColor (text_button.dart:240-250):
+    // The color of the state layer, styleFrom's overlayColor (text_button.dart:264-274):
     // shown at 0.1 while pressed, 0.08 while hovered and 0.1 while focused, whatever its
     // own alpha; a fully transparent color switches the state layer off. Follows
     // foregroundColor.
@@ -74,8 +74,8 @@ T.Button {
     property int elide: Text.ElideNone
 
     // Where the icon stands beside the label, the icon constructor's iconAlignment
-    // (text_button.dart:137): TextButton.Start, the default, before it, TextButton.End after it
-    // (text_button.dart:493-503). The paddings stay as they are.
+    // (text_button.dart:149): TextButton.Start, the default, before it, TextButton.End after it
+    // (text_button.dart:604-614). The paddings stay as they are.
     property int iconAlignment: TextButton.Start
 
     // The parts, for measuring and tests
@@ -117,9 +117,9 @@ T.Button {
         minimumWidth: 64
         minimumHeight: 40
         // padding: 12 to the left and right, 8 above and below; at the text scale 2 8 to
-        // the sides and none above and below, at 3 4 to the sides (text_button.dart:459-471);
+        // the sides and none above and below, at 3 4 to the sides (text_button.dart:558-570);
         // with an icon 12 at the start and 16 at the end, 4 to the sides at 2 and 3
-        // (text_button.dart:435-442)
+        // (text_button.dart:534-541)
         paddingStart: control.icon.name !== "" ? geometry.scaledPadding(12, 4, 4) : geometry.scaledPadding(12, 8, 4)
         paddingEnd: control.icon.name !== "" ? geometry.scaledPadding(16, 4, 4) : geometry.scaledPadding(12, 8, 4)
         paddingTop: geometry.scaledPadding(8, 0, 0)
@@ -137,7 +137,7 @@ T.Button {
         iconName: control.icon.name
         // iconSize (text_button_defaults_m3.g.dart:75)
         iconSize: 18
-        // Row.spacing (text_button.dart:488-500)
+        // Row.spacing (text_button.dart:597-611)
         spacing: geometry.iconSpacing
         mirrored: control.mirrored
         iconAtEnd: control.iconAlignment === TextButton.End
@@ -156,7 +156,7 @@ T.Button {
         color: control.enabled ? control.backgroundColor : control.disabledBackgroundColor
         // The control's overlayColor, opaque, at the opacities of the defaults
         // (text_button_defaults_m3.g.dart:39-51) and of styleFrom
-        // (text_button.dart:240-250)
+        // (text_button.dart:264-274)
         overlayColor: control.overlayColor.a > 0 ? Qt.rgba(control.overlayColor.r, control.overlayColor.g, control.overlayColor.b, 1) : "#00000000"
         pressedOpacity: 0.1
         hoverOpacity: 0.08

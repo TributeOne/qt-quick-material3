@@ -83,6 +83,13 @@ public:
     // positionToRectangle()) is in. Its middle is asked: letters of a higher font reach out of
     // their line.
     Q_INVOKABLE int lineAt(const QRectF &rectangle) const;
+    // The first position of the line a position is on, and how far the caret at that line's
+    // end is from the caret at its start: after the last letter, and after a space the line
+    // wraps at, where the editor has the position of that end on the next line; negative in a
+    // line from right to left. The source asks for that end with the affinity upstream
+    // (flutter: widgets/text_selection.dart:660-676).
+    Q_INVOKABLE int lineStart(int position) const;
+    Q_INVOKABLE qreal lineExtent(int position) const;
     // The width of the longest line, which the editor's contentWidth does not tell (LineLayout)
     Q_INVOKABLE qreal longestLine() const;
     // What that would be without a wrap. The text is laid out once more for it.

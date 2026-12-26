@@ -16,7 +16,7 @@ namespace RefreshCircle = Material3::RefreshCircle;
 
 // RefreshIndicator on the test's own clock (ink/steppedscene.h): when a pull begins, arms,
 // refreshes and goes back, told by a scroller of the app's and read from a plain Flickable, and
-// what the circle shows. The lines named are those of refresh_indicator.dart of material_ui 1.13.0.
+// what the circle shows. The lines named are those of refresh_indicator.dart of material_ui 1.14.0.
 class tst_RefreshIndicator : public QObject
 {
     Q_OBJECT

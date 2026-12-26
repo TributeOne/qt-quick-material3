@@ -4,7 +4,7 @@ What each reference under `reference/` shows, and where its numbers come from.
 The general rules (states, time points, parts, fonts) are in
 [README.md](README.md); this file goes through the components.
 
-Sources are cited as file and line of the package `material_ui` 1.13.0, with
+Sources are cited as file and line of the package `material_ui` 1.14.0, with
 paths below its `lib/src/` (`generated/` is `lib/src/generated/`). Lines marked
 "framework" are in the Flutter SDK 3.47.9 below
 `packages/flutter/lib/src/`. "Measured" values are read from the measure files
@@ -14,8 +14,8 @@ Platforms: a scene lists `ios` and `macos` where the two differ, and `macos`
 alone where a capture on `ios`, `macos` and `android` gave identical files
 (`index.json` carries a note on those scenes). The difference between `ios`
 and `macos` is always the same two theme values: the visual density (standard
-on mobile, compact on desktop, `theme_data.dart:3374`) and the tap target size
-(padded on mobile, shrink-wrapped on desktop, `theme_data.dart:478-488`).
+on mobile, compact on desktop, `theme_data.dart:3409`) and the tap target size
+(padded on mobile, shrink-wrapped on desktop, `theme_data.dart:480-490`).
 
 ## Foundation
 
@@ -82,7 +82,7 @@ none in dark. No tolerance is set for these scenes yet.
 ### ink
 
 `ink/ink_well`: an `InkWell` on a 160 x 56 `Material` in `surfaceContainer`;
-light and dark. The splash is `InkRipple` (`theme_data.dart:508-513`; on
+light and dark. The splash is `InkRipple` (`theme_data.dart:510-515`; on
 android the package would use `InkSparkle`).
 
 The `InkWell` gets an overlay color the way the package's M3 components give
@@ -90,7 +90,7 @@ one to theirs: resolved by state in the order pressed, hovered, focused with
 the opacities 0.1, 0.08 and 0.1 (the structure of
 `generated/text_button_defaults_m3.g.dart:39-51`), here of `onSurface`. A bare
 `InkWell` would show the theme's legacy ink colors instead
-(`theme_data.dart:561-562, 595-596`), which no M3 component uses.
+(`theme_data.dart:563-564, 597-598`), which no M3 component uses.
 
 How the overlay color is used (`ink_well.dart`):
 
@@ -222,12 +222,12 @@ and `disabled`, light and dark, `ios` and `macos`. Parts `container`, `label`,
 `icon`, `tap_target`.
 
 - 56 high on both platforms (`generated/fab_defaults_m3.g.dart:21`): the theme's
-  density does not reach it (`floating_action_button.dart:599-620`). Padding 20,
+  density does not reach it (`floating_action_button.dart:708-729`). Padding 20,
   16 before an icon (lines 69-70), icon 24 (line 65), 8 between icon and label
   (line 22), corners 16 (lines 55-57). The tap target is the container's rect.
 - Elevation 6, hovered 8 (lines 13-16). `disabled` looks like `enabled`
-  (`floating_action_button.dart:48-52, 538-542`).
-- `pressed-0150` has two colors: the theme's highlight (`theme_data.dart:595`),
+  (`floating_action_button.dart:55-59, 647-651`).
+- `pressed-0150` has two colors: the theme's highlight (`theme_data.dart:597`),
   since the button names none (`ink_well.dart:1076`), and the splash in
   `onPrimaryContainer` (line 38).
 
@@ -255,20 +255,20 @@ check) or `icon_0..2`, `tap_target` (the button's box). Disabled is
   `TextButton`; its shape is a plain rectangle (line 561) and its minimum size
   TextButton's 64 x 40 (`generated/text_button_defaults_m3.g.dart:69-70`; the
   segmented style's own `minimumSize` is left out, lines 550-570). Paddings 12
-  and 8 (`text_button.dart:465`), with an icon or the check 12 and 16
+  and 8 (`text_button.dart:564`), with an icon or the check 12 and 16
   (`segmented_button.dart:604-614`); icon 18 (defaults line 82), 8 before the
   label (line 623).
 - All segments are as wide as the widest and as high as the tallest
-  (`segmented_button.dart:970-990`); a width given to the button is split
-  equally (lines 975-982). The render object gives each segment tight
-  constraints (lines 1059-1068), so a segment's `Material` is as high as the
+  (`segmented_button.dart:975-995`); a width given to the button is split
+  equally (lines 980-987). The render object gives each segment tight
+  constraints (lines 1064-1073), so a segment's `Material` is as high as the
   whole button, tap target included; what it paints is clipped to the stadium
-  inside the outline's stroke (lines 1085-1103).
+  inside the outline's stroke (lines 1090-1108).
 - The outline is a `StadiumBorder` of `outline` (defaults lines 83-89),
   `onSurface` at 0.12 when disabled, painted into the button's box less the
   tap target's padding: 40 high in a box of 48 on `ios`, 32 on `macos`
-  (lines 683-703, 1082-1084). Dividers of 1 in the same color lie centered on
-  the boundaries, as high as the outline (lines 1137-1145).
+  (lines 683-703, 1087-1089). Dividers of 1 in the same color lie centered on
+  the boundaries, as high as the outline (lines 1142-1150).
 - Colors (defaults lines 19-79): the selected segment `secondaryContainer`
   with `onSecondaryContainer`, the others no fill with `onSurface`, the overlay
   the foreground at 0.1 pressed, 0.08 hovered and 0.1 focused; disabled no
@@ -332,13 +332,13 @@ the state `selected` of `avatar`. `delete_icon` (the glyph of the delete icon,
   0xff (`chip.dart:41, 2089-2101`), the side `onSurface` at 0.12, selected no
   side and a fill of `onSurface` at 0.12. The `Material` below the fill is
   opaque, in the theme's `canvasColor`, `surface` (`material.dart:452-455`,
-  `theme_data.dart:546`). The side is painted twice, by the `Ink` and by the
+  `theme_data.dart:548`). The side is painted twice, by the `Ink` and by the
   `Material` over all it holds (`material.dart:203, 943-949`), so a translucent
   side is denser than its color says.
 - The ink is the theme's: the chip's `InkWell` is given no color
   (`chip.dart:1392-1409`), so hovered is black at 0.04, focused at 0.12, and
   the press a highlight `#bcbcbc` at 0x66 with a splash `#c8c8c8` at 0x66, in
-  dark white and `#cccccc` at 0x40 (`theme_data.dart:561-562, 595-596`). The
+  dark white and `#cccccc` at 0x40 (`theme_data.dart:563-564, 597-598`). The
   splash begins on the chip's middle line wherever the touch is
   (`chip.dart:1550-1571`).
 - `select`: the selection runs 195 ms and the avatar's drawer 150 ms, along
@@ -441,7 +441,7 @@ and in `in_card` `card`, the card's surface.
 - The tile is 2 higher than its list tile and its content, which lie one below
   its top: the padding of its border (`expansion_tile.dart:750`), also while
   the border is transparent. The border is in the theme's `dividerColor`
-  (lines 853-856), the color scheme's `outline` (`theme_data.dart:549`).
+  (lines 853-856), the color scheme's `outline` (`theme_data.dart:551`).
 - Both texts are `onSurface`, the icons `onSurfaceVariant` closed and `primary`
   open (`generated/expansion_tile_defaults_m3.g.dart:18-27`).
 - 200 ms (line 29): the height, the arrow's half turn and the icons' color along
@@ -580,10 +580,10 @@ the pixels show them.
 - There is no `released-<ms>`: the pointer is lifted after 200 ms, the very moment
   at which the port's overlay has just grown.
 - `change-<ms>`: the value is set to 1 right after the first frame. A discrete
-  slider takes 75 ms along `Curves.easeInOut` (`slider.dart:1327-1337`).
+  slider takes 75 ms along `Curves.easeInOut` (`slider.dart:1255-1265`).
 - `disabling-<ms>`: the colors change in 75 ms along `Curves.easeInOut`
-  (`slider.dart:663, 1248`).
-- Colors: `slider.dart:2260-2325`.
+  (`slider.dart:591, 1176`).
+- Colors: `slider.dart:2188-2253`.
 
 ## tabs
 
@@ -709,7 +709,7 @@ and they are the same on `ios` and `macos`.
   fill stays `surfaceContainerHighest` (line 41) and the hover color is
   blended over it (`input_decorator.dart:139, 2188`): the theme's
   `hoverColor`, black in light and white in dark at 4 %
-  (`theme_data.dart:562`), faded in over 15 ms (`input_decorator.dart:207`).
+  (`theme_data.dart:564`), faded in over 15 ms (`input_decorator.dart:207`).
 - The label keeps its color, `onSurfaceVariant`
   (`generated/input_decorator_defaults_m3.g.dart:134-137`).
 - For the border side and the label, focus takes precedence over hover
@@ -808,9 +808,9 @@ barrier is in the picture only.
 - Width: the dialog keeps 40 px to each side (`dialog.dart:35`) and is at
   least 280 wide (`dialog.dart:278`), so in a 360 wide scene it is exactly
   280.
-- It fades in over 150 ms with `Curves.easeOut` (`dialog.dart:1843, 1855`);
-  there is no scaling (`dialog.dart:1357-1364`). The whole dialog fades as one
-  picture (`dialog.dart:1869-1872`): in `fading` the page shows through the
+- It fades in over 150 ms with `Curves.easeOut` (`dialog.dart:1857, 1869`);
+  there is no scaling (`dialog.dart:1371-1378`). The whole dialog fades as one
+  picture (`dialog.dart:1883-1886`): in `fading` the page shows through the
   filled button as much as through the surface.
 - Corner 28 and elevation 6 (`generated/dialog_defaults_m3.g.dart:14-15`).
 - The platforms differ by the buttons only: 40 high on `ios`, 32 on `macos`,
@@ -824,9 +824,9 @@ light); `ios` and `macos`. Parts `container`, `title`, `row_0` and `row_1` (the
 boxes of the rows), `text_0` and `text_1` (their lines). The barrier is in the
 picture only.
 
-- Title 24 from the left, the top and the right (`dialog.dart:1138`), the rows
-  12 below it and 16 above the lower edge (`dialog.dart:1141`).
-- Width in steps of 56 (`dialog.dart:1325`), at least 280.
+- Title 24 from the left, the top and the right (`dialog.dart:1152`), the rows
+  12 below it and 16 above the lower edge (`dialog.dart:1155`).
+- Width in steps of 56 (`dialog.dart:1339`), at least 280.
 
 ## bottom_sheet
 
@@ -1125,7 +1125,7 @@ settled states (in `only_selected` in `enabled` only).
 - The ink is in the icon box, clipped to the stadium
   (`navigation_bar.dart:645-666`), with the theme's hover and focus colors and
   `splashColor` (`ink_well.dart:1076-1078, 1130-1133`,
-  `theme_data.dart:561-562, 596`); no highlight while pressed (line 653).
+  `theme_data.dart:563-564, 598`); no highlight while pressed (line 653).
   The splash of the touch begins 100 ms after it went down (`pressDelay`):
   the tap competes with the tooltip's long press until the deadline
   `kPressTimeout` (framework: `widgets/raw_tooltip.dart:632-650`,
@@ -1244,7 +1244,7 @@ The scenes with the toolbar above the text, the handles and the magnifier are
 rendered with the platform `android`, where the package uses its Material
 selection controls; the port shows them on `ios` as well
 (`text_field.dart:1630-1633, 1668-1671`;
-`adaptive_text_selection_toolbar.dart:313-322`; `magnifier.dart:47-56`).
+`adaptive_text_selection_toolbar.dart:313-322`; `magnifier.dart:52-61`).
 `desktop_toolbar` is rendered with the platform `linux`, where the package
 uses its Material desktop toolbar; the port shows this menu on `macos`,
 because the package gives `macos` only its Cupertino toolbar
@@ -1293,10 +1293,10 @@ Toolbar (`text_selection_toolbar.dart`,
 - Its color is white in light and `0xff424242` in dark as long as the
   scheme's surface is the default one, else the scheme's surface (lines
   753-766); the labels are black or white by the same rule (button file,
-  lines 139-158).
+  lines 141-160).
 - Buttons are rectangular, at least 48 x 48, with 14.5 px of padding at the
   toolbar's ends and 9.5 px between them, weight 400 (button file, lines
-  43-44, 169-177). Measured widths: Cut 48, Copy 50.5, Paste 54.581, Share
+  45-46, 178-186). Measured widths: Cut 48, Copy 50.5, Paste 54.581, Share
   54.656, Select all 80.314; all five 288.052.
 - Where they do not fit, the rest waits behind a "more" button 48 wide; the
   change of size when that opens is animated over 140 ms (line 184). In the
@@ -1317,13 +1317,13 @@ Handles (`text_selection.dart`):
   pointer is at least 48 (framework `widgets/text_selection.dart:2084-2087`).
   `input` is the editable line, as in `text_field`.
 
-Magnifier (`magnifier.dart`): a lens of 77.37 x 37.9 (line 277) with a corner
-radius of 40 (line 286), magnifying 1.25 times (line 287) the point 22 px
-below it (line 284), under a film of ARGB(8, 158, 158, 158) and with a shadow
-of blur 1.5, offset (0, 2), spread 0.75, ARGB(25, 0, 0, 0) (lines 259-267).
+Magnifier (`magnifier.dart`): a lens of 77.37 x 37.9 (line 365) with a corner
+radius of 40 (line 374), magnifying 1.25 times (line 375) the point 22 px
+below it (line 372), under a film of ARGB(8, 158, 158, 158) and with a shadow
+of blur 1.5, offset (0, 2), spread 0.75, ARGB(25, 0, 0, 0) (lines 347-355).
 It appears once the drag of a handle has begun (framework
 `widgets/text_selection.dart:747-753`), without a fade; only a jump to another
-line is animated, over 70 ms (line 63). A drag that is pressed on the painted
+line is animated, over 70 ms (line 68). A drag that is pressed on the painted
 drop, as in this scene, begins after kTouchSlop, 18 px (framework
 `gestures/constants.dart:65`): the handle's tap gives up there and its pan
 wins as the last one in the arena (`gestures/recognizer.dart:651-652,
@@ -1333,7 +1333,7 @@ the glyph edges by their cover instead of pixel by pixel: as wide as the lens,
 1.25 times the line height high and centred in the lens, its baseline the
 line's baseline magnified 1.25 times about the lens centre. The handles stay
 outside the lens on `android`: the magnifier lies under them
-(`magnifier.dart:39-40`; framework `widgets/text_selection.dart:1199-1203`).
+(`magnifier.dart:44-45`; framework `widgets/text_selection.dart:1199-1203`).
 `TextMagnifier.adaptiveMagnifierConfiguration` is a static field whose
 `shouldDisplayHandlesInMagnifier` the first capture that reads it fixes to its
 platform; the scenes make it again for theirs, so an earlier `ios` scene does
@@ -1346,10 +1346,10 @@ Desktop toolbar (`desktop_text_selection_toolbar.dart`,
 `desktop_text_selection_toolbar_button.dart`): 222 wide (line 17), corner 7
 and elevation 1 (lines 53, 55), at least 8 px from the edges (line 16), on
 the default `Material` color. Buttons span the width, with a minimum height
-of 36 (button file, line 69) that the compact density of `linux` reduces to
-the measured 28, a padding of 20, 0, 20, 3 (line 19) and labels of 14 px
-with a letter spacing of -0.15 (lines 12-17), black at 87 % in light and
-white in dark (lines 42-43).
+of 36 (button file, line 78) that the compact density of `linux` reduces to
+the measured 28, a padding of 20, 0, 20, 3 (line 21) and labels of 14 px
+with a letter spacing of -0.15 (lines 14-19), black at 87 % in light and
+white in dark (lines 44-45).
 
 ## wrap
 

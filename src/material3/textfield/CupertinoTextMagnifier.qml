@@ -18,7 +18,7 @@ import QtQuick
 // Short references: magnifier.dart of cupertino_ui. It stands where place() puts it, in the
 // window's root item above the overlay, so that what it shows (sources, the window's items in
 // their order, the overlay with the handles among them) does not hold it: the source shows the
-// handles in it on iOS (material_ui: magnifier.dart:40) and puts it above everything
+// handles in it on iOS (material_ui: magnifier.dart:45) and puts it above everything
 // (flutter: widgets/text_selection.dart:1199-1203).
 //
 // The lens is 80 by 47.5 (:322), rounded by ellipses of 60 by 50 that the size scales down

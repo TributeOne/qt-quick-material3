@@ -4,7 +4,7 @@ Checks the port against the original, scene by scene. A scene is a small piece o
 on a box of a fixed size: a row of color swatches, a button, an open menu. The
 reference under `tools/golden/reference/` holds a picture and a measure file for every
 scene, state, platform and theme; it was generated with the Material library of
-Flutter (package `material_ui` 1.13.0) by `tools/golden`. This tool builds the same
+Flutter (package `material_ui` 1.14.0) by `tools/golden`. This tool builds the same
 scenes with the `Material3` style, captures them the same way and compares.
 
 Three pieces:

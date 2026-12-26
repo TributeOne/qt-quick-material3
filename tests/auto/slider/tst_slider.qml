@@ -23,7 +23,7 @@ TestCase {
         return Math.abs(a.r - b.r) < 0.02 && Math.abs(a.g - b.g) < 0.02 && Math.abs(a.b - b.b) < 0.02;
     }
 
-    // 144 + 48 wide and 48 high (slider.dart:1254, 1779-1793), whatever the value is
+    // 144 + 48 wide and 48 high (slider.dart:1182, 1707-1721), whatever the value is
     function test_size() {
         const control = createStage().control;
         compare(control.implicitWidth, 192);
@@ -129,8 +129,8 @@ TestCase {
         fuzzyCompare(item.x + item.width, 24 + 200 * 0.4, 1e-6);
     }
 
-    // Half a track height less at each end for a discrete slider (slider.dart:1276-1284,
-    // 1889-1915)
+    // Half a track height less at each end for a discrete slider (slider.dart:1204-1212,
+    // 1817-1843)
     function test_ticks() {
         const control = createStage().control;
         const track = control.background as SliderTrack;

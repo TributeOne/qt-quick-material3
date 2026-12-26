@@ -3,7 +3,7 @@
 The reference this port is checked against: for every scene a picture and a
 measure file, produced from the original implementation, the Flutter package
 [`material_ui`](https://pub.dev/packages/material_ui) in exactly version
-1.13.0 on the Flutter SDK 3.47.9. `tools/compare` compares a Qt capture of the
+1.14.0 on the Flutter SDK 3.47.9. `tools/compare` compares a Qt capture of the
 same scene against them.
 
 What every scene shows, with its measures, time points and the place in the

@@ -11,7 +11,7 @@ using Material3::TabPosition;
 using Material3::TabSpan;
 
 // What a TabBar computes from the fractional position, against numbers worked out by hand
-// from tabs.dart (material_ui 1.13.0): while the index changes by itself and while somebody
+// from tabs.dart (material_ui 1.14.0): while the index changes by itself and while somebody
 // drags the value, as a swiped page view will.
 class tst_TabMotion : public QObject
 {

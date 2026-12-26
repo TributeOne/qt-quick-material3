@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the defaults of its Tooltip (tooltip.dart), and from
 // the Flutter framework 3.47.9 (https://github.com/flutter/flutter): the times and the
 // fade of its RawTooltip (widgets/raw_tooltip.dart), the rule of the tooltip's place

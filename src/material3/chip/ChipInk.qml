@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the highlights and the splash of the InkWell of its
 // RawChip (chip.dart, ink_well.dart), in the colors of its ThemeData (theme_data.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
@@ -46,9 +46,9 @@ Item {
 
         anchors.fill: parent
         radius: root.container.radius
-        color: root.Theme.dark ? "#ffffff" : "#000000" // TD:561-562
-        hoverOpacity: 0.04 // TD:562
-        focusOpacity: 0.12 // TD:561
+        color: root.Theme.dark ? "#ffffff" : "#000000" // TD:563-564
+        hoverOpacity: 0.04 // TD:564
+        focusOpacity: 0.12 // TD:563
         hovered: root.begun && root.container.hovered
         focused: root.begun && (root.container.control.visualFocus || root.container.deleteFocused)
     }
@@ -59,9 +59,9 @@ Item {
 
         anchors.fill: parent
         radius: root.container.radius
-        // highlightColor (TD:595); its alpha is the opacity
+        // highlightColor (TD:597); its alpha is the opacity
         color: root.Theme.dark ? "#40cccccc" : "#66bcbcbc"
-        // splashColor (TD:596), for the ripple (ink_well.dart:1132-1135)
+        // splashColor (TD:598), for the ripple (ink_well.dart:1132-1135)
         rippleColor: root.Theme.dark ? "#40cccccc" : "#66c8c8c8"
         pressedOpacity: 1
         pressed: root.begun && root.container.control.down

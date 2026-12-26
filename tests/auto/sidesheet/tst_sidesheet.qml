@@ -834,7 +834,7 @@ TestCase {
     }
 
     // The bottom actions (the site): a bar 72 high at the bottom, the buttons 16 below its
-    // top, from the sheet's start padding 24, 8 between them (dialog.dart:887)
+    // top, from the sheet's start padding 24, 8 between them (dialog.dart:899)
     function test_actions() {
         const room = testCase.createRoom({}, false);
         const sheet = room.sheet;

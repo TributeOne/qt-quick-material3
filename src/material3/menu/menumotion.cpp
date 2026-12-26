@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0) and the Flutter
+// Derived from Flutter's Material library (the package material_ui 1.14.0) and the Flutter
 // framework, see menumotion.h.
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
 // BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are

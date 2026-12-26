@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the constants below are those of its class
 // Durations (generated/motion_defaults_m3.g.dart), with the same names.
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see

@@ -139,7 +139,7 @@ void DialogButtonBoxLayout::arrange()
     }
 
     // the alignment end, downwards, with nothing between the buttons of the column
-    // (dialog.dart:896-900)
+    // (dialog.dart:910-914)
     const OverflowRow row = OverflowRow::of(sizes, width(), m_spacing, m_mirrored);
 
     // Assistive technology reads the items in the order of their stacking: the buttons

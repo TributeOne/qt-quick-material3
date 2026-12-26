@@ -78,7 +78,7 @@ TestCase {
     }
 
     // The same size on every platform: neither density nor tap target change it
-    // (floating_action_button.dart:599-620, generated/fab_defaults_m3.g.dart:21, 65, 69-70)
+    // (floating_action_button.dart:708-729, generated/fab_defaults_m3.g.dart:21, 65, 69-70)
     function test_sizes_data(): list<var> {
         return [
             {
@@ -145,7 +145,7 @@ TestCase {
 
     // The content is laid out without a limit and stands in the middle, so in a button that is
     // too narrow it stands out on both sides, and in a wide one it is centered
-    // (floating_action_button.dart:582-596, 682-737)
+    // (floating_action_button.dart:691-705, 934-989)
     function test_longLabel_data(): list<var> {
         return [
             {
@@ -240,12 +240,12 @@ TestCase {
         compare(container.overlayColor, scheme.onPrimaryContainer);
         compare(container.hoverOpacity, 0.08);
         compare(container.focusOpacity, 0.1);
-        // theme_data.dart:595, ink_well.dart:1076
+        // theme_data.dart:597, ink_well.dart:1076
         compare(container.pressedOverlayColor, Qt.color(data.highlight));
         compare(container.pressedOpacity, 1);
         fuzzyCompare(container.rippleColor.a, 0.1, 0.002);
         verify(Qt.colorEqual(Qt.alpha(container.rippleColor, 1), scheme.onPrimaryContainer));
-        // theme_data.dart:563
+        // theme_data.dart:565
         compare(container.shadowColor, Qt.color("#000000"));
     }
 
@@ -266,7 +266,7 @@ TestCase {
     }
 
     // The colors of an app hold for the label, the icon and the fill, and not for the states
-    // (floating_action_button.dart:518-531)
+    // (floating_action_button.dart:627-640)
     function test_ownColors() {
         const stage = createStage(Theme.IOS, false);
         const button = createButton(stage, "add", {
@@ -280,7 +280,7 @@ TestCase {
         verify(Qt.colorEqual(Qt.alpha(containerOf(button).rippleColor, 1), stage.Theme.colorScheme.onPrimaryContainer));
     }
 
-    // There is no disabled look (floating_action_button.dart:48-52, 538-542)
+    // There is no disabled look (floating_action_button.dart:55-59, 647-651)
     function test_disabled() {
         const stage = createStage(Theme.MacOS, false);
         const button = createButton(stage, "add", {
@@ -367,7 +367,7 @@ TestCase {
         compare(clicks.count, 3);
     }
 
-    // tooltip (floating_action_button.dart:622-624)
+    // tooltip (floating_action_button.dart:543-545)
     function test_tooltip() {
         const stage = createStage(Theme.IOS, false);
         const button = createButton(stage, "add", {

@@ -479,7 +479,7 @@ TestCase {
         scene.popup.open();
         tryCompare(scene.popup, "opened", true);
 
-        // Android's own: standard and padded (theme_data.dart:479-491, :3374-3379)
+        // Android's own: standard and padded (theme_data.dart:481-493, :3409-3414)
         scene.place.Theme.visualDensity = "standard";
         scene.place.Theme.tapTargetSize = Theme.Padded;
         compare(scene.place.Theme.visualDensity.vertical, 0);

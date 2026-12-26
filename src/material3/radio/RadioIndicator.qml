@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the size and the ring of its Radio (radio.dart) with
 // the defaults of Material 3 (generated/radio_defaults_m3.g.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see

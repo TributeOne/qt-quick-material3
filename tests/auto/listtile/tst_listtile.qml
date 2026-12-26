@@ -910,7 +910,7 @@ TestCase {
         compare(subtitle.color, scheme.primary);
         tile.selected = false;
         tile.enabled = false;
-        compare(title.color, "#61000000"); // Colors.black38, theme_data.dart:594
+        compare(title.color, "#61000000"); // Colors.black38, theme_data.dart:596
         compare(subtitle.color, "#61000000");
         tile.enabled = true;
 
@@ -1012,7 +1012,7 @@ TestCase {
             {
                 tag: "light",
                 brightness: Theme.Light,
-                disabled: "#61000000" // Colors.black38, theme_data.dart:594
+                disabled: "#61000000" // Colors.black38, theme_data.dart:596
             },
             {
                 tag: "dark",
@@ -1107,8 +1107,8 @@ TestCase {
     }
 
     // The feedback of the states, in the middle of the container on the surface color. The
-    // source's ListTile has the highlight colors of the theme (theme_data.dart:561-562,
-    // 595): the reference shows (223, 217, 224) for the focused tile in the light theme
+    // source's ListTile has the highlight colors of the theme (theme_data.dart:563-564,
+    // 597): the reference shows (223, 217, 224) for the focused tile in the light theme
     // (one_line.focused.ios.light.png, the surface (254, 247, 255) under black at 0.12).
     // The states are set on the container itself: a press that is held by the test would
     // be given up whenever the desktop takes the window's pointer away.
@@ -1117,11 +1117,11 @@ TestCase {
             {
                 tag: "light",
                 brightness: Theme.Light,
-                overlay: 0 // black, theme_data.dart:561-562
+                overlay: 0 // black, theme_data.dart:563-564
                 ,
-                highlight: 188 // #bcbcbc, theme_data.dart:595
+                highlight: 188 // #bcbcbc, theme_data.dart:597
                 ,
-                splash: 200 // #c8c8c8, theme_data.dart:596
+                splash: 200 // #c8c8c8, theme_data.dart:598
                 ,
                 highlightAlpha: 0x66
             },

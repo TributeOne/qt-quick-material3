@@ -19,7 +19,7 @@
 //
 // The reference shows the tip of the handle in the lens. On Android the
 // original's magnifier lies below the handles and does not show them
-// (shouldDisplayHandlesInMagnifier, material_ui's magnifier.dart:39-40;
+// (shouldDisplayHandlesInMagnifier, material_ui's magnifier.dart:44-45;
 // framework widgets/text_selection.dart:1199-1203), as the port's does. That
 // value is a static field, fixed by the platform under which a field first
 // asks for it; a full run of the generator builds the text fields of iOS
@@ -70,7 +70,7 @@ HandlesScene {
         readonly property Item lens: (scene.field.selectionHandles.magnifier as TextMagnifier)?.lensItem ?? null
         readonly property Item line: scene.field.inputItem
         readonly property rect box: lensText.lens ? scene.lensBox(lensText.lens, lensText.lens.x + lensText.lens.y) : Qt.rect(0, 0, 0, 0)
-        // magnifier.dart:287
+        // magnifier.dart:375
         readonly property real magnification: 1.25
 
         x: lensText.box.x

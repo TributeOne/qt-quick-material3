@@ -2,7 +2,7 @@
 
 The counter gallery: the pages of the gallery (`examples/gallery`) built from the
 original, the Flutter package [`material_ui`](https://pub.dev/packages/material_ui) in
-exactly version 1.13.0 on the Flutter SDK 3.47.9, the versions `tools/golden` pins. The
+exactly version 1.14.0 on the Flutter SDK 3.47.9, the versions `tools/golden` pins. The
 same pages with the same titles in the same order, the same controls in the same states
 and with the same texts, so that the two apps can be held side by side and compared by
 hand: press, ripple, motion, sheets, dialogs

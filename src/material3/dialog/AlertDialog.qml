@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its AlertDialog (dialog.dart:431) with the
 // Material 3 defaults (generated/dialog_defaults_m3.g.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
@@ -30,10 +30,10 @@ import Material3
 // It is the style's Dialog, which says what the surface, the barrier, the place, the size
 // and the keys are, and adds:
 // - icon: the name of an icon as Icon has it, 24 pixels, in the middle above the title,
-//   which is centered then (dialog.dart:800-826, 849). Empty: no icon.
+//   which is centered then (dialog.dart:812-838, 861). Empty: no icon.
 // - iconColor: the color scheme's secondary (dialog_defaults_m3.g.dart:24)
 // - content: a text in bodyMedium and onSurface (dialog_defaults_m3.g.dart:42), which
-//   wraps. Empty: no content, and the title has 20 below it (dialog.dart:833).
+//   wraps. Empty: no content, and the title has 20 below it (dialog.dart:845).
 // - contentContent: an item in place of that text, a TextField for example; the source's
 //   content is a widget (dialog.dart:594):
 //
@@ -44,9 +44,9 @@ import Material3
 //
 //   Where both are set, the item wins and content is not shown, as with titleContent of a
 //   ListTile. The dialog makes the item its child and places it where the text would be,
-//   with the text's paddings (dialog.dart:860-882), and sets its size: as wide as the room
+//   with the text's paddings (dialog.dart:872-894), and sets its size: as wide as the room
 //   between them and as high as its implicitHeight. Its implicitWidth counts for the width
-//   of the dialog (IntrinsicWidth, dialog.dart:930-936). An item that is replaced, or
+//   of the dialog (IntrinsicWidth, dialog.dart:944-950). An item that is replaced, or
 //   taken away with null, is no child any more.
 //
 // title, standardButtons, footer and the signals are Qt's. The source's actions are the
@@ -63,7 +63,7 @@ import Material3
 //
 // Known deviations from the source, beside those of Dialog: icon is a name where the source
 // takes any widget, and a text an app puts into contentContent has the color of its own
-// type, where the source's DefaultTextStyle hands on the color too (dialog.dart:879-880):
+// type, where the source's DefaultTextStyle hands on the color too (dialog.dart:891-892):
 // the style's Label has onSurface, a bare Text does not. Not ported: iconPadding,
 // titlePadding, contentPadding, contentTextStyle, semanticLabel, scrollable.
 // A content that is higher than the window allows is not scrolled, as in the source without
@@ -86,7 +86,7 @@ Dialog {
     readonly property Item iconItem: (control.header as DialogHeader)?.iconItem ?? null
     readonly property Item contentTextItem: contentLabel.showsText ? contentLabel : null
 
-    // Without a text and an item the dialog has no content (dialog.dart:860): an empty
+    // Without a text and an item the dialog has no content (dialog.dart:872): an empty
     // Label is still one line high
     contentWidth: control.contentContent?.implicitWidth ?? contentLabel.implicitWidth
     contentHeight: control.contentContent?.implicitHeight ?? (contentLabel.showsText ? contentLabel.implicitHeight : 0)
@@ -145,7 +145,7 @@ Dialog {
             value: contentLabel.width
         }
 
-        // Flexible (dialog.dart:925): as high as it asks to be, at most the room that the
+        // Flexible (dialog.dart:939): as high as it asks to be, at most the room that the
         // title and the actions leave
         Binding {
             target: control.contentContent

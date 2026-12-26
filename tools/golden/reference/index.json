@@ -4,7 +4,7 @@
   "font": "roboto",
   "source": {
     "package": "material_ui",
-    "version": "1.13.0",
+    "version": "1.14.0",
     "sdk": "3.47.9"
   },
   "scenes": [
@@ -143,7 +143,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -162,7 +162,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -181,7 +181,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -200,7 +200,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -219,7 +219,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -238,7 +238,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -257,7 +257,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -276,7 +276,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -295,7 +295,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -315,7 +315,7 @@
         "dark"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -334,7 +334,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -353,7 +353,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -372,7 +372,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -391,7 +391,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -410,7 +410,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -563,7 +563,7 @@
         "dark"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0 (android with splashFactory forced to InkRipple, the documented deviation of the port; the package uses InkSparkle there)"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0 (android with splashFactory forced to InkRipple, the documented deviation of the port; the package uses InkSparkle there)"
       ]
     },
     {
@@ -586,7 +586,7 @@
       ],
       "notes": [
         "the touch goes down at (24, 16) from the top left corner of the well",
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0 (android with splashFactory forced to InkRipple, the documented deviation of the port; the package uses InkSparkle there)"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0 (android with splashFactory forced to InkRipple, the documented deviation of the port; the package uses InkSparkle there)"
       ]
     },
     {
@@ -2068,7 +2068,7 @@
         "dark"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -2087,7 +2087,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -2106,7 +2106,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -2685,7 +2685,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -2883,7 +2883,7 @@
         "dark"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -2936,7 +2936,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -2955,7 +2955,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -3278,7 +3278,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -3298,7 +3298,7 @@
         "dark"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -3317,7 +3317,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -3339,7 +3339,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -3358,7 +3358,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -3378,7 +3378,7 @@
         "dark"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -3397,7 +3397,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -3419,7 +3419,7 @@
         "light"
       ],
       "notes": [
-        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.13.0"
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
       ]
     },
     {
@@ -3494,7 +3494,7 @@
         "dark"
       ],
       "notes": [
-        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)"
+        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:52-61)"
       ]
     },
     {
@@ -3513,7 +3513,7 @@
         "light"
       ],
       "notes": [
-        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)"
+        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:52-61)"
       ]
     },
     {
@@ -3533,7 +3533,7 @@
         "dark"
       ],
       "notes": [
-        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)"
+        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:52-61)"
       ]
     },
     {
@@ -3552,7 +3552,7 @@
         "light"
       ],
       "notes": [
-        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)"
+        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:52-61)"
       ]
     },
     {
@@ -3572,7 +3572,7 @@
         "dark"
       ],
       "notes": [
-        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)"
+        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:52-61)"
       ]
     },
     {
@@ -3592,7 +3592,7 @@
         "dark"
       ],
       "notes": [
-        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)"
+        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:52-61)"
       ]
     },
     {
@@ -3611,7 +3611,7 @@
         "light"
       ],
       "notes": [
-        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:47-56)"
+        "reference rendered with platform android, where the package uses its Material selection controls; the port shows them on ios as well (text_field.dart:1630-1633, 1668-1671; adaptive_text_selection_toolbar.dart:313-322; magnifier.dart:52-61)"
       ]
     },
     {
@@ -3634,7 +3634,7 @@
         "reason": "knob 16.7 and the cursor's color, native (decision 0024): the handles of the port are larger than the 12 of cupertino_ui (text_selection.dart:17-19) and have the field's primary, where cupertino_ui's are systemBlue (theme.dart:23-35, colors.dart:135-141), so their pixels differ; they are not compared as parts"
       },
       "notes": [
-        "reference rendered with platform ios, where the package uses the Cupertino handles and magnifier of cupertino_ui (text_field.dart:1630-1650; magnifier.dart:36-58); decision 0024"
+        "reference rendered with platform ios, where the package uses the Cupertino handles and magnifier of cupertino_ui (text_field.dart:1630-1650; magnifier.dart:41-63); decision 0024"
       ]
     },
     {
@@ -3653,7 +3653,7 @@
         "light"
       ],
       "notes": [
-        "reference rendered with platform ios, where the package uses the Cupertino handles and magnifier of cupertino_ui (text_field.dart:1630-1650; magnifier.dart:36-58); decision 0024"
+        "reference rendered with platform ios, where the package uses the Cupertino handles and magnifier of cupertino_ui (text_field.dart:1630-1650; magnifier.dart:41-63); decision 0024"
       ]
     },
     {

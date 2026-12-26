@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages), see theme.h.
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
@@ -25,7 +25,7 @@
 
 namespace Material3 {
 
-// What the source's defaultTargetPlatform answers (theme_data.dart:478), decided when the
+// What the source's defaultTargetPlatform answers (theme_data.dart:480), decided when the
 // library is compiled. A system the source does not know counts as Linux.
 static Theme::Platform hostPlatform()
 {
@@ -53,8 +53,8 @@ static_assert(int(ColorScheme::Light) == int(Theme::Light));
 static_assert(int(ColorScheme::Dark) == int(Theme::Dark));
 
 // The scheme of a seed color as ThemeData(colorSchemeSeed:) computes it
-// (theme_data.dart:532-536): ColorScheme.fromSeed with its default variant, tonal spot, and
-// ThemeData's default contrast level, 0 (theme_data.dart:500).
+// (theme_data.dart:534-538): ColorScheme.fromSeed with its default variant, tonal spot, and
+// ThemeData's default contrast level, 0 (theme_data.dart:502).
 //
 // Every item with a Theme object resolves its own scheme, and all items below the one that
 // sets the seed ask for the same: the last few results are kept, so that a change of the
@@ -401,7 +401,7 @@ void Theme::resetSelectionLoupe()
 
 VisualDensity Theme::defaultDensityForPlatform(Platform platform)
 {
-    // theme_data.dart:3375-3378
+    // theme_data.dart:3410-3413
     switch (platform) {
     case Android:
     case IOS:
@@ -417,7 +417,7 @@ VisualDensity Theme::defaultDensityForPlatform(Platform platform)
 
 Theme::TapTargetSize Theme::defaultTapTargetSize(Platform platform)
 {
-    // theme_data.dart:479-488
+    // theme_data.dart:481-490
     switch (platform) {
     case Android:
     case Fuchsia:
@@ -677,21 +677,21 @@ void Theme::resolve()
 {
     const bool dark = m_inputs.brightness == System ? systemIsDark()
                                                     : m_inputs.brightness == Dark;
-    // theme_data.dart:530-538
+    // theme_data.dart:532-540
     const ColorScheme colorScheme = m_inputs.colorSchemeSeed.isValid()
             ? seedColorScheme(m_inputs.colorSchemeSeed, dark)
             : dark ? ColorScheme::dark() : ColorScheme::light();
 
-    // theme_data.dart:599-606, scaled as the source's text is drawn with the TextScaler of
+    // theme_data.dart:601-608, scaled as the source's text is drawn with the TextScaler of
     // its MediaQuery (textstyle.h)
     const TextTheme textTheme = Typography::textTheme(m_inputs.platform, colorScheme,
                                                       m_inputs.fontFamily, m_inputs.textScale,
                                                       m_inputs.nativeTracking,
                                                       m_inputs.nativeLineHeight);
-    // theme_data.dart:491: visualDensity ??= the platform's
+    // theme_data.dart:493: visualDensity ??= the platform's
     const VisualDensity visualDensity =
             m_inputs.visualDensity.value_or(defaultDensityForPlatform(m_inputs.platform));
-    // theme_data.dart:479-488: materialTapTargetSize ??= the platform's
+    // theme_data.dart:481-490: materialTapTargetSize ??= the platform's
     const TapTargetSize tapTargetSize =
             m_inputs.tapTargetSize.value_or(defaultTapTargetSize(m_inputs.platform));
 

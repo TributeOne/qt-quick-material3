@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages) and the Flutter framework 3.47.9
 // (https://github.com/flutter/flutter), see inkripple.h.
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the

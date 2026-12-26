@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): how its TabBarView (tabs.dart,
 // _TabBarViewState) ties its pages to the TabController, and the page on which the
 // framework's PageScrollPhysics comes to rest (Flutter 3.47.9,

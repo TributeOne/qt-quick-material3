@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
-// https://github.com/flutter/packages): the barrier of its showDialog (dialog.dart:1609)
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
+// https://github.com/flutter/packages): the barrier of its showDialog (dialog.dart:1623)
 // and of its showModalBottomSheet (bottom_sheet.dart:1259-1291), and from the Flutter
 // framework (https://github.com/flutter/flutter): how a modal route fades its barrier
 // (widgets/routes.dart), read at 3.41.7, not at the pinned 3.47.9.
@@ -57,7 +57,7 @@ Rectangle {
 
     // A dialog: the source goes from the color without opacity to the color (flutter:
     // widgets/routes.dart:2303-2313), which is this opacity, in the time of the route,
-    // 150 ms (dialog.dart:1843), along barrierCurve, ease, Cubic(0.25, 0.1, 0.25, 1.0)
+    // 150 ms (dialog.dart:1857), along barrierCurve, ease, Cubic(0.25, 0.1, 0.25, 1.0)
     // (flutter: widgets/routes.dart:1872, animation/curves.dart:1513). On the way out
     // the source applies the same curve to a value that runs from 1 to 0, which for an
     // animation from 1 to 0 is the curve turned about its middle,

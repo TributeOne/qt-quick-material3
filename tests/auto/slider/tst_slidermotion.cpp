@@ -138,7 +138,7 @@ void tst_SliderMotion::tickCount_data()
     QTest::newRow("continuous") << 0.0 << 200.0 << 0;
     QTest::newRow("four") << 0.25 << 200.0 << 5;
     QTest::newRow("ten, inexact") << 0.1 << 200.0 << 11;
-    // three times 2 between two of them (SL:1896, SP:598-604)
+    // three times 2 between two of them (SL:1824, SP:598-604)
     QTest::newRow("6 apart") << 0.03 << 200.0 << 34;
     QTest::newRow("closer") << 0.0299 << 200.0 << 0;
     QTest::newRow("no room") << 0.25 << 0.0 << 0;
@@ -211,7 +211,7 @@ void tst_SliderMotion::indicatorShift()
     QCOMPARE(SliderMotion::indicatorShift(box, center, 400.0, textScale), expected);
 }
 
-// SL:1339-1341
+// SL:1267-1269
 void tst_SliderMotion::continuousValueJumps()
 {
     Slider slider;
@@ -227,7 +227,7 @@ void tst_SliderMotion::discreteValueTakes75Milliseconds_data()
     QTest::newRow("all") << 1.0;
 }
 
-// However far (SL:1327-1337)
+// However far (SL:1255-1265)
 void tst_SliderMotion::discreteValueTakes75Milliseconds()
 {
     QFETCH(double, to);
@@ -307,7 +307,7 @@ void tst_SliderMotion::overlay()
     QCOMPARE(slider.motion.elevation(), 6.0);
     QVERIFY(!slider.motion.isAnimating());
     slider.motion.setFocused(false);
-    // without a state it has no color (SL:2304-2316)
+    // without a state it has no color (SL:2232-2244)
     QVERIFY(!slider.motion.isOverlayShown());
     slider.step(50);
     NEAR(slider.motion.elevation(), 1.0 + 5.0 * fastOutSlowIn(0.5), 5 * curveTolerance);
@@ -343,7 +343,7 @@ signals:
     void pressedChanged();
 };
 
-// SL:1682-1690, 1704-1706
+// SL:1610-1618, 1632-1634
 void tst_SliderMotion::indicatorStaysHalfASecond()
 {
     Control control;
@@ -381,7 +381,7 @@ void tst_SliderMotion::indicatorOfALongPress()
     slider.step(100);
     QVERIFY(!slider.motion.isIndicatorShown());
 
-    // a continuous slider has none (onlyForDiscrete, SL:1537-1542)
+    // a continuous slider has none (onlyForDiscrete, SL:1465-1470)
     Slider continuous;
     continuous.motion.setControl(&control);
     continuous.motion.beginInteraction(24.0);
@@ -389,7 +389,7 @@ void tst_SliderMotion::indicatorOfALongPress()
     QVERIFY(!continuous.motion.isIndicatorShown());
 }
 
-// SL:1487-1497, 1523-1533
+// SL:1415-1425, 1451-1461
 void tst_SliderMotion::hoverOfTheThumbOnly()
 {
     Slider slider(0.0, 0.5);
@@ -415,7 +415,7 @@ void tst_SliderMotion::hoverOfTheThumbOnly()
     QCOMPARE(slider.motion.overlayRadius(), 0.0);
 }
 
-// SL:1509-1521
+// SL:1437-1449
 void tst_SliderMotion::focusShowsOverlayAndIndicator()
 {
     Slider slider(0.25);
@@ -436,7 +436,7 @@ void tst_SliderMotion::colors_data()
     QTest::newRow("dark") << true;
 }
 
-// SL:2267-2301, on the way of 75 ms along easeInOut (SL:663, 1248)
+// SL:2195-2229, on the way of 75 ms along easeInOut (SL:591, 1176)
 void tst_SliderMotion::colors()
 {
     QFETCH(bool, dark);

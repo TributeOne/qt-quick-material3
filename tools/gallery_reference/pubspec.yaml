@@ -11,7 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
   # Exactly the version the port follows, as in tools/golden. No caret.
-  material_ui: 1.13.0
+  material_ui: 1.14.0
 
 dev_dependencies:
   flutter_test:

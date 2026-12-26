@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): what its ListTile paints below its content, the
 // fill of its Ink and the highlights and the splash of its InkWell (list_tile.dart,
 // ink_well.dart), in the colors of its ThemeData (theme_data.dart).
@@ -18,7 +18,7 @@ import Material3
 // The source's ListTile is an InkWell that is given no overlay color (list_tile.dart:987-
 // 999), so its highlights and its splash have the colors of the theme and not the state
 // layer opacities of Material 3 (ink_well.dart:1073-1078, 1133-1135). ThemeData gives them
-// without regard to Material 3 (theme_data.dart:561-562, 595-596):
+// without regard to Material 3 (theme_data.dart:563-564, 597-598):
 //
 //     hovered      black or white (dark theme) at 0.04
 //     focused      black or white at 0.12
@@ -72,10 +72,10 @@ Rectangle {
 
     StateLayer {
         anchors.fill: parent
-        // theme_data.dart:561-562
+        // theme_data.dart:563-564
         color: root.Theme.dark ? "#ffffff" : "#000000"
-        hoverOpacity: 0.04 // theme_data.dart:562
-        focusOpacity: 0.12 // theme_data.dart:561
+        hoverOpacity: 0.04 // theme_data.dart:564
+        focusOpacity: 0.12 // theme_data.dart:563
         hovered: root.interactive && root.hovered
         focused: root.interactive && root.focused
     }
@@ -84,9 +84,9 @@ Rectangle {
         id: pressLayer
 
         anchors.fill: parent
-        // highlightColor (theme_data.dart:595); its alpha is the opacity
+        // highlightColor (theme_data.dart:597); its alpha is the opacity
         color: root.Theme.dark ? "#40cccccc" : "#66bcbcbc"
-        // splashColor (theme_data.dart:596), for the ripple (ink_well.dart:1132-1135)
+        // splashColor (theme_data.dart:598), for the ripple (ink_well.dart:1132-1135)
         rippleColor: root.Theme.dark ? "#40cccccc" : "#66c8c8c8"
         pressedOpacity: 1
         pressed: root.interactive && root.pressed

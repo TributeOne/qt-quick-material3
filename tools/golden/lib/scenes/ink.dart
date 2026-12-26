@@ -7,7 +7,7 @@
 // with the opacities 0.1, 0.08 and 0.1, exactly like
 // lib/src/generated/text_button_defaults_m3.g.dart:39-51, here of the color
 // onSurface. A bare InkWell is not used, because without an overlay color it
-// falls back to the theme's legacy ink colors (lib/src/theme_data.dart:561-562
+// falls back to the theme's legacy ink colors (lib/src/theme_data.dart:563-564
 // and 595-596: black or white at 4 % and 12 %, 0x66BCBCBC, 0x66C8C8C8,
 // 0x40CCCCCC), which no M3 component shows and which are not roles of the
 // color scheme.
@@ -24,7 +24,7 @@ import '../scene.dart';
 // picture on each of them.
 const String _samePlatforms =
     'one platform: picture and parts were identical on ios, macos and android '
-    'with SDK 3.47.9 and package 1.13.0 (android with splashFactory forced '
+    'with SDK 3.47.9 and package 1.14.0 (android with splashFactory forced '
     'to InkRipple, the documented deviation of the port; the package uses '
     'InkSparkle there)';
 

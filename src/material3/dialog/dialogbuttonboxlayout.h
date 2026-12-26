@@ -2,7 +2,7 @@
 // Derived from the Flutter framework (https://github.com/flutter/flutter): the layout of
 // its OverflowBar, the render object _RenderOverflowBar (widgets/overflow_bar.dart), as
 // the Material library's AlertDialog uses it for its actions (the package material_ui
-// 1.13.0, https://github.com/flutter/packages, dialog.dart:895-902). The framework's lines
+// 1.14.0, https://github.com/flutter/packages, dialog.dart:909-916). The framework's lines
 // were read at 3.41.7, not at the pinned 3.47.9.
 // Copyright 2014 The Flutter Authors. Copyright 2013 The Flutter Authors. Used under the
 // BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
@@ -23,11 +23,11 @@ namespace Material3 {
 //
 // - in a row at the end edge, in the order the box has them, with the spacing between
 //   them, each centered on the height of the highest (flutter:
-//   widgets/overflow_bar.dart:543-578, with MainAxisAlignment.end, dialog.dart:896);
+//   widgets/overflow_bar.dart:543-578, with MainAxisAlignment.end, dialog.dart:910);
 // - or, when the row is wider than the item, all of them below each other, the first on
 //   top, each at the end edge, with nothing between them (flutter:
 //   widgets/overflow_bar.dart:520-539, with OverflowBarAlignment.end,
-//   VerticalDirection.down and the overflow spacing 0, dialog.dart:898-900).
+//   VerticalDirection.down and the overflow spacing 0, dialog.dart:912-914).
 // Where each one stands is computed by OverflowRow (wrap/overflowrow.h).
 //
 // The end edge is the right one, and the left one when mirrored. Every button has its
@@ -74,7 +74,7 @@ public:
     QQuickItem *box() const { return m_box; }
     void setBox(QQuickItem *box);
 
-    // The space between two buttons of the row (dialog.dart:887, 897)
+    // The space between two buttons of the row (dialog.dart:899, 911)
     qreal spacing() const { return m_spacing; }
     void setSpacing(qreal spacing);
 

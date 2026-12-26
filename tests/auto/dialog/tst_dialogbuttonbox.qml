@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import QtTest
 import Material3
 
-// The style's DialogButtonBox, the source's actions of an AlertDialog (dialog.dart:886-904):
+// The style's DialogButtonBox, the source's actions of an AlertDialog (dialog.dart:898-918):
 // the order of the buttons on every layout of Qt, the row at the end edge with 8 between
 // the buttons, the column when they do not fit (flutter: widgets/overflow_bar.dart,
 // read at 3.41.7), what the box does with buttons an app hides, and the signals that close
@@ -141,8 +141,8 @@ TestCase {
             compare(textsOf(standardFooter), "Cancel,OK");
     }
 
-    // Each button in the order of the box, at the end edge, 8 apart (dialog.dart:887,
-    // 896-897), each in its own size, centered on the highest
+    // Each button in the order of the box, at the end edge, 8 apart (dialog.dart:899,
+    // 910-911), each in its own size, centered on the highest
     function test_row() {
         const dialog = openDialog(threeButtonsComponent, {});
         const footer = dialog.footer as DialogButtonBox;
@@ -182,7 +182,7 @@ TestCase {
     }
 
     // When the row does not fit, all buttons stand below each other, the first on top,
-    // each at the end edge, with nothing between them (dialog.dart:898-900, flutter:
+    // each at the end edge, with nothing between them (dialog.dart:912-914, flutter:
     // widgets/overflow_bar.dart:520-539)
     function test_overflow() {
         const dialog = openDialog(longButtonsComponent, {});
@@ -286,6 +286,106 @@ TestCase {
         compare(dialog.implicitFooterHeight, 0);
         // 24 + 32 + 16 + 20 + 24
         compare(dialog.height, 116);
+    }
+
+    // The actions have nothing above them, 24 where the dialog has neither an icon nor a
+    // title nor content: they are inset from every edge then (dialog.dart:900-908). The
+    // buttons are 32 high on macOS.
+    function test_topPaddingByWhatIsAbove_data(): list<var> {
+        return [
+            {
+                "tag": "buttons only",
+                "component": buttonsOnlyComponent,
+                "topPadding": 24,
+                // 24 + 32 + 24
+                "height": 80
+            },
+            {
+                "tag": "title",
+                "component": titleAndButtonsComponent,
+                "topPadding": 0,
+                // 24 + 32 + 20, then 0 + 32 + 24
+                "height": 132
+            },
+            {
+                "tag": "content",
+                "component": contentAndButtonsComponent,
+                "topPadding": 0,
+                // 16 + 20 + 24, then 0 + 32 + 24
+                "height": 116
+            },
+            {
+                "tag": "icon",
+                "component": iconAndButtonsComponent,
+                "topPadding": 0,
+                // 24 + 24 + 24, then 0 + 32 + 24
+                "height": 128
+            }
+        ];
+    }
+
+    function test_topPaddingByWhatIsAbove(data: var) {
+        const dialog = openDialog(data.component, {});
+        const footer = dialog.footer as DialogButtonBox;
+        verify(footer);
+        compare(footer.topPadding, data.topPadding);
+        compare(footer.leftPadding, 24);
+        compare(footer.rightPadding, 24);
+        compare(footer.bottomPadding, 24);
+        compare(dialog.height, data.height);
+        const button = footer.itemAt(0);
+        compare(box(button).y, box(dialog.background).y + dialog.height - 24 - 32);
+        compare(button.height, 32);
+    }
+
+    // The padding follows what the dialog has while it is open
+    function test_topPaddingFollowsTheTitle() {
+        const dialog = openDialog(buttonsOnlyComponent, {});
+        const footer = dialog.footer as DialogButtonBox;
+        compare(footer.topPadding, 24);
+        compare(dialog.height, 80);
+        dialog.title = "Title";
+        compare(footer.topPadding, 0);
+        tryCompare(dialog, "height", 132);
+        dialog.title = "";
+        compare(footer.topPadding, 24);
+        tryCompare(dialog, "height", 80);
+    }
+
+    // The same before open(): the implicit height is that of the open dialog
+    function test_topPaddingBeforeOpen() {
+        const dialog = createTemporaryObject(buttonsOnlyComponent, testCase) as Dialog;
+        verify(dialog);
+        compare((dialog.footer as DialogButtonBox).topPadding, 24);
+        compare(dialog.implicitHeight, 80);
+    }
+
+    // A padding the app sets stays, as the source's actionsPadding takes the place of the
+    // default with its 24 (dialog.dart:908)
+    function test_topPaddingOfTheApp() {
+        const dialog = openDialog(ownPaddingComponent, {});
+        const footer = dialog.footer as DialogButtonBox;
+        compare(footer.topPadding, 8);
+        // 8 + 32 + 24
+        compare(dialog.height, 64);
+    }
+
+    // A box that is no dialog's footer has nothing above its buttons
+    function test_topPaddingOutsideADialog() {
+        const footer = createTemporaryObject(looseBoxComponent, testCase) as DialogButtonBox;
+        verify(footer);
+        compare(footer.topPadding, 0);
+        // 0 + 32 + 24
+        compare(footer.implicitHeight, 56);
+    }
+
+    // A header an app makes itself stands above the buttons
+    function test_topPaddingBelowAnAppHeader() {
+        const dialog = openDialog(appHeaderComponent, {});
+        const footer = dialog.footer as DialogButtonBox;
+        compare(footer.topPadding, 0);
+        // 40, then 0 + 32 + 24
+        compare(dialog.height, 96);
     }
 
     // A footer an app makes itself, as apps do with a RowLayout: it is placed at the lower
@@ -412,6 +512,106 @@ TestCase {
 
             Label {
                 text: "Supporting text"
+            }
+        }
+    }
+
+    Component {
+        id: buttonsOnlyComponent
+
+        PlainDialog {
+            footer: DialogButtonBox {
+                TextButton {
+                    text: "OK"
+                }
+            }
+        }
+    }
+
+    Component {
+        id: titleAndButtonsComponent
+
+        PlainDialog {
+            title: "Title"
+
+            footer: DialogButtonBox {
+                TextButton {
+                    text: "OK"
+                }
+            }
+        }
+    }
+
+    Component {
+        id: contentAndButtonsComponent
+
+        PlainDialog {
+            Label {
+                text: "Supporting text"
+            }
+
+            footer: DialogButtonBox {
+                TextButton {
+                    text: "OK"
+                }
+            }
+        }
+    }
+
+    Component {
+        id: iconAndButtonsComponent
+
+        AlertDialog {
+            Theme.platform: Theme.MacOS
+            Theme.brightness: Theme.Light
+            icon: "info"
+
+            footer: DialogButtonBox {
+                TextButton {
+                    text: "OK"
+                }
+            }
+        }
+    }
+
+    Component {
+        id: ownPaddingComponent
+
+        PlainDialog {
+            footer: DialogButtonBox {
+                topPadding: 8
+
+                TextButton {
+                    text: "OK"
+                }
+            }
+        }
+    }
+
+    Component {
+        id: looseBoxComponent
+
+        DialogButtonBox {
+            Theme.platform: Theme.MacOS
+
+            TextButton {
+                text: "OK"
+            }
+        }
+    }
+
+    Component {
+        id: appHeaderComponent
+
+        PlainDialog {
+            header: Item {
+                implicitHeight: 40
+            }
+
+            footer: DialogButtonBox {
+                TextButton {
+                    text: "OK"
+                }
             }
         }
     }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the layout and the defaults of its InputDecorator
 // (input_decorator.dart, generated/input_decorator_defaults_m3.g.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
@@ -182,7 +182,7 @@ Item {
 
     // The fill (input_decorator.dart:2173-2182) and the hover color that is blended over it
     // (input_decorator.dart:2184-2189): the theme's hover color, black or white at 4 %
-    // (theme_data.dart:562), for a filled and enabled field only
+    // (theme_data.dart:564), for a filled and enabled field only
     readonly property color interiorColor: root.filled ? root.fillColor : "transparent"
     readonly property color hoverBase: root.Theme.dark ? "white" : "black"
     readonly property color hoverColor: !root.filled || !root.enabled ? "transparent" : root.withOpacity(root.hoverBase, 0.04)

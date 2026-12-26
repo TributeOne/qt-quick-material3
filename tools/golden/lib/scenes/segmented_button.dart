@@ -1,13 +1,13 @@
 // SegmentedButton with three segments. `container` is the stadium of the
 // outline, `segment_<i>` the Material of the TextButton of segment i (as high
 // as the whole button: the render object gives every segment tight
-// constraints, lib/src/segmented_button.dart:1059-1068), `label_<i>` its
+// constraints, lib/src/segmented_button.dart:1064-1073), `label_<i>` its
 // label, `check` (or `icon_<i>`) the icon before it and `tap_target` the
 // outer box of the button.
 //
 // The outline has no box of its own: the render object paints it into the
 // button's box less the padding of the tap target, half above and half below
-// (segmented_button.dart:1082-1084). That padding is computed here as the
+// (segmented_button.dart:1087-1089). That padding is computed here as the
 // button computes it (segmented_button.dart:673-703): the theme's density, the
 // font size of labelLarge, no padding of the style and TextButton's minimum
 // height of 40.
@@ -145,7 +145,7 @@ final List<Scene> segmentedButtonScenes = <Scene>[
       ],
     ),
     // A width given to the button: tight constraints, split into three
-    // equal segments (segmented_button.dart:975-982)
+    // equal segments (segmented_button.dart:980-987)
     builder: (SceneContext context) =>
         SizedBox(width: 320, child: _button(context, _filter, selected: 0)),
   ),

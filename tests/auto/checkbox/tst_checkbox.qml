@@ -96,7 +96,7 @@ TestCase {
 
     // The box: kMinInteractiveDimension 48 where the tap target size is padded (ios,
     // android), 8 less where it is shrinkWrap (the desktop) (checkbox.dart:549-559,
-    // generated/checkbox_defaults_m3.g.dart:127, 130; theme_data.dart:479-487); the box of
+    // generated/checkbox_defaults_m3.g.dart:127, 130; theme_data.dart:481-489); the box of
     // 18 in its middle (checkbox.dart:438, 873)
     function test_size_data(): var {
         return [

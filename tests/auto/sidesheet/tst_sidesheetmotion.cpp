@@ -69,7 +69,7 @@ void tst_SideSheetMotion::layout()
     QCOMPARE(SideSheetMotion::actionsTopPadding, 16.0);
     QCOMPARE(SideSheetMotion::actionsBottomPadding, 24.0);
     QCOMPARE(SideSheetMotion::maxWidth, 400.0);
-    // the nearest part of the pinned source: the actions of a dialog (dialog.dart:887)
+    // the nearest part of the pinned source: the actions of a dialog (dialog.dart:899)
     QCOMPARE(SideSheetMotion::actionsSpacing, 8.0);
 }
 

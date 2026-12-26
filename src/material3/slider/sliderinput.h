@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the tap and the drag of its
-// Slider (slider.dart:1225-1240, 1653-1774), on the recognizers of the Flutter framework
+// Slider (slider.dart:1153-1168, 1581-1702), on the recognizers of the Flutter framework
 // 3.47.9 (https://github.com/flutter/flutter; gesture/dragfilter.h).
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
 // BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
@@ -28,11 +28,11 @@ class SliderMotion;
 // A finger may be meant for the page. The template gets its press, and is pressed from then
 // on, but no more of it: it is told of the places that count, as of those of a mouse.
 // - The value goes to the finger with the release of a tap, after the press timeout of 100 ms
-//   (slider.dart:1747-1749), or when the finger went 18 pixels sideways. The source waits only
+//   (slider.dart:1675-1677), or when the finger went 18 pixels sideways. The source waits only
 //   where something else wants the finger; Qt Quick cannot tell whether something else does.
 // - A tap counts where it began (TapDownDetails, flutter: gestures/tap.dart:722-726).
 // - A drag after the press timeout goes on from the value set there: the way up to the 18
-//   pixels does not count (slider.dart:1654, 1714-1741; flutter:
+//   pixels does not count (slider.dart:1582, 1642-1669; flutter:
 //   gestures/monodrag.dart:805-808), so the thumb stays that much behind the finger.
 // - A finger that went too far up or down after the press timeout and that nobody took
 //   changes nothing more, and the interaction ends with its release.

@@ -1,5 +1,5 @@
 // AlertDialog, opened with showDialog and captured settled (the route fades
-// in over 150 ms with Curves.easeOut, lib/src/dialog.dart:1843 and 1855).
+// in over 150 ms with Curves.easeOut, lib/src/dialog.dart:1857 and 1869).
 //
 // The scene is 360 wide, like a phone: the dialog keeps 40 px to each side
 // (_defaultInsetPadding, dialog.dart:35) and is at least 280 wide
@@ -9,7 +9,7 @@
 // painted boxes of the two buttons. The barrier is in the picture only.
 //
 // `fading` is captured on its way in, with a filled button as the second: the
-// route's FadeTransition fades the dialog as one picture (dialog.dart:1869), so
+// route's FadeTransition fades the dialog as one picture (dialog.dart:1883), so
 // the page shows through the button as much as through the surface.
 
 import 'package:flutter_test/flutter_test.dart';

@@ -204,7 +204,7 @@ void tst_ListTileLayout::reference()
     QFETCH(QPointF, leadingAt);
     QFETCH(QPointF, trailingAt);
 
-    // theme_data.dart:3374-3379: standard on ios, compact on macos
+    // theme_data.dart:3409-3414: standard on ios, compact on macos
     ListTileLayout::Input in = input(compactDensity ? VisualDensity::compact()
                                                     : VisualDensity::standard(),
                                      lines);

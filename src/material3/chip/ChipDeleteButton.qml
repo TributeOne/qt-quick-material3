@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the delete button its RawChip builds around the
 // delete icon (chip.dart:1247-1305) and where the chip's render object hands a tap to it
 // (chip.dart:1886-1909, 2377-2414), and from the Flutter framework 3.47.9

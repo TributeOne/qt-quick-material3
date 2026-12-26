@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its Slider (slider.dart) with the defaults of
-// Material 3 of 2023, which are its default look (slider.dart:873-875, 2260-2350).
+// Material 3 of 2023, which are its default look (slider.dart:801-803, 2188-2267).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
@@ -32,7 +32,7 @@ import Material3
 //
 // label is the source's: a text for the value, shown in the value indicator above the thumb
 // of a discrete slider while it is dragged, at least for 500 ms, and while it has the focus
-// of the keyboard. As in the source (slider.dart:2025-2027) it is also the name for assistive
+// of the keyboard. As in the source (slider.dart:1953-1955) it is also the name for assistive
 // technology until an app sets Accessible.name, which a slider with a label needs: the label
 // says how much, not of what.
 //
@@ -42,7 +42,7 @@ import Material3
 // An app that follows every value uses moved(), or value with live. One that acts on the
 // last value only, to seek for example, uses changeEnded(), the source's onChangeEnd: it
 // comes once after a tap, a drag and each step of a key or a wheel, also when the gesture
-// was taken away in the middle of a drag (slider.dart:1233, 1694-1708), and value is then
+// was taken away in the middle of a drag (slider.dart:1161, 1622-1636), and value is then
 // what the user saw last, unless the app has written its own in between, as a Binding does
 // that is on while the slider is not pressed: such an app keeps the value of moved().
 // Nothing is throttled here. moved() of a pointer comes only while the slider is pressed,
@@ -65,10 +65,10 @@ import Material3
 // A stylus is treated as a mouse. With from and to the same the source's slider is disabled;
 // here the app says so.
 //
-// The value indicator's text follows Theme.textScale up to 1.3 (slider.dart:1010-1017).
+// The value indicator's text follows Theme.textScale up to 1.3 (slider.dart:938-945).
 //
 // Assistive technology gets the value as a number: Qt has no text for the value of a slider,
-// where the source gives a percentage (slider.dart:2042-2056).
+// where the source gives a percentage (slider.dart:1970-1984).
 T.Slider {
     id: control
 
@@ -99,13 +99,13 @@ T.Slider {
 
     // The thumb's center goes from 24, the radius of the overlay, to as far from the other
     // end (slider_parts.dart:224-259), in a discrete slider half a track height less at each
-    // end (slider.dart:1276-1284, 1973-1991). The template takes the way of the handle
+    // end (slider.dart:1204-1212, 1901-1919). The template takes the way of the handle
     // between the paddings for the range, so these are 24 less half of the handle.
     leftPadding: control.division > 0 ? 16 : 14
     rightPadding: control.division > 0 ? 16 : 14
 
     // A press asks for no focus, as in the source, which asks for it for assistive technology
-    // only (slider.dart:996, 2067). So a text field keeps it, and the on-screen keyboard
+    // only (slider.dart:924, 1995). So a text field keeps it, and the on-screen keyboard
     // stays. The template takes it on every platform but macOS (Qt 6.11.3:
     // qquickslider.cpp:260-264).
     focusPolicy: Qt.TabFocus
@@ -116,10 +116,10 @@ T.Slider {
     Accessible.onIncreaseAction: core.step(1, control.adjustmentUnit)
     Accessible.onDecreaseAction: core.step(-1, control.adjustmentUnit)
 
-    // _adjustmentUnit (slider.dart:1544-1557)
+    // _adjustmentUnit (slider.dart:1472-1485)
     readonly property real adjustmentUnit: control.Theme.platform === Theme.IOS || control.Theme.platform === Theme.MacOS ? 0.1 : 0.05
 
-    // The four arrows (slider.dart:684-690, 780-793). The template knows two of them, steps
+    // The four arrows (slider.dart:612-618, 708-721). The template knows two of them, steps
     // by 0.1 whatever the range is, and is pressed until the key is let go.
     Keys.onUpPressed: core.step(1, control.adjustmentUnit)
     Keys.onDownPressed: core.step(-1, control.adjustmentUnit)

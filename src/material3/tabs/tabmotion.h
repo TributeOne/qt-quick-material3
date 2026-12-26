@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): what its TabBar (tabs.dart) computes from the value
 // of its TabController (tab_controller.dart): the place of the indicator
 // (_IndicatorPainter), the colors of the labels (_TabStyle, _ChangeAnimation,

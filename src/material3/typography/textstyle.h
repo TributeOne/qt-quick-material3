@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): what the styles of its text theme set of the
 // framework's TextStyle (flutter 3.47.9: painting/text_style.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see

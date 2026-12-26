@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # The sources this project is ported from, at the versions it follows. This file is the one
 # place where they are written down: documents and tools refer to it and do not repeat the
-# versions. A source reference in the code ("theme_data.dart:478") means that file and line
+# versions. A source reference in the code ("theme_data.dart:480") means that file and line
 # at the version given here. Moving to a newer version is a change of this file together
 # with every value that changed (docs/decisions/0001).
 
 # The Material library of Flutter, as the package material_ui on pub.dev. File and line
 # references without another name mean this package, below lib/src/.
-set(MATERIAL3_PIN_MATERIAL_UI_VERSION "1.13.0")
+set(MATERIAL3_PIN_MATERIAL_UI_VERSION "1.14.0")
 set(MATERIAL3_PIN_MATERIAL_UI_URL
     "https://pub.dev/api/archives/material_ui-${MATERIAL3_PIN_MATERIAL_UI_VERSION}.tar.gz")
 set(MATERIAL3_PIN_MATERIAL_UI_SHA256
-    "a18af9f26adffed477925df0217e9a34e0ec932c5a67cc5588a7fa1e21e1cad7")
+    "78e38fa3f51c5210da9f4880a5ced6104286d03bec9852bc36339f204e80c626")
 
 # The Flutter framework, for values that live below the Material library: animation curves,
 # the painting of shadows, the fonts of each platform. References name it explicitly

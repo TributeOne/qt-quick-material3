@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the persistent bottom sheet of its Scaffold,
 // Scaffold.bottomSheet (scaffold.dart:2522-2577, 2615-2746), with the Scaffold's layout of
 // it (scaffold.dart:1250-1269, 3253-3274), _StandardBottomSheet (scaffold.dart:3500-3653),

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the TextButton its SegmentedButton builds for each
 // segment (segmented_button.dart:579-658) with the Material 3 defaults of the segmented
 // button (generated/segmented_button_defaults_m3.g.dart) over those of TextButton
@@ -18,16 +18,16 @@ import Material3
 // generated/segmented_button_defaults_m3.g.dart.
 //
 // The source makes each segment a TextButton (SB:630-645) with the style of the segmented
-// button laid over that of TextButton (SB:550-574, 710-711). What follows from that:
+// button laid over that of TextButton (SB:550-574, 710-716). What follows from that:
 // - The size is a TextButton's: at least 64 x 40, changed by the visual density, and the
 //   tap target of the theme (text_button_defaults_m3.g.dart:69-70; SB:550-570 leaves the
 //   style's minimumSize out). The paddings are 12 and 8 without an icon
-//   (text_button.dart:465) and 12 at the start, 16 at the end with one (SB:604-614), and
-//   shrink with the text scale as a TextButton's (text_button.dart:459-471, SB:600-614). The
+//   (text_button.dart:564) and 12 at the start, 16 at the end with one (SB:604-614), and
+//   shrink with the text scale as a TextButton's (text_button.dart:558-570, SB:600-614). The
 //   SegmentedButton gives every segment the same size, so the segment is always given its
 //   size.
 // - The shape is a rectangle without rounded corners (SB:561). The SegmentedButton clips
-//   its segments, all they draw, to the stadium inside its outline (SB:1082-1103): only the
+//   its segments, all they draw, to the stadium inside its outline (SB:1087-1108): only the
 //   outer ends are rounded, and nothing reaches the outline's stroke or the room of the tap
 //   target above and below it. Here the container is that clipped area: the insets take it
 //   in from the segment's box, by verticalInset above and below and by 1 at an outer end,
@@ -37,7 +37,7 @@ import Material3
 //   clips the segments to the stadium itself (SegmentedButton.qml). The ripple still grows
 //   in the TextButton's whole box, the segment's box with the tap target: the
 //   SegmentedButton gives its children that height
-//   (segmented_button.dart:1055-1068), the tap target's padding hands it on to the
+//   (segmented_button.dart:1060-1073), the tap target's padding hands it on to the
 //   InkWell (button_style_button.dart:725-731), and the ripple takes its target radius and
 //   middle from the InkWell's box (ink_ripple.dart:43-53, 239-244).
 // - The colors are those of DEF for the segment's states, selected included: the fill only
@@ -85,7 +85,7 @@ T.Button {
 
     // What the container is taken in from the top and the bottom of the segment: half of
     // the SegmentedButton's padding of the tap target and the outline's stroke
-    // (SB:1082-1088)
+    // (SB:1087-1093)
     property real verticalInset: 0
 
     // The parts, for measuring and tests
@@ -103,7 +103,7 @@ T.Button {
 
     implicitWidth: geometry.implicitWidth
     implicitHeight: geometry.implicitHeight
-    // The clip of SB:1085-1103: 1 in at the outer ends, the stroke's inset
+    // The clip of SB:1090-1108: 1 in at the outer ends, the stroke's inset
     // (flutter: painting/borders.dart:303, painting/stadium_border.dart:86-91)
     leftInset: control.leftEnd ? 1 : 0
     rightInset: control.rightEnd ? 1 : 0
@@ -175,7 +175,7 @@ T.Button {
         minimumWidth: 64
         minimumHeight: 40
         // padding: 12 to the left and right, 8 above and below, scaled as a TextButton's
-        // (text_button.dart:459-471); with an icon, the check or one beside a label, 12 at the
+        // (text_button.dart:558-570); with an icon, the check or one beside a label, 12 at the
         // start and 16 at the end, 4 to the sides at the text scale 2 and 3 (SB:588, 600-614);
         // an icon in the label's place is no icon there
         paddingStart: control.icon.name !== "" ? geometry.scaledPadding(12, 4, 4) : geometry.scaledPadding(12, 8, 4)
@@ -226,7 +226,7 @@ T.Button {
         focusOpacity: 0.1
         // the ripple in the segment's whole box, the container's insets around it
         rippleRect: Qt.rect(-control.leftInset, -control.topInset, control.width, control.height)
-        // a rectangle (SB:561) rounded at the outer ends by the clip (SB:1085-1103)
+        // a rectangle (SB:561) rounded at the outer ends by the clip (SB:1090-1108)
         radius: 0
         topLeftRadius: control.leftEnd ? control.cornerRadius : 0
         bottomLeftRadius: control.leftEnd ? control.cornerRadius : 0

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the row of its ListTile (list_tile.dart) with the
 // defaults of Material 3 (generated/list_tile_defaults_m3.g.dart), a tile of one line.
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
@@ -41,7 +41,7 @@ import Material3
 // - highlighted is a selected ListTile: no fill in Material 3, the text and the icon in the
 //   selected color, the color scheme's primary (generated/list_tile_defaults_m3.g.dart:39,
 //   list_tile.dart:836, 856-895). A disabled delegate has the theme's disabled color, black
-//   or white at 38 %, for both (list_tile.dart:856-895, theme_data.dart:594), takes no
+//   or white at 38 %, for both (list_tile.dart:856-895, theme_data.dart:596), takes no
 //   input and shows no state. checked is not drawn: a ListTile has no such state.
 // - An app's own contentItem replaces the default one and fills the room inside the
 //   paddings. The style cannot color an app's items: an app reads highlighted and enabled

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its popup menu, the _PopupMenu, the
 // _PopupMenuRoute and the _PopupMenuRouteLayout (popup_menu.dart), with the defaults of
 // generated/popup_menu_defaults_m3.g.dart. Lines of the Flutter framework

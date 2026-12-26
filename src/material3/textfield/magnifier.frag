@@ -62,7 +62,7 @@ void main()
     // The picture, on the window's color: what lies behind every item of the source's scene
     vec4 picture = texture(source, point / lensSize);
     vec4 scene = picture + backdrop * (1.0 - picture.a);
-    // under the film (material_ui: magnifier.dart:355-362), clipped with antialiasing
+    // under the film (material_ui: magnifier.dart:443-450), clipped with antialiasing
     // (ClipPath.shape, flutter: widgets/magnifier.dart:525-535)
     vec4 lens = (film + scene * (1.0 - film.a)) * coverage(distance);
 
@@ -72,7 +72,7 @@ void main()
     // is taken across the outline only, which is exact for a straight edge and close where the
     // radius is many times the sigma, as here. Drawn over the lens and cut off with a hard edge
     // where the lens is (_NegativeClip with Clip.hardEdge, flutter: widgets/magnifier.dart:
-    // 539-573; material_ui: magnifier.dart:268).
+    // 539-573; material_ui: magnifier.dart:356).
     float shadowDistance = roundedRectangleDistance(point - halfLens - shadowOffset,
                                                     halfLens + shadowSpread, shadowRadius);
     float shadowShare = 0.5 * (1.0 - erf(shadowDistance / (sqrt(2.0) * shadowSigma)));

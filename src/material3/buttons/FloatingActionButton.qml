@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its FloatingActionButton.extended
-// (floating_action_button.dart:238) with the Material 3 defaults
+// (floating_action_button.dart:251) with the Material 3 defaults
 // (generated/fab_defaults_m3.g.dart) on its RawMaterialButton (button.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
@@ -18,20 +18,20 @@ import Material3
 // before the label; enabled, clicked() and pressAndHold() as with every button.
 // foregroundColor and backgroundColor are bound to the defaults and an app overrides them
 // by assigning. The state layer keeps the color of the defaults, as in the source
-// (floating_action_button.dart:526-531). tooltip is the source's tooltip: a Tooltip with
-// that message (floating_action_button.dart:622-624), which is the button's description.
+// (floating_action_button.dart:635-640). tooltip is the source's tooltip: a Tooltip with
+// that message (floating_action_button.dart:543-545), which is the button's description.
 //
 // It is 56 high on every platform and as wide as its content with the padding: the source
 // gives it neither the theme's visual density nor room for more lines
-// (generated/fab_defaults_m3.g.dart:21, floating_action_button.dart:599-620). The control is
+// (generated/fab_defaults_m3.g.dart:21, floating_action_button.dart:708-729). The control is
 // the tap target and the background the container; they differ only where the theme pads tap
 // targets and a label is so short that the container is narrower than that. In a button that
 // is given less width than its content has, the content keeps its size and stands out on both
-// sides (_ChildOverflowBox, floating_action_button.dart:682-737).
+// sides (_ChildOverflowBox, floating_action_button.dart:934-989).
 //
 // A disabled button looks like an enabled one, the source says so itself
-// (floating_action_button.dart:48-52): the colors stay and so does the elevation, which is
-// the one at rest (disabledElevation ?? elevation, :538-542).
+// (floating_action_button.dart:55-59): the colors stay and so does the elevation, which is
+// the one at rest (disabledElevation ?? elevation, :647-651).
 //
 // Where it stands is the app's. The source's Scaffold puts it at endFloat
 // (scaffold.dart:53-54): 16 from the edge at the end and 16 from the bottom
@@ -127,7 +127,7 @@ T.Button {
         text: control.text
         font: control.font
         lineHeight: control.Theme.textTheme.labelLarge.pixelLineHeightFor(control.font.pixelSize)
-        // the same while disabled (floating_action_button.dart:518-521, 552-556)
+        // the same while disabled (floating_action_button.dart:627-630, 661-665)
         color: control.foregroundColor
         iconName: control.icon.name
         // iconSize (fab_defaults_m3.g.dart:65)
@@ -146,7 +146,7 @@ T.Button {
         id: sensor
     }
 
-    // floating_action_button.dart:622-624
+    // floating_action_button.dart:543-545
     AttachedTooltip {
         target: control
         message: control.tooltip
@@ -164,7 +164,7 @@ T.Button {
         focusOpacity: 0.1
         // While pressed the highlight and the ripple have a color each, with their opacity in
         // the alpha: the source gives its button no highlightColor, so it is the theme's
-        // (floating_action_button.dart:599-620, ink_well.dart:1076, theme_data.dart:595), and
+        // (floating_action_button.dart:708-729, ink_well.dart:1076, theme_data.dart:597), and
         // splashColor is onPrimaryContainer at 0.1 (fab_defaults_m3.g.dart:38)
         pressedOverlayColor: control.Theme.dark ? "#40cccccc" : "#66bcbcbc"
         rippleColor: Qt.alpha(control.Theme.colorScheme.onPrimaryContainer, 0.1)
@@ -172,7 +172,7 @@ T.Button {
         // elevation, focusElevation and highlightElevation are 6, hoverElevation 8
         // (fab_defaults_m3.g.dart:13-16); a press counts before a hover (button.dart:332-348)
         elevation: sensor.hovered && !control.down ? 8 : 6
-        // the theme's shadowColor (button.dart:387, theme_data.dart:563)
+        // the theme's shadowColor (button.dart:387, theme_data.dart:565)
         shadowColor: "#000000"
     }
 }

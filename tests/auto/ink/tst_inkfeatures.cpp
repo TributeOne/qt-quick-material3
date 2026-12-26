@@ -344,7 +344,7 @@ void tst_InkFeatures::rippleRect()
     // The ripple may take its target radius and the middle it moves to from a box other
     // than the item: the source's ripple takes them from the InkWell's box (ink_ripple.dart:
     // 43-53, 238-244), which a SegmentedButton clips to less than that box
-    // (segmented_button.dart:1085-1103). An empty box is the item.
+    // (segmented_button.dart:1090-1108). An empty box is the item.
     InkFeatures ink;
     setUp(ink);
     QCOMPARE(ink.rippleRect(), QRectF());

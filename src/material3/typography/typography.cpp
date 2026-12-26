@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages), see typography.h.
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
@@ -57,21 +57,21 @@ enum FamilyTheme {
     Helsinki,
 };
 
-// Typography._withPlatform, typography.dart:252-258
+// Typography._withPlatform, typography.dart:347-353
 static FamilyTheme familyThemeOf(Theme::Platform platform)
 {
     switch (platform) {
     case Theme::IOS:
-        return Cupertino; // :253
+        return Cupertino; // :348
     case Theme::Android:
     case Theme::Fuchsia:
-        return MountainView; // :254-255
+        return MountainView; // :349-350
     case Theme::Windows:
-        return Redmond; // :256
+        return Redmond; // :351
     case Theme::MacOS:
-        return RedwoodCity; // :257
+        return RedwoodCity; // :352
     case Theme::Linux:
-        return Helsinki; // :258
+        return Helsinki; // :353
     }
     return MountainView;
 }
@@ -86,26 +86,26 @@ static Families familiesOf(FamilyTheme theme)
 {
     switch (theme) {
     case MountainView:
-        // blackMountainView and whiteMountainView, typography.dart:413, :509
+        // blackMountainView and whiteMountainView, typography.dart:576, :672
         return { { QStringLiteral("Roboto") }, {} };
     case Redmond:
-        // blackRedmond and whiteRedmond, typography.dart:605, :701
+        // blackRedmond and whiteRedmond, typography.dart:768, :864
         return { { QStringLiteral("Segoe UI") }, {} };
     case Helsinki:
-        // blackHelsinki and whiteHelsinki, typography.dart:808-809, :919-920, with
-        // _helsinkiFontFallbacks, :791-798
+        // blackHelsinki and whiteHelsinki, typography.dart:971-972, :1082-1083, with
+        // _helsinkiFontFallbacks, :954-961
         return { { QStringLiteral("Roboto") },
                  { QStringLiteral("Ubuntu"), QStringLiteral("Adwaita Sans"),
                    QStringLiteral("Cantarell"), QStringLiteral("DejaVu Sans"),
                    QStringLiteral("Liberation Sans"), QStringLiteral("Arial") } };
     case Cupertino:
         // blackCupertino and whiteCupertino name CupertinoSystemDisplay for displayLarge to
-        // titleLarge (typography.dart:1032-1068) and CupertinoSystemText for the others
-        // (:1074-1116). Both are the framework's names for the one system font, at large
+        // titleLarge (typography.dart:1195-1231) and CupertinoSystemText for the others
+        // (:1237-1279). Both are the framework's names for the one system font, at large
         // and at small sizes (flutter: painting/text_style.dart:473-478). Core Text picks
         // the cut for a size by itself; for the first seven see opticalSizeOf().
     case RedwoodCity:
-        // blackRedwoodCity and whiteRedwoodCity, typography.dart:1228, :1326:
+        // blackRedwoodCity and whiteRedwoodCity, typography.dart:1391, :1489:
         // .AppleSystemUIFont, the system font by its name on macOS.
         //
         // On a system that is not Apple's the source's names match no font and the text
@@ -156,9 +156,9 @@ TextTheme Typography::textTheme(Theme::Platform platform, const ColorScheme &col
     static_assert(std::size(englishLike) == TextTheme::StyleCount);
 
     // Typography.material2021 gives its "black" text theme the scheme's onSurface when the
-    // scheme is light and its "white" one when the scheme is dark (typography.dart:231-240),
-    // and ThemeData takes the black one for a light theme and the white one for a dark
-    // theme (theme_data.dart:602). So every style has onSurface, whatever the brightness:
+    // scheme is light and its "white" one when the scheme is dark (typography.dart:240-245,
+    // 371-380), and ThemeData takes the black one for a light theme and the white one for a
+    // dark theme (theme_data.dart:604). So every style has onSurface, whatever the brightness:
     // the styles of Material 3 do not differ in color.
     const QColor color = colorScheme.onSurface();
     const FamilyTheme familyTheme = familyThemeOf(platform);
@@ -206,9 +206,9 @@ TextTheme Typography::textTheme(Theme::Platform platform, const ColorScheme &col
     }
 
     Families families = familiesOf(familyTheme);
-    // theme_data.dart:604-606: TextTheme.apply(fontFamily:) replaces the family of every
+    // theme_data.dart:606-608: TextTheme.apply(fontFamily:) replaces the family of every
     // style and, without a fontFamilyFallback, leaves the fallback families
-    // (text_theme.dart:430-431)
+    // (text_theme.dart:678-679)
     if (!fontFamily.isEmpty())
         families.family = { fontFamily };
     const QStringList all = families.family + families.fallback;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its NavigationBar (navigation_bar.dart:118) with the
 // defaults of Material 3 (generated/navigation_bar_defaults_m3.g.dart), inside the insets its
 // Scaffold (scaffold.dart) leaves it.

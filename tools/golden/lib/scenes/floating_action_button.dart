@@ -1,4 +1,4 @@
-// FloatingActionButton.extended (lib/src/floating_action_button.dart:238), with
+// FloatingActionButton.extended (lib/src/floating_action_button.dart:251), with
 // its label alone and with an icon.
 //
 // `container` is the Material the button paints, `tap_target` the outer box of

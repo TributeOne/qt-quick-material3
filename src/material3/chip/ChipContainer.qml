@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the Material, the Ink and the InkWell its RawChip
 // builds a chip of (chip.dart, material.dart, ink_well.dart), in the colors of its ThemeData
 // (theme_data.dart).
@@ -25,16 +25,16 @@ import Material3
 //   there is one to see, an elevation on its way together with a shadow color on its way,
 //   and stays, as a button's (buttons/ButtonContainer.qml).
 // - The chip's Material (C:1385-1391) has no color of its own, so it is filled in the
-//   theme's canvasColor, the color scheme's surface (M:452-455, TD:546): a flat chip that is
+//   theme's canvasColor, the color scheme's surface (M:452-455, TD:548): a flat chip that is
 //   not selected is not transparent. That is the item's color.
 // - An Ink on it (C:1413-1417) paints the fill of the chip's state, fillColor, and then the
 //   shape's side in sideColor, both at once when the state changes.
 // - The highlights and the splash of the chip's InkWell (C:1392-1409), which is given no
 //   color: they have the colors of the theme and not the state layer opacities of Material 3
 //   (ink_well.dart:1073-1078, 1133-1135), as a list tile's (listtile/ListTileBackground.qml):
-//   hovered black, or white in a dark theme, at 0.04, focused at 0.12 (TD:561-562), the
+//   hovered black, or white in a dark theme, at 0.04, focused at 0.12 (TD:563-564), the
 //   pressed highlight #bcbcbc at 0x66 of 0xff and the splash #c8c8c8 at 0x66, in a dark theme
-//   both #cccccc at 0x40 (TD:595-596). So there are two state layers, as there (ChipInk);
+//   both #cccccc at 0x40 (TD:597-598). So there are two state layers, as there (ChipInk);
 //   they are made with the first hover, focus or press and stay. The hovered state is the
 //   container's hovered, which the chip gives from its HoverSensor.
 // - The highlights and the splash of the delete button of a chip that can be deleted, an
@@ -129,7 +129,7 @@ Rectangle {
 
     // RoundedRectangleBorder of 8 (generated/filter_chip_defaults_m3.g.dart:13)
     radius: 8
-    // canvasColor (M:452-455, TD:546)
+    // canvasColor (M:452-455, TD:548)
     color: root.Theme.colorScheme.surface
 
     onNeedsShadowChanged: root.makeNeeded()

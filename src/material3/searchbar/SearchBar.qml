@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its SearchBar (search_anchor.dart) with the defaults of
 // Material 3 (generated/search_bar_defaults_m3.g.dart), and the TextField it holds
 // (text_field.dart) with the InputDecoration it gives it (input_decorator.dart). Values of the

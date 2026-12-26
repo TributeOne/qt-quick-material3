@@ -7,7 +7,7 @@ Adds to [0010](0010-theme-propagation-and-popups.md) (inherited inputs).
 ## Context
 
 The source's `ThemeData` takes a `visualDensity` and a `materialTapTargetSize` and uses the
-platform's only when none is given (`theme_data.dart:479-491`). The style handed out the
+platform's only when none is given (`theme_data.dart:481-493`). The style handed out the
 platform's and nothing else, read-only.
 
 From QML a value type is set by a JavaScript object, property by property

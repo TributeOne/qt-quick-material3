@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Derived from the Flutter framework 3.47.9 (https://github.com/flutter/flutter): what its
 // RawScrollbarState shows and when (widgets/scrollbar.dart), with the numbers of the Material
-// library's Scrollbar (the package material_ui 1.13.0, https://github.com/flutter/packages:
+// library's Scrollbar (the package material_ui 1.14.0, https://github.com/flutter/packages:
 // scrollbar.dart) and of the CupertinoScrollbar it shows on iOS (the package cupertino_ui
 // 1.1.8, same repository: scrollbar.dart).
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the

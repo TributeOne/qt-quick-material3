@@ -281,7 +281,7 @@ void tst_Theme::textScaleScalesTheTextTheme()
 }
 
 // The density and the tap target size are what the platform gets until set
-// (theme_data.dart:479-491), and the platform's again after a reset
+// (theme_data.dart:481-493), and the platform's again after a reset
 void tst_Theme::densityAndTapTargetSet()
 {
     QObject object;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the entrance and exit animation of its SnackBar
 // (snack_bar.dart, _SnackBarState), with the framework's curves and its CurvedAnimation
 // (Flutter 3.41.7, https://github.com/flutter/flutter, animation/curves.dart and

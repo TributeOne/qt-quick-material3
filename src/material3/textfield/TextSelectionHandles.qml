@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): when its TextField and SelectableText show the handles of
 // a selection (text_field.dart, selectable_text.dart), and from the Flutter framework 3.47.9
 // (https://github.com/flutter/flutter): the gestures of a text and the drags of its handles
@@ -79,11 +79,13 @@ import Material3
 // The magnifier shows while a handle is dragged (text_selection.dart:747-753, :917-923,
 // :1019-1041) and while a long press is held (:2792, :2859, :2962-2966), on Android
 // (TextMagnifier.qml) and on iOS; not on Fuchsia, which has no magnifier in the source
-// (material_ui's magnifier.dart:47-57, text_selection.dart:2237-2247). It takes the toolbar away
+// (material_ui's magnifier.dart:52-62, text_selection.dart:2237-2247). It takes the toolbar away
 // when it comes (:1174-1181). On Android it lies in the window's overlay below the handles,
-// which it does not show (shouldDisplayHandlesInMagnifier, magnifier.dart:40;
+// which it does not show (shouldDisplayHandlesInMagnifier, magnifier.dart:45;
 // text_selection.dart:1199-1203), also for a text in a popup, where the handles are in the
-// popup's item and so under it and in its picture. On iOS a tool's loupe takes the finger
+// popup's item and so under it and in its picture; it hides itself there while the finger is
+// too far past an end of the line, and is the magnifier still, the toolbar staying away
+// (material_ui's magnifier.dart:185-207). On iOS a tool's loupe takes the finger
 // where there is one (Theme.selectionLoupe: begin() with the editor, move() with every move,
 // end(), the finger and the caret in the editor's coordinates), else CupertinoTextMagnifier
 // above the overlay, which shows the handles.
@@ -2230,18 +2232,15 @@ QtObject {
         return sources;
     }
 
-    // The x of the first and of the last letter of a position's line, in the viewport
+    // The x of the carets at the start and at the end of a position's line, in the viewport:
+    // before its first letter and after its last one (text_selection.dart:660-676). The end of
+    // a line that wraps is the start of the next one for the editor, so it is the layout's
+    // (EditorLines).
     function lineEnds(position: int): point {
         if (root.input)
             return Qt.point(root.lineCorner(0).x, root.lineCorner(root.input.length).x);
-        const box = root.area.positionToRectangle(position);
-        const line = root.lines.lineAt(box);
-        const first = root.area.positionAt(0, box.y + box.height / 2);
-        let last = root.area.positionAt(root.area.width, box.y + box.height / 2);
-        // the end of a line that wraps can be the start of the next one
-        if (last > first && root.lines.lineAt(root.area.positionToRectangle(last)) !== line)
-            last -= 1;
-        return Qt.point(root.lineCorner(first).x, root.lineCorner(last).x);
+        const start = root.lineCorner(root.lines.lineStart(position)).x;
+        return Qt.point(start, start + root.lines.lineExtent(position));
     }
 
     // What the magnifier shows: the item at the top of the window, or the open popup, that holds
@@ -2261,7 +2260,7 @@ QtObject {
             sources: parent ? root.cupertinoSources(parent) : []
             backdrop: root.editor.Window.window?.color ?? "transparent"
             // CupertinoTheme's primaryColor, the theme's primary (material_ui: theme_data.dart:
-            // 3120-3122; cupertino_ui: magnifier.dart:222)
+            // 3155-3157; cupertino_ui: magnifier.dart:222)
             borderColor: root.color
         }
     }
@@ -2281,7 +2280,7 @@ QtObject {
     // The handles' color: primary; on iOS the cursor's, as UIKit tints the handles and the
     // caret alike (native, measured on iOS against UITextView), where the source's are
     // CupertinoColors.systemBlue by the brightness, which its Material theme leaves
-    // CupertinoTheme's selectionHandleColor at (material_ui: theme_data.dart:3098-3111;
+    // CupertinoTheme's selectionHandleColor at (material_ui: theme_data.dart:3133-3146;
     // cupertino_ui: theme.dart:23-35, :271, colors.dart:135-141)
     readonly property color handleColor: root.cupertino ? root.cursorColor : root.color
 

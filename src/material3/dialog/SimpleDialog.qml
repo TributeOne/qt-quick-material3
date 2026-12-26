@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
-// https://github.com/flutter/packages): its SimpleDialog (dialog.dart:1131).
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
+// https://github.com/flutter/packages): its SimpleDialog (dialog.dart:1145).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
@@ -25,16 +25,16 @@ import Material3
 //
 // It is the style's Dialog, which says what the surface, the barrier, the place, the keyboard
 // and the motion are, and differs in this:
-// - The title is titleLarge (titleTextStyle, dialog.dart:1269-1270), with 24 to the left, above
-//   and to the right and nothing below (dialog.dart:1138).
+// - The title is titleLarge (titleTextStyle, dialog.dart:1283-1284), with 24 to the left, above
+//   and to the right and nothing below (dialog.dart:1152).
 // - The children are the rows (rows), one below the other and each as wide as the dialog:
 //   SimpleDialogOption, ListTile, RadioListTile or any other item. A Repeater may make them; a
 //   model that only moves rows calls forceLayout() on the dialog afterwards.
-// - Around the rows are 12 above and 16 below and nothing at the sides (dialog.dart:1141). They
+// - Around the rows are 12 above and 16 below and nothing at the sides (dialog.dart:1155). They
 //   scroll below the title, with these paddings, when the window is too low for them. The one
 //   below, and the one above where there is no title, are times paddingScale
-//   (dialog.dart:1305-1315), as are the title's to the sides and above (dialog.dart:1280-1288).
-// - The width goes in steps of 56 (dialog.dart:1324-1325): that of the widest row or the title in one
+//   (dialog.dart:1319-1329), as are the title's to the sides and above (dialog.dart:1294-1302).
+// - The width goes in steps of 56 (dialog.dart:1338-1339): that of the widest row or the title in one
 //   line, rounded up, at least 280 and at most what the window leaves.
 // - There are no actions. A footer or standardButtons still work as in Dialog.
 //
@@ -72,13 +72,13 @@ Dialog {
 
     titleTextStyle: control.Theme.textTheme.titleLarge
 
-    // contentPadding (dialog.dart:1141) is inside of what scrolls
+    // contentPadding (dialog.dart:1155) is inside of what scrolls
     leftPadding: 0
     rightPadding: 0
     topPadding: 0
     bottomPadding: 0
 
-    // IntrinsicWidth with stepWidth around the title and the rows (dialog.dart:1324-1331)
+    // IntrinsicWidth with stepWidth around the title and the rows (dialog.dart:1338-1345)
     contentWidth: Math.ceil(Math.max(list.implicitWidth, (control.header as DialogHeader)?.implicitWidth ?? control.implicitHeaderWidth) / 56) * 56
     contentHeight: list.implicitHeight + inner.above + inner.below
 
@@ -90,7 +90,7 @@ Dialog {
     QtObject {
         id: inner
 
-        // dialog.dart:1141, scaled below, and above without a title (dialog.dart:1309-1314)
+        // dialog.dart:1155, scaled below, and above without a title (dialog.dart:1323-1328)
         readonly property real above: control.title !== "" ? 12 : 12 * control.paddingScale
         readonly property real below: 16 * control.paddingScale
 

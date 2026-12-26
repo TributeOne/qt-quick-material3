@@ -29,7 +29,7 @@ const String _fontName = String.fromEnvironment(
 const bool _everyPlatform = bool.fromEnvironment('GOLDEN_EVERY_PLATFORM');
 
 const String _package = 'material_ui';
-const String _packageVersion = '1.13.0';
+const String _packageVersion = '1.14.0';
 
 /// The icon font is the Material Icons font the SDK ships in its artifact
 /// cache, the file an app with `uses-material-design` gets. It is read from

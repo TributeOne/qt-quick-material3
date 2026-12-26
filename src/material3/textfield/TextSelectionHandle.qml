@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its selection handle (text_selection.dart), and from the
 // Flutter framework 3.47.9 (https://github.com/flutter/flutter): the overlay that shows and drags
 // it (widgets/text_selection.dart, _SelectionHandleOverlay).
@@ -43,7 +43,7 @@ import QtQuick
 // cursor, as UIKit tints the handles and the caret alike (native, measured on iOS against
 // UITextView), where the source's are CupertinoColors.systemBlue, which is what the source's
 // Material theme gives CupertinoTheme's selectionHandleColor (material_ui:
-// theme_data.dart:3098-3111; cupertino_ui: theme.dart:23-35, :271; colors.dart:135-141). The
+// theme_data.dart:3133-3146; cupertino_ui: theme.dart:23-35, :271; colors.dart:135-141). The
 // start has the ball above the line, the end below it (turned by a half, cupertino:132-146); a
 // collapsed one is drawn as nothing and still takes a drag (cupertino:147-150). The square that
 // takes the finger is at least 48 high around it (flutter: widgets/text_selection.dart:

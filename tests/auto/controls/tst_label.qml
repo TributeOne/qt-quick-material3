@@ -188,10 +188,10 @@ TestCase {
     function test_labelFollowsThePlatformOfTheWindow() {
         const window = createWindow();
         window.Theme.platform = Theme.Android;
-        // typography.dart:413
+        // typography.dart:576
         compare(window.label.font.family, "Roboto");
         window.Theme.platform = Theme.Windows;
-        // typography.dart:605
+        // typography.dart:768
         compare(window.label.font.family, "Segoe UI");
         compare(window.button.font.family, "Segoe UI");
     }

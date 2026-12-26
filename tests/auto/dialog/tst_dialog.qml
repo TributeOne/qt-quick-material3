@@ -267,7 +267,7 @@ TestCase {
         item.SafeArea.additionalMargins.bottom = bottom;
     }
 
-    // SafeArea around the dialog (dialog.dart:1835-1836): the dialog is in the middle of the
+    // SafeArea around the dialog (dialog.dart:1849-1850): the dialog is in the middle of the
     // part of the window inside the insets, and keeps 40 and 24 from that part's edges. The
     // keyboard covers the lower inset, which counts no more then.
     function test_safeArea() {
@@ -348,7 +348,7 @@ TestCase {
         compare((dialog.background as Rectangle).color, dialog.Theme.colorScheme.surfaceContainerHigh);
         // dialog_defaults_m3.g.dart:15
         compare((dialog.background as Rectangle).radius, 28);
-        // the text theme's color (typography.dart:231-240)
+        // the text theme's color (typography.dart:240-245, 371-380)
         verify(sameColor((dialog.titleItem as Text).color, data.text), "title " + (dialog.titleItem as Text).color);
         verify(sameColor((dialog.contentTextItem as Text).color, data.text), "content " + (dialog.contentTextItem as Text).color);
         // dialog_defaults_m3.g.dart:24
@@ -372,7 +372,7 @@ TestCase {
         compare(content.font.weight, Font.Normal);
         compare(content.font.letterSpacing, 0.25);
         compare(content.lineHeight, 20);
-        // dialog.dart:849
+        // dialog.dart:861
         compare(title.effectiveHorizontalAlignment, Text.AlignLeft);
         dialog.icon = "info";
         compare(title.effectiveHorizontalAlignment, Text.AlignHCenter);
@@ -380,8 +380,8 @@ TestCase {
         compare(title.effectiveHorizontalAlignment, Text.AlignLeft);
     }
 
-    // What no reference shows: the paddings by what the dialog has (dialog.dart:800-812,
-    // 829-835, 861-867, dialog_defaults_m3.g.dart:45-46). Heights of the parts on macOS:
+    // What no reference shows: the paddings by what the dialog has (dialog.dart:812-824,
+    // 841-847, 873-879, dialog_defaults_m3.g.dart:45-46). Heights of the parts on macOS:
     // icon 24, title 32, content 20, buttons 32.
     function test_paddingsByParts_data(): list<var> {
         return [
@@ -445,9 +445,10 @@ TestCase {
             {
                 "tag": "actions only",
                 "actions": true,
-                // 0 + 32 + 24
-                "height": 56,
-                "actionsY": 0
+                // with nothing above them the actions have 24 above (dialog.dart:900-903):
+                // 24 + 32 + 24
+                "height": 80,
+                "actionsY": 24
             },
             {
                 "tag": "nothing",
@@ -489,8 +490,8 @@ TestCase {
     }
 
     // The paddings to the sides and above the first part shrink with the text scale, to a
-    // third at 2 and above: _scalePadding (dialog.dart:786-792, 1882-1887) as the source applies
-    // it (dialog.dart:815-821, 838-846, 869-877); those between the parts and below stay
+    // third at 2 and above: _scalePadding (dialog.dart:798-804, 1896-1901) as the source applies
+    // it (dialog.dart:827-833, 850-858, 881-889); those between the parts and below stay
     function test_paddingsAtTextScale_data(): list<var> {
         return [
             {
@@ -582,7 +583,7 @@ TestCase {
     }
 
     // A Dialog without children has no content: no padding, and 20 below the title
-    // (dialog.dart:833)
+    // (dialog.dart:845)
     function test_plainDialogWithoutContent() {
         const dialog = openDialog(emptyComponent, {});
         compare(dialog.topPadding, 0);
@@ -603,7 +604,7 @@ TestCase {
         compare(dialog.contentItem.height, 50);
     }
 
-    // dialog.dart:277-278, 930, 35: as wide as the widest part asks to be, at least 280,
+    // dialog.dart:277-278, 944, 35: as wide as the widest part asks to be, at least 280,
     // at most the window less 40 on each side
     function test_width() {
         const dialog = openScene({
@@ -631,7 +632,7 @@ TestCase {
         tryCompare(dialog, "width", 280);
     }
 
-    // contentContent stands where the text would, with its paddings (dialog.dart:860-882),
+    // contentContent stands where the text would, with its paddings (dialog.dart:872-894),
     // as wide as the room between them and as high as it asks to be
     function test_contentItem() {
         const dialog = openScene({
@@ -710,7 +711,7 @@ TestCase {
     }
 
     // The item's own width counts for the dialog's: at least 280, at most the window less
-    // 40 on each side (dialog.dart:277-278, 930, 35)
+    // 40 on each side (dialog.dart:277-278, 944, 35)
     function test_contentItemWidth() {
         const item = createTemporaryObject(blockComponent, testCase, {
             "implicitWidth": 300
@@ -728,7 +729,7 @@ TestCase {
     }
 
     // An item that asks for more than the window has gets the room that the title and the
-    // actions leave (Flexible, dialog.dart:925)
+    // actions leave (Flexible, dialog.dart:939)
     function test_contentItemIsLimitedByTheWindow() {
         const item = createTemporaryObject(blockComponent, testCase, {
             "implicitHeight": 1000
@@ -828,7 +829,7 @@ TestCase {
     }
 
     // dialog.dart:35: 24 above and below; the content gets what is left
-    // (dialog.dart:921-927)
+    // (dialog.dart:935-941)
     function test_heightIsLimitedByTheWindow() {
         const dialog = openScene({
             "content": "Line\nLine\nLine\nLine\nLine\nLine\nLine\nLine\nLine\nLine\nLine\nLine\nLine\nLine\nLine"

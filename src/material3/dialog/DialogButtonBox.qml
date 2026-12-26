@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
-// https://github.com/flutter/packages): the actions of its AlertDialog (dialog.dart:886-904)
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
+// https://github.com/flutter/packages): the actions of its AlertDialog (dialog.dart:898-918)
 // with the Material 3 defaults (generated/dialog_defaults_m3.g.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
@@ -19,18 +19,21 @@ import Material3
 //         TextButton { text: qsTr("Delete"); onClicked: dialog.accept() }
 //     }
 //
-// - 24 to the left, to the right and below the buttons, nothing above them
-//   (dialog_defaults_m3.g.dart:45-46); the paddings are the control's and can be set.
-// - The buttons stand in a row at the end edge, 8 apart (dialog.dart:887, 896-897), each
+// - 24 to the left, to the right and below the buttons (dialog_defaults_m3.g.dart:45-46).
+//   Above them nothing, and 24 in a dialog that has neither an icon nor a title nor
+//   content, where the buttons are the first part (dialog.dart:900-906). The paddings are
+//   the control's and can be set; one that an app sets stays, as the source's
+//   actionsPadding takes the place of the default with its 24 above (dialog.dart:908).
+// - The buttons stand in a row at the end edge, 8 apart (dialog.dart:899, 910-911), each
 //   in its own size; a lower one in the middle of the highest. When they do not fit side
 //   by side, all of them stand below each other, the first on top, each at the end edge
-//   (dialog.dart:898-900). See DialogButtonBoxLayout.
+//   (dialog.dart:912-914). See DialogButtonBoxLayout.
 // - A standard button is a TextButton.
 // - No background: the dialog's surface shows.
 // - Without a button that is shown (none, or all hidden by the app) it takes no room.
 //
 // The order is the same on every platform. Buttons without a role stay in the order they
-// are written in, as the source's actions do (dialog.dart:901). Buttons with a role, which
+// are written in, as the source's actions do (dialog.dart:915). Buttons with a role, which
 // the standard buttons are, are sorted by the box of Qt Quick Controls, by the one policy
 // set here: actions first, then what rejects, what destroys, what accepts, and buttons
 // without a role last. That puts Cancel before OK, as dialogs of the source are written.
@@ -62,9 +65,12 @@ T.DialogButtonBox {
 
     // Set by the style's Dialog while it closes (see above)
     property bool closing: false
+    // Set by the style's Dialog while it has nothing above the buttons, neither an icon nor
+    // a title nor content: the source's isFirst (dialog.dart:900)
+    property bool first: false
 
     // Without a button that is shown the box takes no room, its paddings neither: the
-    // source has no actions then (dialog.dart:886)
+    // source has no actions then (dialog.dart:898)
     implicitWidth: layout.buttonCount > 0 ? layout.rowWidth + control.leftPadding + control.rightPadding : 0
     implicitHeight: control.implicitHeightAt(control.width)
     // The buttons are placed in all the room inside the paddings. The box of Qt Quick
@@ -72,13 +78,13 @@ T.DialogButtonBox {
     contentWidth: control.availableWidth
     contentHeight: layout.implicitHeight
 
-    // (buttonPadding?.horizontal ?? 16) / 2 (dialog.dart:887)
+    // (buttonPadding?.horizontal ?? 16) / 2 (dialog.dart:899)
     spacing: 8
-    // actionsPadding (dialog_defaults_m3.g.dart:45-46), to which Material 3 adds nothing
-    // (dialog.dart:888-894)
+    // actionsPadding (dialog_defaults_m3.g.dart:45-46), to which Material 3 adds 24 above
+    // where nothing is above the buttons, and else nothing (dialog.dart:900-906)
     leftPadding: 24
     rightPadding: 24
-    topPadding: 0
+    topPadding: control.first ? 24 : 0
     bottomPadding: 24
     // Without an alignment the box of Qt Quick Controls makes all buttons equally wide and
     // fills its width with them

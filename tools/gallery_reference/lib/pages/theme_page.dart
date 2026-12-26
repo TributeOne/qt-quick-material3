@@ -9,7 +9,7 @@
 // MaterialApp above the page, which the start page sets; dark is ThemeData.brightness,
 // which the Qt side's Theme.dark resolves to. The Qt side's Theme.fontFamily is the
 // original's ThemeData(fontFamily:), which ThemeData applies to its text themes and does
-// not keep (theme_data.dart:604-607): the app passes none, so the value is the Qt page's
+// not keep (theme_data.dart:606-609): the app passes none, so the value is the Qt page's
 // text for an empty family.
 
 import 'package:material_ui/material_ui.dart';

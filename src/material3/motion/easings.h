@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages) and the Flutter framework 3.47.9
 // (https://github.com/flutter/flutter): the curves below are the constants of the Material
 // library's class Easing (generated/motion_defaults_m3.g.dart), with the same names, and

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages), see visualdensity.h.
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
@@ -14,7 +14,7 @@ namespace Material3 {
 
 namespace {
 
-// A number QML gave, between the bounds the source asserts (theme_data.dart:3311-3314)
+// A number QML gave, between the bounds the source asserts (theme_data.dart:3346-3349)
 qreal bounded(qreal value, const char *name)
 {
     if (qIsNaN(value)) {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): Typography.material2021 of its Typography
 // (typography.dart), with the geometry of its _M3Typography.englishLike
 // (generated/typography_defaults_m3.g.dart), as its ThemeData makes a text theme of them
@@ -25,7 +25,7 @@ class Typography
 {
 public:
     // The text theme of ThemeData(platform:, colorScheme:, fontFamily:)
-    // (theme_data.dart:599-606, :618).
+    // (theme_data.dart:601-608, :620).
     //
     // Geometry (sizes, weights, letter spacing, line heights): the same on every platform,
     // _M3Typography.englishLike. The source has two more sets, dense and tall, for scripts
@@ -34,7 +34,7 @@ public:
     //
     // Color: every style has colorScheme's onSurface.
     //
-    // Family, by platform (typography.dart:252-258):
+    // Family, by platform (typography.dart:347-353):
     //   Android, Fuchsia   Roboto
     //   Linux              Roboto, then Ubuntu, Adwaita Sans, Cantarell, DejaVu Sans,
     //                      Liberation Sans, Arial
@@ -46,7 +46,7 @@ public:
     // another one.
     //
     // A fontFamily that is not empty replaces the family in every style
-    // (theme_data.dart:604-606); Linux keeps its fallback families behind it.
+    // (theme_data.dart:606-608); Linux keeps its fallback families behind it.
     //
     // textScale scales every style as the source's text is drawn with a linear TextScaler
     // (flutter 3.47.9: painting/text_style.dart:1346-1350, :1419): the styles keep the font

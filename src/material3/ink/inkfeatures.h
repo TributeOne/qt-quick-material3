@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the class below keeps the highlights and the
 // splashes of one ink response the way the state of its InkResponse does (ink_well.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
@@ -93,7 +93,7 @@ public:
     // The box a ripple takes its target radius and the middle it moves to from, in the
     // item's coordinates: the source's InkWell box (ink_ripple.dart:43-53, 239-244), which
     // may reach beyond the clip, as in a segment of a SegmentedButton
-    // (segmented_button.dart:1081-1103). An empty box is the item, (0, 0, size).
+    // (segmented_button.dart:1086-1108). An empty box is the item, (0, 0, size).
     QRectF rippleRect() const { return m_rippleRect; }
     void setRippleRect(QRectF rect);
     qreal colorAlpha() const { return m_colorAlpha; }

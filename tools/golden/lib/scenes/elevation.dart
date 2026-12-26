@@ -1,6 +1,6 @@
 // A Material surface with the medium shape at each M3 elevation level, 0 to 5.
 //
-// material_ui 1.13.0 has no public constants for the levels. The six
+// material_ui 1.14.0 has no public constants for the levels. The six
 // elevations are the steps of the package's own level table,
 // _surfaceTintElevationOpacities in lib/src/elevation_overlay.dart:163-170
 // ("Elevation level 0" to "Elevation level 5": 0, 1, 3, 6, 8, 12). The

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its SegmentedButton (segmented_button.dart:135) with
 // the Material 3 defaults (generated/segmented_button_defaults_m3.g.dart) and its render
-// object (segmented_button.dart:789).
+// object (segmented_button.dart:794).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
@@ -45,21 +45,21 @@ import Material3
 // after the check while it is selected (SB:580-586); such segments and segments with a
 // label can be in one button.
 //
-// The layout (SB:970-1032): every segment is as wide as the widest segment would be by
+// The layout (SB:975-1037): every segment is as wide as the widest segment would be by
 // itself, a TextButton with its label and its icon, and as high as the tallest of them at
 // that width; the button is their number times that width. A width given to the button
 // is split into equal segments, also where it is narrower than their content: their labels
 // then wrap, and all segments grow. A height given to the button is the segments' height.
-// In a mirrored layout the first segment is on the right (SB:1070-1075).
+// In a mirrored layout the first segment is on the right (SB:1075-1080).
 //
-// The look (SB:1080-1182): the segments (see SegmentedButtonSegment.qml) are drawn inside
+// The look (SB:1085-1187): the segments (see SegmentedButtonSegment.qml) are drawn inside
 // the stadium of the outline, which is 40 high, changed by the density, in the middle of
 // the tap target; between two segments a divider of 1 in the color of the outline, centered
 // on their boundary and as high as the outline. The outline is the color scheme's outline,
 // onSurface at 0.12 while the button is disabled (DEF:83-88). The source draws the outline
 // over the segments; here it is the background below them, which draws the same, since
 // nothing of a segment reaches the stroke: the source clips every segment to the stadium
-// inside the outline (SB:1082-1103). The fill and the state layer of a segment are drawn
+// inside the outline (SB:1087-1108). The fill and the state layer of a segment are drawn
 // in that shape already; a label or an icon that reaches out of it, the lines of a label in
 // a button given a height lower than they need, has the segments drawn through a clip to the
 // stadium, which is there only while something reaches out.
@@ -82,7 +82,7 @@ import Material3
 // Not ported: style (ButtonStyle) and styleFrom, the themes, the segments' value
 // (the index is used), iconAlignment, the vertical direction,
 // expandedInsets (an app gives the button a width), the outline in two colors where some
-// segments are disabled (the outline then has the enabled color, SB:1162-1181; a divider
+// segments are disabled (the outline then has the enabled color, SB:1167-1186; a divider
 // between two disabled segments has the disabled one), the semantic flag of a group of
 // which one is selected (SB:654, which Qt's accessibility has no counterpart of), and the
 // splash InkSparkle. Known deviations from the source: those of TextButton (see
@@ -128,15 +128,15 @@ T.Control {
 
     implicitWidth: root.leftPadding + root.rightPadding + root.segments.length * layout.widestSegment()
     implicitHeight: root.topPadding + root.bottomPadding + layout.tallestSegment()
-    // The outline in the middle of the tap target (SB:1082-1084)
+    // The outline in the middle of the tap target (SB:1087-1089)
     topInset: layout.tapTargetPadding / 2
     bottomInset: layout.tapTargetPadding / 2
     // textStyle (DEF:18)
     font: root.Theme.textTheme.labelLarge.font
 
     // BorderSide of DEF:83-88 on the StadiumBorder of DEF:89, the enabled one or, while the
-    // button is disabled, the disabled one (SB:666-672, 717); the disabled one too where
-    // every segment is disabled (SB:1166-1168)
+    // button is disabled, the disabled one (SB:666-672, 722); the disabled one too where
+    // every segment is disabled (SB:1171-1173)
     background: Outline {
         radius: Shapes.full
         strokeWidth: 1 // flutter: painting/borders.dart:71
@@ -166,7 +166,7 @@ T.Control {
         readonly property color disabledSide: Qt.rgba(root.Theme.colorScheme.onSurface.r, root.Theme.colorScheme.onSurface.g, root.Theme.colorScheme.onSurface.b, 0.12)
         readonly property bool anyEnabled: layout.enabledCount() > 0
 
-        // The widest segment by its content (SB:978-981)
+        // The widest segment by its content (SB:983-986)
         function widestSegment(): real {
             let widest = 0;
             for (let i = 0; i < segmentRepeater.count; ++i) {
@@ -177,7 +177,7 @@ T.Control {
             return widest;
         }
 
-        // The tallest segment at the width it has (SB:984-989)
+        // The tallest segment at the width it has (SB:989-994)
         function tallestSegment(): real {
             let tallest = 0;
             for (let i = 0; i < segmentRepeater.count; ++i) {
@@ -202,13 +202,13 @@ T.Control {
         }
 
         // The place of segment index from the left: the first one on the left, or on the
-        // right in a mirrored layout (SB:1070-1075)
+        // right in a mirrored layout (SB:1075-1080)
         function visualIndex(index: int): int {
             return root.mirrored ? layout.count - 1 - index : index;
         }
 
         // The divider between index and index + 1: enabled side unless both are disabled
-        // (SB:1138-1141), the disabled one while the button is (SB:717)
+        // (SB:1143-1146), the disabled one while the button is (SB:722)
         function dividerColor(index: int): color {
             if (!root.enabled || index + 1 >= root.segments.length)
                 return layout.disabledSide;
@@ -251,7 +251,7 @@ T.Control {
         }
 
         // The stadium inside the outline, which the source clips every segment to
-        // (SB:1082-1103): the outline's box, in the middle of the tap target, taken in by
+        // (SB:1087-1108): the outline's box, in the middle of the tap target, taken in by
         // the stroke's inset of 1 (flutter: painting/borders.dart:303,
         // painting/stadium_border.dart:86-91), with the radius of half its height
         readonly property rect clipRect: Qt.rect(1, layout.tapTargetPadding / 2 + 1, Math.max(0, layout.width - 2), Math.max(0, layout.height - layout.tapTargetPadding - 2))
@@ -331,16 +331,16 @@ T.Control {
                     selectedIcon: root.selectedIconName
                     leftEnd: layout.visualIndex(segmentItem.index) === 0
                     rightEnd: layout.visualIndex(segmentItem.index) === layout.count - 1
-                    // half the tap target's padding and the outline's stroke (SB:1082-1088)
+                    // half the tap target's padding and the outline's stroke (SB:1087-1093)
                     verticalInset: layout.tapTargetPadding / 2 + 1
-                    // the direction of the whole button (SB:533, 720)
+                    // the direction of the whole button (SB:533, 725)
                     LayoutMirroring.enabled: root.mirrored
                     onClicked: layout.press(segmentItem.index)
                 }
             }
         }
 
-        // The clip of SB:1082-1103 while a label or an icon reaches out of the stadium: the
+        // The clip of SB:1087-1108 while a label or an icon reaches out of the stadium: the
         // segments taken as a picture of the stadium's box and drawn cut to the stadium,
         // antialiased as the source's clipPath. Below the dividers, which the source draws
         // unclipped.
@@ -384,7 +384,7 @@ T.Control {
             fragmentShader: "qrc:/qt/qml/Material3/textfield/cupertinoshape.frag.qsb"
         }
 
-        // The dividers, over the segments (SB:1137-1145): a line of the side's width (1)
+        // The dividers, over the segments (SB:1142-1150): a line of the side's width (1)
         // on the boundary, from the outline's top to its bottom, with butt ends
         Repeater {
             id: dividerRepeater

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the order of the parts of its AlertDialog, whose
-// actions come last (dialog.dart:922-927).
+// actions come last (dialog.dart:936-941).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
@@ -18,7 +18,7 @@ namespace Material3 {
 //
 // Qt Quick Controls puts a popup's header and footer in front of its other children, and
 // assistive technology and the Tab key go through the children in their order. The source
-// reads the actions last (dialog.dart:922-927), so Dialog.qml puts its footer after the
+// reads the actions last (dialog.dart:936-941), so Dialog.qml puts its footer after the
 // content with stackLast(), and then the background again, which Qt puts last.
 //
 // stackLast() moves the item in its parent's list of children with

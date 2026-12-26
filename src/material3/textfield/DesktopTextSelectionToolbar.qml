@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its menu of a selection for a pointer
 // (desktop_text_selection_toolbar.dart), and from the Flutter framework 3.47.9
 // (https://github.com/flutter/flutter): where it stands
@@ -20,7 +20,7 @@ import Material3
 //
 // 222 wide, a column of its buttons on the theme's default Material color, rounded by 7, with
 // the elevation 1 (desktop_text_selection_toolbar.dart:17, :49-60; the color of a card,
-// material.dart:456, theme_data.dart:548). Its corner at its anchor, moved in where it would
+// material.dart:456, theme_data.dart:550). Its corner at its anchor, moved in where it would
 // reach closer than 8 to the window's right or bottom edge (:16, :62-83; flutter:
 // widgets/desktop_text_selection_toolbar_layout_delegate.dart:38-48).
 //
@@ -106,7 +106,7 @@ Item {
 
             model: root.labels.length
 
-            // The buttons span the menu's width (desktop_text_selection_toolbar_button.dart:60-61)
+            // The buttons span the menu's width (desktop_text_selection_toolbar_button.dart:62-63)
             TextSelectionToolbarButton {
                 id: button
 

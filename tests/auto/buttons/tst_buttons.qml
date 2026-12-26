@@ -296,7 +296,7 @@ TestCase {
 
     // tools/golden/reference/<component>/icon_end.enabled.<platform>.light.json, moved as
     // above. [start, end] are the paddings with an icon, which the alignment leaves
-    // (text_button.dart:437, filled_button.dart:594, outlined_button.dart:513); y is the
+    // (text_button.dart:536, filled_button.dart:594, outlined_button.dart:513); y is the
     // top of the container and of the label's line.
     function test_labelButtonIconAlignment_data(): list<var> {
         const rows = [];
@@ -327,7 +327,7 @@ TestCase {
     }
 
     // With IconAlignment.end the row is the label and then the icon
-    // (text_button.dart:498-504, filled_button.dart:675-681, outlined_button.dart:584-590):
+    // (text_button.dart:609-615, filled_button.dart:675-681, outlined_button.dart:584-590):
     // the label begins at the start padding and the icon follows after the gap of 8; the
     // button is as wide as with the icon at the start. In a mirrored layout the icon is on
     // the left.
@@ -336,7 +336,7 @@ TestCase {
         const button = createButton(data.kind, stage, {
             "iconName": "add"
         });
-        // IconAlignment.start is the default (text_button.dart:497, filled_button.dart:674,
+        // IconAlignment.start is the default (text_button.dart:608, filled_button.dart:674,
         // outlined_button.dart:583)
         compare(button.iconAlignment, TextButton.Start);
         compareBox(box(button, button.iconItem), data.start, data.labelY + 1, 18, 18, "icon at the start");
@@ -363,7 +363,7 @@ TestCase {
         compareBox(box(button, button.iconItem), data.end + 34.618 + 8, data.labelY + 1, 18, 18, "mirrored icon, start");
     }
 
-    // The paddings are the source's: text_button.dart:465 and :437,
+    // The paddings are the source's: text_button.dart:564 and :536,
     // filled_button.dart:625-627 and :594, outlined_button.dart:534-538 and :513; the
     // compact density of macos takes 8 off the vertical ones and leaves the horizontal
     // ones (button_style_button.dart:529-533)
@@ -436,9 +436,9 @@ TestCase {
     }
 
     // ButtonStyleButton.scaledPadding (button_style_button.dart:316-328) of the defaults:
-    // text_button.dart:435-442, :459-471; filled_button.dart:592-598, :621-632;
+    // text_button.dart:534-541, :558-570; filled_button.dart:592-598, :621-632;
     // outlined_button.dart:512-517, :532-543; and the gap lerpDouble(8, 4, clamp(scale, 1, 2) - 1)
-    // (text_button.dart:488-500, filled_button.dart:663-668, outlined_button.dart:572-577).
+    // (text_button.dart:597-611, filled_button.dart:663-668, outlined_button.dart:572-577).
     // [start, end, top and bottom]
     function test_labelButtonTextScale_data(): list<var> {
         return [
@@ -778,7 +778,7 @@ TestCase {
         const label = button.labelItem as Text;
         tryColor(() => label.color, "#d0bcff", "label");
         // the overlay at 0.1, 0.08 and 0.1 whatever its own alpha
-        // (text_button.dart:243-249)
+        // (text_button.dart:267-273)
         compare(container.overlayColor, Qt.color("#d0bcff"));
         compare(container.pressedOpacity, 0.1);
         compare(container.hoverOpacity, 0.08);
@@ -802,7 +802,7 @@ TestCase {
         fuzzyCompare(box(button, label).x, 8, 0.001);
         compare(box(button, container), Qt.rect(0, 4, button.width, 40));
 
-        // a transparent overlay switches the state layer off (text_button.dart:242)
+        // a transparent overlay switches the state layer off (text_button.dart:266)
         button.overlayColor = "#00d0bcff";
         compare(container.overlayColor.a, 0);
     }
@@ -1174,7 +1174,7 @@ TestCase {
         ];
     }
 
-    // styleFrom: text_button.dart:229-250, filled_button.dart:323-338,
+    // styleFrom: text_button.dart:253-274, filled_button.dart:323-338,
     // outlined_button.dart:245-262
     function test_labelButtonOverrides(data) {
         const stage = createStage(Theme.MacOS, false);
@@ -1551,7 +1551,7 @@ TestCase {
     }
 
     // The room of the label in a button: inside the paddings, beside the icon and the gap
-    // (button_style_button.dart:563-572, text_button.dart:498-504)
+    // (button_style_button.dart:563-572, text_button.dart:609-615)
     function labelRoom(button: T.Control): real {
         const content = button.contentItem as ButtonContent;
         return content.width - (content.hasIcon ? content.iconSize + content.spacing : 0);
@@ -1608,7 +1608,7 @@ TestCase {
         compare(button.height, containerHeightFor(button, label.lineCount));
 
         // the icon at the end: the label, as wide as the same room, and then the gap and
-        // the icon (text_button.dart:503, filled_button.dart:680, outlined_button.dart:589)
+        // the icon (text_button.dart:614, filled_button.dart:680, outlined_button.dart:589)
         if (data.iconName !== "") {
             const lines = label.lineCount;
             button.iconAlignment = iconAlignmentEnd(data.kind);

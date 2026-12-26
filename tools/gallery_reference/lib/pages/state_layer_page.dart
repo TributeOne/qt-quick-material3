@@ -10,7 +10,7 @@
 // onSurface at the opacities of the Tokens page for hovered, focused and pressed: one
 // color for all states, as a component of the original has it (ink_well.dart:1072-1079,
 // 1132-1135); the splash takes the pressed one. The splash is the theme's own, which is
-// InkSparkle on Android (theme_data.dart:509-513), where the Qt side draws its ripple on
+// InkSparkle on Android (theme_data.dart:511-515), where the Qt side draws its ripple on
 // every platform.
 
 import 'package:material_ui/material_ui.dart';

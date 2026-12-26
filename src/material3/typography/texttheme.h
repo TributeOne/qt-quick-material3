@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the styles below are those of the same names of its
 // TextTheme (text_theme.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
@@ -50,21 +50,21 @@ public:
     ~TextTheme();
 
     // The styles. The lines are those of the fields in text_theme.dart.
-    TextStyle displayLarge() const { return style(DisplayLarge); } // :143
-    TextStyle displayMedium() const { return style(DisplayMedium); } // :149
-    TextStyle displaySmall() const { return style(DisplaySmall); } // :155
-    TextStyle headlineLarge() const { return style(HeadlineLarge); } // :161
-    TextStyle headlineMedium() const { return style(HeadlineMedium); } // :167
-    TextStyle headlineSmall() const { return style(HeadlineSmall); } // :173
-    TextStyle titleLarge() const { return style(TitleLarge); } // :179
-    TextStyle titleMedium() const { return style(TitleMedium); } // :185
-    TextStyle titleSmall() const { return style(TitleSmall); } // :191
-    TextStyle bodyLarge() const { return style(BodyLarge); } // :196
-    TextStyle bodyMedium() const { return style(BodyMedium); } // :203
-    TextStyle bodySmall() const { return style(BodySmall); } // :208
-    TextStyle labelLarge() const { return style(LabelLarge); } // :217
-    TextStyle labelMedium() const { return style(LabelMedium); } // :224
-    TextStyle labelSmall() const { return style(LabelSmall); } // :231
+    TextStyle displayLarge() const { return style(DisplayLarge); } // :191
+    TextStyle displayMedium() const { return style(DisplayMedium); } // :197
+    TextStyle displaySmall() const { return style(DisplaySmall); } // :203
+    TextStyle headlineLarge() const { return style(HeadlineLarge); } // :209
+    TextStyle headlineMedium() const { return style(HeadlineMedium); } // :215
+    TextStyle headlineSmall() const { return style(HeadlineSmall); } // :221
+    TextStyle titleLarge() const { return style(TitleLarge); } // :227
+    TextStyle titleMedium() const { return style(TitleMedium); } // :233
+    TextStyle titleSmall() const { return style(TitleSmall); } // :239
+    TextStyle bodyLarge() const { return style(BodyLarge); } // :244
+    TextStyle bodyMedium() const { return style(BodyMedium); } // :251
+    TextStyle bodySmall() const { return style(BodySmall); } // :256
+    TextStyle labelLarge() const { return style(LabelLarge); } // :265
+    TextStyle labelMedium() const { return style(LabelMedium); } // :272
+    TextStyle labelSmall() const { return style(LabelSmall); } // :279
 
     friend bool operator==(const TextTheme &a, const TextTheme &b) { return a.equals(b); }
     friend bool operator!=(const TextTheme &a, const TextTheme &b) { return !a.equals(b); }

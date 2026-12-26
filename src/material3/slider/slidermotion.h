@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the animations of its Slider and
 // what they paint (slider.dart, the state _SliderState and the render object _RenderSlider;
 // slider_parts.dart; slider_value_indicator_shape.dart) with the defaults of Material 3 of
-// 2023 (slider.dart:2260-2350), on the framework's AnimationController and CurvedAnimation
+// 2023 (slider.dart:2188-2267), on the framework's AnimationController and CurvedAnimation
 // (Flutter 3.47.9, https://github.com/flutter/flutter: animation/animation_controller.dart,
 // animation/animations.dart).
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
@@ -28,18 +28,18 @@ namespace Material3 {
 // What a slider shows at a moment, and nothing an app uses: Slider.qml gives it the states
 // and a clock and draws what it computes. It may change with Slider.qml at any time.
 //
-// The clocks of the source (slider.dart:663-676, 1241-1251):
+// The clocks of the source (slider.dart:591-604, 1169-1179):
 // - the overlay, the circle around the thumb, 100 ms along fastOutSlowIn, and with it the
 //   elevation of the thumb;
 // - the value indicator, 100 ms along fastOutSlowIn, shown for at least 500 ms;
 // - the change between enabled and disabled, 75 ms along easeInOut;
 // - the thumb of a discrete slider, which takes 75 ms along easeInOut to its place, however
-//   far that is (:1327-1337). That of a continuous one is there at once.
+//   far that is (:1255-1265). That of a continuous one is there at once.
 //
 // Time comes in through the property clock, in whole milliseconds, which an animation of
 // Slider.qml writes while animating is set. Between two values of it nothing moves.
 //
-// An interaction is what the source calls active (:1653-1708): from the moment the user
+// An interaction is what the source calls active (:1581-1636): from the moment the user
 // begins to change the value with a pointer until the pointer is gone, one way or another.
 // During it the thumb is where the pointer is, whatever the value becomes meanwhile. ended()
 // comes once after it, after everything the control tells of the end, and after each step of a
@@ -82,11 +82,11 @@ class SliderMotion : public QObject, public QQmlParserStatus
     QML_ELEMENT
 
 public:
-    static constexpr double overlayDuration = 100.0; // constants.dart:45, slider.dart:723
-    static constexpr double indicatorDuration = 100.0; // slider.dart:664
-    static constexpr double enableDuration = 75.0; // slider.dart:663
-    static constexpr double placeDuration = 75.0; // slider.dart:1250
-    static constexpr double leastIndicatorTime = 500.0; // slider.dart:1251
+    static constexpr double overlayDuration = 100.0; // constants.dart:45, slider.dart:651
+    static constexpr double indicatorDuration = 100.0; // slider.dart:592
+    static constexpr double enableDuration = 75.0; // slider.dart:591
+    static constexpr double placeDuration = 75.0; // slider.dart:1178
+    static constexpr double leastIndicatorTime = 500.0; // slider.dart:1179
     static constexpr double fullOverlayRadius = 24.0; // slider_value_indicator_shape.dart:192
 
     explicit SliderMotion(QObject *parent = nullptr);
@@ -94,16 +94,16 @@ public:
     // The pure parts. Positions are shares of the way from the first value to the last, a
     // division is the share of one step, 0 for a continuous slider.
 
-    // _discretize (slider.dart:1645-1651)
+    // _discretize (slider.dart:1573-1579)
     Q_INVOKABLE static double snapped(double position, double division);
     // The number of tick marks on a way of that length, 0 where they would be closer than
-    // three of their widths (slider.dart:1889-1896; slider_parts.dart:598-604)
+    // three of their widths (slider.dart:1817-1824; slider_parts.dart:598-604)
     Q_INVOKABLE static int tickCount(double division, double travel);
     // Whether the source paints a tick mark in the color of the active track: it is not
     // beyond the thumb (slider_parts.dart:617-637)
     Q_INVOKABLE static bool tickIsActive(double tick, double shownPosition);
     // The value after one step of a key or an assistive technology: _semanticActionUnit, with
-    // unit for a continuous slider (slider.dart:2059, 2100-2106)
+    // unit for a continuous slider (slider.dart:1987, 2028-2034)
     static double stepped(double position, double division, double unit, int steps);
     // fastOutSlowIn of the overlay and the value indicator, easeInOut of the others
     static double curvedAt(double value);
@@ -170,10 +170,10 @@ public:
     void beginPress();
     // and is no tap any more.
     void losePress();
-    // _startInteraction (slider.dart:1653-1692)
+    // _startInteraction (slider.dart:1581-1620)
     void beginInteraction(qreal x);
     // A mouse did something here: the source looks for the thumb with each event, before the
-    // press or the release counts (slider.dart:1763-1775)
+    // press or the release counts (slider.dart:1691-1703)
     void trackPointer(const QPointF &place);
     bool isInteracting() const { return m_interacting; }
     // The template is about to hear of a pointer at x, with last of its release, and has heard
@@ -182,7 +182,7 @@ public:
     // The value went a step
     void endStep();
 
-    // One step of a key or an assistive technology (slider.dart:2072-2106): moved() when the
+    // One step of a key or an assistive technology (slider.dart:2000-2034): moved() when the
     // value changes, and ended()
     Q_INVOKABLE void step(int steps, qreal unit);
     // Shows the state of the moment at rest, without a press
@@ -240,7 +240,7 @@ private:
     AnimationController m_enable { enableDuration };
     PressTimer m_pressTimer;
     // The time since the indicator was last called for, negative after leastIndicatorTime
-    // (interactionTimer, slider.dart:1682-1690)
+    // (interactionTimer, slider.dart:1610-1618)
     double m_sinceIndicator = -1.0;
     bool m_interacting = false;
     // The template is hearing of a pointer, and it is its release
@@ -248,7 +248,7 @@ private:
     bool m_last = false;
     // The app gave the control another value since the pointer did
     bool m_overruled = false;
-    // hoveringThumb (slider.dart:1487-1497)
+    // hoveringThumb (slider.dart:1415-1425)
     bool m_onThumb = false;
     // Where the pointer is
     double m_drag = 0.0;

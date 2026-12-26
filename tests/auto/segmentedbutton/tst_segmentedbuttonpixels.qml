@@ -183,7 +183,7 @@ TestCase {
         const middle = 24.5;
 
         // the divider, in the outline's color, between the selected fill and nothing
-        // (segmented_button.dart:1137-1145)
+        // (segmented_button.dart:1142-1150)
         verify(closeTo(Pixels.at(image, button, 150.5, middle), scheme.outline, exact), "divider " + Pixels.at(image, button, 150.5, middle));
         verify(closeTo(Pixels.at(image, button, 148.5, middle), scheme.secondaryContainer, exact), "selected fill " + Pixels.at(image, button, 148.5, middle));
         verify(closeTo(Pixels.at(image, button, 152.5, middle), "white", exact), "unselected segment " + Pixels.at(image, button, 152.5, middle));
@@ -194,7 +194,7 @@ TestCase {
         verify(closeTo(Pixels.at(image, button, 150.5, 44.5), "white", exact), "below the outline");
 
         // the rounded left end: the fill inside the stroke, nothing in the corner outside
-        // the stadium (segmented_button.dart:1085-1103)
+        // the stadium (segmented_button.dart:1090-1108)
         verify(closeTo(Pixels.at(image, button, 20.5, middle), scheme.secondaryContainer, exact), "fill at the end");
         verify(closeTo(Pixels.at(image, button, 2.5, 6.5), "white", exact), "corner " + Pixels.at(image, button, 2.5, 6.5));
         // the straight edges of the outline: the stroke in the outline's color, the fill
@@ -207,7 +207,7 @@ TestCase {
     }
 
     // The source paints every segment clipped to the stadium inside the whole outline
-    // (segmented_button.dart:1082-1103: borderClipPath, the inner path of the outline's
+    // (segmented_button.dart:1087-1108: borderClipPath, the inner path of the outline's
     // StadiumBorder): a label taller than the outline is cut there, in the room of the tap
     // target above and below and at the rounded ends. Every device pixel outside the
     // outline (by more than one pixel, the antialiased edge) shows what is behind the

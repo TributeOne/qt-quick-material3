@@ -22,7 +22,7 @@
 // Every slider here is 248 wide and begins at x = 100: its thumb goes from 124 to 324, so a
 // value of 0 to 100 has 2 pixels for each.
 //
-// The source: slider.dart:1653-1774 for what happens, and the recognizers of the framework
+// The source: slider.dart:1581-1702 for what happens, and the recognizers of the framework
 // for when: gestures/tap.dart:212, 343 (100 ms), gestures/events.dart:2552-2562 (18 pixels
 // with a finger), gestures/monodrag.dart:805-808 (the way up to there does not count).
 class tst_SliderInput : public QObject
@@ -266,7 +266,7 @@ void tst_SliderInput::fingerTap()
     QCOMPARE(control.shown(), 60.0);
     QVERIFY(control.agrees());
     QVERIFY(!control.item->keepTouchGrab());
-    // a short tap shows no circle (slider.dart:1661-1708 in one moment)
+    // a short tap shows no circle (slider.dart:1589-1636 in one moment)
     scene.step(0);
     scene.step(20);
     QVERIFY(!control.part("overlayItem") || !control.part("overlayItem")->isVisible());
@@ -429,7 +429,7 @@ void tst_SliderInput::mouse()
     TOLD("");
 }
 
-// The source goes on counting beyond the ends (slider.dart:1728-1735): the thumb comes back
+// The source goes on counting beyond the ends (slider.dart:1656-1663): the thumb comes back
 // when the finger does
 void tst_SliderInput::dragBeyondTheEnds()
 {
@@ -571,7 +571,7 @@ void tst_SliderInput::listTakesAQuickFinger()
 
 void tst_SliderInput::listTakesAHeldFinger_data() { addLists(); }
 
-// onCancel of the drag is _endInteraction (slider.dart:1233): the value stays
+// onCancel of the drag is _endInteraction (slider.dart:1161): the value stays
 void tst_SliderInput::listTakesAHeldFinger()
 {
     QFETCH(bool, flickable);
@@ -1050,7 +1050,7 @@ void tst_SliderInput::keys_data()
     QTest::newRow("from the larger value, right") << backwards << int(Qt::Key_Right) << 40.0;
 }
 
-// slider.dart:684-690, 780-793, 1544-1557, 2059-2106
+// slider.dart:612-618, 708-721, 1472-1485, 1987-2034
 void tst_SliderInput::keys()
 {
     QFETCH(QByteArray, more);
@@ -1071,7 +1071,7 @@ void tst_SliderInput::keysAtTheEnd()
 {
     SCENE(slider("value: 100; focus: true\n"));
     QTest::keyClick(window, Qt::Key_Right);
-    // nothing to change, and still an end (slider.dart:2072-2084, 752-760)
+    // nothing to change, and still an end (slider.dart:2000-2012, 680-688)
     TOLD("ended");
     control.item->setEnabled(false);
     QTest::keyClick(window, Qt::Key_Left);
@@ -1122,7 +1122,7 @@ void tst_SliderInput::assistiveTechnology()
     QCOMPARE(control.value(), 50.0 - step);
 }
 
-// The label is the name until the app gives one (slider.dart:2025-2027)
+// The label is the name until the app gives one (slider.dart:1953-1955)
 void tst_SliderInput::accessibleName()
 {
     for (bool named : { false, true }) {
@@ -1171,8 +1171,8 @@ static const char *const fieldQml =
 
 void tst_SliderInput::pressLeavesTheFocus_data() { addPointers(); }
 
-// The source's slider asks for the focus for assistive technology only (slider.dart:996,
-// 2067). Which platforms' template would take it: tests/auto/controls/tst_focus.cpp.
+// The source's slider asks for the focus for assistive technology only (slider.dart:924,
+// 1995). Which platforms' template would take it: tests/auto/controls/tst_focus.cpp.
 void tst_SliderInput::pressLeavesTheFocus()
 {
     QFETCH(bool, finger);
@@ -1298,7 +1298,7 @@ void tst_SliderInput::composedWordStaysWhenTheListTakesThePress()
 }
 
 // Over the thumb, and after a press there only when the mouse was away
-// (slider.dart:1487-1497, 1694-1703)
+// (slider.dart:1415-1425, 1622-1631)
 void tst_SliderInput::hover()
 {
     SCENE(slider());
@@ -1414,7 +1414,7 @@ void tst_SliderInput::valueIndicatorFollowsThePage()
     NEAR(indicator->mapToScene({ 0, 0 }).y(), 68.0, 1e-6);
 }
 
-// The text of the indicator at a text scale of at most 1.3 (slider.dart:1010-1017, the branch
+// The text of the indicator at a text scale of at most 1.3 (slider.dart:938-945, the branch
 // of Material 3); the box follows the text (slider_parts.dart:899-902)
 void tst_SliderInput::valueIndicatorTextScale_data()
 {

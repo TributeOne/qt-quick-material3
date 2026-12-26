@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): what its progress indicators paint as functions of
 // their value and of time, from its _LinearProgressIndicatorPainter, its
 // _CircularProgressIndicatorPainter and its _CircularProgressIndicatorState

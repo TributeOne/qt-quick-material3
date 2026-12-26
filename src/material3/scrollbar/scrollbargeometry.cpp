@@ -168,7 +168,7 @@ QColor thumbColor(Theme::Platform platform, const ColorScheme &colors, bool dark
     if (trackVisible)
         return hovered;
     const QColor idle = platform == Theme::Android
-            // ThemeData.highlightColor, made opaque (MS:267, 273; theme_data.dart:595)
+            // ThemeData.highlightColor, made opaque (MS:267, 273; theme_data.dart:597)
             ? (dark ? QColor(0xcc, 0xcc, 0xcc) : QColor(0xbc, 0xbc, 0xbc))
             : withOpacity(colors.onSurface(), dark ? 0.3 : 0.1); // MS:268, 274
     return mixColors(idle, hovered, hover);

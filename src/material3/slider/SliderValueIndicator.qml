@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the value indicator of its Slider,
 // DropSliderValueIndicatorShape (slider_parts.dart:794-985).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
@@ -13,8 +13,8 @@ import Material3
 // The value indicator of a slider: a drop above the thumb with a text for the value. Not an
 // interface for apps.
 //
-// It is in the window's overlay while it shows, as the source's is (slider.dart:1048-1055,
-// 1090-1094), so no page cuts it off, and takes no pointer. While it does not show it is a
+// It is in the window's overlay while it shows, as the source's is (slider.dart:976-983,
+// 1018-1022), so no page cuts it off, and takes no pointer. While it does not show it is a
 // child of the slider and lays out no text.
 //
 // The item has no size. Its origin is the tip of the drop, 16 above the center of the thumb,
@@ -37,8 +37,8 @@ Item {
     // (slider_parts.dart:929, 949).
     readonly property real boxWidth: (Math.max(20, label.width) + 8) * root.motion.indicatorScale
     property real shift: 0
-    // valueIndicatorTextStyle (slider.dart:2319-2320) at a text scale of at most 1.3, in the
-    // branch of Material 3 (slider.dart:1010-1017)
+    // valueIndicatorTextStyle (slider.dart:2247-2248) at a text scale of at most 1.3, in the
+    // branch of Material 3 (slider.dart:938-945)
     readonly property textStyle textStyle: root.slider.Theme.textTheme.labelMedium.clampTextScale(1.3)
 
     // Finds the place again: the thumb moves, and so may a page below
@@ -119,7 +119,7 @@ Item {
     }
 
     // In the middle of the box (slider_parts.dart:971-977), at most as wide as the window less
-    // 64 (slider.dart:1253-1261, 1559-1584)
+    // 64 (slider.dart:1181-1189, 1487-1512)
     Label {
         id: label
 

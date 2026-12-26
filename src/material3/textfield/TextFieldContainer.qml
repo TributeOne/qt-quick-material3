@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): what the _InputBorderPainter of its InputDecorator
 // paints (input_decorator.dart) with the borders of input_border.dart.
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see

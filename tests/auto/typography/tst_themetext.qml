@@ -94,7 +94,7 @@ TestCase {
     function test_fifteenStyles() {
         const tree = createTree();
         const theme = tree.Theme.textTheme;
-        // text_theme.dart:143-231, with the sizes of typography_defaults_m3.g.dart
+        // text_theme.dart:191-279, with the sizes of typography_defaults_m3.g.dart
         const sizes = {
             "displayLarge": 57,
             "displayMedium": 45,
@@ -122,20 +122,20 @@ TestCase {
     function test_followsPlatform() {
         const tree = createTree();
         tree.Theme.platform = Theme.Android;
-        // typography.dart:413
+        // typography.dart:576
         compare(tree.Theme.textTheme.bodyMedium.font.family, "Roboto");
         compare(tree.Theme.textTheme.displayLarge.font.family, "Roboto");
 
         tree.Theme.platform = Theme.Windows;
-        // typography.dart:605
+        // typography.dart:768
         compare(tree.Theme.textTheme.bodyMedium.font.family, "Segoe UI");
         compare(tree.Theme.textTheme.displayLarge.font.family, "Segoe UI");
 
         tree.Theme.platform = Theme.Linux;
-        // typography.dart:808
+        // typography.dart:971
         compare(tree.Theme.textTheme.bodyMedium.font.family, "Roboto");
 
-        // the source's names of the system font, typography.dart:1074 and :1228
+        // the source's names of the system font, typography.dart:1237 and :1391
         tree.Theme.platform = Theme.IOS;
         compare(tree.Theme.textTheme.bodyMedium.font.family, Application.font.family);
         tree.Theme.platform = Theme.MacOS;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the hover of its InkResponse (ink_well.dart), which
 // follows a mouse region, and Flutter's mouse tracker, which lets only a pointer that
 // hovers make a mouse region hovered (flutter 3.47.9: rendering/mouse_tracker.dart:302).

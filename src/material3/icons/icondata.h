@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the icons are the constants of its class Icons
 // (icons.dart), which are values of the framework's IconData
 // (flutter: widgets/icon_data.dart).

@@ -186,7 +186,7 @@ void tst_DialogKeyboard::opensOverTheKeyboard()
 }
 
 // 24 above and below the room (dialog.dart:35, 270-272), and the content gets what is left
-// (dialog.dart:921-927)
+// (dialog.dart:935-941)
 void tst_DialogKeyboard::heightIsLimitedByTheRoom()
 {
     SteppedScene scene(dialogScene(
@@ -211,7 +211,7 @@ void tst_DialogKeyboard::heightIsLimitedByTheRoom()
 
 // Presses go where the dialog is drawn: one on the raised surface stays in the dialog, one
 // below it, where the surface was before the keyboard came, is beside it and closes it
-// (barrierDismissible, dialog.dart:1612)
+// (barrierDismissible, dialog.dart:1626)
 void tst_DialogKeyboard::pressesFollowTheDialog()
 {
     SteppedScene scene(dialogScene());

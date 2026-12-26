@@ -391,8 +391,8 @@ TestCase {
         const layer = hoverLayerOf(entry);
         compare(layer.hovered, true);
         verify(Qt.colorEqual(layer.color, scene.brightness === Theme.Dark ? "white" : "black"));
-        compare(layer.hoverOpacity, 0.04); // theme_data.dart:562
-        compare(layer.focusOpacity, 0.12); // theme_data.dart:561
+        compare(layer.hoverOpacity, 0.04); // theme_data.dart:564
+        compare(layer.focusOpacity, 0.12); // theme_data.dart:563
         compare(layer.width, 112);
         compare(layer.height, 48);
         compare(hoverLayerOf(scene.first).hovered, false);
@@ -429,7 +429,7 @@ TestCase {
         compare(layersOf(entry).length, 2);
         const hoverLayer = hoverLayerOf(entry);
         const pressLayer = pressLayerOf(entry);
-        // highlightColor 0x66BCBCBC and splashColor 0x66C8C8C8 (theme_data.dart:595-596),
+        // highlightColor 0x66BCBCBC and splashColor 0x66C8C8C8 (theme_data.dart:597-598),
         // each at its own alpha
         verify(Qt.colorEqual(pressLayer.color, "#66bcbcbc"));
         verify(Qt.colorEqual(pressLayer.rippleColor, "#66c8c8c8"));

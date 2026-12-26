@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its RefreshIndicator (refresh_indicator.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
@@ -77,7 +77,7 @@ RefreshPull {
     // Where the edge is that it comes from (:208)
     property real edgeOffset: 0
     property color color: control.Theme.colorScheme.primary
-    // canvasColor (theme_data.dart:546)
+    // canvasColor (theme_data.dart:548)
     property color backgroundColor: control.Theme.colorScheme.surface
     property real strokeWidth: 2.5 // progress_indicator.dart:1368
     property real elevation: 2 // :217

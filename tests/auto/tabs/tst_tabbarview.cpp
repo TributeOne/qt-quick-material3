@@ -17,7 +17,7 @@ using Material3::TabStrip;
 
 // TabBarView on the test's own clock (ink/steppedscene.h): who leads, the bar or the pages, which
 // pages are seen, and when one is made. The lines named are those of tabs.dart of material_ui
-// 1.13.0. What the bar draws for a place between two tabs is in tst_tabmotion.cpp.
+// 1.14.0. What the bar draws for a place between two tabs is in tst_tabmotion.cpp.
 class tst_TabBarView : public QObject
 {
     Q_OBJECT

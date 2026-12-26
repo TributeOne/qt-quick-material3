@@ -317,7 +317,7 @@ void ExpansionFrame::layOut()
 
 // The border of the tile, at its top and its bottom, from transparent to the theme's
 // dividerColor (ET:841-857, 732), which is the color scheme's outline in Material 3
-// (theme_data.dart:549). Nothing at all while it is transparent.
+// (theme_data.dart:551). Nothing at all while it is transparent.
 QSGNode *ExpansionFrame::updatePaintNode(QSGNode *node, UpdatePaintNodeData *)
 {
     const double share = lineShareAt(m_controller.value);

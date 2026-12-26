@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): what its InkResponse (ink_well.dart) paints on a
 // Material for the states of a control, with its InkHighlight (ink_highlight.dart) and its
 // InkRipple (ink_ripple.dart).
@@ -56,7 +56,7 @@ import Material3
 //
 // Known deviations from the source: its other splashes are not ported, so the ripple is
 // this one on every platform, also where the source's default is InkSparkle (Android,
-// theme_data.dart:509-513). A disabled item is empty at once, where the source lets a
+// theme_data.dart:511-515). A disabled item is empty at once, where the source lets a
 // running ripple fade. Shapes other than rounded rectangles are not supported.
 Item {
     id: root
@@ -69,7 +69,7 @@ Item {
     // overlay color is one for all states (ink_well.dart:1132-1135). A component whose
     // source gives the splash a color of its own beside the highlight color sets it, as a
     // bare InkWell does with the theme's splashColor (ink_well.dart:1073-1078, 1132-1135;
-    // theme_data.dart:595-596). The opacities below are shares of its alpha for the ripple
+    // theme_data.dart:597-598). The opacities below are shares of its alpha for the ripple
     // in the same way as of color's alpha for the highlights.
     property color rippleColor: root.color
 
@@ -88,7 +88,7 @@ Item {
     // the box's diagonal and it moves to the box's middle (ink_ripple.dart:43-53, 239-244).
     // Empty, the default, is the item itself. A control whose source clips its ink to less
     // than the InkWell's box sets that box (a segment of a SegmentedButton,
-    // segmented_button.dart:1081-1103); what is drawn stays clipped to the item.
+    // segmented_button.dart:1086-1108); what is drawn stays clipped to the item.
     property rect rippleRect: Qt.rect(0, 0, 0, 0)
 
     // The corner radii, as those of Rectangle: a corner without a radius of its own has

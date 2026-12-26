@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
-// https://github.com/flutter/packages): its SimpleDialogOption (dialog.dart:1056).
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
+// https://github.com/flutter/packages): its SimpleDialogOption (dialog.dart:1070).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
@@ -16,7 +16,7 @@ import Material3
 //         onClicked: dialog.close()
 //     }
 //
-// It is the source's InkWell around a padding (dialog.dart:1080-1086): as wide as the dialog, 8
+// It is the source's InkWell around a padding (dialog.dart:1094-1100): as wide as the dialog, 8
 // above and below and 24 to the left and the right, which are Qt's paddings here. clicked() is
 // the source's onPressed. The option does not close the dialog, as in the source; the app does.
 //
@@ -40,7 +40,7 @@ T.AbstractButton {
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
 
-    // dialog.dart:1083
+    // dialog.dart:1097
     horizontalPadding: 24
     verticalPadding: 8
 

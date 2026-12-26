@@ -145,7 +145,7 @@ void tst_FloatingActionButtonMotion::elevation()
     QCOMPARE(shownElevation(button), 8.0);
 }
 
-// disabledElevation is the elevation at rest (floating_action_button.dart:538-542)
+// disabledElevation is the elevation at rest (floating_action_button.dart:647-651)
 void tst_FloatingActionButtonMotion::disabledWhileHovered()
 {
     SteppedScene stage(scene);

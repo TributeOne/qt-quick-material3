@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the snack bars of its ScaffoldMessenger
 // (scaffold.dart:357-533, 675-690) and its SnackBarClosedReason (snack_bar.dart:53-72).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see

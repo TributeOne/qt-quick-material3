@@ -8,7 +8,7 @@ import Material3
 // The style's Dialog as the source's route of showDialog: modal, dismissed by a tap beside
 // it when it is released (flutter: widgets/modal_barrier.dart:438) and by Escape
 // (flutter: widgets/routes.dart:981-984), both only while barrierDismissible
-// (dialog.dart:1612), nothing of a press beside reaches what lies below, nothing below is
+// (dialog.dart:1626), nothing of a press beside reaches what lies below, nothing below is
 // hovered, a dialog opened from a dialog, and the keys and the focus. While it closes it
 // takes no pointer beside it and on its surface (flutter: widgets/routes.dart:1223-1225,
 // 2281-2284). Framework lines read at 3.41.7.
@@ -660,7 +660,7 @@ TestCase {
     }
 
     // The open dialog has the focus (flutter: widgets/routes.dart:1140); Tab stays in it
-    // (dialog.dart:1655, closedLoop); the focus goes back when it closes
+    // (dialog.dart:1669, closedLoop); the focus goes back when it closes
     function test_focus() {
         const below = createBelow();
         below.field.forceActiveFocus();
@@ -686,7 +686,7 @@ TestCase {
 
     // Tab and Shift+Tab go through the content and then the buttons of the footer, and
     // around: the order of the source's dialog, whose actions come after its content
-    // (dialog.dart:922-927), the order of the popup's children that the style sets. Where
+    // (dialog.dart:936-941), the order of the popup's children that the style sets. Where
     // the platform lets the Tab key reach every control (Qt.TabFocusAllControls, on macOS
     // with full keyboard access), the buttons are in the chain; where it reaches text
     // fields only, the default of macOS, Tab goes between the fields alone. Both are

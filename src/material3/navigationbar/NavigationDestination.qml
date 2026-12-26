@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its NavigationDestination (navigation_bar.dart:389)
 // with what its NavigationBar builds around it (navigation_bar.dart:322-350, 541-1160), the
 // Material 3 defaults (generated/navigation_bar_defaults_m3.g.dart) and the colors its
@@ -48,9 +48,9 @@ import Material3
 // icon box only, clipped to the indicator's stadium: the InkResponse's getRectCallback is the
 // box of the icon, and containedInkWell clips the splash to it. It has the colors of an
 // InkResponse without overlayColor: hover the theme's hoverColor, black or white at 0.04, focus
-// its focusColor at 0.12 (ink_well.dart:1076-1078; theme_data.dart:561-562), no highlight while
+// its focusColor at 0.12 (ink_well.dart:1076-1078; theme_data.dart:563-564), no highlight while
 // pressed (highlightColor transparent, NB:653), and the ripple in the theme's splashColor
-// (ink_well.dart:1132-1135, theme_data.dart:596). It is drawn over the indicator and under the
+// (ink_well.dart:1132-1135, theme_data.dart:598). It is drawn over the indicator and under the
 // icon, as ink on the bar's Material is. A disabled destination has none (onTap null,
 // NB:627). The ripple of a finger begins 100 ms after it went down, or with its lift when that
 // comes first: the tap competes with the tooltip's long press until the tap recognizer's
@@ -313,15 +313,15 @@ T.TabButton {
                 anchors.fill: parent
                 radius: Shapes.full
                 enabled: control.enabled
-                // theme_data.dart:561-562
+                // theme_data.dart:563-564
                 color: control.Theme.dark ? "#ffffff" : "#000000"
-                hoverOpacity: 0.04 // theme_data.dart:562
-                focusOpacity: 0.12 // theme_data.dart:561
+                hoverOpacity: 0.04 // theme_data.dart:564
+                focusOpacity: 0.12 // theme_data.dart:563
                 hovered: sensor.hovered
                 focused: control.visualFocus
             }
 
-            // The press: no highlight (NB:653), the ripple in splashColor (theme_data.dart:596;
+            // The press: no highlight (NB:653), the ripple in splashColor (theme_data.dart:598;
             // ink_well.dart:1132-1135); its alpha is the opacity
             StateLayer {
                 id: pressLayer

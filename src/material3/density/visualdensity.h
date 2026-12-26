@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its VisualDensity (theme_data.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
@@ -30,7 +30,7 @@ namespace Material3 {
 //     Theme.visualDensity: ({ horizontal: -1, vertical: -1 })
 //
 // A number left out is 0. What QML gives is kept between minimumDensity and maximumDensity,
-// where the source asserts (theme_data.dart:3311-3314): a number outside is moved to the
+// where the source asserts (theme_data.dart:3346-3349): a number outside is moved to the
 // nearer bound and one that is not a number becomes 0, each with a warning. A name the source
 // does not have is refused by Theme.visualDensity with a warning, and the density stays, as a
 // refused text scale does: QML builds the value with the constructor that takes a string and
@@ -48,12 +48,12 @@ class VisualDensity
     QML_STRUCTURED_VALUE
 
 public:
-    static constexpr qreal minimumDensity = -4.0; // theme_data.dart:3317
-    static constexpr qreal maximumDensity = 4.0; // theme_data.dart:3320
+    static constexpr qreal minimumDensity = -4.0; // theme_data.dart:3352
+    static constexpr qreal maximumDensity = 4.0; // theme_data.dart:3355
 
-    // The standard density (theme_data.dart:3310)
+    // The standard density (theme_data.dart:3345)
     constexpr VisualDensity() = default;
-    // Both between minimumDensity and maximumDensity (theme_data.dart:3311-3314)
+    // Both between minimumDensity and maximumDensity (theme_data.dart:3346-3349)
     constexpr VisualDensity(qreal horizontal, qreal vertical)
         : m_horizontal(horizontal)
         , m_vertical(vertical)
@@ -61,15 +61,15 @@ public:
         Q_ASSERT(horizontal >= minimumDensity && horizontal <= maximumDensity);
         Q_ASSERT(vertical >= minimumDensity && vertical <= maximumDensity);
     }
-    // The density of that name: standard, comfortable or compact (theme_data.dart:3327,
-    // :3337, :3347). Another name gives a density that is not valid, with a warning: the
+    // The density of that name: standard, comfortable or compact (theme_data.dart:3362,
+    // :3372, :3382). Another name gives a density that is not valid, with a warning: the
     // numbers of the standard one, which Theme.visualDensity refuses.
     Q_INVOKABLE explicit VisualDensity(const QString &name);
 
-    static constexpr VisualDensity standard() { return {}; } // theme_data.dart:3327
-    // theme_data.dart:3337
+    static constexpr VisualDensity standard() { return {}; } // theme_data.dart:3362
+    // theme_data.dart:3372
     static constexpr VisualDensity comfortable() { return { -1.0, -1.0 }; }
-    static constexpr VisualDensity compact() { return { -2.0, -2.0 }; } // theme_data.dart:3347
+    static constexpr VisualDensity compact() { return { -2.0, -2.0 }; } // theme_data.dart:3382
 
     // false for a density made from a name the source does not have; Theme refuses it. Its
     // numbers are the standard density's.
@@ -81,16 +81,16 @@ public:
     void setVertical(qreal vertical);
 
     // What the density adds to a size, in logical pixels: x to widths, y to heights
-    // (theme_data.dart:3429-3436)
+    // (theme_data.dart:3464-3471)
     constexpr QPointF baseSizeAdjustment() const
     {
-        const qreal interval = 4.0; // theme_data.dart:3433
+        const qreal interval = 4.0; // theme_data.dart:3468
         return { m_horizontal * interval, m_vertical * interval };
     }
 
     // The smallest width and height of a control whose smallest size at the standard
     // density is the argument: the minWidth and minHeight of the source's
-    // effectiveConstraints (theme_data.dart:3454-3468), never below 0. Its upper bound, the
+    // effectiveConstraints (theme_data.dart:3489-3503), never below 0. Its upper bound, the
     // constraints' own maximum, is left to the control: an item in Qt Quick has no
     // constraints to take it from.
     Q_INVOKABLE qreal adjustedWidth(qreal width) const

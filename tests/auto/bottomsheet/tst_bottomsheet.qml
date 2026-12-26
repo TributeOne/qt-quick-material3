@@ -388,7 +388,7 @@ TestCase {
     }
 
     // The same property on Dialog and AlertDialog (showDialog's barrierColor,
-    // dialog.dart:1642-1648, dialog_defaults_m3.g.dart:36)
+    // dialog.dart:1656-1662, dialog_defaults_m3.g.dart:36)
     function test_dialogBarrierColor_data(): list<var> {
         return [
             {

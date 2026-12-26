@@ -101,14 +101,14 @@ TestCase {
     }
 
     function test_enumerators() {
-        // the order of the source's MaterialTapTargetSize, theme_data.dart:186-197
+        // the order of the source's MaterialTapTargetSize, theme_data.dart:187-198
         compare(Theme.Padded, 0);
         compare(Theme.ShrinkWrap, 1);
     }
 
     function test_densityFollowsPlatform_data() {
-        // VisualDensity.defaultDensityForPlatform, theme_data.dart:3374-3379, with
-        // standard (:3327) and compact (:3347)
+        // VisualDensity.defaultDensityForPlatform, theme_data.dart:3409-3414, with
+        // standard (:3362) and compact (:3382)
         return [
             {
                 "tag": "android",
@@ -149,13 +149,13 @@ TestCase {
         tree.Theme.platform = data.platform;
         compare(tree.Theme.visualDensity.horizontal, data.density);
         compare(tree.Theme.visualDensity.vertical, data.density);
-        // theme_data.dart:3429-3436
+        // theme_data.dart:3464-3471
         compare(tree.Theme.visualDensity.baseSizeAdjustment, Qt.point(data.density * 4, data.density * 4));
         compare(tree.grandchild.Theme.visualDensity.vertical, data.density);
     }
 
     function test_tapTargetSizeFollowsPlatform_data() {
-        // theme_data.dart:479-488
+        // theme_data.dart:481-490
         return [
             {
                 "tag": "android",
@@ -198,7 +198,7 @@ TestCase {
     }
 
     // What the first controls do with the density: effectiveConstraints,
-    // theme_data.dart:3454-3468
+    // theme_data.dart:3489-3503
     function test_adjustedSizes() {
         const tree = createTree();
         tree.Theme.platform = Theme.Android;
@@ -271,7 +271,7 @@ TestCase {
     }
 
     // Set, the density and the tap target size hold for the item and below whatever the
-    // platform; reset, they are the platform's again (ThemeData's ??=, theme_data.dart:479-491)
+    // platform; reset, they are the platform's again (ThemeData's ??=, theme_data.dart:481-493)
     function test_setAndReset() {
         const tree = createTree();
         tree.Theme.platform = Theme.Android;
@@ -371,7 +371,7 @@ TestCase {
             });
         compare(tree.Theme.visualDensity.horizontal, 0);
         compare(tree.Theme.visualDensity.vertical, -4);
-        // theme_data.dart:3327, :3337, :3347
+        // theme_data.dart:3362, :3372, :3382
         tree.Theme.visualDensity = "comfortable";
         compare(tree.Theme.visualDensity.horizontal, -1);
         tree.Theme.visualDensity = "standard";
@@ -382,7 +382,7 @@ TestCase {
         compare(tree.Theme.visualDensity.horizontal, 0);
         compare(tree.Theme.visualDensity.vertical, 0);
 
-        // kept between -4 and 4 (theme_data.dart:3311-3320)
+        // kept between -4 and 4 (theme_data.dart:3346-3355)
         ignoreWarning(/horizontal/);
         ignoreWarning(/vertical/);
         tree.Theme.visualDensity = ({

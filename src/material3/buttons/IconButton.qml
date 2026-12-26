@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its IconButton (icon_button.dart:237) with the
 // Material 3 defaults of its four kinds (generated/icon_button_defaults_m3.g.dart,
 // generated/filled_icon_button_defaults_m3.g.dart,

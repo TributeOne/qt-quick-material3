@@ -20,7 +20,7 @@ const Key targetKey = ValueKey<String>('target');
 /// three (GOLDEN_EVERY_PLATFORM) showed no difference.
 const String identicalOnEveryPlatform =
     'one platform: picture and parts were identical on ios, macos and android '
-    'with SDK 3.47.9 and package 1.13.0';
+    'with SDK 3.47.9 and package 1.14.0';
 
 /// The time point of a state: the four digits a state name may end in
 /// (`pressed-0150`, `open-0100`), in milliseconds; null for a settled state.

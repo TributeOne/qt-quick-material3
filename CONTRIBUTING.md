@@ -307,7 +307,7 @@ The existing parts:
   was ported from, the original copyright line and its license. See
   `src/material3/theme/theme.h`.
 - Every ported value carries its source as a comment: file and line at the pinned
-  version, as `theme_data.dart:478`. A file name without another word means `material_ui`,
+  version, as `theme_data.dart:480`. A file name without another word means `material_ui`,
   below `lib/src/`; a value from the framework is written `flutter: <path>:<line>`, below
   `packages/flutter/lib/src/`.
 - A value from another place of the Flutter repository, such as the engine, is written

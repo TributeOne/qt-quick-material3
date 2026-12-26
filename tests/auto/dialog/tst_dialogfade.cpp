@@ -15,10 +15,10 @@ using Material3::Cubic;
 // (ink/steppedscene.h): the opacity of the dialog and the pixels of its scrim and its
 // surface. The dialog draws no shader, so all of it is drawn offscreen too.
 //
-// The source: the dialog fades within 150 ms (dialog.dart:1843) along easeOut, also when
-// it closes (dialog.dart:1855-1856), where the curve is applied to a value that runs from
+// The source: the dialog fades within 150 ms (dialog.dart:1857) along easeOut, also when
+// it closes (dialog.dart:1869-1870), where the curve is applied to a value that runs from
 // 1 to 0 (flutter: animation/animations.dart:434-437); the scrim, the color scheme's scrim
-// at 32 % (dialog.dart:1642-1648, generated/dialog_defaults_m3.g.dart:36), fades in the
+// at 32 % (dialog.dart:1656-1662, generated/dialog_defaults_m3.g.dart:36), fades in the
 // same time along ease applied to that value in both directions (flutter:
 // widgets/routes.dart:1872, 2303-2313). Framework lines read at 3.41.7. easeOut is
 // Cubic(0.0, 0.0, 0.58, 1.0) and ease Cubic(0.25, 0.1, 0.25, 1.0) (flutter:
@@ -210,7 +210,7 @@ void tst_DialogFade::colors()
              qPrintable(far.name()));
 }
 
-// Nothing grows or shrinks (dialog.dart:1357-1364)
+// Nothing grows or shrinks (dialog.dart:1371-1378)
 void tst_DialogFade::scaleStaysOne()
 {
     SteppedScene scene(dialogScene(false));
@@ -229,7 +229,7 @@ void tst_DialogFade::scaleStaysOne()
 }
 
 // The page does not show through the parts: a black box in the dialog's content is black, less the
-// opacity of the whole, over what is beside the dialog (dialog.dart:1869-1872). There is a layer
+// opacity of the whole, over what is beside the dialog (dialog.dart:1883-1886). There is a layer
 // only while the dialog fades.
 void tst_DialogFade::fadesAsOnePicture()
 {

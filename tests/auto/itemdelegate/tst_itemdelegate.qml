@@ -83,7 +83,7 @@ TestCase {
     }
 
     // A one-line ListTile: 56 high, 48 at the desktop's density -2 (list_tile.dart:1499-
-    // 1507, theme_data.dart:3347); the paddings 16 at the start and 24 at the end, none above
+    // 1507, theme_data.dart:3382); the paddings 16 at the start and 24 at the end, none above
     // and below (generated/list_tile_defaults_m3.g.dart:13)
     function test_size_data(): var {
         return [
@@ -196,12 +196,12 @@ TestCase {
             {
                 tag: "light",
                 brightness: Theme.Light,
-                disabled: "#61000000" // Colors.black38, theme_data.dart:594
+                disabled: "#61000000" // Colors.black38, theme_data.dart:596
             },
             {
                 tag: "dark",
                 brightness: Theme.Dark,
-                disabled: "#62ffffff" // Colors.white38, theme_data.dart:594
+                disabled: "#62ffffff" // Colors.white38, theme_data.dart:596
             }
         ];
     }
@@ -285,7 +285,7 @@ TestCase {
     }
 
     // The focused container in the light theme: the surface (254, 247, 255) under black at
-    // 0.12 (theme_data.dart:561), as the reference shows a focused ListTile
+    // 0.12 (theme_data.dart:563), as the reference shows a focused ListTile
     // (one_line.focused.ios.light.png). The state layer is drawn by a shader, which the
     // software renderer leaves out.
     function test_focusedPixels() {

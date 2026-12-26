@@ -289,10 +289,10 @@ TestCase {
     function test_defaultColorFollowsTheBrightness() {
         const directed = createTemporaryObject(directedComponent, testCase) as Directed;
         directed.Theme.brightness = Theme.Light;
-        // kDefaultIconDarkColor (constants.dart:69), by theme_data.dart:622
+        // kDefaultIconDarkColor (constants.dart:69), by theme_data.dart:624
         verify(Qt.colorEqual(directed.icon.color, "#dd000000"), directed.icon.color);
         directed.Theme.brightness = Theme.Dark;
-        // kDefaultIconLightColor (constants.dart:63), by theme_data.dart:621
+        // kDefaultIconLightColor (constants.dart:63), by theme_data.dart:623
         verify(Qt.colorEqual(directed.icon.color, "#ffffffff"), directed.icon.color);
 
         // a color that was set stays

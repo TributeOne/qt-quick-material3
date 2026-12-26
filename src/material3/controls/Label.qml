@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the default text style of its Material.
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
@@ -30,7 +30,7 @@ T.Label {
 
     // The color of the default text style below a Material (material.dart:472), which is
     // the text theme's bodyMedium and so, as every style of the text theme, the color
-    // scheme's onSurface (typography.dart:231-240, theme_data.dart:602)
+    // scheme's onSurface (typography.dart:240-245, 371-380, theme_data.dart:604)
     color: control.Theme.colorScheme.onSurface
 
     // The source's height is a multiple of the font size, and its layout rounds the height

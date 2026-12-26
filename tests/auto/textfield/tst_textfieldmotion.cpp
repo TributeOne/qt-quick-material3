@@ -256,7 +256,7 @@ void tst_TextFieldMotion::outlineWidensAndOpens()
     }
 }
 
-// The hover color, black at 4 % in a light theme (theme_data.dart:562), comes over the fill
+// The hover color, black at 4 % in a light theme (theme_data.dart:564), comes over the fill
 // in 15 ms without a curve (input_decorator.dart:207, :231, :234)
 void tst_TextFieldMotion::hoverFadesIn()
 {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Derived from the Flutter framework 3.47.9 (https://github.com/flutter/flutter): the
 // widget Icon (widgets/icon.dart), restricted to what the Material Icons fonts need, with
-// the default color of the Material library's ThemeData (the package material_ui 1.13.0,
+// the default color of the Material library's ThemeData (the package material_ui 1.14.0,
 // https://github.com/flutter/packages).
 // Copyright 2014 The Flutter Authors (the framework), Copyright 2013 The Flutter Authors
 // (material_ui). Used under the BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt
@@ -29,12 +29,12 @@ Item {
 
     // The side of the square. IconThemeData.fallback (flutter:
     // widgets/icon_theme_data.dart:52), which Material's ThemeData does not change
-    // (theme_data.dart:620-622). Not scaled with the system's text size (flutter:
+    // (theme_data.dart:622-624). Not scaled with the system's text size (flutter:
     // widgets/icon.dart:267, widgets/icon_theme_data.dart:60): it is a size in pixels of
     // the scene, like every other length.
     property real size: 24
 
-    // ThemeData.iconTheme (theme_data.dart:620-622): kDefaultIconLightColor
+    // ThemeData.iconTheme (theme_data.dart:622-624): kDefaultIconLightColor
     // (constants.dart:63) on dark, kDefaultIconDarkColor (constants.dart:69) on light.
     // Not a role of the color scheme, in Material 3 either. An icon theme nearer to the icon
     // comes first, and the icon's own color before both (flutter: widgets/icon.dart:294).

@@ -312,7 +312,7 @@ TestCase {
     }
 
     // Icons.adaptive.more (icons.dart:20-31, 84) in the theme's icon color
-    // (popup_menu.dart:1831; theme_data.dart:620-622; constants.dart:63, 69)
+    // (popup_menu.dart:1831; theme_data.dart:622-624; constants.dart:63, 69)
     function test_iconAndColor(data: var) {
         const scene = createScene(data.platform, data.brightness, false);
         compare(scene.button.icon.name, data.icon);

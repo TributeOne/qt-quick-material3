@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the layout of its chips, the render object
 // _RenderChip (chip.dart), inside the Ink of its RawChip (ink_decoration.dart), with the
 // label padding of the filter chip's Material 3 defaults

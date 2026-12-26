@@ -2,7 +2,7 @@
 // Derived from Flutter's Cupertino library (the package cupertino_ui 1.1.8,
 // https://github.com/flutter/packages): its toolbar of a selection
 // (text_selection_toolbar.dart) with the buttons the adaptive toolbar gives it (material_ui
-// 1.13.0's adaptive_text_selection_toolbar.dart), and from the Flutter framework 3.47.9
+// 1.14.0's adaptive_text_selection_toolbar.dart), and from the Flutter framework 3.47.9
 // (https://github.com/flutter/flutter): where it stands
 // (widgets/text_selection_toolbar_layout_delegate.dart) and its fade (widgets/
 // text_selection.dart).

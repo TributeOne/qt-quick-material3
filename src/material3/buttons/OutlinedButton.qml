@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its OutlinedButton (outlined_button.dart:95) with the
 // Material 3 defaults (generated/outlined_button_defaults_m3.g.dart) on its
 // ButtonStyleButton (button_style_button.dart).

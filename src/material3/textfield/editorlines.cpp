@@ -9,6 +9,7 @@
 #include <QtGui/QStyleHints>
 #include <QtGui/QTextBlock>
 #include <QtGui/QTextDocument>
+#include <QtGui/QTextLayout>
 
 #include <algorithm>
 #include <cmath>
@@ -136,6 +137,32 @@ int EditorLines::lineAt(const QRectF &rectangle) const
 {
     const qreal height = m_layout ? m_layout->pixelLineHeight() : 0;
     return height > 0 ? int(std::floor(rectangle.center().y() / height)) : 0;
+}
+
+// The line of the layout a position is on, and where its block begins
+static QTextLine lineOf(const QTextDocument *document, int position, int *blockPosition)
+{
+    const QTextBlock block = document ? document->findBlock(position) : QTextBlock();
+    if (!block.isValid() || !block.layout())
+        return QTextLine();
+    *blockPosition = block.position();
+    return block.layout()->lineForTextPosition(position - block.position());
+}
+
+int EditorLines::lineStart(int position) const
+{
+    int blockPosition = 0;
+    const QTextLine line = lineOf(m_document, position, &blockPosition);
+    return line.isValid() ? blockPosition + line.textStart() : position;
+}
+
+qreal EditorLines::lineExtent(int position) const
+{
+    int blockPosition = 0;
+    const QTextLine line = lineOf(m_document, position, &blockPosition);
+    if (!line.isValid())
+        return 0;
+    return line.cursorToX(line.textStart() + line.textLength()) - line.cursorToX(line.textStart());
 }
 
 qreal EditorLines::longestLine() const

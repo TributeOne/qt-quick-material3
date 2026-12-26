@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the modal bottom sheet of its showModalBottomSheet
 // (bottom_sheet.dart:1386-1448), with its ModalBottomSheetRoute (bottom_sheet.dart:938),
 // _ModalBottomSheet (bottom_sheet.dart:679), BottomSheet (bottom_sheet.dart:286-459) and

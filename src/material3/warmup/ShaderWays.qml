@@ -68,8 +68,9 @@ Item {
         }
 
         // the lens of a selection's magnifier: its shader, and the picture of what it shows,
-        // which is a way of its own
+        // which is a way of its own. Shown here: it is hidden until a finger is at its line.
         TextMagnifier {
+            shown: true
             source: square
             backdrop: ways.Theme.colorScheme.surface
         }

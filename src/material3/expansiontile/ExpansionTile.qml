@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its ExpansionTile (expansion_tile.dart) with the
 // defaults of Material 3 (generated/expansion_tile_defaults_m3.g.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
@@ -73,7 +73,7 @@ import Material3
 //
 // Nothing has a fill: the tile shows what it lies on, a Card for example, whose shadow and
 // height then follow it. The two lines are in the color scheme's outline when it is open
-// (ET:854-855, theme_data.dart:549).
+// (ET:854-855, theme_data.dart:551).
 //
 // Keyboard: the header is reached with the Tab key and opens and closes with Space, Return and
 // Enter, as every ListTile is clicked. The focus of an item in the content goes to the header

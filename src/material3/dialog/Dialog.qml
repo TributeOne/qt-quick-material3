@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its Dialog (dialog.dart:48), the title and the
 // paddings of its AlertDialog (dialog.dart:431) and the route of its showDialog
-// (dialog.dart:1609, 1807), with the Material 3 defaults
+// (dialog.dart:1623, 1821), with the Material 3 defaults
 // (generated/dialog_defaults_m3.g.dart). Lines of the Flutter framework
 // (https://github.com/flutter/flutter) were read at 3.41.7, not at the pinned 3.47.9.
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
@@ -43,13 +43,13 @@ import Material3
 // - at least 40 away from the left and the right edge of the window and 24 from the upper
 //   and the lower one (dialog.dart:35, 270-272)
 // - as wide as its widest part asks to be in one line, at least 280, and never wider than
-//   the window allows (dialog.dart:277-278, 930). A text that wraps makes the dialog as
+//   the window allows (dialog.dart:277-278, 944). A text that wraps makes the dialog as
 //   wide as it may be before it wraps.
 // - as high as its parts, and not higher than the window allows; the content gets what
-//   is left then (dialog.dart:921-927).
+//   is left then (dialog.dart:935-941).
 // An app that sets width or height has a dialog of that size.
 // The window is the part of it inside its safe area: showDialog() puts a SafeArea around
-// the dialog (dialog.dart:1835-1836), so the dialog is in the middle of that part and keeps
+// the dialog (dialog.dart:1849-1850), so the dialog is in the middle of that part and keeps
 // its distances from that part's edges. The insets are the overlay's SafeArea.margins.
 //
 // The keyboard. While an on-screen keyboard covers the lower part of the window, the room
@@ -69,11 +69,13 @@ import Material3
 // The parts, from top to bottom, with nothing between them (spacing is not used):
 // - header: the title, DialogHeader. Hidden without a title.
 // - the content, the children of the dialog: 24 to the left and the right, 16 above and
-//   24 below (dialog.dart:861-867). The paddings are the control's and can be set. A
+//   24 below (dialog.dart:873-879). The paddings are the control's and can be set. A
 //   dialog without content, which is one whose content area has no child and no implicit
-//   height, has no vertical padding, and its title has 20 below it (dialog.dart:833).
+//   height, has no vertical padding, and its title has 20 below it (dialog.dart:845).
 // - footer: a DialogButtonBox, which brings the paddings of the source's actions. Hidden
-//   without a button. The buttons are its children, or standardButtons.
+//   without a button. The buttons are its children, or standardButtons. In a dialog with
+//   neither a title nor an icon nor content the buttons have 24 above them
+//   (dialog.dart:900-906); an app's own header counts as something above them.
 // An app's own header or footer (a RowLayout of buttons, say) is placed as with every
 // style of Qt: at the upper or the lower edge, as wide as the dialog. It gets no padding
 // from the style and brings its own, where the source has 24 to the left, to the right
@@ -81,7 +83,7 @@ import Material3
 //
 // The barrier. The dialog is modal, as a route of the source is: nothing below it gets a
 // press or a release or is hovered. The scrim is barrierColor, by default the color
-// scheme's scrim at 32 % (dialog_defaults_m3.g.dart:36, dialog.dart:1642-1648); it belongs to the dialog
+// scheme's scrim at 32 % (dialog_defaults_m3.g.dart:36, dialog.dart:1656-1662); it belongs to the dialog
 // (Overlay.modal and Overlay.modeless are set on it), not to the window. With
 // barrierDismissible, a press beside the dialog closes it when it is released
 // (flutter: widgets/modal_barrier.dart:438), and so does Escape (flutter:
@@ -99,8 +101,8 @@ import Material3
 // that the scrim goes on fading.
 //
 // Opening and closing: the dialog fades within 150 ms, with the curve easeOut on the way
-// in and on the way out (dialog.dart:1843, 1855-1856, 1869-1872); nothing is scaled
-// (dialog.dart:1357-1364). The scrim fades for itself, in the same time, with the curve
+// in and on the way out (dialog.dart:1857, 1869-1870, 1883-1886); nothing is scaled
+// (dialog.dart:1371-1378). The scrim fades for itself, in the same time, with the curve
 // ease (flutter: widgets/routes.dart:1872, 2303-2313). The dialog fades as one picture, the
 // surface with all that is on it, as below the source's FadeTransition: while it is translucent
 // it is drawn into a layer, and at no other time. What an app's content or background draws
@@ -122,13 +124,13 @@ import Material3
 // goes later then.
 //
 // For assistive technology the dialog has the role Dialog and its title as its name, as
-// Qt gives them (dialog.dart:850-856); the line of the title is no element of its own, so
+// Qt gives them (dialog.dart:862-868); the line of the title is no element of its own, so
 // it is not read twice. The content and the buttons are elements of their own.
 //
 // The paddings to the sides of the icon, the title and the content, and those above the first
 // of them, shrink with Theme.textScale, to a third of their value at a text scale of 2 and
-// above: paddingScale, the source's paddingScaleFactor (dialog.dart:786-792, 1882-1887), as
-// the source has it at dialog.dart:815-821, 838-846 and 869-877. The paddings between the
+// above: paddingScale, the source's paddingScaleFactor (dialog.dart:798-804, 1896-1901), as
+// the source has it at dialog.dart:827-833, 850-858 and 881-889. The paddings between the
 // parts and those of the actions stay.
 //
 // For measuring and tests, read-only: background is the surface, titleItem the lines of
@@ -148,8 +150,8 @@ import Material3
 // - A press on the barrier of a dialog that is not dismissible does nothing; the source
 //   plays the system's alert sound (flutter: widgets/modal_barrier.dart:225-234).
 // - The barrier is nothing for assistive technology; the source's is a button named
-//   "Dismiss" on some platforms (dialog.dart:1842), and its dialog has the name "Alert"
-//   on others (dialog.dart:779-785). These texts are not added yet (docs/decisions/0018).
+//   "Dismiss" on some platforms (dialog.dart:1856), and its dialog has the name "Alert"
+//   on others (dialog.dart:791-797). These texts are not added yet (docs/decisions/0018).
 // - The dialog's element has no description, and an app names it only through title:
 //   it is an item of Qt's own popup, which a style cannot reach, and Accessible set on a
 //   dialog does nothing ("Accessible attached property must be attached to an object
@@ -169,18 +171,18 @@ import Material3
 //   the 100 ms anew from where the dialog is (flutter 3.47.9: widgets/
 //   implicit_animations.dart:387-407). With an app that gives ViewInsets.bottom frame by
 //   frame the dialog does the same here, at most a frame apart.
-// - Not ported: useSafeArea (dialog.dart:1835, it is always on), elevation, shadowColor,
+// - Not ported: useSafeArea (dialog.dart:1849, it is always on), elevation, shadowColor,
 //   surfaceTintColor, backgroundColor, shape, alignment, insetPadding, constraints,
 //   clipBehavior, the fullscreen dialog, the adaptive constructors, scrollable.
 T.Dialog {
     id: control
 
     // Whether a press beside the dialog, when it is released, and Escape close it:
-    // showDialog's barrierDismissible (dialog.dart:1612)
+    // showDialog's barrierDismissible (dialog.dart:1626)
     property bool barrierDismissible: true
 
     // The color of the scrim: showDialog's barrierColor, by default the color scheme's
-    // scrim at 32 % (dialog.dart:1642-1648, dialog_defaults_m3.g.dart:36)
+    // scrim at 32 % (dialog.dart:1656-1662, dialog_defaults_m3.g.dart:36)
     property color barrierColor: Qt.rgba(control.Theme.colorScheme.scrim.r, control.Theme.colorScheme.scrim.g, control.Theme.colorScheme.scrim.b, 0.32)
 
     // The style of the title (dialog_defaults_m3.g.dart:39): it gives the font and the height of
@@ -190,8 +192,8 @@ T.Dialog {
     // The part, for measuring and tests
     readonly property Item titleItem: (control.header as DialogHeader)?.titleItem ?? null
 
-    // _scalePadding (dialog.dart:1882-1887) of the text scale at the font size 14
-    // (dialog.dart:786-792; titleLarge's size at :1267-1275 gives the same with a linear
+    // _scalePadding (dialog.dart:1896-1901) of the text scale at the font size 14
+    // (dialog.dart:798-804; titleLarge's size at :1281-1289 gives the same with a linear
     // scaler): lerpDouble(1, 1 / 3, clamp(scale, 1, 2) - 1)
     readonly property real paddingScale: 1 + (1 / 3 - 1) * (Math.min(Math.max(control.Theme.textScale, 1), 2) - 1)
 
@@ -207,7 +209,7 @@ T.Dialog {
     // The footer, the style's or an app's, is put after the content among the children
     // of the popup's item, so that assistive technology reads it after the content and
     // the Tab key reaches it after the content, as the source orders the actions last
-    // (dialog.dart:922-927). Qt reads the children in their order, in which it puts header
+    // (dialog.dart:936-941). Qt reads the children in their order, in which it puts header
     // and footer first, and neither z nor anything else of QML changes it. The background
     // stays the last child, where Qt puts it: it is neither read nor focused, and Qt
     // Quick only finds an app's item in it that reaches beyond the dialog while it is the
@@ -217,10 +219,10 @@ T.Dialog {
         DialogOrder.stackLast(control.background);
     }
 
-    // IntrinsicWidth around the column (dialog.dart:930-936) in the constraints
+    // IntrinsicWidth around the column (dialog.dart:944-950) in the constraints
     // minWidth: 280 (dialog.dart:277-278), which give way to the room the window leaves
     // inside insetPadding, 40 to the left and the right and 24 above and below
-    // (dialog.dart:35, 270-272) and inside the safe area (dialog.dart:1835-1836). Without a
+    // (dialog.dart:35, 270-272) and inside the safe area (dialog.dart:1849-1850). Without a
     // window there is no limit.
     //
     // Qt counts a header and a footer only while they are visible, which they are not in
@@ -233,7 +235,7 @@ T.Dialog {
     // would come back into this binding while it is written, a binding loop. An app's
     // footer gives its implicit height.
     // The safe area and the keyboard's inset make the room lower (dialog.dart:270-272,
-    // 1835-1836).
+    // 1849-1850).
     implicitHeight: Math.min(T.Overlay.overlay ? Math.max(0, T.Overlay.overlay.height - 48 - room.top - room.bottom) : Infinity, ((control.header as DialogHeader)?.implicitHeight ?? control.implicitHeaderHeight) + control.implicitContentHeight + control.topPadding + control.bottomPadding + ((control.footer as DialogButtonBox)?.implicitHeightAt(control.width) ?? control.implicitFooterHeight))
 
     // alignment (dialog_defaults_m3.g.dart:13, dialog.dart:298)
@@ -244,7 +246,7 @@ T.Dialog {
     KeyboardRoom.made: room.centered
 
     // What the dialog's children inherit: the content's text style, bodyMedium
-    // (dialog_defaults_m3.g.dart:42, dialog.dart:879-880), also in a window that is not
+    // (dialog_defaults_m3.g.dart:42, dialog.dart:891-892), also in a window that is not
     // the style's ApplicationWindow
     font: control.Theme.textTheme.bodyMedium.font
 
@@ -253,14 +255,14 @@ T.Dialog {
     focus: true
     closePolicy: control.barrierDismissible ? T.Popup.CloseOnEscape | T.Popup.CloseOnReleaseOutside : T.Popup.NoAutoClose
 
-    // contentPadding (dialog.dart:861-867), the sides scaled, and the top where neither a
-    // title nor an icon is above it (dialog.dart:869-877)
+    // contentPadding (dialog.dart:873-879), the sides scaled, and the top where neither a
+    // title nor an icon is above it (dialog.dart:881-889)
     leftPadding: 24 * control.paddingScale
     rightPadding: 24 * control.paddingScale
     topPadding: control.contentChildren.length > 0 || control.implicitContentHeight > 0 ? (((control.header as DialogHeader)?.shown ?? false) ? 16 : 16 * control.paddingScale) : 0
     bottomPadding: control.contentChildren.length > 0 || control.implicitContentHeight > 0 ? 24 : 0
 
-    // dialog.dart:1843, 1855, 1869-1872; easeOut is Cubic(0.0, 0.0, 0.58, 1.0) (flutter:
+    // dialog.dart:1857, 1869, 1883-1886; easeOut is Cubic(0.0, 0.0, 0.58, 1.0) (flutter:
     // animation/curves.dart:1623)
     enter: Transition {
         NumberAnimation {
@@ -274,7 +276,7 @@ T.Dialog {
     }
 
     // The same time (flutter: widgets/routes.dart:148) and the same curve
-    // (dialog.dart:1856), which the source applies to a value that runs from 1 to 0
+    // (dialog.dart:1870), which the source applies to a value that runs from 1 to 0
     // (flutter: animation/animations.dart:432-436): the opacity is easeOut(1 - t). An
     // animation from 1 to 0 with the easing e shows 1 - e(t), so e is easeOut turned
     // about its middle, Cubic(1 - 0.58, 1 - 1.0, 1 - 0.0, 1 - 0.0).
@@ -348,7 +350,7 @@ T.Dialog {
         }
     }
 
-    // What the window's edges lose to the safe area (dialog.dart:1835-1836) and to the
+    // What the window's edges lose to the safe area (dialog.dart:1849-1850) and to the
     // keyboard, which covers the lower inset of the safe area. The dialog is centered in
     // what is left (alignment center, dialog_defaults_m3.g.dart:13): moved from the middle
     // of the window, where Qt puts it, by half the difference of opposite edges.
@@ -409,6 +411,16 @@ T.Dialog {
 
     NoPointer {
         id: noPointer
+    }
+
+    // isFirst (dialog.dart:900): the buttons of the style's footer, or of an app's
+    // DialogButtonBox, have 24 above them where the dialog has neither an icon nor a title,
+    // which the style's header shows, nor content (DialogButtonBox.qml). A header an app
+    // makes itself is something above them; without any header nothing is.
+    Binding {
+        target: control.footer as DialogButtonBox
+        property: "first"
+        value: (control.header === null || (control.header as DialogHeader)?.shown === false) && control.contentChildren.length === 0 && control.implicitContentHeight <= 0
     }
 
     // The buttons of the style's footer, or of an app's DialogButtonBox, take no pointer

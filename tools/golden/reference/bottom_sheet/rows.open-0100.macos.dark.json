@@ -12,7 +12,7 @@
   "dpr": 3,
   "source": {
     "package": "material_ui",
-    "version": "1.13.0",
+    "version": "1.14.0",
     "sdk": "3.47.9"
   },
   "parts": {

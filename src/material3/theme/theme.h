@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the properties below are the arguments of the same
 // names of its ThemeData (theme_data.dart), colorScheme, textTheme, visualDensity and
 // tapTargetSize are what its ThemeData makes of them, TapTargetSize is its
@@ -90,7 +90,7 @@ class Theme : public QQuickAttachedPropertyPropagator
     QML_UNCREATABLE("Theme is an attached type: write Theme.brightness on an item.")
 
 public:
-    // ThemeData's brightness (theme_data.dart:366) and the system setting of ThemeMode
+    // ThemeData's brightness (theme_data.dart:367) and the system setting of ThemeMode
     // (app.dart:57-67) in one property
     enum Brightness {
         System, // the system's color scheme, followed while the program runs
@@ -111,7 +111,7 @@ public:
     };
     Q_ENUM(Platform)
 
-    // The enumerators of MaterialTapTargetSize, in its order (theme_data.dart:186-197)
+    // The enumerators of MaterialTapTargetSize, in its order (theme_data.dart:187-198)
     enum TapTargetSize {
         Padded, // a control that is smaller takes taps in at least 48 by 48 logical pixels
         ShrinkWrap, // a control takes taps where it is drawn
@@ -152,17 +152,17 @@ public:
     void resetBrightness();
 
     // Which platform's conventions the controls follow. Default: the platform the program
-    // runs on (theme_data.dart:478).
+    // runs on (theme_data.dart:480).
     Platform platform() const { return m_inputs.platform; }
     void setPlatform(Platform platform);
     void resetPlatform();
 
-    // Empty: the platform's own family (theme_data.dart:390)
+    // Empty: the platform's own family (theme_data.dart:391)
     QString fontFamily() const { return m_inputs.fontFamily; }
     void setFontFamily(const QString &fontFamily);
     void resetFontFamily();
 
-    // Not valid: the fixed baseline color schemes (theme_data.dart:367)
+    // Not valid: the fixed baseline color schemes (theme_data.dart:368)
     QColor colorSchemeSeed() const { return m_inputs.colorSchemeSeed; }
     void setColorSchemeSeed(const QColor &colorSchemeSeed);
     void resetColorSchemeSeed();
@@ -266,24 +266,24 @@ public:
     bool isDark() const { return m_dark; }
 
     // The colors in effect. Without a seed color the baseline scheme of the brightness in
-    // effect (theme_data.dart:538), with one the scheme computed from it
-    // (theme_data.dart:531-537).
+    // effect (theme_data.dart:540), with one the scheme computed from it
+    // (theme_data.dart:533-539).
     ColorScheme colorScheme() const { return m_colorScheme; }
 
     // Texts and icons of what cannot be used: Colors.white38 and Colors.black38
-    // (theme_data.dart:594, colors.dart:359, 465). Not a role of the color scheme.
+    // (theme_data.dart:596, colors.dart:359, 465). Not a role of the color scheme.
     QColor disabledColor() const
     {
         return m_dark ? QColor(255, 255, 255, 0x62) : QColor(0, 0, 0, 0x61);
     }
 
     // The text styles in effect: those of the platform, in the font family if one is set,
-    // with the color scheme's color for text (theme_data.dart:599-606, typography.h)
+    // with the color scheme's color for text (theme_data.dart:601-608, typography.h)
     TextTheme textTheme() const { return m_textTheme; }
 
     // How compact the controls are. Set, the value set (an inherited input like the ones
     // above); not set, what the platform gets: ThemeData's visualDensity ??=
-    // (theme_data.dart:491). Reset, the platform's again. A density made from a name the
+    // (theme_data.dart:493). Reset, the platform's again. A density made from a name the
     // source does not have (VisualDensity::isValid()) is refused with a warning, and the
     // value stays, set or not (decision 0027).
     VisualDensity visualDensity() const { return m_visualDensity; }
@@ -291,15 +291,15 @@ public:
     void resetVisualDensity();
 
     // Whether a small control takes taps beyond what it draws. Set, the value set; not set,
-    // what the platform gets: ThemeData's materialTapTargetSize ??= (theme_data.dart:479-488).
+    // what the platform gets: ThemeData's materialTapTargetSize ??= (theme_data.dart:481-490).
     TapTargetSize tapTargetSize() const { return m_tapTargetSize; }
     void setTapTargetSize(TapTargetSize tapTargetSize);
     void resetTapTargetSize();
 
-    // VisualDensity.defaultDensityForPlatform (theme_data.dart:3374-3379): standard on the
+    // VisualDensity.defaultDensityForPlatform (theme_data.dart:3409-3414): standard on the
     // platforms used by touch, compact on those used with a pointer
     static VisualDensity defaultDensityForPlatform(Platform platform);
-    // The default of ThemeData.materialTapTargetSize (theme_data.dart:479-488): Padded on
+    // The default of ThemeData.materialTapTargetSize (theme_data.dart:481-490): Padded on
     // the platforms used by touch, ShrinkWrap on those used with a pointer
     static TapTargetSize defaultTapTargetSize(Platform platform);
 

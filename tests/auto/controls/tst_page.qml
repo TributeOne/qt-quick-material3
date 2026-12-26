@@ -6,7 +6,7 @@ import QtTest
 import Material3
 
 // Page, taken from QtQuick.Controls, is this module's: the surface color of the theme
-// (scaffold.dart:3427, theme_data.dart:547) behind its content, the content between the
+// (scaffold.dart:3427, theme_data.dart:549) behind its content, the content between the
 // header and the footer.
 TestCase {
     id: testCase

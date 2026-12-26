@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Flutter's Material library (the package material_ui 1.13.0,
+// Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its AppBar (app_bar.dart) with the defaults of
 // Material 3 (generated/app_bar_defaults_m3.g.dart), laid out as its NavigationToolbar
 // (flutter 3.47.9: widgets/navigation_toolbar.dart) lays out leading, title and actions.
@@ -319,7 +319,7 @@ T.ToolBar {
 
         // Whether the bar may give the button its color: it has its default one
         function hasDefaultColor(button: IconButton): bool {
-            // the theme's icon color (popup_menu.dart:1831; theme_data.dart:620-622;
+            // the theme's icon color (popup_menu.dart:1831; theme_data.dart:622-624;
             // constants.dart:63, 69), as PopupMenuButton.qml has it
             if ((button as PopupMenuButton) !== null)
                 return Qt.colorEqual(button.color, button.Theme.dark ? "#ffffff" : "#dd000000");

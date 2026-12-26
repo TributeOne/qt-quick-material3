@@ -121,7 +121,7 @@ TestCase {
     // The width of the TextButton of a segment by its content: the minimum width 64 less
     // the density (text_button_defaults_m3.g.dart:69-70, button_style_button.dart:501-508)
     // and the label with the paddings 12 and 12, or with the check (18), the gap (8) and
-    // the paddings 12 and 16 (text_button.dart:465, segmented_button.dart:604-627)
+    // the paddings 12 and 16 (text_button.dart:564, segmented_button.dart:604-627)
     function segmentWidthFor(button: SegmentedButton, index: int, minimumWidth: real): real {
         const item = testCase.segment(button, index);
         const label = item.labelItem as Text;
@@ -185,11 +185,11 @@ TestCase {
     }
 
     // The sizes: every segment as wide as the widest TextButton of them
-    // (segmented_button.dart:970-990), the button that wide times their number
-    // (:1027-1032); the segments as high as the TextButton with its tap target (48 where
+    // (segmented_button.dart:975-995), the button that wide times their number
+    // (:1032-1037); the segments as high as the TextButton with its tap target (48 where
     // the theme pads it, button_style_button.dart:606-617), the outline a stadium of the
     // TextButton's minimum height with the density in its middle (segmented_button.dart:
-    // 688-703, 1082-1084), each segment's fill inside the outline's stroke of 1 (:1085-1088,
+    // 688-703, 1087-1089), each segment's fill inside the outline's stroke of 1 (:1090-1093,
     // flutter: painting/stadium_border.dart:86-91), rounded at the outer ends only
     function test_sizes_data(): var {
         return [
@@ -211,7 +211,7 @@ TestCase {
             },
             {
                 // compact density: 8 off the height and the minimum width
-                // (theme_data.dart:3454-3468), no padding of the tap target
+                // (theme_data.dart:3489-3503), no padding of the tap target
                 tag: "macos",
                 platform: Theme.MacOS,
                 height: 32,
@@ -256,13 +256,13 @@ TestCase {
             compare(label.y, (data.height - 20) / 2, "label y " + i);
         }
         // the dividers on the boundaries, 1 wide and centered on them, as high as the
-        // outline (segmented_button.dart:1137-1145)
+        // outline (segmented_button.dart:1142-1150)
         for (let k = 0; k < 2; ++k)
             compareBox(box(button, button.dividerAt(k)), [(k + 1) * widest - 0.5, data.borderTop, 1, data.borderHeight], "divider " + k);
     }
 
     // The widths follow the selection: the check widens the segment it is shown in, and
-    // the segments are made equal again at once (segmented_button.dart:582-586, 970-990)
+    // the segments are made equal again at once (segmented_button.dart:582-586, 975-995)
     function test_widthFollowsTheSelection() {
         const stage = createStage(Theme.IOS, false);
         const button = createButton(stage, {
@@ -279,8 +279,8 @@ TestCase {
     }
 
     // A width that is given is split in equal parts, wider or narrower than the
-    // segments' own (segmented_button.dart:975-982); in the narrower one the label beside
-    // the check wraps, and every segment is as high as that one (:984-990)
+    // segments' own (segmented_button.dart:980-987); in the narrower one the label beside
+    // the check wraps, and every segment is as high as that one (:989-995)
     function test_givenWidth_data(): var {
         return [
             {
@@ -317,8 +317,8 @@ TestCase {
     }
 
     // A label that does not fit its segment wraps, the segments become as high as the
-    // tallest of them at their width (segmented_button.dart:984-990), and the outline
-    // grows with them, the padding of the tap target staying (:697-703, 1082-1084)
+    // tallest of them at their width (segmented_button.dart:989-995), and the outline
+    // grows with them, the padding of the tap target staying (:697-703, 1087-1089)
     function test_wrapMakesItTaller() {
         const stage = createStage(Theme.IOS, false);
         const button = createButton(stage, {
@@ -343,7 +343,7 @@ TestCase {
     }
 
     // The source paints every segment clipped to the stadium inside the outline
-    // (segmented_button.dart:1082-1103). Only a label or an icon can reach out of it, so the
+    // (segmented_button.dart:1087-1108). Only a label or an icon can reach out of it, so the
     // clip is drawn while one does: here the label of the middle segment, of more lines than
     // a button of a given height has room for. The pixels: tst_segmentedbuttonpixels.qml.
     function test_clipWhileContentOverflows() {
@@ -440,9 +440,9 @@ TestCase {
     }
 
     // One disabled segment: its own colors are the disabled ones, the outline and the
-    // dividers beside it keep the enabled side (segmented_button.dart:643, 1137-1141); a
+    // dividers beside it keep the enabled side (segmented_button.dart:643, 1142-1146); a
     // divider between two disabled segments has the disabled side, and the outline of a
-    // button whose segments are all disabled too (:1166-1168)
+    // button whose segments are all disabled too (:1171-1173)
     function test_disabledSegments() {
         const stage = createStage(Theme.MacOS, false);
         const scheme = stage.Theme.colorScheme;
@@ -497,7 +497,7 @@ TestCase {
     }
 
     // The paddings of the segment's TextButton: 12 and 8 without an icon
-    // (text_button.dart:465), 12 at the start and 16 at the end with one, the check
+    // (text_button.dart:564), 12 at the start and 16 at the end with one, the check
     // included (segmented_button.dart:604-614); the compact density takes 8 off the
     // vertical ones (button_style_button.dart:529-533)
     function test_paddings() {
@@ -526,7 +526,7 @@ TestCase {
     }
 
     // At a text scale above 1 the paddings shrink as a TextButton's
-    // (text_button.dart:459-471), with an icon as segmented_button.dart:600-614 has them, and
+    // (text_button.dart:558-570), with an icon as segmented_button.dart:600-614 has them, and
     // so does the gap (:615-623): [start, end, top and bottom]
     function test_textScale_data(): var {
         return [
@@ -660,7 +660,7 @@ TestCase {
     }
 
     // The tap target is the segment's whole rectangle, also above and below the outline
-    // (segmented_button.dart:1184-1202)
+    // (segmented_button.dart:1189-1207)
     function test_tapAboveTheOutline() {
         const stage = createStage(Theme.IOS, false);
         const button = createButton(stage, {});
@@ -745,10 +745,10 @@ TestCase {
 
     // The ripple of a segment grows to half the diagonal of the TextButton's whole box and
     // moves to its middle (ink_ripple.dart:43-53, 239-244), the tap target included: the
-    // SegmentedButton gives its children the full height (segmented_button.dart:1055-1068),
+    // SegmentedButton gives its children the full height (segmented_button.dart:1060-1073),
     // the tap target's padding hands that size on to the button inside
     // (button_style_button.dart:725-731), and only the paint is clipped to the inside of the
-    // outline (segmented_button.dart:1081-1103). So the container's ripple box is the
+    // outline (segmented_button.dart:1086-1108). So the container's ripple box is the
     // segment's box.
     function test_rippleBox_data(): var {
         return [
@@ -775,7 +775,7 @@ TestCase {
     }
 
     // In a mirrored layout the first segment is on the right (segmented_button.dart:
-    // 1070-1075), its fill rounded there, the check on the right of its label
+    // 1075-1080), its fill rounded there, the check on the right of its label
     function test_mirrored() {
         const stage = createStage(Theme.IOS, false);
         const button = createButton(stage, {
@@ -829,7 +829,7 @@ TestCase {
     // A segment without a label shows its icon in the label's place: the source's
     // segment.label ?? segment.icon (segmented_button.dart:580). It has no icon beside it
     // unless it is selected and shows the check (:582-586), so it has the TextButton's
-    // paddings of 12 and 12 (text_button.dart:465), the icon of 18 (DEF:82) in the middle,
+    // paddings of 12 and 12 (text_button.dart:564), the icon of 18 (DEF:82) in the middle,
     // and the minimum width of 64 (text_button_defaults_m3.g.dart:69-70); with the check
     // the row of check, gap and icon and the paddings 12 and 16 (:588-627), 72 wide. Every
     // segment is as wide as the widest (:970-990).
@@ -926,7 +926,7 @@ TestCase {
     }
 
     // Segments with and without a label in one button: each lays out its own content, and
-    // all are as wide as the widest of them (segmented_button.dart:580-627, 970-990)
+    // all are as wide as the widest of them (segmented_button.dart:580-627, 975-995)
     function test_mixedSegments() {
         const stage = createStage(Theme.IOS, false);
         const button = createTemporaryObject(mixedComponent, stage) as SegmentedButton;
@@ -958,7 +958,7 @@ TestCase {
 
     // The icon in the label's place counts for the clip as a label does, at the place it is
     // drawn: in a button lower than the icon it reaches out of the stadium, and the clip is
-    // drawn (segmented_button.dart:1082-1103); where it fits, the clip is not
+    // drawn (segmented_button.dart:1087-1108); where it fits, the clip is not
     function test_iconOnlyClip() {
         const stage = createStage(Theme.IOS, false);
         const button = createTemporaryObject(iconOnlyComponent, stage) as SegmentedButton;

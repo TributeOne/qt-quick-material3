@@ -37,10 +37,23 @@ import Material3
 // source's ButtonStyleButton.scaledPadding for one side (button_style_button.dart:316-328),
 // at fontSizeMultiplier, and iconSpacing the gap between the icon and the label
 // (text_button.dart:597-611). Nothing else here depends on the text scale.
+//
+// With expressive, which TextButton, FilledButton and OutlinedButton set under
+// Theme.Material3Expressive, the density is the standard one and the tap target is padded,
+// whatever the theme has: the Expressive defaults of the source have their own
+// (generated/text_button_defaults_m3e.g.dart:221, 224,
+// generated/filled_button_defaults_m3e.g.dart:328, 331,
+// generated/outlined_button_defaults_m3e.g.dart:374, 377), where those of Material 3 take
+// the theme's (generated/text_button_defaults_m3.g.dart:109, 112). The minimum size and the
+// paddings of that level are the button's to give; the source does not scale them
+// (text_button.dart:500-501).
 QtObject {
     id: root
 
     required property T.Control control
+
+    // Whether the button has its Material 3 Expressive form
+    property bool expressive: false
 
     // ButtonStyle.minimumSize
     property real minimumWidth: 0
@@ -79,8 +92,9 @@ QtObject {
         return geometry3x;
     }
 
-    // ButtonStyle.visualDensity as what it adds to a size (VisualDensity.baseSizeAdjustment)
-    property point densityAdjustment: root.control.Theme.visualDensity.baseSizeAdjustment
+    // ButtonStyle.visualDensity as what it adds to a size (VisualDensity.baseSizeAdjustment);
+    // VisualDensity.standard adds nothing
+    property point densityAdjustment: root.expressive ? Qt.point(0, 0) : root.control.Theme.visualDensity.baseSizeAdjustment
 
     // The paddings of the control: Padding(padding: padding)
     // (button_style_button.dart:529-533, 563-564)
@@ -96,7 +110,7 @@ QtObject {
 
     // The smallest tap target: minSize of _InputPadding (button_style_button.dart:606-617),
     // with kMinInteractiveDimension (constants.dart:27)
-    readonly property bool padded: root.control.Theme.tapTargetSize === Theme.Padded
+    readonly property bool padded: root.expressive || root.control.Theme.tapTargetSize === Theme.Padded
     readonly property real minimumTapWidth: root.padded ? Math.max(0, root.control.Theme.minInteractiveDimension + root.densityAdjustment.x) : 0
     readonly property real minimumTapHeight: root.padded ? Math.max(0, root.control.Theme.minInteractiveDimension + root.densityAdjustment.y) : 0
 

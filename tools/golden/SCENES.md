@@ -195,8 +195,75 @@ minimum width, and nothing pads the tap target
 (`button_style_button.dart:610-617`).
 
 The package also carries Material 3 Expressive defaults for these buttons
-(`generated/*_defaults_m3e.g.dart`, chosen in `filled_button.dart:553-556`).
-They are off by default and no scene uses them.
+(`generated/*_defaults_m3e.g.dart`, chosen in `filled_button.dart:553-556`,
+`text_button.dart:490-492` and `outlined_button.dart:467-469`). They are off by
+default. The scenes below switch them on, and no other scene uses them.
+
+#### Material 3 Expressive: expressive_label, expressive_sizes, expressive_icon, expressive_square, expressive_selected
+
+Per component, the button below its component theme of the variant
+`StyleVariant.material3Expressive` (`FilledButtonTheme` for both filled buttons,
+`TextButtonTheme`, `OutlinedButtonTheme`), which is all that differs from the
+scenes above; the size and the shape are `ButtonStyle.sizeVariant` and
+`shapeVariant` of the button's own style (`button_style.dart:496, 521`).
+
+| Scene | What | Captures |
+|---|---|---|
+| `expressive_label` | the default size and shape, small and round; states `enabled`, `hovered`, `focused`, `pressed-0150`, `disabled` | `ios`, light and dark |
+| `expressive_sizes` | the five sizes below each other, 8 apart, 320 x 448 | `ios` and `macos`, light |
+| `expressive_icon` | the same with the `.icon` constructor | `ios`, light |
+| `expressive_square` | `ButtonShapeVariant.square`, small; states `enabled`, `pressed-0150` | `ios`, light |
+| `expressive_selected` | a toggle button: `enabled` is `isSelected: false`, `selected` is `isSelected: true`. Not for `text_button`, which has no `isSelected` (`text_button.dart:105-124`) | `ios`, light and dark |
+
+Parts: `container`, `label`, `tap_target` as above. The two scenes of the sizes
+have them per size, `container_<size>`, `label_<size>`, `tap_target_<size>` and
+in `expressive_icon` also `icon_<size>`, for `xsmall`, `small`, `medium`, `large`
+and `xlarge`.
+
+The lines below are those of `generated/filled_button_defaults_m3e.g.dart`; the
+other three files have the same values in their own lines.
+
+| Measured, by size | xsmall | small | medium | large | xlarge |
+|---|---|---|---|---|---|
+| container height (minimum size, lines 184-190) | 32 | 40 | 56 | 96 | 136 |
+| tap target height | 48 | 48 | 56 | 96 | 136 |
+| padding left and right (lines 174-181) | 12 | 16 | 24 | 48 | 64 |
+| label "Label": width x line height (text style, lines 46-53) | 34.618 x 20 | 34.618 x 20 | 39.742 x 24 | 57.973 x 32 | 77.297 x 40 |
+| container width | 64 (the minimum) | 66.618 | 87.742 | 153.973 | 205.297 |
+| icon (lines 196-202) and its gap to the label (lines 37-43) | 20, 4 | 20, 8 | 24, 8 | 32, 12 | 40, 16 |
+| container width with the icon | 82.618 | 94.618 | 119.742 | 197.973 | 261.297 |
+
+- Density and tap target size are the defaults' own, `VisualDensity.standard` and
+  `MaterialTapTargetSize.padded` (lines 328, 331), not the theme's: the picture
+  and the parts of `expressive_sizes` are the same on `ios` and `macos`, byte for
+  byte, and both are kept to show it. The other scenes name `ios` only.
+- The padding is the same with an icon and does not follow the text scale
+  (`filled_button.dart:563-564`), and there is none above and below.
+- Shape (lines 247-323): at rest a stadium, with `ButtonShapeVariant.square` a
+  rounded rectangle of 12, 12, 16, 28, 28 by the size; pressed a rounded
+  rectangle of 8, 8, 12, 16, 16; the selected toggle button has the shape the
+  other variant has at rest. The `Material` goes from one shape to the next
+  over 200 ms along `Curves.fastOutSlowIn` (`material.dart:544`,
+  `constants.dart:39`), so `pressed-0150` is on the way: the corner of
+  `expressive_label` is 8.485 there (from 20 to 8), that of
+  `expressive_square` 8.162 (from 12 to 8); see `tools/shape_reference` for the
+  numbers at other times. The ink is clipped to the pressed shape from the
+  first moment (`button_style_button.dart:596`).
+- Colors: the disabled container is `onSurface` at 10 % (line 59), also that of
+  the text button (`generated/text_button_defaults_m3e.g.dart:57`), which has
+  none in Material 3. The filled button has no elevation under the mouse
+  (lines 159-171). The outlined button's label is `onSurfaceVariant` and its
+  side `outlineVariant` in every state, focused and disabled too
+  (`generated/outlined_button_defaults_m3e.g.dart:74-113, 199-239`), 1 wide up
+  to medium, 2 for large and 3 for xlarge (lines 204-210).
+- The toggle button (`expressive_selected`): not selected, the filled button
+  is `surfaceContainer` with `onSurfaceVariant` (lines 65, 98), the tonal one
+  as the plain one, the outlined one as the plain one; selected, `primary` with
+  `onPrimary`, tonal `secondary` with `onSecondary`
+  (`generated/filled_tonal_button_defaults_m3e.g.dart:62, 86`), outlined
+  `inverseSurface` with `onInverseSurface` and no side
+  (`generated/outlined_button_defaults_m3e.g.dart:64-66, 89, 201-203`), each a
+  rounded rectangle of 12.
 
 ### icon_button
 

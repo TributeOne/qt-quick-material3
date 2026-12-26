@@ -4,7 +4,10 @@ import QtQuick
 
 // How a button that is selected or not tells assistive technology so, and nothing an app
 // uses: the rule of SegmentedButtonSegment, TabButton, NavigationDestination and FilterChip,
-// which the source gives the role of a button or a tab with the state selected.
+// which the source gives the role of a button or a tab with the state selected, and of a
+// FilledButton or an OutlinedButton of Material 3 Expressive that is checkable
+// (buttons/ButtonToggle.qml, which writes what the bindings below bind, since such a button
+// is rare).
 //
 // Only iOS is told by Qt that such an element is selected; macOS, Windows and Android say
 // whether it is checked, and that only of one that can be (Qt 6.11.3:

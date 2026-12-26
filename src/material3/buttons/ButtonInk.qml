@@ -15,24 +15,43 @@ import Material3
 // They show from their first moment what layers that were there before show: they have their
 // size before they are told the state they were made for (begun), so the ripple begins at the
 // press and at its place.
+//
+// Their corners are the container's. Where the container's shape is on its way to another one
+// (ButtonContainer.shapeMotion) they are those of the shape it goes to, at once: the source's
+// InkWell is given the shape of the button's state as its customBorder, not the one its
+// Material shows on the way (button_style_button.dart:596, 631). Corners that are not the
+// container's own to show (ButtonContainer.ownsShape()) are what they are.
+//
+// The ripple of a toggle button keeps the color it began with: the source's splash has the
+// overlay color of the moment of the press (ink_well.dart:1132-1135, 1158), and the click
+// that selects the button gives it another one while the ripple still runs. Hover and focus
+// have the color of the moment.
 Item {
     id: root
 
     required property ButtonContainer container
     property bool begun: false
+    // Whether the corners are those of the container's shape and not the ones it shows
+    readonly property bool ofShape: root.container.shapeMotion !== null && root.container.ownsShape()
+    // ButtonStyle.overlayColor as it was when the press began
+    property color splashColor: "#00000000"
 
-    Component.onCompleted: root.begun = true
+    Component.onCompleted: {
+        root.splashColor = root.container.overlayColor;
+        root.begun = true;
+    }
 
     // hovered and focused, and the press where it has their color
     StateLayer {
         id: layer
 
         anchors.fill: parent
-        topLeftRadius: root.container.topLeftRadius
-        topRightRadius: root.container.topRightRadius
-        bottomLeftRadius: root.container.bottomLeftRadius
-        bottomRightRadius: root.container.bottomRightRadius
+        topLeftRadius: root.ofShape ? root.container.shape : root.container.topLeftRadius
+        topRightRadius: root.ofShape ? root.container.shape : root.container.topRightRadius
+        bottomLeftRadius: root.ofShape ? root.container.shape : root.container.bottomLeftRadius
+        bottomRightRadius: root.ofShape ? root.container.shape : root.container.bottomRightRadius
         color: root.container.overlayColor
+        rippleColor: root.container.toggles ? root.splashColor : root.container.overlayColor
         hoverOpacity: root.container.hoverOpacity
         focusOpacity: root.container.focusOpacity
         pressedOpacity: root.container.pressedOpacity
@@ -50,10 +69,10 @@ Item {
         id: pressLayer
 
         anchors.fill: parent
-        topLeftRadius: root.container.topLeftRadius
-        topRightRadius: root.container.topRightRadius
-        bottomLeftRadius: root.container.bottomLeftRadius
-        bottomRightRadius: root.container.bottomRightRadius
+        topLeftRadius: root.ofShape ? root.container.shape : root.container.topLeftRadius
+        topRightRadius: root.ofShape ? root.container.shape : root.container.topRightRadius
+        bottomLeftRadius: root.ofShape ? root.container.shape : root.container.bottomLeftRadius
+        bottomRightRadius: root.ofShape ? root.container.shape : root.container.bottomRightRadius
         color: root.container.pressedOverlayColor
         rippleColor: root.container.rippleColor
         pressedOpacity: root.container.pressedOpacity
@@ -66,8 +85,10 @@ Item {
     Connections {
         // only a release is a tap (StateLayer.confirm)
         function onDownChanged() {
-            if (root.container.control.down)
+            if (root.container.control.down) {
+                root.splashColor = root.container.overlayColor;
                 return;
+            }
             layer.cancel();
             pressLayer.cancel();
         }

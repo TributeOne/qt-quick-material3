@@ -4,9 +4,16 @@
 // of IconButton. Each row of label buttons has the button with and without an icon,
 // enabled and disabled; the text buttons end with one whose icon stands after the label
 // (iconAlignment); below the outlined ones, one in the error color of the scheme
-// (foregroundColor and side). The last row of icon buttons are toggle buttons: a
-// click selects them. The line at the top counts the clicks. The rows wrap when the window
-// is narrower than a row, as on a phone.
+// (foregroundColor and side), and a row of label buttons that are toggle buttons: a
+// click selects them. The last row of icon buttons are toggle buttons too. The line at the
+// top counts the clicks. The rows wrap when the window is narrower than a row, as on a
+// phone.
+//
+// The switch at the top gives the label buttons their Material 3 Expressive form (the
+// variant of the three component themes around the page's content), and the two segmented
+// buttons below it choose the size and the shape of that form (sizeVariant, shapeVariant
+// of the themes' style); they do nothing while the switch is off. The icon buttons have no
+// Expressive form here: the port's have none yet.
 
 import 'package:material_ui/material_ui.dart';
 
@@ -19,18 +26,119 @@ class ButtonsPage extends StatefulWidget {
   State<ButtonsPage> createState() => _ButtonsPageState();
 }
 
+enum _Toggle { filled, tonal, outlined }
+
 class _ButtonsPageState extends State<ButtonsPage> {
+  // The text beside the switch, which is also the switch's name
+  static const String _expressiveSwitchText = 'Material 3 Expressive';
+
   int _clicks = 0;
+  bool _expressive = false;
+  ButtonSizeVariant _size = ButtonSizeVariant.small;
+  ButtonShapeVariant _shape = ButtonShapeVariant.round;
+  final Set<_Toggle> _selected = <_Toggle>{};
 
   void _click() => setState(() => ++_clicks);
 
+  // A click selects a toggle button, which Qt's template does by itself
+  void _toggle(_Toggle button) {
+    setState(() {
+      if (!_selected.remove(button)) {
+        _selected.add(button);
+      }
+      ++_clicks;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final StyleVariant variant = _expressive
+        ? StyleVariant.material3Expressive
+        : StyleVariant.material3;
+    final style = ButtonStyle(sizeVariant: _size, shapeVariant: _shape);
+    return TextButtonTheme(
+      data: TextButtonThemeData(variant: variant, style: style),
+      child: FilledButtonTheme(
+        data: FilledButtonThemeData(variant: variant, style: style),
+        child: OutlinedButtonTheme(
+          data: OutlinedButtonThemeData(variant: variant, style: style),
+          // below the themes, which the buttons look up from their own place
+          child: Builder(builder: _buildPage),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     const Widget label = Text('Label');
     const Widget icon = Icon(Icons.add);
     return PageColumn(
       children: <Widget>[
+        // The switch draws no label: the text beside it
+        Row(
+          spacing: 16,
+          children: <Widget>[
+            Semantics(
+              label: _expressiveSwitchText,
+              child: Switch(
+                value: _expressive,
+                onChanged: (bool value) => setState(() => _expressive = value),
+              ),
+            ),
+            const Expanded(
+              child: ExcludeSemantics(child: PageText(_expressiveSwitchText)),
+            ),
+          ],
+        ),
+        // The port's segments stay Material 3 under an Expressive theme, as these do
+        // (segmented_button.dart:716)
+        SegmentedButton<ButtonSizeVariant>(
+          segments: const <ButtonSegment<ButtonSizeVariant>>[
+            ButtonSegment<ButtonSizeVariant>(
+              value: ButtonSizeVariant.xSmall,
+              label: Text('XS'),
+            ),
+            ButtonSegment<ButtonSizeVariant>(
+              value: ButtonSizeVariant.small,
+              label: Text('S'),
+            ),
+            ButtonSegment<ButtonSizeVariant>(
+              value: ButtonSizeVariant.medium,
+              label: Text('M'),
+            ),
+            ButtonSegment<ButtonSizeVariant>(
+              value: ButtonSizeVariant.large,
+              label: Text('L'),
+            ),
+            ButtonSegment<ButtonSizeVariant>(
+              value: ButtonSizeVariant.xLarge,
+              label: Text('XL'),
+            ),
+          ],
+          selected: <ButtonSizeVariant>{_size},
+          onSelectionChanged: _expressive
+              ? (Set<ButtonSizeVariant> selected) =>
+                    setState(() => _size = selected.first)
+              : null,
+        ),
+        SegmentedButton<ButtonShapeVariant>(
+          segments: const <ButtonSegment<ButtonShapeVariant>>[
+            ButtonSegment<ButtonShapeVariant>(
+              value: ButtonShapeVariant.round,
+              label: Text('Round'),
+            ),
+            ButtonSegment<ButtonShapeVariant>(
+              value: ButtonShapeVariant.square,
+              label: Text('Square'),
+            ),
+          ],
+          selected: <ButtonShapeVariant>{_shape},
+          onSelectionChanged: _expressive
+              ? (Set<ButtonShapeVariant> selected) =>
+                    setState(() => _shape = selected.first)
+              : null,
+        ),
         PageText('Clicks: $_clicks'),
         const SectionTitle('TextButton'),
         ButtonRow(
@@ -82,6 +190,28 @@ class _ButtonsPageState extends State<ButtonsPage> {
           ),
           onPressed: _click,
           child: const Text('Delete'),
+        ),
+        const SectionTitle(
+          'FilledButton, tonal, OutlinedButton, checkable (toggle buttons)',
+        ),
+        ButtonRow(
+          children: <Widget>[
+            FilledButton(
+              onPressed: () => _toggle(_Toggle.filled),
+              isSelected: _selected.contains(_Toggle.filled),
+              child: label,
+            ),
+            FilledButton.tonal(
+              onPressed: () => _toggle(_Toggle.tonal),
+              isSelected: _selected.contains(_Toggle.tonal),
+              child: label,
+            ),
+            OutlinedButton(
+              onPressed: () => _toggle(_Toggle.outlined),
+              isSelected: _selected.contains(_Toggle.outlined),
+              child: label,
+            ),
+          ],
         ),
         const SectionTitle(
           'IconButton: Standard, Filled, FilledTonal, Outlined',

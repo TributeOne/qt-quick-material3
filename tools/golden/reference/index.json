@@ -681,6 +681,77 @@
       ]
     },
     {
+      "id": "text_button/expressive_label",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "text_button/expressive_sizes",
+      "size": [
+        320,
+        448
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "text_button/expressive_icon",
+      "size": [
+        320,
+        448
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "text_button/expressive_square",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
       "id": "filled_button/label",
       "size": [
         160,
@@ -797,6 +868,184 @@
       ]
     },
     {
+      "id": "filled_button/expressive_label",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "filled_button/expressive_sizes",
+      "size": [
+        320,
+        448
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "filled_button/expressive_icon",
+      "size": [
+        320,
+        448
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "filled_button/expressive_square",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "filled_button/expressive_selected",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "selected"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "filled_tonal_button/expressive_label",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "filled_tonal_button/expressive_sizes",
+      "size": [
+        320,
+        448
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "filled_tonal_button/expressive_icon",
+      "size": [
+        320,
+        448
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "filled_tonal_button/expressive_square",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "filled_tonal_button/expressive_selected",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "selected"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "outlined_button/label",
       "size": [
         160,
@@ -852,6 +1101,95 @@
       ],
       "themes": [
         "light"
+      ]
+    },
+    {
+      "id": "outlined_button/expressive_label",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "outlined_button/expressive_sizes",
+      "size": [
+        320,
+        448
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "outlined_button/expressive_icon",
+      "size": [
+        320,
+        448
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "outlined_button/expressive_square",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "outlined_button/expressive_selected",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled",
+        "selected"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light",
+        "dark"
       ]
     },
     {

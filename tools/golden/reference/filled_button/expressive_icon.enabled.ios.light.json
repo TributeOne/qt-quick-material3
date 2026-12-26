@@ -1,0 +1,205 @@
+{
+  "schema": 1,
+  "scene": "filled_button/expressive_icon",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    320,
+    448
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container_xsmall": {
+      "kind": "surface",
+      "rect": [
+        118.691,
+        24,
+        82.618,
+        32
+      ]
+    },
+    "label_xsmall": {
+      "kind": "text",
+      "rect": [
+        154.691,
+        30,
+        34.618,
+        20
+      ],
+      "baseline": 44.795
+    },
+    "icon_xsmall": {
+      "kind": "icon",
+      "rect": [
+        130.691,
+        30,
+        20,
+        20
+      ]
+    },
+    "tap_target_xsmall": {
+      "kind": "surface",
+      "rect": [
+        118.691,
+        16,
+        82.618,
+        48
+      ]
+    },
+    "container_small": {
+      "kind": "surface",
+      "rect": [
+        112.691,
+        76,
+        94.618,
+        40
+      ]
+    },
+    "label_small": {
+      "kind": "text",
+      "rect": [
+        156.691,
+        86,
+        34.618,
+        20
+      ],
+      "baseline": 100.795
+    },
+    "icon_small": {
+      "kind": "icon",
+      "rect": [
+        128.691,
+        86,
+        20,
+        20
+      ]
+    },
+    "tap_target_small": {
+      "kind": "surface",
+      "rect": [
+        112.691,
+        72,
+        94.618,
+        48
+      ]
+    },
+    "container_medium": {
+      "kind": "surface",
+      "rect": [
+        100.129,
+        128,
+        119.742,
+        56
+      ]
+    },
+    "label_medium": {
+      "kind": "text",
+      "rect": [
+        156.129,
+        144,
+        39.742,
+        24
+      ],
+      "baseline": 161.469
+    },
+    "icon_medium": {
+      "kind": "icon",
+      "rect": [
+        124.129,
+        144,
+        24,
+        24
+      ]
+    },
+    "tap_target_medium": {
+      "kind": "surface",
+      "rect": [
+        100.129,
+        128,
+        119.742,
+        56
+      ]
+    },
+    "container_large": {
+      "kind": "surface",
+      "rect": [
+        61.014,
+        192,
+        197.973,
+        96
+      ]
+    },
+    "label_large": {
+      "kind": "text",
+      "rect": [
+        153.014,
+        224,
+        57.973,
+        32
+      ],
+      "baseline": 248.163
+    },
+    "icon_large": {
+      "kind": "icon",
+      "rect": [
+        109.014,
+        224,
+        32,
+        32
+      ]
+    },
+    "tap_target_large": {
+      "kind": "surface",
+      "rect": [
+        61.014,
+        192,
+        197.973,
+        96
+      ]
+    },
+    "container_xlarge": {
+      "kind": "surface",
+      "rect": [
+        29.352,
+        296,
+        261.297,
+        136
+      ]
+    },
+    "label_xlarge": {
+      "kind": "text",
+      "rect": [
+        149.352,
+        344,
+        77.297,
+        40
+      ],
+      "baseline": 374.938
+    },
+    "icon_xlarge": {
+      "kind": "icon",
+      "rect": [
+        93.352,
+        344,
+        40,
+        40
+      ]
+    },
+    "tap_target_xlarge": {
+      "kind": "surface",
+      "rect": [
+        29.352,
+        296,
+        261.297,
+        136
+      ]
+    }
+  }
+}

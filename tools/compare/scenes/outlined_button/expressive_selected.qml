@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+// An outlined button of Material 3 Expressive that is a toggle button,
+// centered: enabled is the toggle button that is not selected, selected the
+// one that is. The part container is the button's background, label is the
+// line of the label and tap_target is the button itself.
+
+import QtQuick
+import Material3
+import Material3Compare
+
+Scene {
+    id: scene
+
+    Theme.styleVariant: Theme.Material3Expressive
+    parts: ({
+            container: surface(button.background),
+            label: text(button.labelItem),
+            tap_target: surface(button)
+        })
+
+    Rectangle {
+        anchors.fill: parent
+        color: scene.Theme.colorScheme.surface
+    }
+
+    OutlinedButton {
+        id: button
+
+        anchors.alignWhenCentered: false
+        anchors.centerIn: parent
+        checkable: true
+        checked: scene.sceneState === "selected"
+        text: "Label"
+    }
+}

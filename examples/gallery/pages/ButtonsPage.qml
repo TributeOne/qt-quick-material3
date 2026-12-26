@@ -8,13 +8,22 @@ import Material3
 // of IconButton. Each row of label buttons has the button with and without an icon,
 // enabled and disabled; the text buttons end with one whose icon stands after the label
 // (iconAlignment); below the outlined ones, one in the error color of the scheme
-// (foregroundColor and sideColor). The last row of icon buttons are toggle buttons: a
-// click checks them. The line at the top counts the clicks. The rows wrap when the window
-// is narrower than a row, as on a phone.
+// (foregroundColor and sideColor), and a row of label buttons that are toggle buttons: a
+// click checks them. The last row of icon buttons are toggle buttons too. The line at the
+// top counts the clicks. The rows wrap when the window is narrower than a row, as on a
+// phone.
+//
+// The switch at the top gives the label buttons their Material 3 Expressive form
+// (Theme.styleVariant on the page's content), and the two segmented buttons below it
+// choose the size and the shape of that form (sizeVariant, shapeVariant); they do nothing
+// while the switch is off. The icon buttons have no Expressive form yet.
 Item {
     id: root
 
     property int clicks: 0
+    property bool expressive: false
+    property int sizeVariant: ButtonSizeVariant.Small
+    property int shapeVariant: ButtonShapeVariant.Round
 
     // The four variants of the icon button
     component IconRow: Flow {
@@ -74,6 +83,76 @@ Item {
             anchors.top: parent.top
             anchors.margins: 16
             spacing: 8
+            Theme.styleVariant: root.expressive ? Theme.Material3Expressive : Theme.Material3
+
+            // The style's Switch draws no label (the source's has none): the text beside it
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 16
+
+                Switch {
+                    id: expressiveSwitch
+
+                    objectName: "expressiveSwitch"
+                    text: qsTr("Material 3 Expressive")
+                    checked: root.expressive
+                    onToggled: root.expressive = checked
+                }
+
+                PageText {
+                    Layout.fillWidth: true
+                    text: expressiveSwitch.text
+                    wrapMode: Text.Wrap
+                    // the switch has the text as its name
+                    Accessible.ignored: true
+                }
+            }
+
+            SegmentedButton {
+                id: sizeButton
+
+                objectName: "sizeButton"
+                enabled: root.expressive
+                selected: [root.sizeVariant]
+                onSelectionChanged: selection => root.sizeVariant = selection[0]
+
+                ButtonSegment {
+                    label: qsTr("XS")
+                }
+
+                ButtonSegment {
+                    label: qsTr("S")
+                }
+
+                ButtonSegment {
+                    label: qsTr("M")
+                }
+
+                ButtonSegment {
+                    label: qsTr("L")
+                }
+
+                ButtonSegment {
+                    label: qsTr("XL")
+                }
+            }
+
+            SegmentedButton {
+                id: shapeButton
+
+                objectName: "shapeButton"
+                enabled: root.expressive
+                selected: [root.shapeVariant]
+                onSelectionChanged: selection => root.shapeVariant = selection[0]
+
+                ButtonSegment {
+                    label: qsTr("Round")
+                }
+
+                ButtonSegment {
+                    label: qsTr("Square")
+                }
+            }
 
             PageText {
                 objectName: "clicksText"
@@ -91,18 +170,24 @@ Item {
 
                 TextButton {
                     objectName: "textButton"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     text: qsTr("Label")
                     onClicked: ++root.clicks
                 }
 
                 TextButton {
                     objectName: "textButtonDisabled"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     enabled: false
                     text: qsTr("Label")
                 }
 
                 TextButton {
                     objectName: "textButtonIcon"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     text: qsTr("Label")
                     icon.name: "add"
                     onClicked: ++root.clicks
@@ -110,6 +195,8 @@ Item {
 
                 TextButton {
                     objectName: "textButtonIconDisabled"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     enabled: false
                     text: qsTr("Label")
                     icon.name: "add"
@@ -117,6 +204,8 @@ Item {
 
                 TextButton {
                     objectName: "textButtonIconEnd"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     text: qsTr("Label")
                     icon.name: "add"
                     iconAlignment: TextButton.End
@@ -135,18 +224,24 @@ Item {
 
                 FilledButton {
                     objectName: "filledButton"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     text: qsTr("Label")
                     onClicked: ++root.clicks
                 }
 
                 FilledButton {
                     objectName: "filledButtonDisabled"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     enabled: false
                     text: qsTr("Label")
                 }
 
                 FilledButton {
                     objectName: "filledButtonIcon"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     text: qsTr("Label")
                     icon.name: "add"
                     onClicked: ++root.clicks
@@ -154,6 +249,8 @@ Item {
 
                 FilledButton {
                     objectName: "filledButtonIconDisabled"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     enabled: false
                     text: qsTr("Label")
                     icon.name: "add"
@@ -171,6 +268,8 @@ Item {
 
                 FilledButton {
                     objectName: "tonalButton"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     tonal: true
                     text: qsTr("Label")
                     onClicked: ++root.clicks
@@ -178,6 +277,8 @@ Item {
 
                 FilledButton {
                     objectName: "tonalButtonDisabled"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     tonal: true
                     enabled: false
                     text: qsTr("Label")
@@ -185,6 +286,8 @@ Item {
 
                 FilledButton {
                     objectName: "tonalButtonIcon"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     tonal: true
                     text: qsTr("Label")
                     icon.name: "add"
@@ -193,6 +296,8 @@ Item {
 
                 FilledButton {
                     objectName: "tonalButtonIconDisabled"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     tonal: true
                     enabled: false
                     text: qsTr("Label")
@@ -211,18 +316,24 @@ Item {
 
                 OutlinedButton {
                     objectName: "outlinedButton"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     text: qsTr("Label")
                     onClicked: ++root.clicks
                 }
 
                 OutlinedButton {
                     objectName: "outlinedButtonDisabled"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     enabled: false
                     text: qsTr("Label")
                 }
 
                 OutlinedButton {
                     objectName: "outlinedButtonIcon"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     text: qsTr("Label")
                     icon.name: "add"
                     onClicked: ++root.clicks
@@ -230,6 +341,8 @@ Item {
 
                 OutlinedButton {
                     objectName: "outlinedButtonIconDisabled"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
                     enabled: false
                     text: qsTr("Label")
                     icon.name: "add"
@@ -238,10 +351,52 @@ Item {
 
             // An outline and a label in a color of their own
             OutlinedButton {
+                sizeVariant: root.sizeVariant
+                shapeVariant: root.shapeVariant
                 foregroundColor: Theme.colorScheme.error
                 sideColor: Theme.colorScheme.error
                 text: qsTr("Delete")
                 onClicked: ++root.clicks
+            }
+
+            PageText {
+                Layout.topMargin: 8
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: qsTr("FilledButton, tonal, OutlinedButton, checkable (toggle buttons)")
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: 16
+
+                FilledButton {
+                    objectName: "filledButtonToggle"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
+                    checkable: true
+                    text: qsTr("Label")
+                    onClicked: ++root.clicks
+                }
+
+                FilledButton {
+                    objectName: "tonalButtonToggle"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
+                    tonal: true
+                    checkable: true
+                    text: qsTr("Label")
+                    onClicked: ++root.clicks
+                }
+
+                OutlinedButton {
+                    objectName: "outlinedButtonToggle"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
+                    checkable: true
+                    text: qsTr("Label")
+                    onClicked: ++root.clicks
+                }
             }
 
             PageText {

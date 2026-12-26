@@ -69,6 +69,10 @@ carry a header saying so:
   `src/material3/sidesheet/sidesheetmotion.h` (the space between the actions, from
   `dialog.dart`); the rest of them comes from material-components-android, below
 - `src/material3/buttons/FloatingActionButton.qml`
+- `src/material3/buttons/buttonsizevariant.h`, `src/material3/buttons/buttonshapevariant.h`,
+  `src/material3/buttons/expressivelabelbutton.h`, `src/material3/buttons/ButtonToggle.qml`,
+  `src/material3/buttons/buttonshapemotion.h`, `src/material3/buttons/buttonshapemotion.cpp`
+  (the last two with the framework)
 - `src/material3/card/Card.qml`
 - `src/material3/chip/FilterChip.qml`, `src/material3/chip/ChipContainer.qml`,
   `src/material3/chip/ChipInk.qml`, `src/material3/chip/ChipContent.qml`,

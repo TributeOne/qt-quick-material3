@@ -471,6 +471,10 @@ T.Popup {
                 foregroundColor: control.Theme.colorScheme.inversePrimary
                 // disabledActionTextColor (snackbar_defaults_m3.g.dart:38)
                 disabledForegroundColor: control.Theme.colorScheme.inversePrimary
+                // no fill, nor once it was triggered: Colors.transparent for the disabled
+                // state too (snack_bar.dart:198-202, 211), where a disabled TextButton of
+                // Material 3 Expressive has a fill of its own
+                disabledBackgroundColor: "#00000000"
                 // padding: EdgeInsets.symmetric(horizontal: horizontalPadding)
                 // (snack_bar.dart:771): nothing above and below, and the visual density
                 // takes nothing off the sides (button_style_button.dart:529-533)

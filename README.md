@@ -37,7 +37,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
-| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). No component has an Expressive form yet: with `Theme.Material3Expressive` everything is drawn and moved as with `Theme.Material3` |
+| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`) and `OutlinedButton` have their Expressive form, ported from the original: see [Components](#components). Every other component is drawn and moved with `Theme.Material3Expressive` as with `Theme.Material3` |
 | Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
@@ -576,6 +576,59 @@ Column {
   makes it one line ending in an ellipsis instead. Their icon stands before the label;
   `iconAlignment: TextButton.End` (`FilledButton.End`, `OutlinedButton.End`), the original's
   `IconAlignment.end`, puts it after the label, with the paddings unchanged.
+- **TextButton, FilledButton, OutlinedButton with Material 3 Expressive:** under
+  `Theme.styleVariant: Theme.Material3Expressive` the three have the original's Expressive
+  defaults (origin: `material_ui`, `generated/text_button_defaults_m3e.g.dart`,
+  `filled_button_defaults_m3e.g.dart`, `filled_tonal_button_defaults_m3e.g.dart`,
+  `outlined_button_defaults_m3e.g.dart`). With `Theme.Material3` none of the following has
+  an effect, and the buttons are what they were.
+
+  ```qml
+  Column {
+      Theme.styleVariant: Theme.Material3Expressive
+
+      FilledButton { text: qsTr("Save"); sizeVariant: ButtonSizeVariant.Medium }
+      OutlinedButton { text: qsTr("Cancel"); shapeVariant: ButtonShapeVariant.Square }
+      FilledButton { text: qsTr("Bold"); tonal: true; checkable: true }
+  }
+  ```
+
+  - `sizeVariant` is the original's `ButtonStyle.sizeVariant`: `ButtonSizeVariant.XSmall`,
+    `Small` (the default), `Medium`, `Large` or `XLarge`. The container is at least 32, 40,
+    56, 96 or 136 high and 64 wide; the padding at the left and the right is 12, 16, 24, 48
+    or 64, the same with an icon, with none above and below; the icon is 20, 20, 24, 32 or
+    40 and stands 4, 8, 8, 12 or 16 from the label; the label has the text style
+    `labelLarge`, `labelLarge`, `titleMedium`, `headlineSmall` or `headlineLarge`. The
+    paddings and the gap do not follow the text scale, as they do with Material 3.
+  - `shapeVariant` is the original's `ButtonStyle.shapeVariant`: `ButtonShapeVariant.Round`
+    (the default, a stadium) or `ButtonShapeVariant.Square` (a rounded rectangle with
+    corners of 12, 12, 16, 28 or 28 by the size).
+  - A pressed button is a rounded rectangle with corners of 8, 8, 12, 16 or 16. The
+    container goes from one shape to the next over 200 ms, the outline and the shadow with
+    it, as the original's `Material` does; the state layer has the new shape at once. An
+    app that sets `radius` or single corners on a button's `background` keeps them: the
+    shape of such a button does not follow its state. A `background` of the app's own
+    replaces the container altogether.
+  - `checkable` makes a `FilledButton` or an `OutlinedButton` a toggle button, the
+    original's `isSelected`, with `checked` as its value; a click selects it, as with every
+    checkable button of Qt, where the original leaves that to the app. A toggle button has
+    colors of its own, also while it is not selected, and the selected one has the shape
+    the other shape variant has at rest. A `TextButton` has no such form, as in the
+    original. Assistive technology is told of a button that is selected or not. With
+    `Theme.Material3` a checkable button looks like a plain one and is what Qt Quick
+    Controls makes of it, for assistive technology too, as before.
+  - The density is the standard one and the tap target is padded on every platform,
+    whatever `Theme.visualDensity` and `Theme.tapTargetSize` are: a button is at least 48
+    high also on the desktop.
+  - The colors: the disabled fill is `onSurface` at 10 %, and a disabled `TextButton` has
+    it too; a `FilledButton` has no shadow under a mouse; an `OutlinedButton` has its label
+    in `onSurfaceVariant` and its outline in `outlineVariant` in every state, 1, 1, 1, 2 or
+    3 wide by the size. The properties for colors hold as with Material 3.
+  - Which buttons inside other components follow the theme: the buttons of a
+    `DialogButtonBox` and the action of a `SnackBar` do, as in the original. The segments of
+    a `SegmentedButton` and the buttons of the toolbars of a text selection stay Material 3,
+    as the original keeps them. `IconButton` and `FloatingActionButton` have no Expressive
+    form yet.
 - **FloatingActionButton:** the original's extended form, `icon.name` with `text` or a
   `text` alone, 56 high on every platform, with a shadow that a mouse raises. Its label is
   one line whatever the width, and a disabled one looks like an enabled one, as in the
@@ -1772,6 +1825,38 @@ Each is stated where the code is, with its sources; the file is named here.
 - **A checkable `IconButton`** is a button that is selected while it is checked, as in the
   source. Qt also reports it as checkable, so iOS reads its state as checked or unchecked
   besides the trait "selected", and macOS gives the button the value 1 or 0.
+- **A checkable `FilledButton` or `OutlinedButton`** is selected by a click, as every
+  checkable button of Qt; the source's toggle button is selected by its app only. With
+  `Theme.Material3Expressive` iOS is told that it is selected, the other platforms that it
+  is checked. With `Theme.Material3`, and a checkable `TextButton` in both levels, it is what
+  Qt Quick Controls makes of it, a check box for assistive technology when it is made
+  checkable: the source's Material 3 buttons have no toggle form to see, and its
+  `TextButton` cannot be a toggle button.
+- **The pressed shape and the keyboard:** the source holds the pressed state of a button for
+  100 ms when Space, Return or Enter activate it, so its Expressive button goes towards the
+  pressed shape for 100 ms and back. Here Return and Enter click without a pressed state,
+  and Space shows the pressed shape for as long as the key is held.
+- **Another level while a button is there:** a change of `Theme.styleVariant` shows the shape
+  of the new level at once, where the source's `Material` goes there over 200 ms. So a
+  button that is made without a parent and given one later, which comes to its theme only
+  then, does not move into its shape.
+- **The first picture of a shape on its way** shows what the time since the press made of
+  it, up to one picture's time, as every animation of Qt Quick that begins between two
+  pictures; the source's shows the shape the way began with.
+- **The shape of an Expressive label button on its way:** the source moves the shape, the
+  elevation and the outline of a button in one animation, which begins anew when any of the
+  three changes; here each has its own, of the same duration and curve. With the defaults
+  they differ only when an `OutlinedButton` that is a toggle button is selected or
+  deselected while it is pressed and its shape is still on its way: the source begins the
+  way of the shape anew, here it goes on. The outline of such a button comes and goes by
+  its color, at its full width, where the source also lets the width grow and shrink.
+- **The level of a button is `Theme.styleVariant`**, one inherited value for every kind of
+  button, where the source has a variant on each kind's component theme; the size and the
+  shape are properties of a button, not of a theme around it.
+- **A fill the app gives a `TextButton` or an `OutlinedButton`** also holds while the button
+  is disabled, as in the source. That the app gave one is seen by its difference from the
+  default, so with Material 3 Expressive an app that assigns the default's own color has
+  the disabled fill of the defaults.
 - **CheckBox:** a mouse's hover shows on every platform. On ios and android the source
   shows it only after a key was pressed (or with a mouse connected from the start): its
   focus highlight mode, which the style does not have (`src/material3/checkbox/CheckBox.qml`).
@@ -2189,7 +2274,7 @@ ctest --test-dir build-macos -R 'icons/table|icons/drawings|tokens/source' --out
 | `src/material3` | The QML module `Material3`, made of parts: one directory each (`theme`, `controls`, ...) |
 | `tests/auto` | The automated tests, one directory per part |
 | `examples/gallery` | The gallery app: one page per subject in `pages/` |
-| `tools` | Tools that compare this port with the original: reference data (`color_reference`, `token_reference`, `spring_reference`, `icons`), reference images (`golden`), the image comparison (`compare`) and the counter gallery built from the original (`gallery_reference`) |
+| `tools` | Tools that compare this port with the original: reference data (`color_reference`, `token_reference`, `spring_reference`, `shape_reference`, `icons`), reference images (`golden`), the image comparison (`compare`) and the counter gallery built from the original (`gallery_reference`) |
 | `cmake/SourcePin.cmake` | The versions of the sources this project is ported from |
 | `third_party` | Copies of other projects' code, each with its license: the color library |
 | `docs/decisions` | Why things are the way they are |

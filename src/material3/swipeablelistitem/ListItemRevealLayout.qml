@@ -79,7 +79,9 @@ import Material3
 // The original has no such level, so the measures are this layout's to say: an IconButton of
 // the default size (sizeVariant small, iconButtonWidth standard) keeps what it measures here
 // with Material 3, the icon of 20 and, where the theme does not pad tap targets, the width of
-// its container, which the Expressive defaults would pad to 48. A button with another
+// its container, which the Expressive defaults would pad to 48: the layout gives such a
+// button the theme's tap target (IconButton.paddedTapTarget). An implicitWidth the app gives
+// a button holds in both levels. A button with another
 // sizeVariant or iconButtonWidth is the app's and measures what that level gives it, its
 // icon too. The icon's size is bound, not assigned, so it follows the level and the variant
 // whichever the layout was made with.
@@ -172,20 +174,25 @@ Item {
         const children = layout.children;
         for (let i = 0; i < children.length; ++i) {
             const button = children[i] as IconButton;
-            if (button && button.iconSize === layout.defaultIconSize(button))
+            if (button === null)
+                continue;
+            if (button.iconSize === layout.defaultIconSize(button))
                 layout.bindIconSize(button);
+            if (arrangement.bound.indexOf(button) < 0) {
+                arrangement.bound.push(button);
+                layout.bindTapTarget(button);
+            }
         }
     }
 
-    // The width of a child at rest: its implicit width. An IconButton of the default size
-    // under Material 3 Expressive has the one it has with Material 3 (see above): where the
-    // theme does not pad tap targets, that of its container, the minimum of 40
-    // (icon_button_defaults_m3.g.dart:82-83) or its content with the paddings.
-    function restWidth(child: Item): real {
-        const button = child as IconButton;
-        if (button !== null && button.Theme.styleVariant === Theme.Material3Expressive && layout.ofDefaultSize(button) && button.Theme.tapTargetSize !== Theme.Padded)
-            return Math.max(arrangement.iconButtonMinimum, button.implicitContentWidth + button.leftPadding + button.rightPadding);
-        return child.implicitWidth;
+    // The tap target of an IconButton child of the default size is the theme's in both
+    // levels, where the Expressive defaults pad it whatever the theme has: so such a button
+    // has the implicit width it has with Material 3 (see above), on a desktop platform that
+    // of its container. Bound on the button, which then measures itself; an implicit width
+    // the app gives is not touched. By itself, since Qt compiles no function with another
+    // one in it.
+    function bindTapTarget(button: IconButton): void {
+        button.paddedTapTarget = Qt.binding(() => button.Theme.tapTargetSize === Theme.Padded || !layout.ofDefaultSize(button));
     }
 
     onWidthChanged: layout.arrange()
@@ -201,16 +208,16 @@ Item {
         id: arrangement
 
         property bool completed: false
+        // The IconButton children whose tap target the layout has bound
+        property list<Item> bound: []
         // IconButton.iconSize's default (IconButton.qml, icon_button_defaults_m3.g.dart:91)
         readonly property real iconButtonDefault: 24
-        // IconButton's minimum width with Material 3 (icon_button_defaults_m3.g.dart:82-83)
-        readonly property real iconButtonMinimum: 40
 
         // The children that were hidden when the layout was last revealed
         property list<Item> hidden: []
         // The children that count, in their order (see above)
         readonly property list<Item> shown: layout.visible ? layout.children.filter(child => child.visible) : layout.children.filter(child => arrangement.hidden.indexOf(child) < 0)
-        readonly property list<real> widths: arrangement.shown.map(child => layout.restWidth(child))
+        readonly property list<real> widths: arrangement.shown.map(child => child.implicitWidth)
         readonly property list<real> leftMargins: arrangement.shown.map(child => child.Layout.leftMargin)
         readonly property list<real> rightMargins: arrangement.shown.map(child => child.Layout.rightMargin)
         readonly property int primaryIndex: layout.primaryFirst ? 0 : arrangement.shown.length - 1

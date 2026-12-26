@@ -29,7 +29,7 @@ struct Geometry
 // _M3Typography.englishLike, in the order of TextTheme::Style. After the name of a style
 // stand the lines of its four numbers in generated/typography_defaults_m3.g.dart, one for
 // each, in the order of the numbers: fontSize, fontWeight, letterSpacing, height.
-static const Geometry englishLike[] = {
+static constexpr Geometry englishLike[] = {
     { 57.0, 400, -0.25, 1.12 }, // displayLarge :15, :16, :17, :18
     { 45.0, 400, 0.0, 1.16 }, // displayMedium :25, :26, :27, :28
     { 36.0, 400, 0.0, 1.22 }, // displaySmall :35, :36, :37, :38
@@ -46,6 +46,53 @@ static const Geometry englishLike[] = {
     { 12.0, 500, 0.5, 1.33 }, // labelMedium :115, :116, :117, :118
     { 11.0, 500, 0.5, 1.45 }, // labelSmall :125, :126, :127, :128
 };
+
+// The emphasized styles of _M3ETypography.englishLike, in the same order, with the lines of
+// the four numbers in generated/typography_defaults_m3e.g.dart. That text theme, the one of
+// Typography.material2025, has the fifteen styles above with the same numbers (:12-:160) and
+// these beside them; the source's default Typography, material2021, leaves these null
+// (text_theme.dart:90-92). Here a text theme always has them: with the same fifteen in both,
+// the theme of material2025 is that of material2021 with more in it. Which Typography a
+// theme has is an argument of ThemeData (theme_data.dart:398, 1409-1412), apart from the
+// StyleVariant of a component theme (theme_data.dart:201-215), so these do not depend on
+// Theme.styleVariant either.
+static constexpr Geometry englishLikeEmphasized[] = {
+    { 57.0, 500, -0.25, 1.12 }, // displayLargeEmphasized :165, :166, :167, :168
+    { 45.0, 500, 0.0, 1.16 }, // displayMediumEmphasized :175, :176, :177, :178
+    { 36.0, 500, 0.0, 1.22 }, // displaySmallEmphasized :185, :186, :187, :188
+    { 32.0, 500, 0.0, 1.25 }, // headlineLargeEmphasized :195, :196, :197, :198
+    { 28.0, 500, 0.0, 1.29 }, // headlineMediumEmphasized :205, :206, :207, :208
+    { 24.0, 500, 0.0, 1.33 }, // headlineSmallEmphasized :215, :216, :217, :218
+    { 22.0, 500, 0.0, 1.27 }, // titleLargeEmphasized :225, :226, :227, :228
+    { 16.0, 700, 0.15, 1.50 }, // titleMediumEmphasized :235, :236, :237, :238
+    { 14.0, 700, 0.1, 1.43 }, // titleSmallEmphasized :245, :246, :247, :248
+    { 16.0, 500, 0.5, 1.50 }, // bodyLargeEmphasized :285, :286, :287, :288
+    { 14.0, 500, 0.25, 1.43 }, // bodyMediumEmphasized :295, :296, :297, :298
+    { 12.0, 500, 0.4, 1.33 }, // bodySmallEmphasized :305, :306, :307, :308
+    { 14.0, 700, 0.1, 1.43 }, // labelLargeEmphasized :255, :256, :257, :258
+    { 12.0, 700, 0.5, 1.33 }, // labelMediumEmphasized :265, :266, :267, :268
+    { 11.0, 700, 0.5, 1.45 }, // labelSmallEmphasized :275, :276, :277, :278
+};
+
+// An emphasized style differs from its baseline style in the weight alone: emphasizedStyle()
+// relies on it, and isStyleLineHeight() on the multiples being the same.
+static constexpr bool emphasizedDiffersInWeightOnly()
+{
+    if (std::size(englishLikeEmphasized) != std::size(englishLike))
+        return false;
+    for (std::size_t i = 0; i < std::size(englishLike); ++i) {
+        const Geometry &baseline = englishLike[i];
+        const Geometry &emphasized = englishLikeEmphasized[i];
+        if (emphasized.fontSize != baseline.fontSize
+            || emphasized.letterSpacing != baseline.letterSpacing
+            || emphasized.lineHeight != baseline.lineHeight
+            || emphasized.fontWeight <= baseline.fontWeight) {
+            return false;
+        }
+    }
+    return true;
+}
+static_assert(emphasizedDiffersInWeightOnly());
 
 // The families of the source's text themes, which give color and family but no geometry.
 // Two platforms can share one.
@@ -138,6 +185,21 @@ static qreal opticalSizeOf(FamilyTheme theme, int style)
     Q_UNUSED(style)
 #endif
     return 0;
+}
+
+// Typography.material2025 gives an emphasized style that the platform's text theme lacks, and
+// all of them lack it, the family, the fallbacks and the decoration of its baseline style
+// (typography.dart:313-322, 389-427), then the color every style gets (:323-327, 371-380), and
+// ThemeData gives all thirty the theme's fontFamily (theme_data.dart:606-608,
+// text_theme.dart:709-723). The geometry is merged into that as into every style. So the
+// style is its baseline style with the weight of englishLikeEmphasized, and copyWith() keeps
+// what the theme gave the baseline style: the families with the shapes of the system font,
+// the color, the scale, the native spacing and lines.
+TextStyle emphasizedStyle(const TextStyle &baseline, int index)
+{
+    if (baseline == TextStyle() || index < 0 || index >= int(std::size(englishLikeEmphasized)))
+        return baseline;
+    return baseline.copyWith(baseline.fontSize(), englishLikeEmphasized[index].fontWeight);
 }
 
 bool Typography::isStyleLineHeight(qreal lineHeight)

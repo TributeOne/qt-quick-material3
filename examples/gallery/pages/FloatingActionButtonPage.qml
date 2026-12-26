@@ -6,7 +6,8 @@ import Material3
 
 // FloatingActionButton over a list, at the place the source's Scaffold gives it: 16 from the
 // edges, above the window's lower inset. A tap on it opens a fixed SnackBar, which moves it
-// up. In the list's header the button with a label alone, and disabled, which looks the same.
+// up. In the list's header the button with a label alone, disabled, which looks the same, and
+// the regular, the small and the large button side by side.
 Item {
     id: root
 
@@ -50,6 +51,38 @@ Item {
                 enabled: false
                 icon.name: "add"
                 text: qsTr("Label")
+            }
+
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
+                text: qsTr("Regular, small and large")
+            }
+
+            RowLayout {
+                Layout.leftMargin: 16
+                spacing: 16
+
+                FloatingActionButton {
+                    objectName: "regularButton"
+                    type: FloatingActionButton.Regular
+                    icon.name: "add"
+                    onClicked: ++root.taps
+                }
+
+                FloatingActionButton {
+                    objectName: "smallButton"
+                    type: FloatingActionButton.Small
+                    icon.name: "add"
+                    onClicked: ++root.taps
+                }
+
+                FloatingActionButton {
+                    objectName: "largeButton"
+                    type: FloatingActionButton.Large
+                    icon.name: "add"
+                    onClicked: ++root.taps
+                }
             }
 
             SectionTitle {

@@ -31,7 +31,13 @@ class tst_TextTheme : public QObject
 private slots:
     void geometry_data();
     void geometry();
-    void fifteenStyles();
+    void thirtyStyles();
+    void emphasizedGeometry_data();
+    void emphasizedGeometry();
+    void emphasizedFollowsItsBaseline_data();
+    void emphasizedFollowsItsBaseline();
+    void emphasizedOfTheEmptyThemeIsEmpty();
+    void emphasizedEquality();
     void familyOfPlatform_data();
     void familyOfPlatform();
     void appleFamilyIsTheSystemFont();
@@ -65,6 +71,15 @@ static const char *const styleNames[] = {
     "displayLarge", "displayMedium", "displaySmall", "headlineLarge", "headlineMedium",
     "headlineSmall", "titleLarge", "titleMedium", "titleSmall", "bodyLarge",
     "bodyMedium", "bodySmall", "labelLarge", "labelMedium", "labelSmall",
+};
+
+// The names of the emphasized styles, in the order of text_theme.dart:289-429
+static const char *const emphasizedNames[] = {
+    "displayLargeEmphasized", "displayMediumEmphasized", "displaySmallEmphasized",
+    "headlineLargeEmphasized", "headlineMediumEmphasized", "headlineSmallEmphasized",
+    "titleLargeEmphasized", "titleMediumEmphasized", "titleSmallEmphasized",
+    "bodyLargeEmphasized", "bodyMediumEmphasized", "bodySmallEmphasized",
+    "labelLargeEmphasized", "labelMediumEmphasized", "labelSmallEmphasized",
 };
 
 // A style by its name, read the way QML reads it
@@ -139,8 +154,9 @@ void tst_TextTheme::geometry()
     }
 }
 
-// The properties of the value type are the fifteen styles of the source and nothing else.
-void tst_TextTheme::fifteenStyles()
+// The properties of the value type are the fifteen styles of the source, their fifteen
+// emphasized variants after them, and nothing else.
+void tst_TextTheme::thirtyStyles()
 {
     const QMetaObject &type = TextTheme::staticMetaObject;
     QStringList names;
@@ -152,7 +168,200 @@ void tst_TextTheme::fifteenStyles()
     QStringList expected;
     for (const char *name : styleNames)
         expected += QString::fromLatin1(name);
+    for (const char *name : emphasizedNames)
+        expected += QString::fromLatin1(name);
     QCOMPARE(names, expected);
+}
+
+void tst_TextTheme::emphasizedGeometry_data()
+{
+    QTest::addColumn<qreal>("fontSize");
+    QTest::addColumn<int>("fontWeight");
+    QTest::addColumn<qreal>("letterSpacing");
+    QTest::addColumn<qreal>("lineHeight");
+
+    // _M3ETypography.englishLike, generated/typography_defaults_m3e.g.dart. Each row ends
+    // with the lines of its four numbers there, one for each, in the order of the columns:
+    // fontSize, fontWeight, letterSpacing, height.
+    // :165, :166, :167, :168
+    QTest::newRow("displayLargeEmphasized") << 57.0 << 500 << -0.25 << 1.12;
+    // :175, :176, :177, :178
+    QTest::newRow("displayMediumEmphasized") << 45.0 << 500 << 0.0 << 1.16;
+    // :185, :186, :187, :188
+    QTest::newRow("displaySmallEmphasized") << 36.0 << 500 << 0.0 << 1.22;
+    // :195, :196, :197, :198
+    QTest::newRow("headlineLargeEmphasized") << 32.0 << 500 << 0.0 << 1.25;
+    // :205, :206, :207, :208
+    QTest::newRow("headlineMediumEmphasized") << 28.0 << 500 << 0.0 << 1.29;
+    // :215, :216, :217, :218
+    QTest::newRow("headlineSmallEmphasized") << 24.0 << 500 << 0.0 << 1.33;
+    // :225, :226, :227, :228
+    QTest::newRow("titleLargeEmphasized") << 22.0 << 500 << 0.0 << 1.27;
+    // :235, :236, :237, :238
+    QTest::newRow("titleMediumEmphasized") << 16.0 << 700 << 0.15 << 1.50;
+    // :245, :246, :247, :248
+    QTest::newRow("titleSmallEmphasized") << 14.0 << 700 << 0.1 << 1.43;
+    // :255, :256, :257, :258
+    QTest::newRow("labelLargeEmphasized") << 14.0 << 700 << 0.1 << 1.43;
+    // :265, :266, :267, :268
+    QTest::newRow("labelMediumEmphasized") << 12.0 << 700 << 0.5 << 1.33;
+    // :275, :276, :277, :278
+    QTest::newRow("labelSmallEmphasized") << 11.0 << 700 << 0.5 << 1.45;
+    // :285, :286, :287, :288
+    QTest::newRow("bodyLargeEmphasized") << 16.0 << 500 << 0.5 << 1.50;
+    // :295, :296, :297, :298
+    QTest::newRow("bodyMediumEmphasized") << 14.0 << 500 << 0.25 << 1.43;
+    // :305, :306, :307, :308
+    QTest::newRow("bodySmallEmphasized") << 12.0 << 500 << 0.4 << 1.33;
+}
+
+void tst_TextTheme::emphasizedGeometry()
+{
+    QFETCH(qreal, fontSize);
+    QFETCH(int, fontWeight);
+    QFETCH(qreal, letterSpacing);
+    QFETCH(qreal, lineHeight);
+
+    // the geometry is the same on every platform
+    for (const Theme::Platform platform : { Theme::Android, Theme::IOS, Theme::Windows }) {
+        const TextTheme theme = Typography::textTheme(platform, ColorScheme::light());
+        const TextStyle s = style(theme, QTest::currentDataTag());
+
+        QCOMPARE(s.fontSize(), fontSize);
+        QCOMPARE(s.fontWeight(), fontWeight);
+        QCOMPARE(s.letterSpacing(), letterSpacing);
+        QCOMPARE(s.lineHeight(), lineHeight);
+
+        // and the font carries the same, as the font of a baseline style does
+        const QFont font = s.font();
+        QCOMPARE(font.pixelSize(), int(fontSize));
+        QCOMPARE(int(font.weight()), fontWeight);
+        QCOMPARE(font.letterSpacingType(), QFont::AbsoluteSpacing);
+        const qreal drawn = letterSpacing
+                + Material3::SystemTracking::correction(font.families(), int(fontSize));
+        QVERIFY2(qAbs(drawn - font.letterSpacing()) < 1.0 / 64.0,
+                 qPrintable(QString::number(font.letterSpacing())));
+    }
+}
+
+void tst_TextTheme::emphasizedFollowsItsBaseline_data()
+{
+    QTest::addColumn<Theme::Platform>("platform");
+    QTest::addColumn<QString>("fontFamily");
+    QTest::addColumn<qreal>("textScale");
+    QTest::addColumn<bool>("nativeTracking");
+    QTest::addColumn<bool>("nativeLineHeight");
+
+    QTest::newRow("Android") << Theme::Android << QString() << 1.0 << false << false;
+    QTest::newRow("Linux") << Theme::Linux << QString() << 1.0 << false << false;
+    QTest::newRow("Windows") << Theme::Windows << QString() << 1.0 << false << false;
+    QTest::newRow("iOS") << Theme::IOS << QString() << 1.0 << false << false;
+    QTest::newRow("macOS") << Theme::MacOS << QString() << 1.0 << false << false;
+    QTest::newRow("a family") << Theme::Linux << QStringLiteral("Family A") << 1.0 << false
+                              << false;
+    QTest::newRow("scaled") << Theme::IOS << QString() << 1.3 << false << false;
+    QTest::newRow("native tracking") << Theme::IOS << QString() << 1.0 << true << false;
+    QTest::newRow("native lines") << Theme::MacOS << QString() << 1.3 << false << true;
+}
+
+// An emphasized style is its baseline style in another weight and in nothing else: the
+// source gives it the family, the fallbacks and the color of the baseline style
+// (typography.dart:389-427, :371-380) and the same size, spacing and height
+// (generated/typography_defaults_m3e.g.dart). So it is what copyWith() makes of the baseline
+// style with that weight, with the family and its shapes, the scale, the spacing and the
+// lines of the theme.
+void tst_TextTheme::emphasizedFollowsItsBaseline()
+{
+    QFETCH(Theme::Platform, platform);
+    QFETCH(QString, fontFamily);
+    QFETCH(qreal, textScale);
+    QFETCH(bool, nativeTracking);
+    QFETCH(bool, nativeLineHeight);
+
+    const ColorScheme scheme = ColorScheme::fromSeed(QColor(0x42, 0x85, 0xF4), ColorScheme::Dark);
+    const TextTheme theme = Typography::textTheme(platform, scheme, fontFamily, textScale,
+                                                  nativeTracking, nativeLineHeight);
+    // The numbers of three of them as the source writes them
+    // (generated/typography_defaults_m3e.g.dart), apart from what the fifteen have:
+    // fontSize, fontWeight, letterSpacing, height
+    struct Literal
+    {
+        const char *name;
+        qreal fontSize;
+        int fontWeight;
+        qreal letterSpacing;
+        qreal lineHeight;
+    };
+    const Literal literals[] = {
+        { "displayLargeEmphasized", 57.0, 500, -0.25, 1.12 }, // :165, :166, :167, :168
+        { "titleMediumEmphasized", 16.0, 700, 0.15, 1.50 }, // :235, :236, :237, :238
+        { "bodyMediumEmphasized", 14.0, 500, 0.25, 1.43 }, // :295, :296, :297, :298
+    };
+    for (const Literal &literal : literals) {
+        const TextStyle s = style(theme, literal.name);
+        QCOMPARE(s.fontSize(), literal.fontSize);
+        QCOMPARE(s.fontWeight(), literal.fontWeight);
+        QCOMPARE(s.letterSpacing(), literal.letterSpacing);
+        QCOMPARE(s.lineHeight(), literal.lineHeight);
+        QCOMPARE(int(s.font().weight()), literal.fontWeight);
+        QCOMPARE(s.font().pixelSize(), qRound(literal.fontSize * textScale));
+        if (!s.nativeLineHeight()) {
+            QCOMPARE(s.pixelLineHeight(),
+                     Material3::TextLeading::pixelLineHeight(literal.fontSize * textScale,
+                                                             literal.lineHeight));
+        }
+        if (!fontFamily.isEmpty())
+            QCOMPARE(s.font().families().first(), fontFamily);
+    }
+
+    for (int i = 0; i < int(std::size(styleNames)); ++i) {
+        const TextStyle baseline = style(theme, styleNames[i]);
+        const TextStyle emphasized = style(theme, emphasizedNames[i]);
+        // heavier than the baseline: 500 over 400, 700 over 500
+        QCOMPARE(emphasized.fontWeight(), baseline.fontWeight() == 400 ? 500 : 700);
+        QCOMPARE(emphasized, baseline.copyWith(baseline.fontSize(), emphasized.fontWeight()));
+
+        QCOMPARE(emphasized.font().families(), baseline.font().families());
+        QCOMPARE(emphasized.color(), scheme.onSurface());
+        QCOMPARE(emphasized.textScale(), textScale);
+        QCOMPARE(emphasized.font().pixelSize(), baseline.font().pixelSize());
+        QCOMPARE(emphasized.nativeTracking(), baseline.nativeTracking());
+        QCOMPARE(emphasized.nativeLineHeight(), baseline.nativeLineHeight());
+        if (!baseline.nativeLineHeight())
+            QCOMPARE(emphasized.pixelLineHeight(), baseline.pixelLineHeight());
+        // the shapes of the system font that the baseline style has
+        QCOMPARE(emphasized.font().variableAxisTags(), baseline.font().variableAxisTags());
+        const auto axes = baseline.font().variableAxisTags();
+        for (const QFont::Tag axis : axes) {
+            QCOMPARE(emphasized.font().variableAxisValue(axis),
+                     baseline.font().variableAxisValue(axis));
+        }
+    }
+}
+
+void tst_TextTheme::emphasizedOfTheEmptyThemeIsEmpty()
+{
+    const TextTheme theme;
+    for (const char *name : emphasizedNames)
+        QCOMPARE(style(theme, name), TextStyle());
+}
+
+// Reading the emphasized styles of a theme, which makes them, changes nothing in what it
+// equals; and they are the same from every copy.
+void tst_TextTheme::emphasizedEquality()
+{
+    const TextTheme a = Typography::textTheme(Theme::Windows, ColorScheme::dark());
+    const TextTheme copy = a;
+    const TextStyle emphasized = a.titleMediumEmphasized();
+    QCOMPARE(emphasized.fontWeight(), 700);
+    QCOMPARE(copy.titleMediumEmphasized(), emphasized);
+    QCOMPARE(a, copy);
+    QCOMPARE(a, Typography::textTheme(Theme::Windows, ColorScheme::dark()));
+    QVERIFY(a.titleMediumEmphasized() != a.titleMedium());
+    // equal in the numbers, and still two styles, as their baseline styles are
+    QCOMPARE(a.titleSmallEmphasized(), a.labelLargeEmphasized());
+    QVERIFY(a.titleMediumEmphasized()
+            != Typography::textTheme(Theme::Android, ColorScheme::dark()).titleMediumEmphasized());
 }
 
 void tst_TextTheme::familyOfPlatform_data()

@@ -280,6 +280,27 @@ Label {
   paddings `TextLeading.topPadding(font, lineHeight, verticalAlignment)` and
   `TextLeading.bottomPadding(font, lineHeight, verticalAlignment)`, which put the glyphs
   in the middle of their line as `Label` has them.
+- Beside the fifteen styles stand their emphasized variants, the type styles of Material 3
+  Expressive for bold, selected or otherwise emphasized text:
+  `Theme.textTheme.titleMediumEmphasized`, and the same for the other fourteen
+  (`displayLargeEmphasized` to `labelSmallEmphasized`). An emphasized style is its baseline
+  style in a heavier weight and in nothing else: 500 where the baseline has 400 (the display,
+  headline and body styles and `titleLarge`), 700 where it has 500 (`titleMedium`,
+  `titleSmall` and the label styles). Size, line height, letter spacing, family, color,
+  `Theme.textScale`, `Theme.nativeTracking` and `Theme.nativeLineHeight` are the baseline
+  style's. They are there in both levels of `Theme.styleVariant`: the original has them in
+  the text theme of `Typography.material2025`, which an app chooses apart from a
+  component's variant, and whose fifteen baseline styles are those of Material 3, number for
+  number. No component uses one by default, in the original or here; they are for an app's
+  own texts, and are built when the first of them is read.
+
+  ```qml
+  Label {
+      text: qsTr("Selected")
+      font: Theme.textTheme.titleMediumEmphasized.font
+      lineHeight: Theme.textTheme.titleMediumEmphasized.pixelLineHeight
+  }
+  ```
 - Another size or weight is a style too, as with the original's `copyWith`:
   `font: Theme.textTheme.headlineSmall.copyWith(40, Font.Bold).font`. Do not set only
   `font.pixelSize`: the system font of iOS and macOS has a spacing of its own for every size,

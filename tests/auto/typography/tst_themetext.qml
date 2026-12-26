@@ -119,6 +119,70 @@ TestCase {
         }
     }
 
+    // The emphasized styles of Material 3 Expressive stand beside the fifteen, in both
+    // levels: the weights of generated/typography_defaults_m3e.g.dart, everything else as
+    // the baseline style has it
+    function test_emphasizedStyles_data(): list<var> {
+        return [
+            {
+                "tag": "Material 3",
+                "variant": Theme.Material3
+            },
+            {
+                "tag": "Material 3 Expressive",
+                "variant": Theme.Material3Expressive
+            }
+        ];
+    }
+
+    function test_emphasizedStyles(data) {
+        const tree = createTree();
+        tree.Theme.styleVariant = data.variant;
+        const theme = tree.Theme.textTheme;
+        // fontWeight of each emphasized style, in the order of the file: lines 166, 176,
+        // and so on in steps of ten to 306
+        const weights = {
+            "displayLarge": 500,
+            "displayMedium": 500,
+            "displaySmall": 500,
+            "headlineLarge": 500,
+            "headlineMedium": 500,
+            "headlineSmall": 500,
+            "titleLarge": 500,
+            "titleMedium": 700,
+            "titleSmall": 700,
+            "labelLarge": 700,
+            "labelMedium": 700,
+            "labelSmall": 700,
+            "bodyLarge": 500,
+            "bodyMedium": 500,
+            "bodySmall": 500
+        };
+        for (const name in weights) {
+            const emphasized = theme[name + "Emphasized"];
+            const baseline = theme[name];
+            verify(emphasized !== undefined, name);
+            compare(emphasized.fontWeight, weights[name], name);
+            compare(emphasized.font.weight, weights[name], name);
+            compare(emphasized.fontSize, baseline.fontSize, name);
+            compare(emphasized.font.pixelSize, baseline.font.pixelSize, name);
+            compare(emphasized.letterSpacing, baseline.letterSpacing, name);
+            compare(emphasized.lineHeight, baseline.lineHeight, name);
+            compare(emphasized.pixelLineHeight, baseline.pixelLineHeight, name);
+            compare(emphasized.font.family, baseline.font.family, name);
+            verify(Qt.colorEqual(emphasized.color, baseline.color), name);
+            // the baseline styles are those of Material 3 in both levels
+            // (text_theme.dart:126-129)
+            verify(baseline.fontWeight < emphasized.fontWeight, name);
+        }
+        // they follow the theme as the others do
+        tree.Theme.fontFamily = "Family A";
+        compare(tree.Theme.textTheme.titleMediumEmphasized.font.family, "Family A");
+        tree.Theme.textScale = 2;
+        compare(tree.Theme.textTheme.titleMediumEmphasized.font.pixelSize, 32);
+        compare(tree.Theme.textTheme.titleMediumEmphasized.fontSize, 16);
+    }
+
     function test_followsPlatform() {
         const tree = createTree();
         tree.Theme.platform = Theme.Android;

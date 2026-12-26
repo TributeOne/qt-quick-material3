@@ -32,6 +32,7 @@ class tst_SegmentedSpring : public QObject
 private slots:
     void checkComesAndTheLabelGivesWay_data();
     void checkComesAndTheLabelGivesWay();
+    void checkGrowsFromTheCornerOfTheLine();
     void checkGoesAtOnceAndTheLabelComesBack();
     void labelIsNeverSeenAtItsNewPlace();
     void turnsRoundWithItsVelocity();
@@ -384,6 +385,39 @@ void tst_SegmentedSpring::labelIsNeverSeenAtItsNewPlace()
     COMPARE_NEAR(b.labelX(0), beside);
     b.scene.grab();
     COMPARE_NEAR(b.labelX(0), beside);
+}
+
+// The corner the check grows from is that of a box as high as the label's line, in whose
+// middle the icon lies: one pixel below the icon of 18 beside a line of 20 (measured on
+// Compose 1.5.0: the track segmented_button/select.expressive of tools/compose_reference,
+// where the middle of the check is at 50 - 10 s for the scale s; SegmentedButton.kt:399
+// makes the row as high as its content, :415 measures the AnimatedVisibility with that
+// height, and :658 scales it about its lower left corner)
+void tst_SegmentedSpring::checkGrowsFromTheCornerOfTheLine()
+{
+    Button b(expressive);
+    Button rest(materialThree);
+    rest.select({ 0 });
+    QQuickItem *restCheck = Button::part(rest.segment(0), "iconItem");
+    const QPointF corner = restCheck->mapToItem(rest.segment(0), QPointF(0, 18));
+    QQuickItem *label = Button::part(rest.segment(0), "labelItem");
+    QCOMPARE(label->height(), 20.0);
+    b.select({ 0 });
+    QQuickItem *check = Button::part(b.segment(0), "iconItem");
+    const SpringSimulation grow(Springs::expressiveFastSpatial, 0.0, 1.0, 0.0, true);
+    b.scene.step(0);
+    int at = 0;
+    for (int step : { 8, 8, 8, 16, 40 }) {
+        b.scene.step(step);
+        at += step;
+        const double s = grow.x(at / 1000.0);
+        // the lower left corner of the scaled icon in the segment
+        const QPointF shown = check->mapToItem(b.segment(0), QPointF(0, 18));
+        COMPARE_NEAR(shown.x(), corner.x());
+        COMPARE_NEAR(shown.y(), corner.y() + (1.0 - s) * 1.0);
+    }
+    b.scene.step(1500);
+    COMPARE_NEAR(check->mapToItem(b.segment(0), QPointF(0, 18)).y(), corner.y());
 }
 
 int main(int argc, char *argv[])

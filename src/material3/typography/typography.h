@@ -32,6 +32,13 @@ public:
     // like Chinese and Thai (typography_defaults_m3.g.dart:164, :317), and chooses by the
     // locale; they are not ported, every language gets the English-like geometry here.
     //
+    // The emphasized styles of Material 3 Expressive, which the source's Typography.material2025
+    // adds to the same fifteen (typography.dart:304-332,
+    // generated/typography_defaults_m3e.g.dart), are part of every text theme here: each its
+    // baseline style in a heavier weight, with that style's family, color and scale
+    // (typography.cpp). The source chooses that Typography apart from a StyleVariant, and no
+    // component reads an emphasized style by default (text_theme.dart:88-92).
+    //
     // Color: every style has colorScheme's onSurface.
     //
     // Family, by platform (typography.dart:347-353):

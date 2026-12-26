@@ -22,6 +22,9 @@ private slots:
     void initTestCase();
     void roleNameAndPress();
     void tooltipIsTheDescription();
+    void aButtonWithoutALabelHasItsTextAsTheName();
+    void tooltipNamesAButtonWithoutText_data();
+    void tooltipNamesAButtonWithoutText();
 
 private:
     std::unique_ptr<QQuickItem> create(const QByteArray &qml);
@@ -83,6 +86,54 @@ void tst_FloatingActionButtonAccessible::tooltipIsTheDescription()
     QVERIFY(interface);
     QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Create"));
     QCOMPARE(interface->text(QAccessible::Description), QStringLiteral("Creates one more"));
+}
+
+// The regular, the small and the large button show no label; their text is still the name
+// Qt gives the button, where the source has nothing but the tooltip
+// (floating_action_button.dart:543-545)
+void tst_FloatingActionButtonAccessible::aButtonWithoutALabelHasItsTextAsTheName()
+{
+    const std::unique_ptr<QQuickItem> button =
+            create("FloatingActionButton { type: FloatingActionButton.Small; text: \"Create\"; "
+                   "icon.name: \"add\"; tooltip: \"Creates one more\" }");
+    QVERIFY(button);
+    QCOMPARE(button->property("labelItem").value<QQuickItem *>(), nullptr);
+    QAccessibleInterface *interface = QAccessible::queryAccessibleInterface(button.get());
+    QVERIFY(interface);
+    QCOMPARE(interface->role(), QAccessible::Button);
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Create"));
+    QCOMPARE(interface->text(QAccessible::Description), QStringLiteral("Creates one more"));
+    QCOMPARE(interface->childCount(), 0);
+}
+
+void tst_FloatingActionButtonAccessible::tooltipNamesAButtonWithoutText_data()
+{
+    QTest::addColumn<QByteArray>("type");
+    QTest::newRow("regular") << QByteArray("Regular");
+    QTest::newRow("small") << QByteArray("Small");
+    QTest::newRow("large") << QByteArray("Large");
+}
+
+// In the source the tooltip is all that a button with an icon alone says
+// (floating_action_button.dart:543-545), so it is the name of one without a text, as it is
+// an IconButton's
+void tst_FloatingActionButtonAccessible::tooltipNamesAButtonWithoutText()
+{
+    QFETCH(QByteArray, type);
+    const std::unique_ptr<QQuickItem> button =
+            create("FloatingActionButton { type: FloatingActionButton." + type
+                   + "; icon.name: \"add\"; tooltip: \"Create\" }");
+    QVERIFY(button);
+    QAccessibleInterface *interface = QAccessible::queryAccessibleInterface(button.get());
+    QVERIFY(interface);
+    QCOMPARE(interface->role(), QAccessible::Button);
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Create"));
+    QCOMPARE(interface->childCount(), 0);
+    // a text comes first
+    button->setProperty("text", QStringLiteral("New"));
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("New"));
+    button->setProperty("text", QString());
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Create"));
 }
 
 int main(int argc, char **argv)

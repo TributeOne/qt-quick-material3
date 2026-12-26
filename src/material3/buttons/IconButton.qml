@@ -124,6 +124,12 @@ T.Button {
     // not for apps.
     property color themeColor: "transparent"
 
+    // Whether the tap target is padded, ButtonStyle.tapTargetSize: the theme's with Material
+    // 3, padded with Material 3 Expressive (ButtonGeometry.qml). Set by the
+    // ListItemRevealLayout the button is in, which is not the source's and keeps the theme's
+    // in both levels, and not for apps. An alias, so that a button carries nothing for it.
+    property alias paddedTapTarget: geometry.padded
+
     // The part, for measuring and tests
     readonly property Item iconItem: content.iconItem
 

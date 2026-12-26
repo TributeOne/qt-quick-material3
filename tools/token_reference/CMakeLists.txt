@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # The check of the token singletons (Durations, Easings, Springs, Shapes, Elevations,
-# StateLayers) against the source. Included by tests/auto, so it is built and run with the
+# StateLayers) and of the text theme's geometry against the source. Included by tests/auto, so it is built and run with the
 # tests only.
 #
-#   Material3TokenDump   prints the singletons as JSON
+#   Material3TokenDump   prints the singletons and the text theme as JSON
 #   tokens/source        the CTest entry: check_tokens.py compares that with the source in
 #                        MATERIAL3_SOURCE_DIR. Without that directory the script answers
 #                        with the code below and CTest reports the test as skipped.

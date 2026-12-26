@@ -355,6 +355,11 @@ T.Button {
         // 0, 1 and 1; with Material 3 Expressive on their way (see above)
         labelShift: control.shiftSpring !== null ? control.shiftSpring.value : 0
         iconScale: control.scaleSpring !== null ? Math.max(0, control.scaleSpring.value) : 1
+        // The check grows from the lower left corner of a box as high as the content, in
+        // whose middle it lies (CSB:399, 415: the row is as high as its content and measures
+        // the check's box with it; CSB:658: the corner): below the icon by half of what the
+        // label's line is higher
+        iconScaleDrop: Math.max(0, (content.labelHeight - content.iconSize) / 2)
         iconOpacity: control.fadeSpring !== null ? Math.max(0, Math.min(1, control.fadeSpring.value)) : 1
     }
 

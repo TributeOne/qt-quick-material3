@@ -105,6 +105,8 @@ Item {
     property real labelShift: 0
     property real iconScale: 1
     property real iconOpacity: 1
+    // How far below the icon's lower edge the corner lies that it is scaled about
+    property real iconScaleDrop: 0
 
     // The parts, for measuring and tests: the lines of the label, or the icon in its place,
     // and the square of the icon; null where there is none
@@ -133,7 +135,7 @@ Item {
         id: icon
 
         x: root.iconOnRight ? root.rowX + root.rowWidth - root.iconSize : root.rowX
-        y: (root.height - root.iconSize) / 2
+        y: (root.height - root.iconSize) / 2 + (1 - root.iconScale) * root.iconScaleDrop
         visible: root.hasIcon
         scale: root.iconScale
         transformOrigin: Item.BottomLeft

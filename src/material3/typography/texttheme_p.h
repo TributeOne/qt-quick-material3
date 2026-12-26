@@ -9,6 +9,7 @@
 
 #include "texttheme.h"
 
+#include <QtCore/QAtomicInt>
 #include <QtCore/QSharedData>
 
 namespace Material3 {
@@ -19,6 +20,20 @@ class TextThemeData : public QSharedData
 {
 public:
     TextStyle styles[TextTheme::StyleCount];
+
+    // The emphasized variants of the styles, each made of its baseline style
+    // (emphasizedStyle() below) when the first of them is read: a theme whose emphasized
+    // styles nobody reads does not build their fonts. emphasizedMade is 1 once they are
+    // there; texttheme.cpp fills them under a lock, since a theme is shared between threads
+    // as Typography's results are.
+    mutable TextStyle emphasized[TextTheme::StyleCount];
+    mutable QAtomicInt emphasizedMade;
 };
+
+// The emphasized variant of the style at index (a TextTheme::Style) of a text theme, given
+// that style: the same style in the weight of _M3ETypography.englishLike
+// (generated/typography_defaults_m3e.g.dart). An empty style stays empty. In typography.cpp,
+// where the geometry of the styles is; for texttheme.cpp.
+TextStyle emphasizedStyle(const TextStyle &baseline, int index);
 
 } // namespace Material3

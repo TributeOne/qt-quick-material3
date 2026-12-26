@@ -53,6 +53,7 @@ private slots:
     void materialThreeHasNoSprings();
     void theCheckBoxOfTheStyle();
     void disabledBoxHasItsColorsAtOnce();
+    void markRunsToItsEndWithoutAStep();
 };
 
 static const char expressive[] = "Theme.styleVariant: Theme.Material3Expressive";
@@ -711,6 +712,42 @@ void tst_CheckBoxSpring::becomingEnabledIsAtOnce()
     control->setProperty("enabled", true);
     QCOMPARE(box->property("color").value<QColor>().alpha(), 0);
     QCOMPARE(indicator->property("sideWidth").toReal(), 2.0);
+}
+
+// The end of the mark follows its spring to the rest: no step of the drawn end is larger
+// than the spring's own between two frames, in the standard scheme, which comes to its end
+// slowly
+void tst_CheckBoxSpring::markRunsToItsEndWithoutAStep()
+{
+    SteppedScene stepped(controlScene("Theme.motionScheme: Theme.StandardMotion"));
+    QVERIFY(stepped.isValid());
+    QQuickItem *control = stepped.find(QStringLiteral("checkBox"));
+    QQuickItem *indicator = control->property("indicator").value<QQuickItem *>();
+    auto *motion = indicator->findChild<ToggleMotion *>();
+    stepped.step(0);
+    stepped.step(16);
+    control->setProperty("checked", true);
+    const SpringSimulation drawn(Springs::standardDefaultSpatial, 0.0, 1.0, 0.0, true);
+    stepped.step(0);
+    const double origin = 11.0;
+    const double midX = origin + 18 * 0.4;
+    const double endX = origin + 18 * 0.85;
+    for (int at = 8; at <= 480; at += 8) {
+        stepped.step(8);
+        const double f = std::min(1.0, drawn.x(at / 1000.0));
+        QCOMPARE(motion->markValue(), drawn.x(at / 1000.0));
+        const QList<QPointF> line = points(indicator);
+        if (f < 0.5)
+            continue;
+        QCOMPARE(line.size(), 3);
+        const double expected = midX + (endX - midX) * (f - 0.5) * 2.0;
+        QVERIFY2(qAbs(line.at(2).x() - expected) < 1e-9,
+                 qPrintable(QStringLiteral("%1 ms: %2, expected %3")
+                                    .arg(at)
+                                    .arg(line.at(2).x(), 0, 'g', 10)
+                                    .arg(expected, 0, 'g', 10)));
+    }
+    QCOMPARE(points(indicator).at(2).x(), endX);
 }
 
 int main(int argc, char *argv[])

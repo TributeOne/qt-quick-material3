@@ -45,6 +45,7 @@ private slots:
     void levelChangesOnTheWay();
     void destroyedOnTheWay();
     void backToMaterialThreeOnTheWay();
+    void surfaceItemIsTheDrawnSurface();
     void materialThreeHasNoSprings();
 };
 
@@ -510,6 +511,33 @@ void tst_MenuSpring::backToMaterialThreeOnTheWay()
     QVERIFY(!menu.sprung());
     scene.step(150);
     QCOMPARE(menu.time(), 0.5);
+}
+
+// The part surfaceItem: the rectangle in the menu's surface color, with the place and the
+// size of background, which grow with the reveal
+void tst_MenuSpring::surfaceItemIsTheDrawnSurface()
+{
+    SteppedScene scene(menuScene(materialThree));
+    QVERIFY(scene.isValid());
+    const Menu menu(scene);
+    QQuickItem *surface = menu.popup->property("surfaceItem").value<QQuickItem *>();
+    QQuickItem *background = menu.popup->property("background").value<QQuickItem *>();
+    QVERIFY(surface && background);
+    // surfaceContainer of the light baseline scheme (popup_menu_defaults_m3.g.dart:31)
+    QCOMPARE(surface->property("color").value<QColor>(), QColor(0xf3, 0xed, 0xf7));
+    menu.call("openMenu");
+    scene.step(0);
+    double last = 0.0;
+    for (int at = 30; at <= 300; at += 30) {
+        scene.step(30);
+        QCOMPARE(surface->mapRectToScene(QRectF(0, 0, surface->width(), surface->height())),
+                 background->mapRectToScene(QRectF(0, 0, background->width(),
+                                                   background->height())));
+        QVERIFY(surface->height() >= last);
+        last = surface->height();
+    }
+    QVERIFY(last > 100);
+    QCOMPARE(surface->height(), menu.popup->property("fullHeight").toDouble());
 }
 
 int main(int argc, char *argv[])

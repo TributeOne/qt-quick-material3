@@ -107,7 +107,11 @@ ctest --test-dir build-macos -R 'icons/table|icons/drawings|tokens/source' --out
   Python package Pillow; without either it is skipped too. See
   [tools/icons/README.md](../tools/icons/README.md).
 - `tokens/source`: the values of `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`
-  and `StateLayers` are those on the cited lines of the source (`tools/token_reference`).
+  and `StateLayers` are those on the cited lines of the source, every corner radius that the
+  source's Expressive defaults write out is a value of `Shapes`, and the font size, the
+  weight, the letter spacing and the height of the thirty styles of `Theme.textTheme` are
+  those of the source's text theme of Material 3 Expressive, the fifteen also those of
+  Material 3 (`tools/token_reference`).
 
 ## Repository layout
 

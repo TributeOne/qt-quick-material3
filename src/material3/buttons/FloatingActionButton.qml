@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Derived from Flutter's Material library (the package material_ui 1.14.0,
-// https://github.com/flutter/packages): its FloatingActionButton.extended
-// (floating_action_button.dart:251) with the Material 3 defaults
+// https://github.com/flutter/packages): its FloatingActionButton in its four forms, the
+// unnamed constructor, .small, .large and .extended (floating_action_button.dart:119, 164,
+// 207, 251), with the Material 3 defaults
 // (generated/fab_defaults_m3.g.dart) on its RawMaterialButton (button.dart), and with the
 // Material 3 Expressive defaults (generated/fab_defaults_m3e.g.dart) on its
 // ButtonStyleButton (button_style_button.dart).
@@ -14,17 +15,44 @@ import QtQuick.Templates as T
 import Material3
 
 // The button for the main action of a page, which floats above its content: the source's
-// FloatingActionButton.extended, an icon with a label, or a label alone.
+// FloatingActionButton. type says which of its four it is, the source's
+// _FloatingActionButtonType (floating_action_button.dart:39), which there the constructor
+// chooses: FloatingActionButton.Extended, an icon with a label, or a label alone
+// (FloatingActionButton.extended), and FloatingActionButton.Regular, .Small and .Large, a
+// square with an icon in its middle (the unnamed constructor, FloatingActionButton.small and
+// FloatingActionButton.large). The default is Extended, the one form this type had at first,
+// where the source's unnamed constructor makes the regular one:
 //
-// From Qt: text is the label, icon.name the icon by its name as Icon has it, 24 pixels and
-// before the label; enabled, clicked() and pressAndHold() as with every button.
-// foregroundColor and backgroundColor are bound to the defaults and an app overrides them
-// by assigning. The state layer keeps the color of the defaults, as in the source
-// (floating_action_button.dart:635-640). tooltip is the source's tooltip: a Tooltip with
-// that message (floating_action_button.dart:543-545), which is the button's description.
+//     FloatingActionButton {
+//         type: FloatingActionButton.Small
+//         icon.name: "add"
+//         tooltip: qsTr("Create")
+//     }
 //
-// It is 56 high on every platform and as wide as its content with the padding: the source
-// gives it neither the theme's visual density nor room for more lines
+// The regular button is 56 wide and high with corners of 16 and an icon of 24, the small
+// one 40 with corners of 12 and an icon of 24, the large one 96 with corners of 28 and an
+// icon of 36 (generated/fab_defaults_m3.g.dart:18-20, 45-66), in both levels
+// (generated/fab_defaults_m3e.g.dart:89-127). They have no padding and no label: text is
+// not shown and makes them no wider (floating_action_button.dart:152, 195, 238), and stays
+// the name Qt tells assistive technology; without a text the tooltip is their name, which
+// is all such a button says in the source (floating_action_button.dart:543-545), as it
+// names an IconButton. A type that is none of the four numbers is the regular button.
+// Neither level gives them the theme's visual density (button.dart:70; E:133). The tap
+// target is the theme's in both (button.dart:420-437; E:136): where it is padded the small
+// button is a control of 48 with its container of 40 in the middle, the only form below the
+// minimum (theme_data.dart:170). Colors, state layers, elevations, the shadow and the look
+// of a disabled button are those of the extended form in each level, described below.
+//
+// From Qt: text is the label, icon.name the icon by its name as Icon has it, 24 pixels (36
+// in the large button) and before the label; enabled, clicked() and pressAndHold() as with
+// every button. foregroundColor and backgroundColor are bound to the defaults and an app
+// overrides them by assigning. The state layer keeps the color of the defaults, as in the
+// source (floating_action_button.dart:635-640). tooltip is the source's tooltip: a Tooltip
+// with that message (floating_action_button.dart:543-545), which is the button's
+// description.
+//
+// The extended button is 56 high on every platform and as wide as its content with the
+// padding: the source gives it neither the theme's visual density nor room for more lines
 // (generated/fab_defaults_m3.g.dart:21, floating_action_button.dart:708-729). The control is
 // the tap target and the background the container; they differ only where the theme pads tap
 // targets and a label is so short that the container is narrower than that. In a button that
@@ -75,30 +103,43 @@ import Material3
 //   rounded rectangle with corners of 16 in every state (E:124-126), the elevation 6 and 8
 //   under a mouse, a press counting before a hover (E:71-81), and no look of its own for a
 //   disabled button (E:35-45, 75).
+// - The regular, the small and the large button have the sizes, the corners and the icons
+//   they have with Material 3 (E:89-127) and no padding (E:85).
 // The button has no sizeVariant and no shapeVariant: the source's Expressive floating action
-// button has neither.
+// button has neither, its sizes are its four types.
 //
 // Parts, read-only, for measuring and tests: background is the container, labelItem the
 // line of the label and iconItem the square of the icon (null where there is none).
 //
 // Known deviations from the source: the focused state is the control's visualFocus, the
-// focus the keyboard gave, where the source takes any focus (ink_well.dart:1200). Space shows
-// the pressed state while it is held; Return and Enter click without a press image, where the
-// source's InkWell starts a splash on ActivateIntent (ink_well.dart:924). The ripple is
-// StateLayer's on every platform.
-// Not ported: the regular, the small and the large button, isExtended false and the change to
-// it, heroTag, mini, shape, the colors of the states and the elevations as properties, the
-// spacing, padding and text style as properties, the theme (the level is Theme.styleVariant,
-// not that of a FloatingActionButtonTheme), clipBehavior,
+// focus the keyboard gave, where the source takes any focus (ink_well.dart:1200). Space
+// shows the pressed state while it is held; Return and Enter click without a press image,
+// where the source's InkWell starts a splash on ActivateIntent (ink_well.dart:924). The
+// ripple is StateLayer's on every platform. Not ported: a child that is no icon, isExtended
+// false and the change to it, heroTag, mini (the small button by its older name,
+// floating_action_button.dart:149-151), shape, the colors of the states and the elevations
+// as properties, the spacing, padding and text style as properties, the theme (the level is
+// Theme.styleVariant, not that of a FloatingActionButtonTheme), clipBehavior,
 // FloatingActionButtonLocation and its animator, and the way the Scaffold makes the button
 // appear and turn. See also ButtonContainer.qml and ButtonContent.qml.
 T.Button {
     id: control
 
+    // The source's _FloatingActionButtonType, in its order (floating_action_button.dart:39)
+    enum Type {
+        Regular,
+        Small,
+        Large,
+        Extended
+    }
+
     // The color of the label and the icon (fab_defaults_m3.g.dart:34)
     property color foregroundColor: control.Theme.colorScheme.onPrimaryContainer
     // The fill (fab_defaults_m3.g.dart:36)
     property color backgroundColor: control.Theme.colorScheme.primaryContainer
+
+    // Which of the four it is: see above
+    property int type: FloatingActionButton.Extended
 
     // The message of the button's tooltip; empty: no tooltip
     property string tooltip
@@ -107,11 +148,18 @@ T.Button {
     readonly property Item labelItem: content.labelItem
     readonly property Item iconItem: content.iconItem
 
+    // The tooltip names a square button without a text (see above); the extended button
+    // has its label, as the template gives it
+    Accessible.name: control.text !== "" || control.type === FloatingActionButton.Extended ? control.text : control.tooltip
+
     implicitWidth: geometry.implicitWidth
-    // extendedSizeConstraints, tight (fab_defaults_m3.g.dart:21)
-    implicitHeight: 56
+    // extendedSizeConstraints, tight (fab_defaults_m3.g.dart:21); the others are squares
+    // inside the tap target
+    implicitHeight: geometry.extended ? 56 : geometry.implicitHeight
     leftInset: geometry.horizontalInset
     rightInset: geometry.horizontalInset
+    topInset: geometry.extended ? 0 : geometry.verticalInset
+    bottomInset: geometry.extended ? 0 : geometry.verticalInset
     leftPadding: geometry.leftPadding
     rightPadding: geometry.rightPadding
     // extendedTextStyle (fab_defaults_m3.g.dart:72); Expressive: textStyle (E:31-32)
@@ -134,16 +182,26 @@ T.Button {
     ButtonGeometry {
         id: geometry
 
+        // floating_action_button.dart:562, 675-686
+        readonly property bool extended: control.type === FloatingActionButton.Extended
+        // sizeConstraints, smallSizeConstraints and largeSizeConstraints, tight
+        // (fab_defaults_m3.g.dart:18-20); Expressive: minimumSize and maximumSize (E:89-102)
+        readonly property real side: geometry.extended ? 0 : control.type === FloatingActionButton.Small ? 40 : control.type === FloatingActionButton.Large ? 96 : 56
+
         control: control
+        minimumWidth: geometry.side
+        minimumHeight: geometry.side
         // floating_action_button.dart:536-538
         expressive: control.Theme.styleVariant === Theme.Material3Expressive
         // tapTargetSize: the theme's in both levels (button.dart:420-437; E:136), where
         // the other buttons of the Expressive level have a padded one
         padded: control.Theme.tapTargetSize === Theme.Padded
         // extendedPadding: 20, and 16 before an icon (fab_defaults_m3.g.dart:69-70);
-        // Expressive: padding, 16 at both ends (E:84-87)
-        paddingStart: geometry.expressive || control.icon.name !== "" ? 16 : 20
-        paddingEnd: geometry.expressive ? 16 : 20
+        // Expressive: padding, 16 at both ends (E:84-87). The others have none: the padding
+        // is around the extended button's row only (floating_action_button.dart:689-705,
+        // button.dart:69; E:85)
+        paddingStart: !geometry.extended ? 0 : geometry.expressive || control.icon.name !== "" ? 16 : 20
+        paddingEnd: !geometry.extended ? 0 : geometry.expressive ? 16 : 20
         // RawMaterialButton's own default, which the source leaves (button.dart:70);
         // Expressive: VisualDensity.standard (E:133)
         densityAdjustment: Qt.point(0, 0)
@@ -152,14 +210,16 @@ T.Button {
     contentItem: ButtonContent {
         id: content
 
-        text: control.text
+        // _extendedLabel, null but in the extended button (floating_action_button.dart:152,
+        // 195, 238, 287)
+        text: geometry.extended ? control.text : ""
         font: control.font
         lineHeight: (geometry.expressive ? control.Theme.textTheme.titleMedium : control.Theme.textTheme.labelLarge).pixelLineHeightFor(control.font.pixelSize)
         // the same while disabled (floating_action_button.dart:627-630, 661-665)
         color: control.foregroundColor
         iconName: control.icon.name
-        // iconSize (fab_defaults_m3.g.dart:65; E:105-110)
-        iconSize: 24
+        // iconSize: 36 in the large button (fab_defaults_m3.g.dart:61-66; E:105-110)
+        iconSize: control.type === FloatingActionButton.Large ? 36 : 24
         // an IconTheme, which is not animated (button.dart:410-411); Expressive: an
         // AnimatedTheme (button_style_button.dart:578-582)
         iconColorFades: geometry.expressive
@@ -184,8 +244,9 @@ T.Button {
     background: ButtonContainer {
         control: control
         hovered: sensor.hovered
-        // fab_defaults_m3.g.dart:55-57; the same with Expressive, in every state (E:124-126)
-        radius: 16
+        // 16, small 12, large 28 (fab_defaults_m3.g.dart:45-58); the same with Expressive, in
+        // every state (E:113-127)
+        radius: control.type === FloatingActionButton.Small ? 12 : control.type === FloatingActionButton.Large ? 28 : 16
         color: control.backgroundColor
         // hoverColor and focusColor (fab_defaults_m3.g.dart:40-42), whatever foregroundColor
         // is. Expressive: the foreground color, the app's too, with its alpha replaced

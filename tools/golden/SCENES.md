@@ -405,6 +405,39 @@ variant.
   pressed (lines 48-61); `pressed-0150` has that one color, with no highlight
   under the splash (`button_style_button.dart:594-595`).
 
+#### The regular, the small and the large button: regular, small, large
+
+The button of the unnamed constructor, of `FloatingActionButton.small` and of
+`FloatingActionButton.large` (`floating_action_button.dart:119, 164, 207`),
+each with the icon `add` as its child, in the same states, light and dark,
+`ios` and `macos`. Parts `container`, `icon`, `tap_target`. The scenes of the
+large button are 160 x 144, the others 160 x 96. The lines below are those of
+`generated/fab_defaults_m3.g.dart`.
+
+- `regular`: 56 x 56 (line 18), corners 16 (lines 46-48), icon 24 (line 62) in
+  the middle. `small`: 40 x 40 (line 19), corners 12 (lines 49-51), icon 24
+  (line 63). `large`: 96 x 96 (line 20), corners 28 (lines 52-54), icon 36
+  (line 64). No padding (`button.dart:69`), and no density: the sizes are the
+  same on `macos` (`button.dart:70`).
+- The tap target is the container's rect, except for `small` on `ios`: the
+  theme pads tap targets there, so it is 48 x 48 with the container in its
+  middle (`button.dart:420-437`); on `macos` it is the container's 40 x 40.
+- Elevations, colors and `pressed-0150` as in `label` and `icon` above.
+
+#### Material 3 Expressive: expressive_regular, expressive_small, expressive_large
+
+The same three below a `FloatingActionButtonTheme` of the variant
+`StyleVariant.material3Expressive`; the same states, light and dark, `ios`
+only. The lines below are those of `generated/fab_defaults_m3e.g.dart`.
+
+- The sizes of Material 3: 56, 40 and 96 as the minimum and the maximum size
+  (lines 89-102), corners 16, 12 and 28 in every state (lines 113-127), icons
+  24, 24 and 36 (lines 105-110), no padding (line 85). The tap target is the
+  theme's (line 136): `expressive_small` is 48 x 48 around its container of
+  40 x 40.
+- Elevations, the shadow's color and the overlay as in `expressive_label` and
+  `expressive_icon` above.
+
 ### segmented_button
 
 `SegmentedButton<int>` with three segments, single selection; `ios` and

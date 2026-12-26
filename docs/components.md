@@ -10,9 +10,9 @@ that are not ported yet and the components from another origin.
 | Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `FilterChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
-| Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
+| Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
-| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` have their Expressive form, ported from the original: see [Components](#components). `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" under [Components](#components), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
+| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](#components). `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" in [Material 3 Expressive](expressive.md), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
 | Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
@@ -195,29 +195,55 @@ Column {
     `ListItemRevealLayout`, which are not the original's, do so too. In its default size
     such a button measures what it measures with Material 3, but for the padded tap target
     on the desktop, and shows the pressed shape. Two of them have rules of their own. A
-    `PopupMenuButton` keeps its padding of 8 and its icon of 24 in every `sizeVariant`, as
+    `PopupMenuButton` opens its menu from its box, which is the padded tap target: on the
+    desktop that box is 48 by 48 where it is 40 by 40 with Material 3, as in the original,
+    so a menu that opens under its button lies 8 lower. It keeps its padding of 8 and its icon of 24 in every `sizeVariant`, as
     the original gives them to its button itself: only the container's minimum size
     follows the variant (40 by 40 up to small, 96 by 96 for large). In a
     `ListItemRevealLayout`, which has no Expressive form in its origin, a button of the
     default size keeps the measures it has there with Material 3 in both levels, the icon
     of 20 and a container that is not padded to 48 on the desktop, and takes only the
-    shapes and the colors; a button with another `sizeVariant` or `iconButtonWidth` is the
+    shapes and the colors; an `implicitWidth` the app gives a button holds in both levels,
+    so a strip is as wide in one as in the other; a button with another `sizeVariant` or `iconButtonWidth` is the
     app's and measures what the level gives it.
 - **FloatingActionButton with Material 3 Expressive:** the original then builds the button
   on its `ButtonStyleButton` with Expressive defaults (origin: `material_ui`,
-  `generated/fab_defaults_m3e.g.dart`). The padding is 16 at both ends, with and without an
-  icon, where Material 3 has 20, and 16 before an icon; the label has the text style
-  `titleMedium`; the state layer is the foreground color, the app's `foregroundColor` too,
-  at 10 % while pressed, 8 % while hovered and 10 % while focused, and the press has no
-  second color under its ripple; the shadow has the color scheme's `shadow`; the icon's
-  color follows a change over 200 ms as the label's does. The height of 56, the corners of
-  16 in every state, the elevations, the tap target of the theme and the look of a disabled
-  button are those of Material 3. It has no `sizeVariant` and no `shapeVariant`: the
-  original's has neither.
-- **FloatingActionButton:** the original's extended form, `icon.name` with `text` or a
-  `text` alone, 56 high on every platform, with a shadow that a mouse raises. Its label is
-  one line whatever the width, and a disabled one looks like an enabled one, as in the
-  original. The app places it. The original's default place is 16 from the edges, above the
+  `generated/fab_defaults_m3e.g.dart`). The extended button's padding is 16 at both ends,
+  with and without an icon, where Material 3 has 20, and 16 before an icon; its label has
+  the text style `titleMedium`. In all four types the state layer is the foreground color,
+  the app's `foregroundColor` too, at 10 % while pressed, 8 % while hovered and 10 % while
+  focused, and the press has no second color under its ripple; the shadow has the color
+  scheme's `shadow`; the icon's color follows a change over 200 ms as the label's does. The
+  sizes (56 high for the extended button, 56, 40 and 96 for the regular, the small and the
+  large one), the corners (16, 16, 12 and 28, in every state), the icons (24, and 36 in the
+  large one), the elevations, the tap target of the theme and the look of a disabled button
+  are those of Material 3. It has no `sizeVariant` and no `shapeVariant`: the original's
+  has neither, its sizes are its four types.
+- **FloatingActionButton:** the original's button in its four forms, chosen by `type`, which
+  is what the original's constructor chooses: `FloatingActionButton.Extended` (the
+  default), `icon.name` with `text` or a `text` alone, 56 high on every platform;
+  `FloatingActionButton.Regular`, a square of 56 with corners of 16 and an icon of 24;
+  `FloatingActionButton.Small`, 40 with corners of 12 and an icon of 24; and
+  `FloatingActionButton.Large`, 96 with corners of 28 and an icon of 36. All have a shadow
+  that a mouse raises, and a disabled one looks like an enabled one, as in the original.
+
+  ```qml
+  FloatingActionButton {
+      type: FloatingActionButton.Small
+      icon.name: "add"
+      tooltip: qsTr("Create")
+  }
+  ```
+
+  The three squares show `icon.name` in their middle and no label: a `text` is not drawn and
+  makes them no wider, and is still the name assistive technology hears; without a `text`
+  the `tooltip` is that name, as in the original, where it is all such a button says, and it
+  is the description in either case. A `type` that is none of the four is the regular
+  button. Where the theme pads tap targets (iOS, Android) the small button is a control
+  of 48 with its container of 40 in the middle; the visual density changes none of them. The
+  extended button's label is one line whatever the width. The default is the extended form,
+  the one this type had at first, where the original's unnamed constructor makes the regular
+  one. The app places it. The original's default place is 16 from the edges, above the
   window's lower inset and above a fixed `SnackBar`, whose height is 0 while it is closed:
 
   ```qml
@@ -401,9 +427,11 @@ Column {
   original's has its size at once, and so has this one.
 - **TextField and MultilineTextField with Material 3 Expressive** (origin of the springs:
   Compose Material 3, `internal/TextFieldImpl.kt`): the label goes between the original's
-  two places and sizes, and the gap of an outline opens, by the fast spatial spring, a
-  little beyond with the expressive scheme; the border's width goes between 1 and 2 by that
-  spring; the colors of the label and of the border go from the color shown to that of the
+  two places and sizes, and the gap of an outline opens, by the fast spatial spring; with
+  the expressive scheme the label is carried a little beyond both places, above its floated
+  one and below its resting one, as Compose's is from the top edge of its field; the
+  border's width goes between 1 and 2 by that spring, and is drawn as wide as the spring
+  says while it moves, also beyond 2 and below 1; the colors of the label and of the border go from the color shown to that of the
   state by the fast effects spring; the prefix fades by the fast effects spring; all in the
   place of the 167 ms. The hint has the opacity 1 with the focus and, without it, in an
   empty field without a label, and none otherwise, and a field with a text does not show
@@ -420,7 +448,8 @@ Column {
   `SegmentedButton.kt`): when the check of a segment comes or goes, its label, or the icon
   in its place, goes from where it was to where the original lays it out now by the fast
   spatial spring, a little beyond with the expressive scheme; the check grows from nothing
-  at its lower left corner by that spring while it fades in by the default effects spring,
+  at the lower left corner of a box as high as the label's line, in whose middle it lies,
+  by that spring while it fades in by the default effects spring,
   and is gone at once when it goes; a segment's own icon and the check fade into each other
   by the default effects spring. The original's segment changes at once. The shape and the
   sizes of the segments stay those of Material 3. A `SegmentedButton` without a `width` of

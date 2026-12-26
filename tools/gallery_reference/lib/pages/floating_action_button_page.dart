@@ -2,12 +2,12 @@
 //
 // FloatingActionButton.extended over a list, at the default place of the Scaffold: 16 from
 // the edges, above the window's lower inset. A tap on it opens a fixed SnackBar, which moves
-// it up. In the list's header the button with a label alone, and disabled, which looks the
-// same.
+// it up. In the list's header the button with a label alone, disabled, which looks the
+// same, and the regular, the small and the large button side by side.
 //
 // The page has a Scaffold of its own for the button, and a ScaffoldMessenger, so that the
 // bar is shown by that Scaffold and not by the one of the gallery around it. The buttons
-// have no hero tag: there are three of them in one route.
+// have no hero tag: there are several of them in one route.
 
 import 'package:material_ui/material_ui.dart';
 
@@ -85,6 +85,31 @@ class _FloatingActionButtonPageState extends State<FloatingActionButtonPage> {
             onPressed: null,
             icon: Icon(Icons.add),
             label: Text('Label'),
+          ),
+          const SectionTitle(
+            'Regular, small and large',
+            titleSmall: true,
+            topMargin: 16,
+          ),
+          Row(
+            spacing: 16,
+            children: <Widget>[
+              FloatingActionButton(
+                heroTag: null,
+                onPressed: _tap,
+                child: const Icon(Icons.add),
+              ),
+              FloatingActionButton.small(
+                heroTag: null,
+                onPressed: _tap,
+                child: const Icon(Icons.add),
+              ),
+              FloatingActionButton.large(
+                heroTag: null,
+                onPressed: _tap,
+                child: const Icon(Icons.add),
+              ),
+            ],
           ),
           const SectionTitle('Over a list', titleSmall: true, topMargin: 16),
           PageText('Taps: $_taps'),

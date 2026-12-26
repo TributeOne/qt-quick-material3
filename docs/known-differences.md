@@ -22,6 +22,15 @@ Each is stated where the code is, with its sources; the file is named here.
 - **The place of the glyphs in a line** is computed from the line height in whole pixels,
   where the source computes it from the product before rounding: the baseline differs by
   at most 0.1 pixels in the fifteen styles (`textstyle.h`).
+- **The emphasized text styles are always there.** In the source the emphasized styles of a
+  `TextTheme` are null unless `ThemeData.typography` is made with `Typography.material2025`
+  (`text_theme.dart:88-92`); here every `Theme.textTheme` has them, since the fifteen
+  baseline styles of that typography are those of Material 3
+  (`generated/typography_defaults_m3e.g.dart:12-160`,
+  `generated/typography_defaults_m3.g.dart:12-160`). The source lets an app override a
+  baseline style without its emphasized variant following (`theme_data.dart:1398-1406`);
+  here an emphasized style always follows the theme's family, as with the source's
+  `fontFamily`.
 - **The text scale has a floor and a ceiling:** at `Theme.textScale` 0, and wherever a style's
   scaled size is below one pixel, the original draws nothing; Qt has no font below one pixel, so
   the style's font has one pixel and its line the multiple of that pixel, the two always fitting
@@ -123,9 +132,6 @@ Each is stated where the code is, with its sources; the file is named here.
   (`iconButtonWidth`, `sizeVariant`, `shapeVariant`), not of an `IconButtonTheme` around it,
   so a component that holds icon buttons has them in the default size: the source's
   theme could give them another one.
-- **A `FloatingActionButton` of Material 3 Expressive** has no `sizeVariant` or
-  `shapeVariant`, as in the source, and none of the regular, small and large forms, which
-  the source has in that level as well (`generated/fab_defaults_m3e.g.dart:89-127`).
 - **A checkable `FilledButton` or `OutlinedButton`** is selected by a click, as every
   checkable button of Qt; the source's toggle button is selected by its app only. With
   `Theme.Material3Expressive` iOS is told that it is selected, the other platforms that it
@@ -382,10 +388,13 @@ Each is stated where the code is, with its sources; the file is named here.
   14.4, also where the app gave the chip other paddings, which the original adds
   (`chip.dart:1293`; `src/material3/chip/ChipDeleteButton.qml`,
   `src/material3/chip/ChipDeleteInk.qml`).
-- **FloatingActionButton:** the extended form only; no regular, small or large button, no
-  `isExtended` false, hero, shape, or colors and elevations of the states as properties, and
-  nothing of the `Scaffold`'s places, their animation and the way the button appears
-  (`FloatingActionButton.qml`).
+- **FloatingActionButton:** its `type` is `FloatingActionButton.Extended` unless an app says
+  otherwise, where the source's unnamed constructor makes the regular button: the extended
+  form was the only one at first, and an app that has one keeps it. The regular, the small
+  and the large button take an icon by its name, not any child. Not ported: `isExtended`
+  false, `mini` (the small button by its older name), hero, shape, colors and elevations of
+  the states as properties, and nothing of the `Scaffold`'s places, their animation and the
+  way the button appears (`FloatingActionButton.qml`).
 - **BottomAppBar:** no notch, floating action button, elevation, shadow, tint or clip. It
   takes every press that its items do not. Behind the on-screen keyboard it keeps the
   lower inset, which the source's bar loses there (`BottomAppBar.qml`).
@@ -449,19 +458,53 @@ Each is stated where the code is, with its sources; the file is named here.
     Material's Android library, and Compose Material 3 has no side sheet.
   - `CheckBox`: Compose bends the check into the dash; here the one is drawn back and the
     other drawn. Compose's box does not shrink on its way, and its colors go through the
-    Oklab color space.
+    Oklab color space. The mark is drawn in the original's two strokes, each over half of
+    the spring's way, so at the half it stands at the corner of the check, where Compose's,
+    drawn by the length of its path, is already on the long stroke. On its last frames the
+    stroke that is drawn can be behind the mark's geometry by less than a device pixel
+    (found by the comparison with Compose; the geometry follows the spring exactly, the
+    cause in the drawing is open).
   - `RadioButton`: Compose draws its dot smaller by half the ring's stroke; the radii are the
-    original's.
+    original's. So on the same spring Compose's dot is seen later and gone earlier.
   - `TabBar`: Compose's indicator does not follow the pages under a finger, and its tab row
     has no pages; a scroll that is begun anew on its way begins from rest, as in Compose,
     where the indicator keeps its velocity.
   - `Menu`, `SnackBar`, `Tooltip`: not scaled (see above). Qt takes no opening of a menu
     while it closes (6.11.3), so only a `SnackBar` and a `Tooltip` turn round from closing.
+    The width and the height of a menu grow by the original's own functions of the time,
+    each over its own part of it (`popup_menu.dart:741-743, 768-770`): with unit =
+    1 / (entries + 1.5) the width over the time from 0 to unit and the height from 0 to
+    unit × entries, so a menu of n entries has its height when its time is n / (n + 1.5),
+    where Compose scales both alike up to the spring's rest. The original's closing over
+    the first two thirds of its time (`popup_menu.dart:45, 1000`) is that of Material 3
+    only. `closed()` comes when nothing of the menu is seen, which can be before Compose's
+    menu is gone. A `SnackBar`
+    does not swing beyond its place, since its box is never higher than the bar.
   - `TextField`: a color that changes on its way goes on from the color shown and from rest,
     where Compose's keeps a velocity; Compose's label also changes its text style on the way,
     the original's is scaled. The hint, also a `SearchBar`'s, has Compose's opacities, so a
     field with the focus that is emptied has its hint back at once, where the original's
-    fades in within its 20 ms.
+    fades in within its 20 ms. A label that the expressive spring takes beyond one of its
+    places is carried on there, as Compose's is from the top edge of its field
+    (`TextFieldImpl.kt:1153`). But Compose's filled field grows by the label's height times
+    what the spring is below its end (`TextFieldImpl.kt:1079`), where the port's keeps its
+    height: in a field that is centered or lies on its bottom edge Compose's label so seems
+    to hold its place while the port's is carried below its rest; from the field's top edge
+    both are at the same place. The label lies where the original has it and is scaled by
+    the original's 0.75, so its places and sizes are not Compose's, and Compose places it on
+    whole pixels. The underline is drawn as wide as its spring while that moves, also
+    beyond 2.
+  - `SegmentedButton`: the label moves by 11, the difference of the original's two layouts
+    (its paddings are 12 and 16 beside the check), where Compose's moves by 13, half of the
+    icon and the gap, in whole pixels. The check grows from the lower left corner of a box
+    as high as the label's line, as Compose's does.
+  - `BottomSheet`: a drag begins after the original's slop, 1 with a mouse and 18 with a
+    finger (`gesture/VerticalDrag.qml`), not after Compose's touch slop, so the sheet can be
+    some pixels elsewhere when it is let go. The velocity of the release is Compose's fit
+    over the press and what the pointer did since (`gesture/composevelocity.h`); on a
+    device Compose also fits the samples the system batched between two events, which Qt
+    does not hand on. A sheet below its half that is swiped upwards closes, by the
+    original's rule (`bottom_sheet.dart:330-345`), where Compose opens it.
 - **BottomSheet:** as wide as the room whatever its content; the velocity at the end of a
   drag is Qt's estimate (with Material 3 Expressive that of Compose's tracker); it closes where material_ui asks a `PopScope` first; no
   coupling with a `DraggableScrollableSheet` inside it, no shape, elevation or animation

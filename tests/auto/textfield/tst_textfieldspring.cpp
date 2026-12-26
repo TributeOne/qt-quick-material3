@@ -36,6 +36,8 @@ private slots:
     void labelFloatsByTheSpatialSpring_data();
     void labelFloatsByTheSpatialSpring();
     void labelGoesBeyondAndTheGapDoesNotGoBelowNone();
+    void filledLabelIsCarriedBelowItsRest();
+    void underlineIsDrawnAsWideAsItsSpring();
     void restsOnTheEnds_data();
     void restsOnTheEnds();
     void labelTurnsRoundWithItsVelocity();
@@ -181,8 +183,8 @@ void tst_TextFieldSpring::labelFloatsByTheSpatialSpring()
         f.scene.step(step);
         at += step;
         QCOMPARE(f.real("floatProgress"), down.x(at / 1000.0));
-        // the source's way between its two places; the floated one of an outlined field is
-        // half the border's width lower, which is 1 without the focus
+        // the source's way between its two places, also below 0; the floated one of an
+        // outlined field is half the border's width lower, which is 1 without the focus
         // (input_decorator.dart:1645-1688)
         QCOMPARE(label->y(), restY + (floatedY - 0.5 - restY) * down.x(at / 1000.0));
     }
@@ -678,6 +680,80 @@ void tst_TextFieldSpring::borderBecomingEnabledAsTheFirstChange()
     f.scene.step(8);
     QCOMPARE(f.color("borderColor"), f.color("borderColorOfState"));
     QCOMPARE(f.real("borderWidth"), 1.0);
+}
+
+// Below 0 the label is carried on beyond its resting place and grows from its start, as
+// Compose's is (TextFieldImpl.kt:1153, 1951): in a filled field too
+void tst_TextFieldSpring::filledLabelIsCarriedBelowItsRest()
+{
+    SteppedScene scene("Item { width: 300; height: 120; Theme.brightness: Theme.Light\n"
+                       "Theme.styleVariant: Theme.Material3Expressive\n"
+                       "TextFieldDecoration { objectName: \"field\"; width: 280; "
+                       "labelText: \"Label\"; filled: true; focused: true\n"
+                       "Component.onCompleted: completed = true } }");
+    QVERIFY(scene.isValid());
+    QQuickItem *field = scene.find(QStringLiteral("field"));
+    QQuickItem *label = field->property("labelItem").value<QQuickItem *>();
+    scene.step(0);
+    const double floatedY = label->y();
+    const double floatedX = label->x();
+    field->setProperty("focused", false);
+    scene.step(0);
+    scene.step(1500);
+    const double restY = label->y();
+    const double restX = label->x();
+    QVERIFY(restY > floatedY + 5);
+    field->setProperty("focused", true);
+    scene.step(0);
+    scene.step(1500);
+    field->setProperty("focused", false);
+    const SpringSimulation down(Springs::expressiveFastSpatial, 1.0, 0.0, 0.0, true);
+    scene.step(0);
+    int below = 0;
+    for (int at = 8; at <= 240; at += 8) {
+        scene.step(8);
+        const double p = down.x(at / 1000.0);
+        below += p < 0.0;
+        QVERIFY(qAbs(label->y() - (restY + (floatedY - restY) * p)) < 1e-9);
+        QVERIFY(qAbs(label->x() - (restX + (floatedX - restX) * p)) < 1e-9);
+    }
+    QVERIFY(below > 5);
+}
+
+// The underline has the width of its spring also between whole pixels: its edges are
+// antialiased while springs move the field, as Compose's indicator is drawn
+// (TextFieldImpl.kt:2133-2138; its track shows 2.08 on a way from 1 to 2)
+void tst_TextFieldSpring::underlineIsDrawnAsWideAsItsSpring()
+{
+    SteppedScene scene("import QtQuick.Controls\n"
+                       "Item { width: 300; height: 120\n"
+                       "Theme.styleVariant: Theme.Material3Expressive\n"
+                       "TextField { objectName: \"field\"; x: 10; y: 30; width: 280; "
+                       "filled: true; labelText: \"Label\" } }");
+    QVERIFY(scene.isValid());
+    QQuickItem *field = scene.find(QStringLiteral("field"));
+    QQuickItem *line = field->property("indicatorItem").value<QQuickItem *>();
+    QVERIFY(line);
+    scene.step(0);
+    scene.step(16);
+    QCOMPARE(line->height(), 1.0);
+    QVERIFY(!line->antialiasing());
+    field->forceActiveFocus();
+    if (!field->hasActiveFocus())
+        QSKIP("The window of the scene has no focus.");
+    scene.step(0);
+    double widest = 0.0;
+    for (int i = 0; i < 40; ++i) {
+        scene.step(8);
+        widest = std::max(widest, line->height());
+        if (i < 20)
+            QVERIFY(line->antialiasing());
+    }
+    QVERIFY2(widest > 2.05 && widest < 2.1, qPrintable(QString::number(widest)));
+    // at rest its edges lie on whole pixels again, as those of a field that never moved
+    scene.step(1500);
+    QCOMPARE(line->height(), 2.0);
+    QVERIFY(!line->antialiasing());
 }
 
 int main(int argc, char *argv[])

@@ -8,6 +8,8 @@
 #include "texttheme.h"
 #include "texttheme_p.h"
 
+#include <QtCore/QMutex>
+
 #include <algorithm>
 #include <iterator>
 
@@ -35,6 +37,23 @@ TextStyle TextTheme::style(Style style) const
     return d->styles[style];
 }
 
+TextStyle TextTheme::emphasized(Style style) const
+{
+    const TextThemeData *data = d.constData();
+    if (!data->emphasizedMade.loadAcquire()) {
+        static QBasicMutex mutex;
+        const QMutexLocker locker(&mutex);
+        if (!data->emphasizedMade.loadRelaxed()) {
+            for (int i = 0; i < StyleCount; ++i)
+                data->emphasized[i] = emphasizedStyle(data->styles[i], i);
+            data->emphasizedMade.storeRelease(1);
+        }
+    }
+    return data->emphasized[style];
+}
+
+// The emphasized styles follow from the fifteen (emphasizedStyle()), so themes with equal
+// styles have equal emphasized ones, made or not.
 bool TextTheme::equals(const TextTheme &other) const
 {
     if (d == other.d)

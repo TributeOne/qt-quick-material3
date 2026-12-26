@@ -37,6 +37,10 @@ Rectangle {
         width: parent.width
         height: root.look.borderWidth
         color: root.look.borderColor
+        // While the spring of its width is on its way (Material 3 Expressive) the line is as
+        // wide as the spring says, also between whole pixels and beyond 2, as Compose's
+        // indicator is drawn; at rest, and with Material 3, its edges lie on whole pixels
+        antialiasing: root.look.sprung && root.look.widthSpring.running
     }
 
     // The outline, inside the container's edge, open where the floated label is

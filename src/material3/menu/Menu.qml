@@ -183,6 +183,10 @@ T.Menu {
     // app's own transitions, or none, does not stay closing.
     property bool closing: false
 
+    // A part, for measuring and tests: the rectangle that is drawn in the surface color,
+    // without its shadow. It has the place and the size of background.
+    readonly property Item surfaceItem: surface
+
     // Material 3 Expressive (see above), not for apps: the springs of the time and of the
     // opacity, null until the menu first moves with that level; whether they have the menu
     // at the moment; and the milliseconds of the transition that began last.
@@ -341,6 +345,8 @@ T.Menu {
             }
 
             Rectangle {
+                id: surface
+
                 anchors.fill: parent
                 anchors.margins: 8
                 radius: 4 // popup_menu_defaults_m3.g.dart:40-41

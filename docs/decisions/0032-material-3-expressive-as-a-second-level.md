@@ -88,6 +88,12 @@ Material 3 Expressive is part of the project, as a second level of every compone
     It is checked as 0025 checks: against the values of its origin, by measuring the items
     and their pixels, motion in stepped time.
 
+    Corrected 2026-12-26: this bullet said such a part has no image of an original that this
+    project can make. The original can be run with a stopped clock, and the motion of such a
+    part is compared with it step by step
+    ([0033](0033-compose-parts-against-the-running-original.md)); the checks against the
+    values of its origin stay.
+
 ## Consequences
 
 - The project follows the source into a part that the source itself calls unfinished. A move
@@ -97,6 +103,11 @@ Material 3 Expressive is part of the project, as a second level of every compone
   difference is in the component's file, each value with the line of its own origin.
 - A third source, Compose, will be pinned and moved deliberately as the others are, from the
   change that brings its first value. Until then the project has no value from it.
+
+  Corrected 2026-12-26: this bullet said the project has no value from Compose. That change
+  is made: Compose Material 3 and the Compose libraries it inherits from are pinned in
+  `cmake/SourcePin.cmake`, and which spring of the motion scheme moves which part of a
+  component comes from there. The numbers of a spring are still the source's.
 - Motion by springs has no duration. Tests of it step time and compare with the simulation,
   and a spring that is given another end on its way goes on with the velocity it has.
 - The statements in the README and in `CONTRIBUTING.md` that Expressive is excluded are

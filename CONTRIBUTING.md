@@ -410,13 +410,18 @@ The existing parts:
   reviewed and then changed there and in the decision record.
 - Tests that look at pixels drawn by the graphics card need a real window: under
   `-platform offscreen` Qt Quick draws with its software renderer, which draws no
-  `ShaderEffect` and antialiases shapes and text differently. These fail there and pass
-  in a window: `ink/statelayer`, `ink/statelayer.qml`, `shadow/elevationshadow`,
-  `shadow/elevationshadow.qml`, `outline/outline` (shaders; `outline/outline` skips there
-  instead of failing), `progress/progressanimation` (the edge of the
-  arc drawn by Qt Quick Shapes) and `icons/icon.qml` (the pixels of a mirrored glyph).
-  These skip themselves offscreen and need a window: `textfield/textfieldoutlinepixels`
-  (device pixel ratio 3), `menu/menupixels.qml`, `menu/menushadow`, `snackbar/snackbarshadow`.
+  `ShaderEffect` and antialiases shapes and text differently. No test fails there for that:
+  a test skips what it cannot see. These skip as a whole offscreen and need a window:
+  `menu/menushadow`, `outline/outline`, `snackbar/snackbarshadow`,
+  `textfield/textfieldoutlinepixels` (device pixel ratio 3), `menu/menupixels.qml` and
+  `segmentedbutton/segmentedbuttonpixels.qml`. With `icons/drawings`, which skips without the
+  original's icon font wherever it runs (above), these are the seven tests that a run
+  offscreen with the source and without that font shows as skipped. Others skip only their
+  functions that read such pixels, with the same text and what is not drawn after it, and
+  pass with the rest: `ink/statelayer`, `ink/statelayer.qml`, `shadow/elevationshadow`,
+  `shadow/elevationshadow.qml` (shaders), `progress/progressanimation` (the edge of the arc
+  drawn by Qt Quick Shapes), `icons/icon.qml` (the pixels of a mirrored glyph) and
+  `textfield/textmagnifier.qml` (the lens). What they skip is tested in a window only.
   A test that skips as a whole for want of such a window skips in its `initTestCase` with
   the text `needs a window that draws with the graphics card`, verbatim (`QSKIP` in C++,
   `skip` in QML), and CTest then shows it as skipped instead of passed
@@ -461,7 +466,12 @@ The existing parts:
   `steppedSceneMain()`.
 - qmllint: `cmake --build build-macos --target all_qmllint` runs it over the module
   (`Material3_qmllint`), the gallery (`Material3GalleryQml_qmllint`) and the Qt Quick tests
-  (`Material3QuickTests_qmllint`). It prints nothing but the commands when all is well.
+  (`Material3QuickTests_qmllint`), and over the QML of the tools: the capture program of the
+  image comparison and its scenes (`material3_capture_qmllint`,
+  `material3_capture_scenes_qmllint`) and `tools/pipelines` (`material3_pipelines_qmllint`,
+  `material3_pipelines_scene_qmllint`, `material3_pipelines_gallery_qmllint`). When all is
+  well it prints the commands and, as lines that begin with `Info:`, the imports that a file
+  does not use; a line that begins with `Warning:` is a finding.
 - qmllint finds a module in a folder below the directory it is run in before the ones on its
   import paths (Qt 6.11.3). A lint target runs in its build directory, so a build folder that
   has kept a module's folder from an older layout there lints against that old module, with
@@ -482,6 +492,21 @@ The existing parts:
   need it.
 - A change is done when the tests and qmllint pass on the desktop and the gallery builds
   for iOS and starts in the simulator with the style in use.
+- The port of a component is done only with its second level
+  ([decision 0032](docs/decisions/0032-material-3-expressive-as-a-second-level.md)): its
+  Expressive side is added with it, from the source where the source has it and otherwise
+  from Material's library for Jetpack Compose, then with its scenes in
+  `tools/compose_reference`
+  ([decision 0033](docs/decisions/0033-compose-parts-against-the-running-original.md)), or
+  "no difference" is recorded for it, with the reason. The record is the row of the
+  component's part in the table "Material 3 Expressive coverage" of `README.md`, whose
+  status is `ported`, `no difference` or `open`. A row that says `open` names what is still
+  to do and why; a port is not done by it. A part that is no component is named below that
+  table instead. The CTest entry `expressive/coverage`
+  (`tools/expressive_coverage/check_coverage.py`) fails when a directory below
+  `src/material3/` is in neither place, when either names one that does not exist, or when
+  a status is none of the three; `expressive/coverageselftest` checks that check with
+  mistakes planted in copies of the README.
 
 ## Gallery
 

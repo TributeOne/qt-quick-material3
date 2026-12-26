@@ -109,3 +109,23 @@ else()
         COMMAND "${CMAKE_COMMAND}" -E echo "Skipped: no Python 3 interpreter was found")
 endif()
 set_tests_properties(gallery/pages PROPERTIES SKIP_REGULAR_EXPRESSION "^Skipped: ")
+
+# The README's table of Material 3 Expressive answers for every part of the module: each
+# directory below src/material3 has a row with its status or is named as no component
+# (tools/expressive_coverage/check_coverage.py, docs/decisions/0032). The second entry checks
+# the check, with mistakes planted in copies of the README. Both need only Python 3.
+if(Python3_Interpreter_FOUND)
+    add_test(NAME expressive/coverage
+        COMMAND Python3::Interpreter
+            "${PROJECT_SOURCE_DIR}/tools/expressive_coverage/check_coverage.py")
+    add_test(NAME expressive/coverageselftest
+        COMMAND Python3::Interpreter
+            "${PROJECT_SOURCE_DIR}/tools/expressive_coverage/check_coverage.py" --self-test)
+else()
+    add_test(NAME expressive/coverage
+        COMMAND "${CMAKE_COMMAND}" -E echo "Skipped: no Python 3 interpreter was found")
+    add_test(NAME expressive/coverageselftest
+        COMMAND "${CMAKE_COMMAND}" -E echo "Skipped: no Python 3 interpreter was found")
+endif()
+set_tests_properties(expressive/coverage expressive/coverageselftest
+    PROPERTIES SKIP_REGULAR_EXPRESSION "^Skipped: ")

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-// The series text_field/*: the style's TextField, filled, empty and 200 wide, in the middle
-// of a white box, as the original's side builds its field. It gets or loses the focus with
+// The series text_field/*: the style's TextField, filled, empty and 200 wide, its top edge 12
+// below the top of a white box, as the original's side builds its field. It hangs from its
+// top edge and is not centred: the original's field grows while its label is carried below
+// its resting place and the style's keeps its height, so a centred field's top edge would
+// move on one side only, and the label's place is measured from that edge. It gets or loses the focus with
 // the trigger: the label goes between its place in the field and its place at the top, and
 // the line at the bottom between its two widths.
 //
@@ -56,8 +59,9 @@ Scene {
     TextField {
         id: field
 
-        anchors.alignWhenCentered: false
-        anchors.centerIn: parent
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: 12
         cursorColor: "#00000000"
         fillColor: "#ffffff"
         filled: true

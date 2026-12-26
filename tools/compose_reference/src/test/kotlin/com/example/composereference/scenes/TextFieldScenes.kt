@@ -3,6 +3,7 @@ package com.example.composereference.scenes
 
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -28,13 +29,19 @@ private val indicator = Part("indicator", Color(0xFF00FFFF))
 // Three em dashes
 private const val DASHES = "\u2014\u2014\u2014"
 
-// An empty filled text field 200 wide in the middle of the box, which gets or loses the
-// focus with the trigger: the label goes between its place in the field and its place at
+// An empty filled text field 200 wide, its top edge 12 below the top of the box, which gets
+// or loses the focus with the trigger: the label goes between its place in the field and its place at
 // the top, and the line at the bottom between its two widths. The focus is the one the
 // field's decoration reads, a focus interaction of its interaction source, which the scene
 // emits: so the field has no cursor and no keyboard, which are not what is followed. The
 // container is white, the scene's background: the line lies on its lower edge, and a part
 // is measured over one background.
+//
+// The field hangs from its top edge and is not centred: while the label is carried below its
+// resting place the original's field grows (TextFieldImpl.kt:1079, the input's height takes
+// what the label's progress is below none), and the port's keeps its height. Centred, the
+// original's top edge would rise by half of that, and the label's place would be measured
+// from an edge that moves on one side only.
 //
 // Not compared by these scenes: the colors of the label and of the line, which the markers
 // switch off. Not covered either: the outline of an outlined field and the gap its label
@@ -55,7 +62,7 @@ private fun textFieldScene(name: String, focusedAtFirst: Boolean) =
         TextField(
             value = "",
             onValueChange = {},
-            modifier = Modifier.align(Alignment.Center).width(200.dp),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp).width(200.dp),
             label = { Text(DASHES) },
             interactionSource = source,
             colors =

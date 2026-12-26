@@ -105,6 +105,8 @@ material3_capture --index <index.json> --scenes <dir> --out <dir>
                   [--only <glob over scene ids>] [--measures-only]
 ```
 
+(or `--series` in the place of `--index`: see "Series" below)
+
 Exit code 0: everything captured or not implemented; 1: a capture failed; 2: the run
 could not start (arguments, index, fonts, device pixel ratio). Qt's own options work
 too, `-platform offscreen` together with `--measures-only` among them. With
@@ -274,6 +276,47 @@ Scene {
   scene is not written and stays `not-implemented`.
 - A QML warning or a `console.warn()` fails the capture. Format the file with
   `qmlformat`.
+
+## Series: the motion of a scene as stop motion
+
+The comparison of motion with the original it was ported from, Material's library for
+Jetpack Compose, lies in `tools/compose_reference`. The capture program writes the Qt side
+of it in a mode of its own:
+
+```
+material3_capture --series <tracks dir> --scenes <dir> --out <dir>
+                  [--only <glob over scene ids>]
+                  [--target-platform <ios|macos|android|linux>] [--theme <light|dark>]
+                  [--font <roboto|system>] [--font-dir <dir>]
+```
+
+- **Tracks.** `<tracks dir>/<component>/<scene>.<scheme>/track.json` describes what the
+  original played: the scene, the motion scheme (`expressive` or `standard`), the step of
+  its clock (`stepMs`), the number of pictures (`frames`, at most 300: the pictures of a
+  series are held in memory until its end), their device pixel ratio (`dpr`, the same in
+  every track that `--only` leaves in the run), the size of the box and the parts with the
+  color each is drawn in. Everything else in the file is left unread.
+- **Scenes.** The track of `<component>/<scene>` is played by
+  `<scenes dir>/<component>/<scene>.qml`, one file for both schemes; a track without one is
+  `not-implemented`. The scenes of the repository are in `tools/compose_reference/scenes`.
+  The root is a `Scene` with two properties for this mode (`capture/qml/Scene.qml`):
+  `triggered`, which the program turns true to set the motion off, and `markers`, the color
+  of every part. The scene's markers have to be the track's parts, name by name and color
+  by color, or the capture fails: the pictures of both sides are measured by these colors.
+- **What is written.** `<out>/<component>/<scene>.<scheme>/frame_0000.png` and so on, and
+  `series.json` with the track's header fields, `"source": "qt"` and the scene's markers as
+  `parts`. The series of an earlier run in that folder is removed when the capture of its
+  track starts, the header first: a capture that fails leaves no series. Picture 0 is the
+  scene at rest before the trigger (settled like a state without a time point, so a scene
+  may begin with something shown), picture k the scene k steps of `stepMs` after the
+  trigger, to the millisecond. A scene that still changes after the settle time fails, and
+  so does one in which no picture differs from picture 0: its motion has to begin with
+  `triggered`. `<out>/captures.series.json` lists every track with its status, and the exit
+  codes are those of the other mode.
+- **Theme.** The window has `Theme.styleVariant: Theme.Material3Expressive` and the
+  track's motion scheme as `Theme.motionScheme`. The platform is `android` and the theme
+  `light` unless the options say otherwise: the original is a library for Android.
+- **Trigger.** A change of state, as the original's side makes one; no touch yet.
 
 ## Limits
 

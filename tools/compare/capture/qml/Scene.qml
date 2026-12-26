@@ -49,6 +49,27 @@
 //               reports only what is inside the scene of a part's box (the
 //               baseline stays), and a part outside the scene fails.
 //
+// A scene of a series (the program's --series, the motion of a scene as stop
+// motion for tools/compose_reference) has no states. It uses these two:
+//
+//   triggered   False while the scene is made and in its first picture, which
+//               is taken settled, as a state without a time point is; a
+//               scene that still changes then fails. The program then sets
+//               it to true, once, and the scene's motion begins with that
+//               change: a value bound to it flips, as in
+//                 checked: scene.triggered
+//               A scene whose pictures all equal the first fails.
+//   markers     The color every part is drawn in, by name, in the place of
+//               parts:
+//                 markers: ({
+//                     thumb: "#FF00FF",
+//                     track: "#00FFFF"
+//                 })
+//               The pictures are measured by these colors, on this side and
+//               on the original's, so they are the colors of the scene's
+//               track.json, and the scene draws each part in its color and
+//               nothing else in it. The program writes them into series.json.
+//
 // A scene fills its whole box with an opaque background itself.
 //
 // The picture is what the window shows in the scene's box, so a popup the
@@ -64,6 +85,7 @@ import QtQuick
 Item {
     id: root
 
+    property var markers: ({})
     property var parts: ({})
     property string platform: "macos"
     property Item pointerTarget: null
@@ -71,6 +93,7 @@ Item {
     property string sceneState: "enabled"
     property Item target: null
     property string theme: "light"
+    property bool triggered: false
 
     function icon(item) {
         return {

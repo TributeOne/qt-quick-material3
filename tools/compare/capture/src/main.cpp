@@ -14,12 +14,28 @@
 // each of its states, it writes <out>/<id>.<state>.<platform>.<theme>/qt.png
 // and qt.json, and at the end <out>/captures.<platform>.<theme>.json.
 //
+// The series mode writes the motion of a scene as stop motion, for the
+// comparison with the original's (tools/compose_reference):
+//
+//   material3_capture --series <tracks dir> --scenes <dir> --out <dir>
+//                     [--only <glob over scene ids>]
+//                     [--target-platform <platform>] [--theme <light|dark>]
+//                     [--font <roboto|system>] [--font-dir <dir>]
+//
+// For every <component>/<scene>.<scheme>/track.json below the tracks directory
+// it writes <out>/<component>/<scene>.<scheme>/frame_0000.png and so on, one
+// picture per step of the track's clock, and series.json, and at the end
+// <out>/captures.series.json. The platform is android and the theme light
+// unless given: the original of a series is Material's library for Android.
+//
 // Exit codes: 0 everything captured or not implemented, 1 a capture failed or
 // was skipped (a scene that needs the clipboard while it cannot be put back),
 // or the run was stopped (SIGINT, SIGTERM) after the capture under way,
-// 2 the run could not start (arguments, index, fonts, device pixel ratio).
+// 2 the run could not start (arguments, index, tracks, fonts, device pixel
+// ratio).
 //
-// Pictures are taken at the device pixel ratio the index names ("dpr"). On a
+// Pictures are taken at the device pixel ratio the index names ("dpr"), or
+// the tracks. On a
 // display with another ratio the program starts itself again with the
 // QT_SCALE_FACTOR that makes up for it, unless the caller has set one.
 
@@ -167,6 +183,11 @@ int main(int argc, char *argv[])
     parser.addHelpOption();
     const QCommandLineOption indexOption(u"index"_s, u"The index.json of the reference."_s,
                                          u"file"_s);
+    const QCommandLineOption seriesOption(
+            u"series"_s,
+            u"In the place of --index: the directory with <component>/<scene>.<scheme>/"
+             "track.json. Writes the motion of each as a series of pictures."_s,
+            u"dir"_s);
     const QCommandLineOption scenesOption(
             u"scenes"_s, u"The directory with <component>/<scene>.qml."_s, u"dir"_s);
     const QCommandLineOption outOption(u"out"_s, u"The directory the captures go to."_s, u"dir"_s);
@@ -186,20 +207,31 @@ int main(int argc, char *argv[])
     const QCommandLineOption fontDirOption(
             u"font-dir"_s, u"Load every font file of this directory before any scene."_s,
             u"dir"_s);
-    parser.addOptions({ indexOption, scenesOption, outOption, platformOption, themeOption,
-                        fontOption, fontDirOption, onlyOption, measuresOnlyOption });
+    parser.addOptions({ indexOption, seriesOption, scenesOption, outOption, platformOption,
+                        themeOption, fontOption, fontDirOption, onlyOption, measuresOnlyOption });
     parser.process(app);
 
-    for (const QCommandLineOption &required :
-         { indexOption, scenesOption, outOption, platformOption, themeOption }) {
+    const bool series = parser.isSet(seriesOption);
+    if (series && parser.isSet(indexOption))
+        return cannotStart(u"--series and --index are two modes: give one of them"_s);
+    if (series && parser.isSet(measuresOnlyOption))
+        return cannotStart(u"--measures-only is not for --series: a series is its pictures"_s);
+    const QList<QCommandLineOption> requiredOptions = series
+            ? QList { scenesOption, outOption }
+            : QList { indexOption, scenesOption, outOption, platformOption, themeOption };
+    for (const QCommandLineOption &required : requiredOptions) {
         if (!parser.isSet(required))
             return cannotStart(u"--%1 is missing"_s.arg(required.names().constFirst()));
     }
     CaptureOptions options;
     options.scenesDir = parser.value(scenesOption);
     options.outDir = parser.value(outOption);
-    options.platform = parser.value(platformOption);
-    options.theme = parser.value(themeOption);
+    // A series needs neither: its original is Material's library for Android,
+    // and its scenes are drawn on white.
+    options.platform = series && !parser.isSet(platformOption) ? u"android"_s
+                                                               : parser.value(platformOption);
+    options.theme = series && !parser.isSet(themeOption) ? u"light"_s
+                                                         : parser.value(themeOption);
     options.font = parser.value(fontOption);
     options.measuresOnly = parser.isSet(measuresOnlyOption);
     if (!QStringList { u"ios"_s, u"macos"_s, u"android"_s, u"linux"_s }.contains(options.platform))
@@ -212,14 +244,29 @@ int main(int argc, char *argv[])
         return cannotStart(u"the scenes directory %1 does not exist"_s.arg(options.scenesDir));
 
     Index index;
+    Tracks tracks;
     QString error;
-    if (!readIndex(parser.value(indexOption), &index, &error))
-        return cannotStart(error);
-    // "system" is the local mode, compared against a reference made locally;
-    // otherwise the captures have to be set in the font of the reference.
-    if (options.font != "system"_L1 && options.font != index.font) {
-        return cannotStart(u"the reference is set in the font \"%1\", --font is \"%2\""_s
-                                   .arg(index.font, options.font));
+    const QRegularExpression only = QRegularExpression::fromWildcard(
+            parser.value(onlyOption), Qt::CaseSensitive,
+            QRegularExpression::NonPathWildcardConversion);
+    if (series) {
+        // The tracks that --only leaves out are not captured, so their ratio
+        // does not count either.
+        if (!readTracks(parser.value(seriesOption), parser.isSet(onlyOption) ? &only : nullptr,
+                        &tracks, &error)) {
+            return cannotStart(error);
+        }
+        // The ratio of the pictures, which the capturer takes from the index
+        index.dpr = tracks.dpr;
+    } else {
+        if (!readIndex(parser.value(indexOption), &index, &error))
+            return cannotStart(error);
+        // "system" is the local mode, compared against a reference made locally;
+        // otherwise the captures have to be set in the font of the reference.
+        if (options.font != "system"_L1 && options.font != index.font) {
+            return cannotStart(u"the reference is set in the font \"%1\", --font is \"%2\""_s
+                                       .arg(index.font, options.font));
+        }
     }
 
     if (parser.isSet(fontDirOption) && !loadFonts(parser.value(fontDirOption), &error))
@@ -227,7 +274,9 @@ int main(int argc, char *argv[])
 
     const QScreen *screen = QGuiApplication::primaryScreen();
     const qreal screenDpr = screen ? screen->devicePixelRatio() : 0;
-    if (!options.measuresOnly && screenDpr != index.dpr) {
+    // A series run in which --only chose no track takes no picture and has no ratio.
+    const bool pictures = !options.measuresOnly && !(series && tracks.tracks.isEmpty());
+    if (pictures && screenDpr != index.dpr) {
         // Qt reads QT_SCALE_FACTOR when the application object is created, so
         // the factor that makes up for the display takes a second start. A
         // factor the caller has set is the caller's: no second start then, and
@@ -288,12 +337,31 @@ int main(int argc, char *argv[])
     std::signal(SIGHUP, stopRequested);
 #endif
 
-    const QRegularExpression only = QRegularExpression::fromWildcard(
-            parser.value(onlyOption), Qt::CaseSensitive,
-            QRegularExpression::NonPathWildcardConversion);
     QTextStream out(stdout);
     QJsonArray captures;
     bool failed = false;
+    // One line and one entry of the summary per capture: the scene, then what
+    // it was captured in (a state, or the motion scheme of a series).
+    const auto record = [&](const QString &id, QLatin1StringView kind, const QString &variant,
+                            const CaptureOutcome &outcome) {
+        QJsonObject entry {
+            { "scene"_L1, id },
+            { kind, variant },
+            { "status"_L1, statusName(outcome.status) },
+        };
+        out << statusName(outcome.status) << "  " << id << "  " << variant << Qt::endl;
+        if (outcome.status == CaptureOutcome::Failed || outcome.status == CaptureOutcome::Skipped) {
+            failed = true;
+            entry.insert("message"_L1, outcome.error);
+            QTextStream(stderr) << outcome.error << Qt::endl;
+        }
+        captures.append(entry);
+    };
+    for (const TrackEntry &track : std::as_const(tracks.tracks)) {
+        if (stopping)
+            break;
+        record(track.id, "motionScheme"_L1, track.motionScheme, capturer.captureSeries(track));
+    }
     for (const SceneEntry &scene : std::as_const(index.scenes)) {
         if (!scene.platforms.contains(options.platform) || !scene.themes.contains(options.theme))
             continue;
@@ -302,32 +370,20 @@ int main(int argc, char *argv[])
         for (const QString &state : scene.states) {
             if (stopping)
                 break;
-            const CaptureOutcome outcome = capturer.capture(scene, state);
-            QJsonObject entry {
-                { "scene"_L1, scene.id },
-                { "state"_L1, state },
-                { "status"_L1, statusName(outcome.status) },
-            };
-            out << statusName(outcome.status) << "  " << scene.id << "  " << state << Qt::endl;
-            if (outcome.status == CaptureOutcome::Failed
-                || outcome.status == CaptureOutcome::Skipped) {
-                failed = true;
-                entry.insert("message"_L1, outcome.error);
-                QTextStream(stderr) << outcome.error << Qt::endl;
-            }
-            captures.append(entry);
+            record(scene.id, "state"_L1, state, capturer.capture(scene, state));
         }
     }
 
-    const QJsonObject summary {
-        { "schema"_L1, 1 },
-        { "platform"_L1, options.platform },
-        { "theme"_L1, options.theme },
-        { "captures"_L1, captures },
-    };
+    QJsonObject summary { { "schema"_L1, 1 }, { "captures"_L1, captures } };
+    if (!series) {
+        summary.insert("platform"_L1, options.platform);
+        summary.insert("theme"_L1, options.theme);
+    }
     const QString summaryPath = QDir(options.outDir)
-                                        .filePath(u"captures.%1.%2.json"_s.arg(options.platform,
-                                                                              options.theme));
+                                        .filePath(series ? u"captures.series.json"_s
+                                                         : u"captures.%1.%2.json"_s.arg(
+                                                                   options.platform,
+                                                                   options.theme));
     QSaveFile summaryFile(summaryPath);
     const QByteArray summaryText = QJsonDocument(summary).toJson();
     if (!summaryFile.open(QIODevice::WriteOnly)

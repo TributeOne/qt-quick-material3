@@ -6,6 +6,7 @@
 
 #include <QtCore/QDir>
 #include <QtCore/QFile>
+#include <QtCore/QFileInfo>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
@@ -23,6 +24,20 @@
 using namespace Qt::StringLiterals;
 
 namespace {
+
+// What an earlier run left in the folder of a series: a header and a picture
+// with a number no run of the tests reaches.
+bool writeEarlierSeries(const QString &dir)
+{
+    if (!QDir().mkpath(dir))
+        return false;
+    for (const QString &name : { u"series.json"_s, u"frame_0099.png"_s }) {
+        QFile file(dir + u'/' + name);
+        if (!file.open(QIODevice::WriteOnly))
+            return false;
+    }
+    return true;
+}
 
 const QColor white(0xff, 0xff, 0xff);
 const QColor blue(0x33, 0x66, 0x99);
@@ -89,6 +104,65 @@ struct Run
 };
 
 const QStringList offscreen { u"-platform"_s, u"offscreen"_s, u"--measures-only"_s };
+
+// One track.json of a series run: its header, and the directory it lies in
+// when that is not the one its header names.
+struct TrackSpec
+{
+    QString id;
+    QString scheme;
+    int stepMs = 15;
+    int frames = 3;
+    QJsonObject parts { { "bar"_L1, QJsonObject { { "color"_L1, u"#336699"_s } } } };
+    int dpr = 2; // 0 leaves it out of the file
+    QString directory;
+    QJsonArray size { 240, 120 };
+};
+
+struct SeriesRun
+{
+    int exitCode = -1;
+    QString output; // stdout and stderr
+    QString outDir;
+    QJsonObject summary;
+
+    QString dir(const QString &id, const QString &scheme) const
+    {
+        return u"%1/%2.%3"_s.arg(outDir, id, scheme);
+    }
+
+    QJsonObject header(const QString &id, const QString &scheme) const
+    {
+        QFile file(dir(id, scheme) + "/series.json"_L1);
+        return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object()
+                                              : QJsonObject();
+    }
+
+    QString framePath(const QString &id, const QString &scheme, int frame) const
+    {
+        return u"%1/frame_%2.png"_s.arg(dir(id, scheme)).arg(frame, 4, 10, QChar(u'0'));
+    }
+
+    QImage frame(const QString &id, const QString &scheme, int frame) const
+    {
+        return QImage(framePath(id, scheme, frame));
+    }
+
+    QJsonObject capture(const QString &id, const QString &scheme) const
+    {
+        const QJsonArray captures = summary["captures"_L1].toArray();
+        for (const QJsonValue &capture : captures) {
+            if (capture["scene"_L1] == id && capture["motionScheme"_L1] == scheme)
+                return capture.toObject();
+        }
+        return {};
+    }
+
+    QString status(const QString &id, const QString &scheme) const
+    {
+        return capture(id, scheme)["status"_L1].toString();
+    }
+};
 
 // Replaces a word in the names of a TrueType font (its 'name' table), in
 // both encodings names are stored in. The result is a font whose family the
@@ -188,6 +262,15 @@ private slots:
     void clipboardAfterAFailure();
     void scaleFactorForTheDisplay_data();
     void scaleFactorForTheDisplay();
+    void series_data();
+    void series();
+    void seriesTheme();
+    void seriesSettledBeforeTheTrigger();
+    void seriesNotImplemented();
+    void seriesFailures();
+    void seriesFocusTakenAway();
+    void seriesOnly();
+    void seriesThatCannotStart();
 
 private:
     Run run(const QList<SceneSpec> &scenes, const QStringList &arguments = {},
@@ -197,6 +280,12 @@ private:
     Run start(QProcess *process, const QList<SceneSpec> &scenes, const QStringList &arguments,
               const QString &scenesDir, const QStringList &environment);
     void finish(QProcess *process, Run *run);
+    // The program in its series mode, on tracks written for the run.
+    SeriesRun series(const QList<TrackSpec> &tracks, const QStringList &arguments = {},
+                     const QString &outDir = {},
+                     const QString &scenesDir = QStringLiteral(SELFTEST_SCENES));
+    static void prepare(QProcess *process, const QStringList &environment);
+    static bool waitFor(QProcess *process, QString *output);
     QString newDir();
     bool makeProbeFont();
 
@@ -249,6 +338,15 @@ Run tst_Capture::start(QProcess *process, const QList<SceneSpec> &scenes,
     indexFile.write(QJsonDocument(index).toJson());
     indexFile.close();
 
+    prepare(process, environment);
+    QStringList all { u"--index"_s, indexPath, u"--scenes"_s, scenesDir, u"--out"_s, run.outDir,
+                      u"--target-platform"_s, m_platform, u"--theme"_s, u"light"_s };
+    process->start(QStringLiteral(CAPTURE_PROGRAM), all + arguments);
+    return run;
+}
+
+void tst_Capture::prepare(QProcess *process, const QStringList &environment)
+{
     process->setProcessChannelMode(QProcess::MergedChannels);
     QProcessEnvironment processEnvironment = QProcessEnvironment::systemEnvironment();
     processEnvironment.remove(u"QT_QPA_PLATFORM"_s);
@@ -257,21 +355,23 @@ Run tst_Capture::start(QProcess *process, const QList<SceneSpec> &scenes,
     for (const QString &variable : environment)
         processEnvironment.insert(variable.section(u'=', 0, 0), variable.section(u'=', 1));
     process->setProcessEnvironment(processEnvironment);
-    QStringList all { u"--index"_s, indexPath, u"--scenes"_s, scenesDir, u"--out"_s, run.outDir,
-                      u"--target-platform"_s, m_platform, u"--theme"_s, u"light"_s };
-    process->start(QStringLiteral(CAPTURE_PROGRAM), all + arguments);
-    return run;
 }
 
-void tst_Capture::finish(QProcess *process, Run *run)
+// Whether the program ended by itself; its output either way.
+bool tst_Capture::waitFor(QProcess *process, QString *output)
 {
     if (!process->waitForFinished(120000)) {
         process->kill();
         process->waitForFinished();
-        run->output = u"timed out\n"_s;
+        *output = u"timed out\n"_s;
     }
-    run->output += QString::fromUtf8(process->readAll());
-    if (process->exitStatus() == QProcess::NormalExit)
+    *output += QString::fromUtf8(process->readAll());
+    return process->exitStatus() == QProcess::NormalExit;
+}
+
+void tst_Capture::finish(QProcess *process, Run *run)
+{
+    if (waitFor(process, &run->output))
         run->exitCode = process->exitCode();
     QFile summary(u"%1/captures.%2.light.json"_s.arg(run->outDir, run->platform));
     if (summary.open(QIODevice::ReadOnly))
@@ -1278,6 +1378,344 @@ void tst_Capture::clipboardAfterAFailure()
     QCOMPARE(run.exitCode, 1);
     QCOMPARE(run.status(u"selftest/broken"_s, u"enabled"_s), u"failed"_s);
     QVERIFY2(run.output.contains(restoredClipboard), qPrintable(run.output));
+}
+
+SeriesRun tst_Capture::series(const QList<TrackSpec> &tracks, const QStringList &arguments,
+                              const QString &outDir, const QString &scenesDir)
+{
+    SeriesRun run;
+    run.outDir = outDir.isEmpty() ? newDir() : outDir;
+    const QString tracksDir = newDir();
+    for (const TrackSpec &track : tracks) {
+        const QDir dir(u"%1/%2"_s.arg(
+                tracksDir,
+                track.directory.isEmpty() ? track.id + u'.' + track.scheme : track.directory));
+        QFile file(dir.filePath(u"track.json"_s));
+        if (!dir.mkpath(u"."_s) || !file.open(QIODevice::WriteOnly))
+            return run;
+        QJsonObject header {
+            { "scene"_L1, track.id },
+            { "motionScheme"_L1, track.scheme },
+            { "stepMs"_L1, track.stepMs },
+            { "frames"_L1, track.frames },
+            { "size"_L1, track.size },
+            { "parts"_L1, track.parts },
+        };
+        if (track.dpr != 0)
+            header.insert("dpr"_L1, track.dpr);
+        file.write(QJsonDocument(header).toJson());
+    }
+    QProcess process;
+    prepare(&process, {});
+    process.start(QStringLiteral(CAPTURE_PROGRAM),
+                  QStringList { u"--series"_s, tracksDir, u"--scenes"_s, scenesDir, u"--out"_s,
+                                run.outDir }
+                          + arguments);
+    if (waitFor(&process, &run.output))
+        run.exitCode = process.exitCode();
+    QFile summary(run.outDir + "/captures.series.json"_L1);
+    if (summary.open(QIODevice::ReadOnly))
+        run.summary = QJsonDocument::fromJson(summary.readAll()).object();
+    return run;
+}
+
+void tst_Capture::series_data()
+{
+    QTest::addColumn<QStringList>("arguments");
+    QTest::newRow("windowed") << QStringList();
+    QTest::newRow("offscreen") << QStringList { u"-platform"_s, u"offscreen"_s };
+}
+
+// A series is the scene before its trigger and then one picture after every
+// step of the track's clock. The trigger of selftest/series_slide moves a bar
+// 20 wide from 0 to 200 in 300 ms: 10 with every step of 15 ms, to the
+// millisecond, and 20 steps in all.
+void tst_Capture::series()
+{
+    QFETCH(QStringList, arguments);
+    const QString id = u"selftest/series_slide"_s;
+    const QString outDir = newDir();
+    // An earlier series, which had more frames
+    QVERIFY(writeEarlierSeries(u"%1/%2.standard"_s.arg(outDir, id)));
+    const SeriesRun run = series({ { id, u"standard"_s, 15, 25 }, { id, u"expressive"_s } },
+                                 arguments, outDir);
+    QVERIFY2(run.exitCode == 0, qPrintable(run.output));
+    const auto captured = [&id](const QString &scheme) {
+        return QJsonObject { { "scene"_L1, id },
+                             { "motionScheme"_L1, scheme },
+                             { "status"_L1, u"captured"_s } };
+    };
+    const QJsonObject summary {
+        { "schema"_L1, 1 },
+        { "captures"_L1, QJsonArray { captured(u"expressive"_s), captured(u"standard"_s) } },
+    };
+    QCOMPARE(run.summary, summary);
+
+    const QJsonObject header {
+        { "scene"_L1, id },
+        { "motionScheme"_L1, u"standard"_s },
+        { "source"_L1, u"qt"_s },
+        { "stepMs"_L1, 15 },
+        { "frames"_L1, 25 },
+        { "dpr"_L1, 2 },
+        { "size"_L1, QJsonArray { 240, 120 } },
+        { "parts"_L1, QJsonObject { { "bar"_L1, QJsonObject { { "color"_L1, u"#336699"_s } } } } },
+    };
+    QCOMPARE(run.header(id, u"standard"_s), header);
+    QCOMPARE(run.header(id, u"expressive"_s)["motionScheme"_L1], u"expressive"_s);
+    QCOMPARE(run.header(id, u"expressive"_s)["frames"_L1], 3);
+
+    // Exactly the frames of the track, and nothing of the earlier run
+    QStringList files { u"series.json"_s };
+    for (int frame = 0; frame < 25; ++frame)
+        files.prepend(QFileInfo(run.framePath(id, u"standard"_s, 24 - frame)).fileName());
+    QCOMPARE(QDir(run.dir(id, u"standard"_s)).entryList(QDir::Files, QDir::Name), files);
+    QCOMPARE(QDir(run.dir(id, u"expressive"_s)).entryList(QDir::Files).size(), 4);
+
+    const auto barLeft = [](const QImage &picture) {
+        for (int x = 0; x < picture.width(); ++x) {
+            if (picture.pixelColor(x, 10) == blue)
+                return x;
+        }
+        return -1;
+    };
+    QImage before;
+    for (int frame = 0; frame < 25; ++frame) {
+        const QImage picture = run.frame(id, u"standard"_s, frame);
+        QCOMPARE(picture.size(), QSize(480, 240));
+        // 10 with every step, in device pixels 20, until it rests at 200
+        QCOMPARE(barLeft(picture), qMin(frame, 20) * 20);
+        QCOMPARE(picture.pixelColor(barLeft(picture) + 39, 10), blue);
+        QCOMPARE(picture.pixelColor(barLeft(picture) + 40, 10), white);
+        // It moves with every step and stands still at the end
+        if (frame > 0)
+            QCOMPARE(picture == before, frame > 20);
+        before = picture;
+    }
+    // The PNG header: bit depth 8, color type 6 (RGBA).
+    QFile first(run.framePath(id, u"standard"_s, 0));
+    QVERIFY(first.open(QIODevice::ReadOnly));
+    QCOMPARE(first.readAll().mid(24, 2), QByteArray("\x08\x06"));
+}
+
+// The window of a series has Material 3 Expressive and the motion scheme of
+// its track. selftest/series_theme (styled) shows both: 40 wide with the
+// level, and at 100 with the standard scheme, at 0 with the expressive one.
+void tst_Capture::seriesTheme()
+{
+#ifndef CAPTURE_STYLED
+    QSKIP("needs the style: the plain flavor has no theme");
+#else
+    const QString id = u"selftest/series_theme"_s;
+    const SeriesRun run = series({ { id, u"standard"_s }, { id, u"expressive"_s } },
+                                 { u"-platform"_s, u"offscreen"_s }, {},
+                                 QStringLiteral(SELFTEST_STYLED_SCENES));
+    QVERIFY2(run.exitCode == 0, qPrintable(run.output));
+    const auto bar = [&](const QString &scheme) {
+        const QImage picture = run.frame(id, scheme, 0);
+        int left = -1;
+        int right = -1;
+        for (int x = 0; x < picture.width(); ++x) {
+            if (picture.pixelColor(x, 10) == blue) {
+                left = left < 0 ? x : left;
+                right = x;
+            }
+        }
+        return QList<int> { left, right - left + 1 };
+    };
+    // In device pixels, at the ratio 2: left edge and width
+    QCOMPARE(bar(u"standard"_s), (QList<int> { 200, 80 }));
+    QCOMPARE(bar(u"expressive"_s), (QList<int> { 0, 80 }));
+#endif
+}
+
+// The first picture is the scene at rest: the bar of selftest/series_entry
+// has come in to 100 by then, and the trigger moves it down by 5 a step.
+void tst_Capture::seriesSettledBeforeTheTrigger()
+{
+    const QString id = u"selftest/series_entry"_s;
+    const SeriesRun run = series({ { id, u"standard"_s } }, { u"-platform"_s, u"offscreen"_s });
+    QVERIFY2(run.exitCode == 0, qPrintable(run.output));
+    for (int frame = 0; frame < 3; ++frame) {
+        const QImage picture = run.frame(id, u"standard"_s, frame);
+        QCOMPARE(picture.pixelColor(199, 10 * frame), white);
+        QCOMPARE(picture.pixelColor(200, 10 * frame), blue);
+        if (frame > 0)
+            QCOMPARE(picture.pixelColor(200, 10 * frame - 1), white);
+    }
+}
+
+void tst_Capture::seriesNotImplemented()
+{
+    const SeriesRun run = series({ { u"selftest/series_slide"_s, u"standard"_s },
+                                   { u"selftest/missing"_s, u"expressive"_s } },
+                                 { u"-platform"_s, u"offscreen"_s });
+    QVERIFY2(run.exitCode == 0, qPrintable(run.output));
+    QCOMPARE(run.status(u"selftest/series_slide"_s, u"standard"_s), u"captured"_s);
+    QCOMPARE(run.status(u"selftest/missing"_s, u"expressive"_s), u"not-implemented"_s);
+    QVERIFY(!QFile::exists(run.dir(u"selftest/missing"_s, u"expressive"_s)));
+}
+
+void tst_Capture::seriesFailures()
+{
+    const QString slide = u"selftest/series_slide"_s;
+    TrackSpec otherColor { slide, u"expressive"_s };
+    otherColor.parts = { { "bar"_L1, QJsonObject { { "color"_L1, u"#FF00FF"_s } } } };
+    const QString outDir = newDir();
+    // A scene that fails leaves no series, not the one of an earlier run either.
+    QVERIFY(writeEarlierSeries(u"%1/%2.expressive"_s.arg(outDir, slide)));
+    QVERIFY(writeEarlierSeries(outDir + "/selftest/series_still.standard"_L1));
+    const SeriesRun run = series({ { u"selftest/broken"_s, u"standard"_s },
+                                   { u"selftest/rect"_s, u"standard"_s },
+                                   { u"selftest/series_bad_marker"_s, u"standard"_s },
+                                   { u"selftest/series_restless"_s, u"standard"_s },
+                                   { u"selftest/series_still"_s, u"standard"_s },
+                                   otherColor,
+                                   { slide, u"standard"_s } },
+                                 { u"-platform"_s, u"offscreen"_s }, outDir);
+    QCOMPARE(run.exitCode, 1);
+    const auto failedWith = [&run](const QString &id, const QString &reason) {
+        const QJsonObject capture = run.capture(id, u"standard"_s);
+        if (capture["status"_L1] != u"failed"_s
+            || !capture["message"_L1].toString().contains(reason)) {
+            qWarning().noquote() << id << "expected to fail with" << reason << "but got"
+                                 << capture << run.output;
+            return false;
+        }
+        return true;
+    };
+
+    // A marker that is no color of six digits.
+    QVERIFY(failedWith(u"selftest/series_bad_marker"_s, u"is no color of the form #RRGGBB"_s));
+    // A scene that still moves when its first picture is due.
+    QVERIFY(failedWith(u"selftest/series_restless"_s, u"not at rest"_s));
+    // A scene that does nothing with its trigger.
+    QVERIFY(failedWith(u"selftest/series_still"_s, u"no picture differs from the first"_s));
+    QVERIFY(QDir(run.dir(u"selftest/series_still"_s, u"standard"_s)).isEmpty());
+
+    // A scene that does not load.
+    QJsonObject capture = run.capture(u"selftest/broken"_s, u"standard"_s);
+    QCOMPARE(capture["status"_L1], u"failed"_s);
+    QVERIFY2(capture["message"_L1].toString().contains("NoSuchType is not a type"_L1),
+             qPrintable(run.output));
+
+    // A scene that marks no part; nothing is written for it.
+    capture = run.capture(u"selftest/rect"_s, u"standard"_s);
+    QCOMPARE(capture["status"_L1], u"failed"_s);
+    QVERIFY2(capture["message"_L1].toString().contains("declares no markers"_L1),
+             qPrintable(run.output));
+    QVERIFY(!QFile::exists(run.dir(u"selftest/rect"_s, u"standard"_s)));
+
+    // A scene whose marker is not the color the track looks for.
+    capture = run.capture(slide, u"expressive"_s);
+    QCOMPARE(capture["status"_L1], u"failed"_s);
+    QVERIFY2(capture["message"_L1].toString().contains(
+                     "the scene marks bar #336699, the track bar #FF00FF"_L1),
+             qPrintable(run.output));
+    QVERIFY(QDir(run.dir(slide, u"expressive"_s)).isEmpty());
+
+    // The run goes on after a failure.
+    QCOMPARE(run.status(slide, u"standard"_s), u"captured"_s);
+}
+
+// A series during which another window took the focus is taken again, and
+// fails when that happens every time.
+void tst_Capture::seriesFocusTakenAway()
+{
+    const QString id = u"selftest/series_focus_thief"_s;
+    const SeriesRun run = series({ { id, u"standard"_s }, { u"selftest/series_slide"_s, u"standard"_s } },
+                                 { u"-platform"_s, u"offscreen"_s });
+    QCOMPARE(run.exitCode, 1);
+    QCOMPARE(run.status(id, u"standard"_s), u"failed"_s);
+    QVERIFY2(run.capture(id, u"standard"_s)["message"_L1].toString().contains(
+                     "another window took the focus"_L1),
+             qPrintable(run.output));
+    QVERIFY2(run.output.contains(id + " standard is taken again"_L1), qPrintable(run.output));
+    QCOMPARE(run.status(u"selftest/series_slide"_s, u"standard"_s), u"captured"_s);
+}
+
+void tst_Capture::seriesOnly()
+{
+    // A track that is left out may have another device pixel ratio.
+    TrackSpec other { u"selftest/rect"_s, u"standard"_s };
+    other.dpr = 3;
+    const QList<TrackSpec> tracks { { u"selftest/series_slide"_s, u"expressive"_s },
+                                    { u"selftest/series_slide"_s, u"standard"_s },
+                                    other };
+    const SeriesRun run = series(
+            tracks, { u"-platform"_s, u"offscreen"_s, u"--only"_s, u"self*/series_*"_s });
+    QVERIFY2(run.exitCode == 0, qPrintable(run.output));
+    QCOMPARE(run.summary["captures"_L1].toArray().size(), 2);
+    QCOMPARE(run.status(u"selftest/series_slide"_s, u"expressive"_s), u"captured"_s);
+    QCOMPARE(run.status(u"selftest/series_slide"_s, u"standard"_s), u"captured"_s);
+
+    // Nothing chosen is a run of nothing.
+    const SeriesRun none =
+            series(tracks, { u"-platform"_s, u"offscreen"_s, u"--only"_s, u"nothing/*"_s });
+    QVERIFY2(none.exitCode == 0, qPrintable(none.output));
+    QCOMPARE(none.summary["schema"_L1], 1);
+    QVERIFY(none.summary["captures"_L1].toArray().isEmpty());
+}
+
+void tst_Capture::seriesThatCannotStart()
+{
+    const QStringList offscreenPictures { u"-platform"_s, u"offscreen"_s };
+    const QString slide = u"selftest/series_slide"_s;
+    const auto refused = [&](const QList<TrackSpec> &tracks, const QStringList &arguments,
+                             const QString &reason) {
+        const SeriesRun run = series(tracks, offscreenPictures + arguments);
+        if (run.exitCode != 2 || !run.output.contains(reason) || !run.summary.isEmpty()) {
+            qWarning().noquote() << "expected exit code 2 and" << reason << "but got"
+                                 << run.exitCode << run.output;
+            return false;
+        }
+        return true;
+    };
+    const TrackSpec good { slide, u"standard"_s };
+
+    // One mode at a time, and a series is its pictures.
+    QVERIFY(refused({ good }, { u"--index"_s, u"index.json"_s }, u"--series and --index"_s));
+    QVERIFY(refused({ good }, { u"--measures-only"_s }, u"--measures-only"_s));
+    // No track at all is a wrong directory.
+    QVERIFY(refused({}, {}, u"no track.json"_s));
+
+    // Tracks the program does not understand.
+    TrackSpec track = good;
+    track.frames = 0;
+    QVERIFY(refused({ track }, {}, u"\"frames\""_s));
+    // The pictures of a series are held until its end: 300 is the most.
+    track = good;
+    track.frames = 301;
+    QVERIFY(refused({ track }, {}, u"\"frames\" must be a whole number from 1 to 300"_s));
+    track = good;
+    track.dpr = 0;
+    QVERIFY(refused({ track }, {}, u"\"dpr\""_s));
+    track = good;
+    track.dpr = -1;
+    QVERIFY(refused({ track }, {}, u"\"dpr\""_s));
+    track = good;
+    track.size = { 240 };
+    QVERIFY(refused({ track }, {}, u"\"size\""_s));
+    track = good;
+    track.size = { 240, 0 };
+    QVERIFY(refused({ track }, {}, u"\"size\""_s));
+    track = good;
+    track.stepMs = 0;
+    QVERIFY(refused({ track }, {}, u"\"stepMs\""_s));
+    track = good;
+    track.scheme = u"bouncy"_s;
+    QVERIFY(refused({ track }, {}, u"\"motionScheme\""_s));
+    track = good;
+    track.parts = { { "bar"_L1, QJsonObject { { "color"_L1, u"blue-ish"_s } } } };
+    QVERIFY(refused({ track }, {}, u"\"parts\""_s));
+    // A track that lies in the directory of another scene.
+    track = good;
+    track.directory = u"selftest/rect.standard"_s;
+    QVERIFY(refused({ track }, {}, u"selftest/series_slide.standard"_s));
+    // One run has one device pixel ratio.
+    track = TrackSpec { slide, u"expressive"_s };
+    track.dpr = 3;
+    QVERIFY(refused({ good, track }, {}, u"device pixel ratio"_s));
 }
 
 QTEST_MAIN(tst_Capture)

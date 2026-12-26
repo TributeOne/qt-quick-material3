@@ -13,6 +13,7 @@
 #include <QtGui/QImage>
 #include <QtQml/QQmlEngine>
 
+#include <functional>
 #include <memory>
 
 class QPointingDevice;
@@ -51,6 +52,13 @@ public:
 
     CaptureOutcome capture(const SceneEntry &scene, const QString &state);
 
+    // The motion of a scene as a series: a picture of the scene at rest, then
+    // the scene's trigger, then a picture after every step of the track's
+    // clock, under Material 3 Expressive with the track's motion scheme. The
+    // series of an earlier run goes when the capture starts: a capture that
+    // fails leaves none.
+    CaptureOutcome captureSeries(const TrackEntry &track);
+
 private slots:
     void traceTarget();
 
@@ -61,8 +69,29 @@ private:
         QJsonObject parts;
     };
 
+    struct Series
+    {
+        QList<QImage> pictures;
+        QJsonObject parts; // name -> { "color": "#RRGGBB" }, as the scene marks them
+    };
+
+    // One scene in its window (capturer.cpp)
+    struct Stage;
+
+    // Runs a capture, again while it was disturbed, and writes it when nothing
+    // went wrong. The name is for the message that it is taken again.
+    CaptureOutcome attempt(const QString &name, const std::function<QString()> &run,
+                           const std::function<QString()> &write);
+    // Shows the window and makes the scene in it. An empty m_skipped and an
+    // empty result mean that the stage is ready for its first frame.
+    QString open(Stage *stage, QSize size, const QString &file, const QString &state,
+                 const QVariantMap &hostProperties = {});
     QString run(const SceneEntry &scene, const QString &state, const QString &file, Shot *shot);
     QString write(const SceneEntry &scene, const QString &state, const Shot &shot) const;
+    QString runSeries(const TrackEntry &track, const QString &file, Series *series);
+    QString trigger(Stage *stage);
+    QString writeSeries(const TrackEntry &track, const Series &series) const;
+    QString seriesDir(const TrackEntry &track) const;
 
     CaptureOptions m_options;
     Index m_index;

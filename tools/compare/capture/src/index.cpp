@@ -2,6 +2,7 @@
 
 #include "index.h"
 
+#include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
@@ -38,6 +39,14 @@ bool readNames(const QJsonValue &value, QStringList *names)
     return true;
 }
 
+// [width, height] in whole pixels above 0, or an empty size.
+QSize readSize(const QJsonValue &value)
+{
+    const QJsonArray size = value.toArray();
+    const QSize read(size.at(0).toInt(), size.at(1).toInt());
+    return size.size() == 2 && read.width() > 0 && read.height() > 0 ? read : QSize();
+}
+
 bool readScene(const QJsonValue &value, SceneEntry *scene, QString *error)
 {
     const QJsonObject object = value.toObject();
@@ -46,9 +55,8 @@ bool readScene(const QJsonValue &value, SceneEntry *scene, QString *error)
         *error = u"a scene has no id of the form <component>/<scene>: \"%1\""_s.arg(scene->id);
         return false;
     }
-    const QJsonArray size = object.value("size"_L1).toArray();
-    scene->size = QSize(size.at(0).toInt(), size.at(1).toInt());
-    if (size.size() != 2 || scene->size.width() <= 0 || scene->size.height() <= 0) {
+    scene->size = readSize(object.value("size"_L1));
+    if (scene->size.isEmpty()) {
         *error = u"scene %1: \"size\" is not [width, height] in whole pixels"_s.arg(scene->id);
         return false;
     }
@@ -62,9 +70,7 @@ bool readScene(const QJsonValue &value, SceneEntry *scene, QString *error)
     return true;
 }
 
-} // namespace
-
-bool readIndex(const QString &path, Index *index, QString *error)
+bool readDocument(const QString &path, QJsonObject *root, QString *error)
 {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
@@ -77,7 +83,69 @@ bool readIndex(const QString &path, Index *index, QString *error)
         *error = u"%1 is not a JSON object: %2"_s.arg(path, parseError.errorString());
         return false;
     }
-    const QJsonObject root = document.object();
+    *root = document.object();
+    return true;
+}
+
+// The pictures of a series are held in memory until its end, so that a series
+// that fails writes nothing: at 240 x 400 and the ratio 3 a picture has 3.5
+// megabytes, and 300 of them a gigabyte. That is 2.4 s of motion in steps of
+// 8 ms, longer than a component of the style moves.
+constexpr int maxFrames = 300;
+
+bool readTrack(const QJsonObject &root, TrackEntry *track, int *dpr, QString *error)
+{
+    track->id = root.value("scene"_L1).toString();
+    if (!isSceneId(track->id)) {
+        *error = u"\"scene\" is not of the form <component>/<scene>: \"%1\""_s.arg(track->id);
+        return false;
+    }
+    track->motionScheme = root.value("motionScheme"_L1).toString();
+    if (track->motionScheme != "expressive"_L1 && track->motionScheme != "standard"_L1) {
+        *error = u"\"motionScheme\" must be expressive or standard"_s;
+        return false;
+    }
+    track->size = readSize(root.value("size"_L1));
+    if (track->size.isEmpty()) {
+        *error = u"\"size\" is not [width, height] in whole pixels"_s;
+        return false;
+    }
+    track->stepMs = root.value("stepMs"_L1).toInt();
+    if (track->stepMs <= 0) {
+        *error = u"\"stepMs\" must be a whole number above 0"_s;
+        return false;
+    }
+    track->frames = root.value("frames"_L1).toInt();
+    if (track->frames <= 0 || track->frames > maxFrames) {
+        *error = u"\"frames\" must be a whole number from 1 to %1: the pictures of a series "
+                  "are held in memory until its end"_s.arg(maxFrames);
+        return false;
+    }
+    *dpr = root.value("dpr"_L1).toInt();
+    if (*dpr <= 0) {
+        *error = u"\"dpr\" must be a whole number above 0"_s;
+        return false;
+    }
+    track->parts = root.value("parts"_L1).toObject();
+    bool marked = !track->parts.isEmpty();
+    for (auto part = track->parts.constBegin(); part != track->parts.constEnd(); ++part) {
+        const QString color = part.value().toObject().value("color"_L1).toString();
+        marked = marked && isName(part.key()) && !markerColor(color).isEmpty();
+    }
+    if (!marked) {
+        *error = u"\"parts\" must give every part, by a name, its \"color\" as #RRGGBB"_s;
+        return false;
+    }
+    return true;
+}
+
+} // namespace
+
+bool readIndex(const QString &path, Index *index, QString *error)
+{
+    QJsonObject root;
+    if (!readDocument(path, &root, error))
+        return false;
     if (root.value("schema"_L1).toInt() != 1) {
         *error = u"%1: only schema 1 is understood"_s.arg(path);
         return false;
@@ -101,6 +169,65 @@ bool readIndex(const QString &path, Index *index, QString *error)
             return false;
         }
         index->scenes.append(scene);
+    }
+    return true;
+}
+
+QString markerColor(const QString &name)
+{
+    // Only the form with six digits: a name or a color with an alpha is none.
+    static const QRegularExpression form(u"^#[0-9A-Fa-f]{6}$"_s);
+    return form.match(name).hasMatch() ? name.toUpper() : QString();
+}
+
+bool readTracks(const QString &directory, const QRegularExpression *only, Tracks *tracks,
+                QString *error)
+{
+    bool found = false;
+    const QDir root(directory);
+    const QStringList components = root.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    for (const QString &component : components) {
+        const QDir componentDir(root.filePath(component));
+        const QStringList names =
+                componentDir.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+        for (const QString &name : names) {
+            const QString path = componentDir.filePath(name + "/track.json"_L1);
+            if (!QFile::exists(path))
+                continue;
+            QJsonObject header;
+            if (!readDocument(path, &header, error))
+                return false;
+            TrackEntry track;
+            int dpr = 0;
+            QString trackError;
+            if (!readTrack(header, &track, &dpr, &trackError)) {
+                *error = u"%1: %2"_s.arg(path, trackError);
+                return false;
+            }
+            found = true;
+            const QString place = track.id + u'.' + track.motionScheme;
+            if (place != component + u'/' + name) {
+                *error = u"%1 is the track of %2 and belongs in a directory of that name"_s
+                                 .arg(path, place);
+                return false;
+            }
+            if (only && !only->match(track.id).hasMatch())
+                continue;
+            if (tracks->dpr != 0 && tracks->dpr != dpr) {
+                *error = u"%1: the device pixel ratio is %2, that of the tracks before it %3; "
+                          "one run takes its pictures at one ratio"_s.arg(path)
+                                 .arg(dpr)
+                                 .arg(tracks->dpr);
+                return false;
+            }
+            tracks->dpr = dpr;
+            tracks->tracks.append(track);
+        }
+    }
+    if (!found) {
+        *error = u"there is no track.json in a directory <component>/<scene>.<scheme> below %1"_s
+                         .arg(directory);
+        return false;
     }
     return true;
 }

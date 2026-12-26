@@ -26,6 +26,7 @@
 #include <qpa/qwindowsysteminterface.h>
 #include <qpa/qwindowsysteminterface_p.h>
 
+#include <algorithm>
 #include <cmath>
 #if __has_include(<execinfo.h>)
 #  include <execinfo.h>
@@ -48,6 +49,10 @@ constexpr int stepMs = 1;
 // over. Scenes with endless animations only have states with a time point.
 constexpr int settleMs = 3000;
 constexpr int settleStepMs = 10;
+
+// The first picture of a series is the scene at rest: after the settle time
+// this much more passes, and the picture has to stay as it is.
+constexpr int restCheckMs = 100;
 
 // "released-<ms>" lifts the pointer this long after it went down.
 constexpr int releaseAfterMs = 200;
@@ -399,7 +404,84 @@ QString writeFile(const QString &path, const QByteArray &content)
     return {};
 }
 
+QString writePicture(const QString &path, const QImage &picture)
+{
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || !picture.save(&file, "PNG") || !file.commit())
+        return u"cannot write %1: %2"_s.arg(path, file.errorString());
+    return {};
+}
+
+// Turns the "markers" of a scene into the "parts" of a series: the color each
+// part is drawn in, by which the pictures are measured. They have to be the
+// colors of the track, which the original's side is measured by: a part in
+// another color would be looked for in vain.
+QString readMarkers(const QQuickItem *scene, const QJsonObject &expected, QJsonObject *parts)
+{
+    QVariant markers = scene->property("markers");
+    if (markers.metaType() == QMetaType::fromType<QJSValue>())
+        markers = markers.value<QJSValue>().toVariant();
+    const QVariantMap map = markers.toMap();
+    for (auto it = map.cbegin(); it != map.cend(); ++it) {
+        const QString color = markerColor(it.value().toString());
+        if (color.isEmpty())
+            return u"marker \"%1\" is no color of the form #RRGGBB"_s.arg(it.key());
+        parts->insert(it.key(), QJsonObject { { "color"_L1, color } });
+    }
+    if (parts->isEmpty())
+        return u"the scene declares no markers, the colors its parts are drawn in"_s;
+    const auto listed = [](const QJsonObject &parts) {
+        QStringList list;
+        for (auto it = parts.constBegin(); it != parts.constEnd(); ++it) {
+            list.append(it.key() + u' '
+                        + markerColor(it.value().toObject().value("color"_L1).toString()));
+        }
+        return list.join(u", "_s);
+    };
+    if (listed(*parts) != listed(expected)) {
+        return u"the scene marks %1, the track %2: a part has one color on both sides"_s
+                .arg(listed(*parts), listed(expected));
+    }
+    return {};
+}
+
 } // namespace
+
+// One scene in its window, from the moment the window is shown until the
+// capture is over. Time moves by the animation driver alone, and the only
+// frames are the ones taken here.
+struct Capturer::Stage
+{
+    // Declared in this order: the scene goes before the guard and the window.
+    std::unique_ptr<QObject> hostObject;
+    QQuickWindow *window = nullptr;
+    std::unique_ptr<InputGuard> guard;
+    std::unique_ptr<QObject> sceneObject;
+    QQuickItem *scene = nullptr;
+    QString frameError;
+    QImage picture; // the last frame
+
+    // One frame of the scene as it is now. Events are handled before it, and
+    // after it too: what a frame starts (a popup's transition, for example)
+    // registers with the animation system through the event loop, and has to
+    // be there before time moves on, or it would lose the next step.
+    void frame()
+    {
+        pump();
+        picture = window->grabWindow();
+        if (picture.isNull() && frameError.isEmpty())
+            frameError = u"the window could not be grabbed (covered, or the screen is locked?)"_s;
+        pump();
+    }
+
+    void advance(StepDriver *driver, int milliseconds, int step)
+    {
+        for (int elapsed = 0; elapsed < milliseconds && frameError.isEmpty(); elapsed += step) {
+            driver->advanceBy(qMin(step, milliseconds - elapsed));
+            frame();
+        }
+    }
+};
 
 Capturer::Capturer(const CaptureOptions &options, const Index &index, StepDriver *driver,
                    QObject *parent)
@@ -463,22 +545,63 @@ CaptureOutcome Capturer::capture(const SceneEntry &scene, const QString &state)
     if (!QFileInfo::exists(file))
         return { CaptureOutcome::NotImplemented, {} };
 
+    Shot shot;
+    return attempt(
+            scene.id + u' ' + state,
+            [&] {
+                shot = Shot();
+                return run(scene, state, file, &shot);
+            },
+            [&] { return write(scene, state, shot); });
+}
+
+CaptureOutcome Capturer::captureSeries(const TrackEntry &track)
+{
+    // Nothing of an earlier series stays, whatever becomes of this capture.
+    // The header goes first: a series with its header is a whole one, also
+    // when the program is stopped right here.
+    const QDir dir(seriesDir(track));
+    QStringList earlier = dir.entryList({ u"frame_????.png"_s }, QDir::Files);
+    if (dir.exists(u"series.json"_s))
+        earlier.prepend(u"series.json"_s);
+    for (const QString &name : std::as_const(earlier)) {
+        if (!QFile::remove(dir.filePath(name))) {
+            return { CaptureOutcome::Failed,
+                     u"cannot remove %1 of an earlier run"_s.arg(dir.filePath(name)) };
+        }
+    }
+
+    const QString file = QDir(m_options.scenesDir).filePath(track.id + ".qml"_L1);
+    if (!QFileInfo::exists(file))
+        return { CaptureOutcome::NotImplemented, {} };
+
+    Series series;
+    return attempt(
+            track.id + u' ' + track.motionScheme,
+            [&] {
+                series = Series();
+                return runSeries(track, file, &series);
+            },
+            [&] { return writeSeries(track, series); });
+}
+
+CaptureOutcome Capturer::attempt(const QString &name, const std::function<QString()> &run,
+                                 const std::function<QString()> &write)
+{
     // A capture during which another window took the focus, or during which
     // the press ended before the program lifted the touch, is not what the
     // scene looks like in that state. It is taken again, a few times, and
     // fails when it was disturbed every time.
-    Shot shot;
     QString error;
     for (int attempt = 0; attempt < maxAttempts; ++attempt) {
         if (attempt > 0) {
-            QTextStream(stderr) << "material3_capture: " << scene.id << " " << state
-                                << " is taken again: " << error << Qt::endl;
+            QTextStream(stderr) << "material3_capture: " << name << " is taken again: " << error
+                                << Qt::endl;
         }
         m_warnings.clear();
         m_interrupted = false;
         m_skipped.clear();
-        shot = Shot();
-        error = run(scene, state, file, &shot);
+        error = run();
         if (!m_interrupted)
             break;
     }
@@ -493,7 +616,7 @@ CaptureOutcome Capturer::capture(const SceneEntry &scene, const QString &state)
     problems.append(m_warnings);
     m_warnings.clear();
     if (problems.isEmpty()) {
-        const QString writeError = write(scene, state, shot);
+        const QString writeError = write();
         if (!writeError.isEmpty())
             problems.append(writeError);
     }
@@ -518,127 +641,18 @@ QString Capturer::run(const SceneEntry &entry, const QString &state, const QStri
     const bool hovered = hoveredFocused || state == "hovered"_L1;
     const bool focused = hoveredFocused || state == "focused"_L1;
 
-    if (!m_driver->isRunning()) {
-        pump();
-        if (!m_driver->isRunning())
-            return u"the animation driver is not running, time would follow the wall clock"_s;
-    }
-
-    // The host is a frameless window of exactly the scene's box: what the
-    // window shows is the scene, together with the popups it opens in the
-    // window's overlay. The guard drops the input of the real mouse and
-    // keyboard, so that they cannot hover, press or type anything while a
-    // capture runs.
-    QQmlComponent hostComponent(&m_engine);
-    hostComponent.loadFromModule("Material3Compare", "Host");
-    std::unique_ptr<QObject> hostObject(hostComponent.createWithInitialProperties({
-            { u"platform"_s, m_options.platform },
-            { u"theme"_s, m_options.theme },
-            // Empty is the platform's own family.
-            { u"fontFamily"_s, m_options.font == "roboto"_L1 ? u"Roboto"_s : QString() },
-    }));
-    QQuickWindow *host = qobject_cast<QQuickWindow *>(hostObject.get());
-    if (!host)
-        return u"the host window could not be created: %1"_s.arg(hostComponent.errorString());
-    QQuickWindow &window = *host;
-    InputGuard guard(&window);
-    // The window never asks the desktop for the keyboard focus; see below.
-    window.setFlags(Qt::Window | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint
-                    | Qt::WindowDoesNotAcceptFocus);
-    QSurfaceFormat format = window.format();
-    format.setSwapInterval(0);
-    window.setFormat(format);
-    const QScreen *screen = QGuiApplication::primaryScreen();
-    window.setGeometry(QRect(screen ? screen->availableGeometry().topLeft() : QPoint(), entry.size));
-    window.show();
-    if (!QTest::qWaitForWindowExposed(&window, exposeTimeoutMs))
-        return u"the capture window was not exposed (screen locked or asleep?)"_s;
-    if (window.size() != entry.size) {
-        return u"the window is %1 x %2 instead of %3 x %4"_s.arg(window.width())
-                .arg(window.height())
-                .arg(entry.size.width())
-                .arg(entry.size.height());
-    }
-    if (!m_options.measuresOnly && window.effectiveDevicePixelRatio() != m_index.dpr) {
-        return u"the window's device pixel ratio is %1, captures need %2"_s
-                .arg(window.effectiveDevicePixelRatio())
-                .arg(m_index.dpr);
-    }
-    // Items get active focus only in the window that has the focus. Which
-    // window that is, the platform plugin tells Qt; here the program tells Qt
-    // itself, the way the offscreen plugin answers a request to activate. So
-    // the window has the focus for everything inside this process, whichever
-    // application is the active one on the desktop, and takes no keyboard
-    // focus from it.
-    QWindowSystemInterface::handleFocusWindowChanged<QWindowSystemInterface::SynchronousDelivery>(
-            &window, Qt::ActiveWindowFocusReason);
-    if (QGuiApplication::focusWindow() != &window)
-        return u"the capture window did not get the focus inside the program"_s;
-    guard.watchFocus();
-    guard.holdFrames();
-
-    QString frameError;
-    QImage picture;
-    // One frame of the scene as it is now. Events are handled before it, and
-    // after it too: what a frame starts (a popup's transition, for example)
-    // registers with the animation system through the event loop, and has to
-    // be there before time moves on, or it would lose the next step.
-    const auto frame = [&] {
-        pump();
-        picture = window.grabWindow();
-        if (picture.isNull() && frameError.isEmpty())
-            frameError = u"the window could not be grabbed (covered, or the screen is locked?)"_s;
-        pump();
-    };
+    Stage stage;
+    const QString openError = open(&stage, entry.size, file, state);
+    if (!openError.isEmpty() || !m_skipped.isEmpty())
+        return openError;
+    QQuickWindow &window = *stage.window;
+    InputGuard &guard = *stage.guard;
+    QQuickItem *scene = stage.scene;
+    const QString &frameError = stage.frameError;
+    const auto frame = [&] { stage.frame(); };
     const auto advance = [&](int milliseconds, int step) {
-        for (int elapsed = 0; elapsed < milliseconds && frameError.isEmpty(); elapsed += step) {
-            m_driver->advanceBy(qMin(step, milliseconds - elapsed));
-            frame();
-        }
+        stage.advance(m_driver, milliseconds, step);
     };
-
-    // An ApplicationWindow has a content item of its own below the window's.
-    QQuickItem *content = window.property("contentItem").value<QQuickItem *>();
-    if (!content)
-        content = window.contentItem();
-    if (content->size() != QSizeF(entry.size)) {
-        return u"the window's content is %1 x %2 instead of %3 x %4"_s.arg(content->width())
-                .arg(content->height())
-                .arg(entry.size.width())
-                .arg(entry.size.height());
-    }
-
-    QQmlComponent component(&m_engine, QUrl::fromLocalFile(file));
-    std::unique_ptr<QObject> sceneObject(component.createWithInitialProperties({
-            { u"parent"_s, QVariant::fromValue(content) },
-            { u"width"_s, entry.size.width() },
-            { u"height"_s, entry.size.height() },
-            { u"sceneState"_s, state },
-            { u"platform"_s, m_options.platform },
-            { u"theme"_s, m_options.theme },
-    }));
-    if (!sceneObject)
-        return component.errorString().trimmed();
-    QQuickItem *scene = qobject_cast<QQuickItem *>(sceneObject.get());
-    if (!scene || scene->metaObject()->indexOfMethod("measure()") < 0)
-        return u"the root of %1 is not a Scene"_s.arg(file);
-
-    // The clipboard the scene declares (Scene.qml), before the first frame: what reads it
-    // follows its change
-    if (scene->metaObject()->indexOfProperty("clipboard") >= 0) {
-        const QVariant clipboard = scene->property("clipboard");
-        if (clipboard.metaType() != QMetaType::fromType<QString>())
-            return u"the scene's clipboard is not a string"_s;
-        if (!m_clipboard.usable()) {
-            m_skipped = u"the scene needs the clipboard, which is left alone: "_s
-                    + m_clipboard.reason();
-            return {};
-        }
-        if (!m_clipboard.apply(clipboard.toString())) {
-            m_skipped = u"the scene needs the clipboard, which did not take its text"_s;
-            return {};
-        }
-    }
 
     // Declared after the scene: the pointer is lifted before the scene goes.
     Touch touch(&window, m_touchScreen, &guard);
@@ -755,6 +769,7 @@ QString Capturer::run(const SceneEntry &entry, const QString &state, const QStri
     if (m_options.measuresOnly)
         return {};
     const QSize pixels = entry.size * m_index.dpr;
+    const QImage &picture = stage.picture;
     if (picture.size() != pixels) {
         return u"the picture is %1 x %2 pixels instead of %3 x %4"_s.arg(picture.width())
                 .arg(picture.height())
@@ -762,6 +777,191 @@ QString Capturer::run(const SceneEntry &entry, const QString &state, const QStri
                 .arg(pixels.height());
     }
     shot->picture = picture.convertToFormat(QImage::Format_RGBA8888);
+    return {};
+}
+
+QString Capturer::open(Stage *stage, QSize size, const QString &file, const QString &state,
+                       const QVariantMap &hostProperties)
+{
+    if (!m_driver->isRunning()) {
+        pump();
+        if (!m_driver->isRunning())
+            return u"the animation driver is not running, time would follow the wall clock"_s;
+    }
+
+    // The host is a frameless window of exactly the scene's box: what the
+    // window shows is the scene, together with the popups it opens in the
+    // window's overlay. The guard drops the input of the real mouse and
+    // keyboard, so that they cannot hover, press or type anything while a
+    // capture runs.
+    QQmlComponent hostComponent(&m_engine);
+    hostComponent.loadFromModule("Material3Compare", "Host");
+    QVariantMap properties {
+        { u"platform"_s, m_options.platform },
+        { u"theme"_s, m_options.theme },
+        // Empty is the platform's own family.
+        { u"fontFamily"_s, m_options.font == "roboto"_L1 ? u"Roboto"_s : QString() },
+    };
+    properties.insert(hostProperties);
+    stage->hostObject.reset(hostComponent.createWithInitialProperties(properties));
+    QQuickWindow *host = qobject_cast<QQuickWindow *>(stage->hostObject.get());
+    if (!host)
+        return u"the host window could not be created: %1"_s.arg(hostComponent.errorString());
+    stage->window = host;
+    QQuickWindow &window = *host;
+    stage->guard = std::make_unique<InputGuard>(&window);
+    InputGuard &guard = *stage->guard;
+    // The window never asks the desktop for the keyboard focus; see below.
+    window.setFlags(Qt::Window | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint
+                    | Qt::WindowDoesNotAcceptFocus);
+    QSurfaceFormat format = window.format();
+    format.setSwapInterval(0);
+    window.setFormat(format);
+    const QScreen *screen = QGuiApplication::primaryScreen();
+    window.setGeometry(QRect(screen ? screen->availableGeometry().topLeft() : QPoint(), size));
+    window.show();
+    if (!QTest::qWaitForWindowExposed(&window, exposeTimeoutMs))
+        return u"the capture window was not exposed (screen locked or asleep?)"_s;
+    if (window.size() != size) {
+        return u"the window is %1 x %2 instead of %3 x %4"_s.arg(window.width())
+                .arg(window.height())
+                .arg(size.width())
+                .arg(size.height());
+    }
+    if (!m_options.measuresOnly && window.effectiveDevicePixelRatio() != m_index.dpr) {
+        return u"the window's device pixel ratio is %1, captures need %2"_s
+                .arg(window.effectiveDevicePixelRatio())
+                .arg(m_index.dpr);
+    }
+    // Items get active focus only in the window that has the focus. Which
+    // window that is, the platform plugin tells Qt; here the program tells Qt
+    // itself, the way the offscreen plugin answers a request to activate. So
+    // the window has the focus for everything inside this process, whichever
+    // application is the active one on the desktop, and takes no keyboard
+    // focus from it.
+    QWindowSystemInterface::handleFocusWindowChanged<QWindowSystemInterface::SynchronousDelivery>(
+            &window, Qt::ActiveWindowFocusReason);
+    if (QGuiApplication::focusWindow() != &window)
+        return u"the capture window did not get the focus inside the program"_s;
+    guard.watchFocus();
+    guard.holdFrames();
+
+    // An ApplicationWindow has a content item of its own below the window's.
+    QQuickItem *content = window.property("contentItem").value<QQuickItem *>();
+    if (!content)
+        content = window.contentItem();
+    if (content->size() != QSizeF(size)) {
+        return u"the window's content is %1 x %2 instead of %3 x %4"_s.arg(content->width())
+                .arg(content->height())
+                .arg(size.width())
+                .arg(size.height());
+    }
+
+    QQmlComponent component(&m_engine, QUrl::fromLocalFile(file));
+    stage->sceneObject.reset(component.createWithInitialProperties({
+            { u"parent"_s, QVariant::fromValue(content) },
+            { u"width"_s, size.width() },
+            { u"height"_s, size.height() },
+            { u"sceneState"_s, state },
+            { u"platform"_s, m_options.platform },
+            { u"theme"_s, m_options.theme },
+    }));
+    if (!stage->sceneObject)
+        return component.errorString().trimmed();
+    QQuickItem *scene = qobject_cast<QQuickItem *>(stage->sceneObject.get());
+    if (!scene || scene->metaObject()->indexOfMethod("measure()") < 0)
+        return u"the root of %1 is not a Scene"_s.arg(file);
+    stage->scene = scene;
+
+    // The clipboard the scene declares (Scene.qml), before the first frame: what reads it
+    // follows its change
+    if (scene->metaObject()->indexOfProperty("clipboard") >= 0) {
+        const QVariant clipboard = scene->property("clipboard");
+        if (clipboard.metaType() != QMetaType::fromType<QString>())
+            return u"the scene's clipboard is not a string"_s;
+        if (!m_clipboard.usable()) {
+            m_skipped = u"the scene needs the clipboard, which is left alone: "_s
+                    + m_clipboard.reason();
+            return {};
+        }
+        if (!m_clipboard.apply(clipboard.toString())) {
+            m_skipped = u"the scene needs the clipboard, which did not take its text"_s;
+            return {};
+        }
+    }
+    return {};
+}
+
+QString Capturer::runSeries(const TrackEntry &track, const QString &file, Series *series)
+{
+    Stage stage;
+    const QString openError = open(&stage, track.size, file, u"enabled"_s,
+                                   { { u"styleVariant"_s, u"expressive"_s },
+                                     { u"motionScheme"_s, track.motionScheme } });
+    if (!openError.isEmpty() || !m_skipped.isEmpty())
+        return openError;
+    const QString markersError = readMarkers(stage.scene, track.parts, &series->parts);
+    if (!markersError.isEmpty())
+        return markersError;
+
+    const QSize pixels = track.size * m_index.dpr;
+    const auto keep = [&]() -> QString {
+        if (!stage.frameError.isEmpty())
+            return stage.frameError;
+        if (stage.picture.size() != pixels) {
+            return u"picture %1 is %2 x %3 pixels instead of %4 x %5"_s.arg(series->pictures.size())
+                    .arg(stage.picture.width())
+                    .arg(stage.picture.height())
+                    .arg(pixels.width())
+                    .arg(pixels.height());
+        }
+        series->pictures.append(stage.picture.convertToFormat(QImage::Format_RGBA8888));
+        return {};
+    };
+
+    forgetPointerPlace(stage.window, stage.guard.get());
+    stage.frame();
+    // The first picture is the scene at rest, as a state without a time point
+    // is: a scene that begins shown (an open sheet) has come in by then.
+    stage.advance(m_driver, settleMs, settleStepMs);
+    const QImage settled = stage.picture;
+    stage.advance(m_driver, restCheckMs, restCheckMs);
+    QString error = keep();
+    if (error.isEmpty() && stage.picture != settled) {
+        error = u"the scene is not at rest after the settle time of %1 ms: its picture still "
+                 "changes, and the first picture of a series is the scene before its motion"_s
+                        .arg(settleMs);
+    }
+    if (error.isEmpty())
+        error = trigger(&stage);
+    // A frame at the moment of the trigger, which is not kept: what the
+    // trigger starts is under way before time moves, as after a press.
+    stage.frame();
+    while (error.isEmpty() && series->pictures.size() < track.frames) {
+        stage.advance(m_driver, track.stepMs, track.stepMs);
+        error = keep();
+    }
+    if (stage.guard->lostFocus()) {
+        m_interrupted = true;
+        return u"another window took the focus from the capture window during the capture"_s;
+    }
+    if (error.isEmpty() && series->pictures.size() > 1
+        && std::all_of(series->pictures.cbegin() + 1, series->pictures.cend(),
+                       [&](const QImage &picture) { return picture == series->pictures.first(); })) {
+        return u"the scene does not move: no picture differs from the first. Its motion has to "
+                "begin when \"triggered\" turns true"_s;
+    }
+    return error;
+}
+
+// What sets the motion of a series off, after its first picture: the scene's
+// "triggered" turns true, a change of state as the original's side makes one.
+// Another kind of trigger (a touch on the scene's target, with the Touch of
+// run()) is chosen here.
+QString Capturer::trigger(Stage *stage)
+{
+    if (!stage->scene->setProperty("triggered", true))
+        return u"the scene has no property triggered"_s;
     return {};
 }
 
@@ -788,8 +988,35 @@ QString Capturer::write(const SceneEntry &scene, const QString &state, const Sho
     if (!error.isEmpty() || m_options.measuresOnly)
         return error;
 
-    QSaveFile file(dir.filePath(u"qt.png"_s));
-    if (!file.open(QIODevice::WriteOnly) || !shot.picture.save(&file, "PNG") || !file.commit())
-        return u"cannot write %1: %2"_s.arg(file.fileName(), file.errorString());
-    return {};
+    return writePicture(dir.filePath(u"qt.png"_s), shot.picture);
+}
+
+QString Capturer::seriesDir(const TrackEntry &track) const
+{
+    return QDir(m_options.outDir).filePath(track.id + u'.' + track.motionScheme);
+}
+
+QString Capturer::writeSeries(const TrackEntry &track, const Series &series) const
+{
+    const QDir dir(seriesDir(track));
+    if (!dir.mkpath(u"."_s))
+        return u"cannot create %1"_s.arg(dir.path());
+    for (qsizetype frame = 0; frame < series.pictures.size(); ++frame) {
+        const QString name = u"frame_%1.png"_s.arg(frame, 4, 10, QChar(u'0'));
+        const QString error = writePicture(dir.filePath(name), series.pictures.at(frame));
+        if (!error.isEmpty())
+            return error;
+    }
+    // Last: a series with its header is a whole one.
+    const QJsonObject header {
+        { "scene"_L1, track.id },
+        { "motionScheme"_L1, track.motionScheme },
+        { "source"_L1, u"qt"_s },
+        { "stepMs"_L1, track.stepMs },
+        { "frames"_L1, series.pictures.size() },
+        { "dpr"_L1, m_index.dpr },
+        { "size"_L1, QJsonArray { track.size.width(), track.size.height() } },
+        { "parts"_L1, series.parts },
+    };
+    return writeFile(dir.filePath(u"series.json"_s), QJsonDocument(header).toJson());
 }

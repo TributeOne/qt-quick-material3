@@ -66,7 +66,8 @@ qt_add_qml_module(material3_capture
 
 # The scenes are loaded at run time and belong to no module, so no lint target exists for
 # them by itself. material3_capture_scenes_qmllint lints the self-test scenes and, with the
-# style, the scenes of the comparison; all_qmllint runs it too. Two self-test scenes are
+# style, the scenes of the comparison and those of the series (tools/compose_reference/scenes);
+# all_qmllint runs it too. Two self-test scenes are
 # wrong on purpose and left out. The scenes are found by their directories: a scene is
 # added by adding its file.
 file(GLOB material3_capture_lint_files CONFIGURE_DEPENDS
@@ -76,7 +77,9 @@ set(material3_capture_lint_paths -I "${CMAKE_CURRENT_BINARY_DIR}/qml")
 set(material3_capture_lint_depends material3_capture)
 if(NOT MATERIAL3_CAPTURE_PLAIN)
     file(GLOB material3_capture_scene_files CONFIGURE_DEPENDS
-        "${CMAKE_CURRENT_SOURCE_DIR}/../scenes/*/*.qml")
+        "${CMAKE_CURRENT_SOURCE_DIR}/selftest/styled/*/*.qml"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../scenes/*/*.qml"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../compose_reference/scenes/*/*.qml")
     # Two files of a folder whose names differ only by letter case are one file on a file
     # system that ignores case (the default on macOS and Windows): a checkout there loses one.
     set(material3_capture_seen "")
@@ -140,7 +143,12 @@ if(MATERIAL3_CAPTURE_TESTS AND NOT CMAKE_CROSSCOMPILING)
     target_compile_definitions(tst_material3_capture PRIVATE
         CAPTURE_PROGRAM="$<TARGET_FILE:material3_capture>"
         SELFTEST_SCENES="${CMAKE_CURRENT_SOURCE_DIR}/selftest/scenes"
+        SELFTEST_STYLED_SCENES="${CMAKE_CURRENT_SOURCE_DIR}/selftest/styled"
     )
+    if(NOT MATERIAL3_CAPTURE_PLAIN)
+        # The scenes of selftest/styled need the style: the test skips them without it.
+        target_compile_definitions(tst_material3_capture PRIVATE CAPTURE_STYLED)
+    endif()
     add_dependencies(tst_material3_capture material3_capture)
     add_test(NAME material3_capture COMMAND tst_material3_capture)
 endif()

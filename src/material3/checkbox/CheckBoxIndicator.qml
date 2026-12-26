@@ -168,6 +168,8 @@ Item {
     // The points of the stroke, in the item's coordinates: the check mark (CB:818-847) or
     // the dash (CB:849-866) at markT, none where nothing is drawn
     readonly property list<point> markPoints: root.markT < 0 ? [] : (root.markIsDash ? root.dashPoints(root.markT) : root.checkPoints(root.markT))
+    // What the stroke along them covers, the shape that is filled (checkmarkoutline.h)
+    readonly property list<point> markOutline: CheckMarkOutline.of(root.markPoints, root.strokeWidth / 2)
 
     // Color.withOpacity keeps 8 bits of the opacity (flutter 3.47.9:
     // engine/src/flutter/lib/ui/painting.dart:345-348)
@@ -300,26 +302,24 @@ Item {
     // The check mark or the dash: a stroke of 2 (the square of the mark is the box,
     // CB:827, 857) in the check color, with Paint's defaults: butt caps, miter joins with
     // the limit 4 (CB:779-784; flutter 3.47.9: engine/src/flutter/lib/ui/painting.dart:1490,
-    // 1525, 1535)
+    // 1525, 1535). It is drawn as the filled outline of that stroke, not as a stroke of the
+    // shape, whose ends Qt does not smooth (checkmarkoutline.h).
     Shape {
         id: mark
 
         anchors.fill: parent
         visible: root.markPoints.length > 0 && root.checkColor.a > 0
-        // The renderer that draws the stroke with antialiased edges, as the source's is
+        // The renderer that draws the mark with antialiased edges, as the source's is
         // drawn
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
-            fillColor: "transparent"
-            strokeColor: root.checkColor
-            strokeWidth: root.strokeWidth
-            capStyle: ShapePath.FlatCap
-            joinStyle: ShapePath.MiterJoin
-            miterLimit: 4
+            fillColor: root.checkColor
+            strokeColor: "transparent"
+            strokeWidth: -1
 
             PathPolyline {
-                path: root.markPoints
+                path: root.markOutline
             }
         }
     }

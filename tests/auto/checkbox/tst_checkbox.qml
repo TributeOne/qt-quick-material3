@@ -2,6 +2,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Shapes
 import QtTest
 import Material3
 import "../pixels.js" as Pixels
@@ -200,6 +201,48 @@ TestCase {
         comparePoints(indicator.markPoints, [Qt.point(15 + 2.7, 15 + 8.1), Qt.point(15 + 7.2, 15 + 12.6), Qt.point(15 + 15.3, 15 + 4.5)], "check");
         compare(indicator.strokeWidth, 2);
         verify(!indicator.markIsDash);
+    }
+
+    // What is drawn of the mark is the outline of its stroke of 2 with butt caps and a miter
+    // join, filled (checkbox.dart:779-784): the check at rest with the tip of its join
+    // below the corner and the notch above it, the dash a rectangle; the same shape as the
+    // stroke itself, whose ends Qt would not smooth
+    function test_markOutline() {
+        const stage = createStage(Theme.IOS);
+        const control = stage.control;
+        const indicator = indicatorOf(control);
+        compare(indicator.markOutline.length, 0);
+        control.checked = true;
+        settle(indicator, 1);
+        const r = Math.SQRT1_2;
+        const a = Qt.point(15 + 2.7, 15 + 8.1);
+        const b = Qt.point(15 + 7.2, 15 + 12.6);
+        const c = Qt.point(15 + 15.3, 15 + 4.5);
+        comparePoints(indicator.markOutline, [Qt.point(a.x - r, a.y + r), Qt.point(b.x, b.y + 2 * r), Qt.point(c.x + r, c.y + r), Qt.point(c.x - r, c.y - r), Qt.point(b.x, b.y - 2 * r), Qt.point(a.x + r, a.y - r), Qt.point(a.x - r, a.y + r)], "check");
+        const shape = indicator.checkItem as Shape;
+        const path = shape.data[0] as ShapePath;
+        verify(path);
+        compare(path.fillColor, indicator.checkColor);
+        verify(path.strokeWidth < 0);
+        compare(shape.preferredRendererType, Shape.CurveRenderer);
+
+        // the first stroke alone: a rectangle
+        const half = Qt.point((a.x + b.x) / 2, (a.y + b.y) / 2);
+        comparePoints(CheckMarkOutline.of([a, half], 1), [Qt.point(a.x - r, a.y + r), Qt.point(half.x - r, half.y + r), Qt.point(half.x + r, half.y - r), Qt.point(a.x + r, a.y - r), Qt.point(a.x - r, a.y + r)], "first stroke");
+        // a second stroke without a length adds nothing to it
+        comparePoints(CheckMarkOutline.of([a, b, b], 1), CheckMarkOutline.of([a, b], 1), "corner");
+        // a second stroke shorter than the half width: the join, and its end from the outer
+        // side to its end point, which lies on the end of the first stroke
+        const near = Qt.point(b.x + 0.5 * r, b.y - 0.5 * r);
+        comparePoints(CheckMarkOutline.of([a, b, near], 1), [Qt.point(a.x - r, a.y + r), Qt.point(b.x, b.y + 2 * r), Qt.point(near.x + r, near.y + r), near, Qt.point(b.x + r, b.y - r), Qt.point(a.x + r, a.y - r), Qt.point(a.x - r, a.y + r)], "short second stroke");
+        // nothing of no line and of a line without a length
+        compare(CheckMarkOutline.of([], 1).length, 0);
+        compare(CheckMarkOutline.of([a, a], 1).length, 0);
+
+        control.tristate = true;
+        control.checkState = Qt.PartiallyChecked;
+        settle(indicator, 1);
+        comparePoints(indicator.markOutline, [Qt.point(15 + 3.6, 25), Qt.point(15 + 14.4, 25), Qt.point(15 + 14.4, 23), Qt.point(15 + 3.6, 23), Qt.point(15 + 3.6, 25)], "dash");
     }
 
     // The dash of a tristate check box that is partially checked: from 0.2 to 0.8 at the

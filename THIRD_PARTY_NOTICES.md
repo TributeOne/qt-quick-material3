@@ -149,6 +149,24 @@ carry a header saying so:
   `src/material3/gesture/VerticalDrag.qml` (from the framework),
   `src/material3/gesture/touchpadpan.h`, `src/material3/gesture/touchpadpan.cpp` (from the
   framework and its macOS embedder, "Copyright 2013 The Flutter Authors")
+- `src/material3/polygon/cubicbezier.h`, `src/material3/polygon/cubicbezier.cpp`,
+  `src/material3/polygon/shapepoint_p.h` (with the arithmetic of the engine's `Offset`),
+  `src/material3/polygon/roundedpolygon.h`, `src/material3/polygon/roundedpolygon.cpp`,
+  `src/material3/polygon/morph.h`, `src/material3/polygon/morph.cpp` (with the Dart SDK, see
+  below), `src/material3/polygon/materialshapes.h`, `src/material3/polygon/materialshapes.cpp`
+  (with two operations of the package `vector_math` of the same repository,
+  https://github.com/flutter/packages/tree/main/packages/vector_math, "Copyright 2013 The
+  Flutter Authors", under the same license), `src/material3/polygon/materialshapeborder.h`,
+  `src/material3/polygon/materialshapeborder.cpp`, `src/material3/polygon/MaterialShape.qml`,
+  `src/material3/loadingindicator/loadingindicatormotion.h`,
+  `src/material3/loadingindicator/loadingindicatormotion.cpp`,
+  `src/material3/loadingindicator/LoadingIndicator.qml`,
+  `tools/polygon_reference/test/polygon_reference_test.dart` (the lines of
+  `LoadingIndicator._rotate`). Three of the files of `material_ui` these come from say that
+  they are themselves ports, see "AndroidX graphics-shapes and Compose Material 3, through the
+  Material library of Flutter" below
+- `src/material3/checkbox/checkmarkoutline.h` (with the defaults of a stroke from the
+  framework's engine)
 
 `material_ui` is distributed under the following license. The Flutter framework is
 distributed under the same terms, with the copyright line "Copyright 2014 The Flutter
@@ -200,6 +218,91 @@ from it are those of `src/material3/scrollbar/` listed above, and on iOS the sel
 version 1.1.8, is BSD-3-Clause. The package is distributed under
 the license of `material_ui` above, word for word, with the same copyright line, "Copyright
 2013 The Flutter Authors".
+
+## AndroidX graphics-shapes and Compose Material 3, through the Material library of Flutter
+
+The shapes of Material 3 Expressive and the loading indicator are ported from `material_ui`
+(above). Nothing was taken from the AndroidX sources for this port: no file of this project
+was written from them. But three files of `material_ui` say of themselves that they are ports
+to Dart of AndroidX code, so what is derived from them here is derived from that code too:
+
+- `lib/src/shapes/shapes.dart`, the file that names the library of the shapes: "This code is a
+  Dart port of the AndroidX graphics-shapes library",
+  https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:graphics/graphics-shapes/.
+  The other files of `lib/src/shapes/` say nothing of their origin; they are the parts of that
+  library. Derived from them here: `src/material3/polygon/cubicbezier.*`, `shapepoint_p.h`,
+  `roundedpolygon.*` and `morph.*`.
+- `lib/src/material_shapes.dart`: "This code is a Dart port of the Compose Material 3 shape
+  catalog", `MaterialShapes.kt` of androidx.compose.material3. Derived from it here:
+  `src/material3/polygon/materialshapes.*`.
+- `lib/src/loading_indicator.dart`: "This code is a Dart port of the Compose Material 3
+  loading indicator", `LoadingIndicator.kt` of androidx.compose.material3. Derived from it
+  here: the files of `src/material3/loadingindicator/`.
+
+`lib/src/material_shape_border.dart` says no such thing. All of these files of `material_ui`
+carry the one copyright line "Copyright 2013 The Flutter Authors" and its license, the one
+above, and no notice of the code they are ports of.
+
+The copyright lines of that code, read in the AndroidX repository's mirror
+(https://github.com/androidx/androidx, of
+https://android.googlesource.com/platform/frameworks/support) at the commit 81a15b38f0c7, in
+the files the Dart files correspond to:
+
+- graphics-shapes, below
+  `graphics/graphics-shapes/src/commonMain/kotlin/androidx/graphics/shapes/`:
+  - "Copyright 2022 The Android Open Source Project": `Cubic.kt`, `CornerRounding.kt`,
+    `RoundedPolygon.kt`, `Morph.kt`, `Shapes.kt`, `Utils.kt`
+  - "Copyright 2023 The Android Open Source Project": `Point.kt`, `Features.kt`,
+    `FeatureMapping.kt`, `FloatMapping.kt`, `PolygonMeasure.kt`
+- Compose Material 3, below
+  `compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/`:
+  "Copyright 2024 The Android Open Source Project": `MaterialShapes.kt`, `LoadingIndicator.kt`
+
+Both are distributed under the Apache License, Version 2.0, whose text is below under
+"Material's Android library (`material-components-android`)". The repository has no NOTICE
+file at that commit, neither at its root, where its `LICENSE.txt` lies, nor in
+`graphics/graphics-shapes` or `compose/material3`; the archives the two libraries are
+published as were not looked at for this. (Compose Material 3 is also an origin of its own for
+other parts, at a pinned version: see "Material's library for Jetpack Compose" below.)
+
+## Dart SDK (the order of a sorted list)
+
+A morph maps the corners of two shapes in the order of their distances, which the original
+gets from the sort of a Dart list. Corners of shapes that repeat can have the same distance,
+and the order of equal entries is that sort's, so `src/material3/polygon/morph.cpp` has a
+port of it: the class `Sort` of the Dart SDK (https://github.com/dart-lang/sdk,
+`sdk/lib/internal/sort.dart`, at the version of the Dart SDK that the pinned Flutter SDK
+brings, 3.13.7), "Copyright (c) 2011, the Dart project authors". The file carries a header
+saying so. The Dart SDK is distributed under the following license:
+
+```
+Copyright 2012, the Dart project authors.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+      copyright notice, this list of conditions and the following
+      disclaimer in the documentation and/or other materials provided
+      with the distribution.
+    * Neither the name of Google LLC nor the names of its
+      contributors may be used to endorse or promote products derived
+      from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
 
 ## Material Design icons (the icon fonts)
 

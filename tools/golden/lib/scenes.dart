@@ -19,6 +19,7 @@ import 'scenes/icon.dart';
 import 'scenes/icon_button.dart';
 import 'scenes/ink.dart';
 import 'scenes/list_tile.dart';
+import 'scenes/loading_indicator.dart';
 import 'scenes/material_banner.dart';
 import 'scenes/multiline_text_field.dart';
 import 'scenes/navigation_bar.dart';
@@ -85,6 +86,7 @@ final List<Scene> allScenes = <Scene>[
   ...navigationBarScenes,
   ...tooltipScenes,
   ...progressScenes,
+  ...loadingIndicatorScenes,
   ...refreshIndicatorScenes,
   ...wrapScenes,
   ...textSelectionScenes,

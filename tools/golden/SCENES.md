@@ -1424,6 +1424,47 @@ Circular:
   (lines 1099-1101). The controller as a whole runs 1333 * 2222 ms (line 28).
   States `indeterminate-0200`, `-0500`, `-0800`, `-1100`.
 
+## loading_indicator
+
+`determinate_0`, `determinate_50` (light and dark), `determinate_100`,
+`contained_determinate_50` (light and dark), `indeterminate` with five time
+points and `contained_indeterminate` with one; `macos`. A box of 96 x 96 with
+the indicator in its middle.
+
+The loading indicator of Material 3 Expressive. It has one set of defaults,
+whatever the variant of the theme (`loading_indicator.dart:513-515`), so there
+are no scenes of a second level.
+
+- A box of 48 x 48
+  (`generated/loading_indicator_defaults_m3e.g.dart:20`), the shape in
+  `primary` (line 17). Contained: a container below it, a `StadiumBorder`
+  (line 29) in `primaryContainer` (line 38), a circle at this size, and the
+  shape in `onPrimaryContainer` (line 35).
+- The part `indicator` is the active indicator: the square in the middle that
+  the shape is drawn in, 38 of the 48 of the shorter side (line 24,
+  `loading_indicator.dart:587-592`), whatever shape is drawn in it. Nothing in
+  the widget has that box; it is computed from the box of the painter. The
+  shape is smaller than it: the shapes are scaled by one factor so that each
+  stays in the square however it is turned
+  (`loading_indicator.dart:374-377, 477-498`). The part `container` is the box
+  of the decoration, in the contained scenes only.
+- Determinate (`loading_indicator.dart:313-326`): from the circle, turned by
+  half the angle between two of its vertices (lines 262-270), to the soft
+  burst, with half a turn against the clock over the range. At 0 the circle,
+  at 0.5 halfway and a quarter turn, at 1 the soft burst.
+- Indeterminate (`loading_indicator.dart:330-347`): to the next of seven
+  shapes (lines 244-254) every 650 ms (line 33) by a spring of the mass 1, the
+  stiffness 200 and the damping ratio 0.6 (lines 46-52), which carries a morph
+  beyond its end shape and back; a quarter turn with each morph and one turn
+  in 4666 ms besides (line 37).
+  States `indeterminate-0100` (on the way from the soft burst to the cookie of
+  nine sides), `-0325` (beyond the cookie), `-0650` (the cookie, at the start
+  of the second morph), `-1000` (near the pentagon) and `-3000` (in the fifth
+  morph, from the sunny to the cookie of four sides). Contained: `-0325`.
+
+The numbers of the shapes and of the motion are compared apart from the
+pictures, by `tools/polygon_reference`.
+
 ## refresh_indicator
 
 `pulled`: a finger has pulled a list of 400 by 30, 67 and 100 % of the way, which

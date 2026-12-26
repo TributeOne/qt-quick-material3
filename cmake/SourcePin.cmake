@@ -26,6 +26,21 @@ set(MATERIAL3_PIN_CUPERTINO_UI_VERSION "1.1.8")
 set(MATERIAL3_PIN_CUPERTINO_UI_URL
     "https://pub.dev/api/archives/cupertino_ui-${MATERIAL3_PIN_CUPERTINO_UI_VERSION}.tar.gz")
 
+# What the shapes of Material 3 Expressive (src/material3/polygon) need below material_ui, each
+# for a few lines. The package vector_math on pub.dev, at the version that material_ui above
+# resolves to in tools/golden and tools/polygon_reference (their pubspec.lock): the two
+# operations of its Matrix4 by which some shapes are turned and scaled. References name it
+# ("vector_math 2.4.4: lib/src/vector_math_64/matrix4.dart:923"). And the Dart SDK that the
+# Flutter SDK above brings (its bin/cache/dart-sdk/version): the sort of a list, by which a
+# morph orders the corners it maps ("dart sdk 3.13.7: sdk/lib/internal/sort.dart:64", below
+# the root of its repository, https://github.com/dart-lang/sdk, at the tag of that version).
+set(MATERIAL3_PIN_VECTOR_MATH_VERSION "2.4.4")
+set(MATERIAL3_PIN_VECTOR_MATH_URL
+    "https://pub.dev/api/archives/vector_math-${MATERIAL3_PIN_VECTOR_MATH_VERSION}.tar.gz")
+set(MATERIAL3_PIN_DART_SDK_VERSION "3.13.7")
+set(MATERIAL3_PIN_DART_SDK_URL
+    "https://github.com/dart-lang/sdk/archive/refs/tags/${MATERIAL3_PIN_DART_SDK_VERSION}.tar.gz")
+
 # Material's library for Android views, material-components-android: the origin of components
 # that material_ui does not have (docs/decisions/0025). References name it
 # ("mdc-android: lib/java/com/google/android/material/listitem/ListItemLayout.java:212",

@@ -27,7 +27,9 @@ import 'pages/filter_chip_page.dart';
 import 'pages/floating_action_button_page.dart';
 import 'pages/icons_page.dart';
 import 'pages/list_tile_page.dart';
+import 'pages/loading_indicator_page.dart';
 import 'pages/material_banner_page.dart';
+import 'pages/material_shapes_page.dart';
 import 'pages/menu_page.dart';
 import 'pages/motion_page.dart';
 import 'pages/multiline_text_field_page.dart';
@@ -93,7 +95,9 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   ),
   GalleryPage('Icons', (_) => const IconsPage()),
   GalleryPage('List Tile', (_) => const ListTilePage()),
+  GalleryPage('Loading Indicator', (_) => const LoadingIndicatorPage()),
   GalleryPage('Material Banner', (_) => const MaterialBannerPage()),
+  GalleryPage('Material Shapes', (_) => const MaterialShapesPage()),
   GalleryPage('Menu', (_) => const MenuPage()),
   GalleryPage('Motion', (_) => const MotionPage()),
   GalleryPage('Multiline Text Field', (_) => const MultilineTextFieldPage()),

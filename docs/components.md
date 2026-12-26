@@ -7,12 +7,12 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `FilterChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `FilterChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
-| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](#components). `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" in [Material 3 Expressive](expressive.md), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
+| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" in [Material 3 Expressive](expressive.md), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
 | Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
@@ -922,6 +922,68 @@ Column {
   ```
 
   Without an `elevation` it ends in a line (`dividerColor`), with one in a shadow and 10 of room.
+- **LoadingIndicator:** the loading indicator of Material 3 Expressive, for a short wait: a
+  shape that morphs from one shape of `MaterialShapes` to the next while it turns. Like the
+  progress indicators it is on Qt's `ProgressBar`: `indeterminate: true` is the original's
+  indicator without a value, and `value` with `from` and `to` is its value.
+
+  ```qml
+  LoadingIndicator { indeterminate: true }
+  LoadingIndicator { contained: true; value: download.progress }
+  ```
+
+  It is 48 by 48 unless it is given a size, and the shape takes 38 of the 48 of its shorter
+  side, in the middle (`indicatorItem` is that square). `contained` puts a container below
+  the shape, the `background`: a circle at that size, with half circles at its ends where
+  the indicator is no square. `color` is the shape's, `primary`, on a container
+  `onPrimaryContainer`; `containerColor` is `primaryContainer`. Indeterminate, it goes to
+  the next shape every 650 ms, by a spring (mass 1, stiffness 200, damping ratio 0.6) that
+  carries it a little beyond the shape and back, with a quarter turn for each morph, and
+  turns once in 4666 ms besides: the soft burst, the cookie of nine sides, the pentagon,
+  the pill, the sunny, the cookie of four sides, the oval, and again. With a value it goes
+  from a circle to the soft burst and turns half a turn against the clock over the range,
+  so that an indicator which follows a pull can become indeterminate at 1 without a jump.
+  `polygons` gives it other shapes, at least two values of `MaterialShapes`. When it
+  becomes indeterminate, or gets other shapes, it begins with the first shape at the turn it
+  was drawn at. The animation runs only while the indicator is indeterminate and visible,
+  also of a disabled one, and goes on from where it stood. The original has one set of defaults for it,
+  whatever the variant of the theme, so it is the same with `Theme.Material3` and
+  `Theme.Material3Expressive`. For assistive technology it is a progress bar with its value
+  and, indeterminate, an indicator; its name is `Accessible.name`, the original's
+  `semanticsLabel`. Not ported: `constraints` (it has the size it is given),
+  `containerShape` (an app replaces `background`), shapes that are not of `MaterialShapes`,
+  and the component theme `LoadingIndicatorTheme`.
+- **MaterialShape and MaterialShapes:** `MaterialShapes` names the 35 shapes of Material 3
+  Expressive (`MaterialShapes.Circle`, `.Square`, `.Slanted`, `.Arch`, `.SemiCircle`,
+  `.Oval`, `.Pill`, `.Triangle`, `.Arrow`, `.Fan`, `.Diamond`, `.ClamShell`, `.Pentagon`,
+  `.Gem`, `.Sunny`, `.VerySunny`, `.Cookie4Sided`, `.Cookie6Sided`, `.Cookie7Sided`,
+  `.Cookie9Sided`, `.Cookie12Sided`, `.Clover4Leaf`, `.Clover8Leaf`, `.Burst`,
+  `.SoftBurst`, `.Boom`, `.SoftBoom`, `.Flower`, `.Puffy`, `.PuffyDiamond`, `.Ghostish`,
+  `.PixelCircle`, `.PixelTriangle`, `.Bun`, `.Heart`), and `MaterialShape` is an item that
+  fills one with a `color`, which has no default: what the original draws for a
+  `ShapeDecoration` with a color and a `MaterialShapeBorder`.
+
+  ```qml
+  MaterialShape {
+      width: 48
+      height: 48
+      shape: MaterialShapes.Cookie9Sided
+      color: Theme.colorScheme.primaryContainer
+  }
+  ```
+
+  The shape is a square of the item's shorter side in its middle; `squash`, from 0 to 1,
+  gives it that much of the item's own sides. With an `endShape` the item is on the way
+  between two shapes, at `progress`, 0 the shape and 1 the end shape, which an app animates
+  as it likes; the morph between two shapes is made when it is first asked for, and the
+  last 20 are kept. The item has the size it is given, takes no input and tells assistive
+  technology nothing. For C++ code the shapes are values: `RoundedPolygon` with the
+  original's ways of making one (`fromVertices()`, `circle()`, `rectangle()`, `star()`,
+  `pill()`, `pillStar()`), `Morph` with `toCubics(progress)`, and
+  `MaterialShapes::polygon()` (`polygon/roundedpolygon.h`, `polygon/morph.h`,
+  `polygon/materialshapes.h`); every number of them is the original's, see
+  [tools/polygon_reference](../tools/polygon_reference/README.md). Not ported: the `side`
+  of the border, a stroke along the outline, and shapes of an app's own in QML.
 - **RefreshIndicator:** pull to refresh. It lies over a list, takes no press, and brings a circle
   while the list is pulled down at its start. Let go past two thirds of the way (a sixth of the
   list's height) it asks for the refresh, and turns until the app calls `finish()`:

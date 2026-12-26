@@ -167,6 +167,10 @@ Each is stated where the code is, with its sources; the file is named here.
 - **CheckBox:** a mouse's hover shows on every platform. On ios and android the source
   shows it only after a key was pressed (or with a mouse connected from the start): its
   focus highlight mode, which the style does not have (`src/material3/checkbox/CheckBox.qml`).
+- **The check mark of `CheckBox` and `FilterChip`** is drawn as the filled outline of its
+  stroke, which Qt's renderer for curves smooths at its ends as along its sides, where it
+  would cut the ends of a stroke hard along the pixels; that is about 0.7 % more ink than
+  the stroke.
 - **What iOS is told:** Qt tells the value of a `CheckBox` and a `Switch`, 1 or 0, as the original
   does, and not that they are switches. A list tile is named there by its title and its subtitle,
   as the original's; an app that sets `Accessible.name` itself puts in what belongs to it, for a
@@ -291,6 +295,22 @@ Each is stated where the code is, with its sources; the file is named here.
 - **RefreshIndicator:** over a plain `Flickable` the pull is the way of the content, half of the
   finger's, also on Android. Without `noSpinner`, `adaptive` and `triggerMode`
   (`src/material3/refreshindicator/RefreshIndicator.qml`).
+- **LoadingIndicator:** without `indeterminate: true` it shows the value 0, a circle, as Qt's
+  `ProgressBar` has a value; the original's indicator without arguments is indeterminate. An
+  indicator that is hidden stands still and goes on from where it stood when it is seen
+  again; the original's, hidden by what stops its ticker, counts the time on and is drawn
+  where it would have been. For assistive
+  technology the value is Qt's, the number between `from` and `to`; the original tells whole
+  percents between 0 and 100, and its role of a spinner is Qt's `Indicator`. The edge of the
+  shape is that of Qt's renderer for curves. Its points are handed to that renderer with six
+  digits behind the point, a millionth of a pixel. A list of `polygons` with one shape, or
+  with a number that is no shape, gives the default shapes and a warning, where the
+  original asserts.
+- **MaterialShape, and the shapes in C++:** what the original throws an `ArgumentError` for
+  (a polygon of two vertices, a star whose inner radius is not below its radius, a morph of
+  a shape without a size) prints a warning here and gives the shape of no size, or a morph
+  without curves: the module has no exceptions. The item's `color` is the decoration's; a
+  stroke along the outline, the border's `side`, is not drawn.
 - **ScrollIndicator:** the original shortens its bar by all of the window's insets, also where the
   list does not reach under them; here it is by the part that lies over the bar
   (`src/material3/scrollbar/ScrollIndicator.qml`).
@@ -460,10 +480,7 @@ Each is stated where the code is, with its sources; the file is named here.
     other drawn. Compose's box does not shrink on its way, and its colors go through the
     Oklab color space. The mark is drawn in the original's two strokes, each over half of
     the spring's way, so at the half it stands at the corner of the check, where Compose's,
-    drawn by the length of its path, is already on the long stroke. On its last frames the
-    stroke that is drawn can be behind the mark's geometry by less than a device pixel
-    (found by the comparison with Compose; the geometry follows the spring exactly, the
-    cause in the drawing is open).
+    drawn by the length of its path, is already on the long stroke.
   - `RadioButton`: Compose draws its dot smaller by half the ring's stroke; the radii are the
     original's. So on the same spring Compose's dot is seen later and gone earlier.
   - `TabBar`: Compose's indicator does not follow the pages under a finger, and its tab row

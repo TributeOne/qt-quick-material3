@@ -4360,6 +4360,126 @@
       ]
     },
     {
+      "id": "loading_indicator/determinate_0",
+      "size": [
+        96,
+        96
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "loading_indicator/determinate_50",
+      "size": [
+        96,
+        96
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "loading_indicator/determinate_100",
+      "size": [
+        96,
+        96
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "loading_indicator/contained_determinate_50",
+      "size": [
+        96,
+        96
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "loading_indicator/indeterminate",
+      "size": [
+        96,
+        96
+      ],
+      "states": [
+        "indeterminate-0100",
+        "indeterminate-0325",
+        "indeterminate-0650",
+        "indeterminate-1000",
+        "indeterminate-3000"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "loading_indicator/contained_indeterminate",
+      "size": [
+        96,
+        96
+      ],
+      "states": [
+        "indeterminate-0325"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
       "id": "refresh_indicator/pulled",
       "size": [
         160,

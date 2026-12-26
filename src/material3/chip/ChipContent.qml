@@ -130,6 +130,8 @@ Item {
     // (C:2113-2117)
     readonly property color checkmarkStrokeColor: root.lerpColor("#00000000", root.checkmarkColor, motion.checkmarkFade)
     readonly property list<point> checkmarkPoints: root.checkmarkShown && motion.checkmarkProgress > 0 ? root.checkPoints(motion.checkmarkProgress, layout.checkmarkSize) : []
+    // What the stroke along them covers, the shape that is filled (checkbox/checkmarkoutline.h)
+    readonly property list<point> checkmarkOutline: CheckMarkOutline.of(root.checkmarkPoints, root.checkmarkStrokeWidth / 2)
 
     // The avatar the content has made a child of the slot, to let go of it when it is replaced
     property Item adoptedAvatar: null
@@ -267,23 +269,24 @@ Item {
                 // it means nothing by itself: the control tells that it is selected
                 Accessible.ignored: true
 
+                // The stroke of the check mark with Paint's defaults, butt caps and miter
+                // joins (C:2119-2122), drawn as the filled outline of that stroke and not
+                // as a stroke of the shape, whose ends Qt does not smooth
+                // (checkbox/checkmarkoutline.h)
                 Shape {
                     anchors.fill: parent
                     visible: root.checkmarkPoints.length > 0
-                    // The renderer that draws the stroke with antialiased edges, as the
+                    // The renderer that draws the mark with antialiased edges, as the
                     // source's is drawn
                     preferredRendererType: Shape.CurveRenderer
 
                     ShapePath {
-                        fillColor: "transparent"
-                        strokeColor: root.checkmarkStrokeColor
-                        strokeWidth: root.checkmarkStrokeWidth
-                        capStyle: ShapePath.FlatCap
-                        joinStyle: ShapePath.MiterJoin
-                        miterLimit: 4
+                        fillColor: root.checkmarkStrokeColor
+                        strokeColor: "transparent"
+                        strokeWidth: -1
 
                         PathPolyline {
-                            path: root.checkmarkPoints
+                            path: root.checkmarkOutline
                         }
                     }
                 }

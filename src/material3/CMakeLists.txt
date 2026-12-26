@@ -32,8 +32,13 @@ set(material3_header_names "")
 # built and found at run time as qrc:/qt/qml/Material3/<part>/<file>.qsb.
 # NO_FP_CONTRACT_SOURCES: those of SOURCES in which no multiplication and addition may become
 # one fused operation, for arithmetic that has to round as the source's does: compiled with
-# -ffp-contract=off by GCC and Clang, whatever the flags of the build say before it. Another
-# compiler gets nothing from here; such a file also says so itself (a pragma).
+# -ffp-contract=off, whatever the flags of the build say before it, by the compilers that
+# take the option in that spelling: GCC, Clang, Apple's Clang and Intel's compiler on LLVM
+# with their command line of GCC's kind. Clang with the command line of MSVC's kind (clang-cl)
+# gets the same option through its pass-through, /clang:-ffp-contract=off. Only Apple's Clang
+# was tried; the other spellings are those of the compilers' documentation. MSVC and Intel's
+# compiler with MSVC's command line get nothing from here; such a file also says so itself
+# (a pragma), which is all there is for them.
 function(material3_add_part)
     cmake_parse_arguments(PARSE_ARGV 0 arg "" "" "SOURCES;QML_FILES;QML_SINGLETONS;RESOURCES;QML_DEPENDENCIES;PUBLIC_LIBRARIES;PRIVATE_LIBRARIES;OBJECT_LIBRARIES;SHADERS;NO_FP_CONTRACT_SOURCES")
     if(arg_UNPARSED_ARGUMENTS)
@@ -56,8 +61,15 @@ function(material3_add_part)
                 "which is not among the SOURCES of the part '${part}'")
         endif()
         # after the options of the target on the command line, so it wins over them
+        if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+            # clang-cl hands what follows /clang: to Clang's own driver
+            set(no_fp_contract "$<$<CXX_COMPILER_ID:Clang>:/clang:-ffp-contract=off>")
+        else()
+            set(no_fp_contract
+                "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang,IntelLLVM>:-ffp-contract=off>")
+        endif()
         set_source_files_properties("${part}/${file}" PROPERTIES COMPILE_OPTIONS
-            "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-ffp-contract=off>")
+            "${no_fp_contract}")
     endforeach()
 
     foreach(file IN LISTS arg_QML_FILES arg_QML_SINGLETONS)

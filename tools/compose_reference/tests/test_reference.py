@@ -1,11 +1,17 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Tests of what is checked in below reference/: the original's tracks and the expectations."""
 
+import dataclasses
+import math
 import os
 import unittest
 
-from m3series.compare import compare_tracks, load_expectations, parse_expectations, time_zero
+from m3series.compare import (
+    CLAMPED, compare_tracks, load_expectations, parse_expectations, time_zero)
 from m3series.series import QUANTITIES, load_track
+
+from .synthetic import course, overshoot
+from .test_compare import FRAMES, expectations, track as one_part
 
 REFERENCE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "reference")
 
@@ -17,6 +23,94 @@ def places():
         for name in sorted(os.listdir(os.path.join(REFERENCE, component))):
             found.append((f"{component}/{name}", os.path.join(REFERENCE, component, name)))
     return found
+
+
+def fails_by_going_beyond_its_ends(track, result):
+    """Whether the deviation of a track against itself is the one that is allowed: the
+    normalized check, and nothing else, of a quantity kept between its ends
+    (normalized-clamped) whose reference goes beyond one of them by more than half a device
+    pixel. A candidate that did the same would deviate, so the track does. An entry of that
+    mode on a quantity without a course, a jump and every other finding are none of it."""
+    if (result.mode != CLAMPED or result.verdict != "deviation" or result.message
+            or result.jumps or result.normalized is None or result.normalized.passed):
+        return False
+    values = [value for value in track.parts[result.part][result.quantity]
+              if value is not None]
+    low, high = sorted((values[0], values[-1]))
+    beyond = 0.5 / track.dpr
+    return max(values) > high + beyond or min(values) < low - beyond
+
+
+def fails_by_resting_elsewhere(result):
+    """Whether the deviation of a track against itself is that of a time-framed quantity
+    whose expectation says where the candidate rests ("restsAtMs"): the original rests at
+    another time, which is what the entry is there for. The begin and everything else
+    have to hold."""
+    frame = result.time_frame
+    return (result.verdict == "deviation" and frame is not None
+            and frame.rest_stated_ms is not None and frame.first_later == 0
+            and frame.rest_later == 0 and abs(frame.rest_off) > frame.limit
+            and result.worst.startswith("time frame: begins in the same frame"))
+
+
+class SelfPassRuleTest(unittest.TestCase):
+    """What a checked-in track may fail by against itself."""
+
+    ENTRY = {"thumb.x": {"mode": CLAMPED, "reason": "no overshoot on purpose"}}
+
+    def against_itself(self, xs, data=None):
+        track = one_part(xs, source="compose")
+        result = compare_tracks(track, track, expectations(data or self.ENTRY))
+        return track, result.result("thumb", "x")
+
+    def test_a_reference_that_goes_beyond_its_end_may_fail_by_that(self):
+        # slowly, by a tenth of its way: no step beyond the end is a jump
+        def gentle(t):
+            return 1 - math.exp(-3 * t) * math.cos(4 * t)
+
+        track, x = self.against_itself(course(gentle, FRAMES, 8.0, 20.0))
+        self.assertEqual((x.verdict, x.jumps), ("deviation", ()))
+        self.assertTrue(fails_by_going_beyond_its_ends(track, x))
+
+    def test_an_entry_on_a_quantity_without_a_course_is_not_excused(self):
+        # there and back: "the reference ends where it begins", in every comparison
+        back = [8.0 + 20 * math.sin(math.pi * min(1.0, index / 20)) for index in range(FRAMES)]
+        track, x = self.against_itself(back)
+        self.assertEqual(x.verdict, "deviation")
+        self.assertFalse(fails_by_going_beyond_its_ends(track, x))
+        # nor is one on a quantity that does not move at all
+        track, x = self.against_itself([8.0] * FRAMES)
+        self.assertFalse(fails_by_going_beyond_its_ends(track, x))
+
+    def test_a_jump_and_another_mode_are_not_excused(self):
+        # so far beyond its end within a frame that the kept progress steps otherwise
+        leaping = [8.0, 8.0, 12.0, 20.0, 60.0, 28.0] + [28.0] * (FRAMES - 6)
+        track, x = self.against_itself(leaping)
+        self.assertTrue(x.jumps)
+        self.assertFalse(fails_by_going_beyond_its_ends(track, x))
+        plain = {"thumb.x": {"mode": "normalized", "reason": "r"}}
+        track, x = self.against_itself(course(overshoot, FRAMES, 8.0, 20.0), plain)
+        self.assertFalse(fails_by_going_beyond_its_ends(track, x))
+
+
+    def test_a_stated_rest_may_fail_by_the_rest_alone(self):
+        widths = [8.0 + min(12.0, 0.75 * max(0, index - 3)) for index in range(FRAMES)]
+        track = one_part([20.0] * FRAMES, widths=widths, source="compose")
+        entry = {"mode": "skip", "timeFrame": True, "restsAtMs": 64, "reason": "r"}
+        result = compare_tracks(track, track, expectations({"thumb.width": entry}))
+        width = result.result("thumb", "width")
+        self.assertEqual(width.verdict, "deviation")
+        self.assertTrue(fails_by_resting_elsewhere(width))
+        # a rest that is as stated passes, and a deviation of another kind is not excused
+        entry = dict(entry, restsAtMs=128)
+        result = compare_tracks(track, track, expectations({"thumb.width": entry}))
+        self.assertTrue(result.passed)
+        self.assertFalse(fails_by_resting_elsewhere(result.result("thumb", "width")))
+        other = one_part([20.0] * FRAMES, widths=[8.0] + widths[:-1])
+        entry = {"mode": "skip", "timeFrame": True, "reason": "r"}
+        late = compare_tracks(track, dataclasses.replace(other, source="compose"),
+                              expectations({"thumb.width": entry}), align=False)
+        self.assertFalse(fails_by_resting_elsewhere(late.result("thumb", "width")))
 
 
 class ReferenceTest(unittest.TestCase):
@@ -55,12 +149,19 @@ class ReferenceTest(unittest.TestCase):
                     expectations = load_expectations(path, list(track.parts))
                 else:
                     expectations = parse_expectations(None, list(track.parts))
-                result = compare_tracks(track, track, expectations)
-                # A quantity whose reference is kept between its ends (normalized-clamped)
-                # is the one thing a track may fail against itself: where the original
-                # goes beyond its end, a candidate that did the same would deviate
+                # a stated shift moves the candidate against the reference: against
+                # itself the track is compared without it
+                result = compare_tracks(track, track,
+                                        dataclasses.replace(expectations, shifts={}))
+                # Two things a track may fail against itself. A quantity whose reference
+                # is kept between its ends (normalized-clamped), and only by its
+                # normalized check: where the original goes beyond its end, a candidate
+                # that did the same would deviate. And a time-framed quantity whose
+                # expectation says where the candidate rests, by that rest alone: the
+                # original rests at another time
                 beyond = [r for r in result.results
-                          if r.verdict == "deviation" and r.mode == "normalized-clamped"]
+                          if fails_by_going_beyond_its_ends(track, r)
+                          or fails_by_resting_elsewhere(r)]
                 others = [r.worst for r in result.results
                           if r.verdict == "deviation" and r not in beyond]
                 self.assertEqual(others, [])

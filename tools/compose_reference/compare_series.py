@@ -83,7 +83,12 @@ Inputs:
     A quantity's mode is all (the default), normalized, normalized-clamped (the
     reference's progress kept between 0 and 1, for a port that does not go beyond its end on
     purpose) or skip; a skipped quantity with "timeFrame": true is still compared by when it
-    begins to change and from when on it rests.
+    begins to change and from when on it rests, and with "restsAtMs": N its rest is judged
+    against N ms after time zero, where the candidate is expected to rest, in the place of
+    the reference's rest. "shift": -1, 0 or 1 in an entry states the frames the candidate
+    of that part is compared later, in the place of the search of step 2; the reports
+    name the entry.
+    A part that one side has alone is an absence whatever of its box is skipped.
     "<part>.presence" has the modes longer, earlier (the candidate shows the part before
     the reference does) and shorter (the candidate is without it before the reference is),
     each bounded by untilMs after time zero.
@@ -146,8 +151,9 @@ Verdicts of a pair, with --reference-root:
   not-captured     without --capture: the candidate root has no series at that place
   not-implemented  with --capture: the capture program has no such scene yet; does not fail
   failed           the pair could not be compared (unreadable, not two plays of the same
-                   thing), or the capture program reported a failure, skipped the capture or
-                   did not mention the track at all ("no result")
+                   thing, or an error of the comparison itself, which is named and does not
+                   end the run), or the capture program reported a failure, skipped the
+                   capture or did not mention the track at all ("no result")
 
 Output of one pair:
   The numbers of frames, the lead-ins and the shift; one line per part and quantity: verdict
@@ -275,7 +281,8 @@ def _time_frame_json(frame):
     return {"passed": frame.passed, "limit": frame.limit,
             "reference": {"first": frame.reference_first, "rest": frame.reference_rest},
             "candidate": {"first": frame.candidate_first, "rest": frame.candidate_rest},
-            "firstLater": frame.first_later, "restLater": frame.rest_later}
+            "firstLater": frame.first_later, "restLater": frame.rest_later,
+            "restsAtMs": frame.rest_stated_ms, "restOff": frame.rest_off}
 
 
 def report_json(reference, candidate, comparison, expectations, info):
@@ -305,8 +312,11 @@ def report_json(reference, candidate, comparison, expectations, info):
             "candidate": {"leadIn": alignment.candidate_zero,
                           "firstFrame": alignment.candidate_start},
             "parts": {
-                part: {"own": placed.own, "shift": placed.shift, "compared": placed.length,
-                       "tail": placed.tail,
+                part: {"own": placed.own, "shift": placed.shift,
+                       "shiftStatedBy": placed.stated or None,
+                       "stagger": {"reference": placed.reference_stagger,
+                                   "candidate": placed.candidate_stagger},
+                       "compared": placed.length, "tail": placed.tail,
                        "reference": {"leadIn": placed.reference_zero,
                                      "firstFrame": placed.reference_start},
                        "candidate": {"leadIn": placed.candidate_zero,
@@ -397,16 +407,28 @@ def part_alignment_lines(alignment):
     """The lines of the reports about the parts that have a time zero of their own."""
     lines = []
     for part, placed in alignment.parts.items():
-        if not placed.own:
+        if not placed.own and not placed.stated:
             continue
-        lines.append(
-            f"Lead-in of the part {part}, its own: reference "
-            f"{_lead_in(placed.reference_zero)}, candidate {_lead_in(placed.candidate_zero)}; "
-            f"shift of the candidate {placed.shift:+d} "
-            f"frame{'' if abs(placed.shift) == 1 else 's'}; "
-            f"{_plural(placed.length, 'frame')} compared, from reference frame "
-            f"{placed.reference_start} and candidate frame {placed.candidate_start} on, "
-            f"{placed.tail} of them after the reference's last frame")
+        shift = f"{placed.shift:+d} frame{'' if abs(placed.shift) == 1 else 's'}"
+        if placed.stated:
+            shift += f", stated by the expectation {placed.stated} and not searched"
+        compared = (f"{_plural(placed.length, 'frame')} compared, from reference frame "
+                    f"{placed.reference_start} and candidate frame {placed.candidate_start} "
+                    f"on, {placed.tail} of them after the reference's last frame")
+        if not placed.own:
+            lines.append(f"Shift of the part {part}, which has the scene's time zero: the "
+                         f"candidate {shift}; {compared}")
+            continue
+        line = (f"Lead-in of the part {part}, its own: reference "
+                f"{_lead_in(placed.reference_zero)}, candidate "
+                f"{_lead_in(placed.candidate_zero)}; shift of the candidate {shift}; "
+                f"{compared}")
+        if placed.reference_stagger is not None:
+            line += ("; after the scene's first motion the part starts "
+                     f"{_plural(placed.reference_stagger, 'frame')} later on the reference "
+                     f"and {_plural(placed.candidate_stagger, 'frame')} later on the "
+                     "candidate")
+        lines.append(line)
     return lines
 
 
@@ -805,6 +827,8 @@ def run_single(options):
 
     print(frames_line(comparison.alignment, candidate.step_ms))
     print(alignment_line(comparison.alignment, comparison.tolerances))
+    for line in part_alignment_lines(comparison.alignment):
+        print(line)
     print(tail_line(comparison.alignment))
     if gesture_line(reference):
         print(gesture_line(reference))
@@ -999,6 +1023,10 @@ def run_batch(options):
                              worst=worst_line(comparison), report=f"{place}/report.md")
             except (OSError, ValueError) as error:
                 entry.update(verdict="failed", worst=str(error))
+            except Exception as error:
+                # a fault of the comparison itself: this pair fails, the run goes on
+                entry.update(verdict="failed", worst="an error of the comparison, "
+                             f"{type(error).__name__}: {error}")
         elif status in ("not-implemented", "not-captured"):
             entry.update(verdict=status, worst=message)
         elif status == "failed":

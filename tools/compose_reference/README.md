@@ -319,7 +319,9 @@ python3 tools/compose_reference/compare_series.py \
 
 The exit code is 0 only when every pair passed. A scene the capture program does not have
 yet is listed as `not-implemented` and fails nothing; a series that is missing without
-`--capture` is `not-captured` and fails the run.
+`--capture` is `not-captured` and fails the run. An error of the comparison itself while
+one pair is compared makes that pair `failed`, with the error in its line, and the run
+goes on.
 
 ### Updating the tracks
 
@@ -359,7 +361,7 @@ says so, per part and quantity:
 |---|---|
 | `all` (the default) | The values themselves, the normalized course and jumps |
 | `normalized` | The normalized course and jumps only: for a part that keeps another end position or size than the original |
-| `normalized-clamped` | As `normalized`, with the progress as a share of the way from the first value to the last and the original's kept between 0 and 1: for a quantity that the port keeps between its ends on purpose where the original goes beyond its end and comes back. A port that goes beyond its own end deviates |
+| `normalized-clamped` | As `normalized`, with the progress as a share of the way from the first value to the last and the original's kept between 0 and 1: for a quantity that the port keeps between its ends on purpose where the original goes beyond its end and comes back. A port that goes beyond its own end deviates, and so does one that runs the other way, from the original's end to its begin |
 | `skip` | Nothing; with `"timeFrame": true` the time the quantity takes (below) |
 
 A skipped quantity may still be asked for its time: `{"mode": "skip", "timeFrame": true,
@@ -372,6 +374,51 @@ another way on purpose, in the same time. The row then says passed or deviation,
 four frames. A quantity that changes on one side only deviates. Such a quantity sets time
 zero as a compared one does, so a part of which nothing else is compared still has its
 lead-ins found and its late start judged.
+The quantity also has to go somewhere as the original's does: its range over the port's
+series is at least half of the original's, and where the original's last value differs
+from its first, the port's does too, the same way. A port that hardly changes, or ends
+where it began, deviates. What the values do between the begin and the rest is not judged.
+
+Where the port's quantity is at its end at another time than the original's on purpose,
+the entry says when: `"restsAtMs": 64`, the milliseconds after time zero at which the port
+is expected to rest. The port's rest then has to be within `leadIn` frames of that time,
+earlier or later, in the place of the original's rest, which the row still prints; the
+begin is compared with the original's as before. Compute the number from what moves the
+quantity (the spring, by the port's rule of where it rests or passes a value, on the clock
+of the series) and write the derivation into the reason; never take it from a capture.
+Only an entry with `timeFrame` can have it.
+
+```json
+{
+  "surface.height": { "mode": "skip", "timeFrame": true, "restsAtMs": 64, "reason": "..." }
+}
+```
+
+An entry may also state by how many frames the port of its part is moved against the
+original after the first motions were found, in the place of the search described under
+[Limits](#limits): `"shift": 1` (or `-1`, or `0`).
+
+```json
+{
+  "label.x": { "mode": "normalized", "shift": 1, "reason": "..." }
+}
+```
+
+It is for a part whose first motion is known to be found a frame off on one side: an
+original that moves a part in whole device pixels shows the first step of a slow start
+only in its second frame, so its time zero is found one frame late, and the search, which
+moves the port only when that halves the mean misfit, does not always make up for it. With
+`1` the port's frame after its time zero is beside the original's time zero (the port is
+compared one frame later); with `-1` the port's frame before its time zero is, or, where
+it has none, the original's frame after its time zero is beside the port's time zero. That
+is the sign of the shift the reports print. The shift is that of the part's time zero: all
+quantities of the part, its absences and its presence are compared at that pairing, and no
+shift is searched for the part, so `0` keeps it where the first motions set it. A part with
+a time zero of its own is moved from that; a part with the scene's time zero is moved
+alone and does not count in the search for the scene's shift. Two entries of one part that
+state different shifts make the file invalid; the entry needs a reason in every mode, with
+the numbers that show the frame, and cannot have the mode `skip`. The report says "shift
+of the candidate +1 frame, stated by the expectation label.x and not searched".
 
 A part that the port keeps in the picture for longer than the original, on purpose, has an
 entry for its presence in the place of a quantity:
@@ -390,9 +437,17 @@ entry for its presence in the place of a quantity:
 | `earlier` | The port shows the part before the original's first frame with it, the original not having had it before: for a part the original draws only from a certain size on |
 | `shorter` | The port is without the part before the original is, both having had it in the frame before and the port never having it again: for a part the port takes away as soon as nothing of it is seen |
 
+A part is in a frame or not whatever of its box is compared: absences are found, and an
+entry for the presence holds, also for a part whose four quantities are skipped, with
+`timeFrame` or without.
+
 What lies beyond the bound is an absence with its frame, so a part that never comes or
 never goes on one side is still found, and the other direction always is. In the frames
-of `earlier` and `shorter` nothing is compared: one side has no values there. With
+of `shorter` nothing is compared: one side has no values there. The frames of `earlier`
+are one run up to the original's first frame with the part: frames before a gap of the
+port are an absence, and so are all of them when the port has the part in the first frame
+of its series, before the trigger. There the port's own course is judged, as in the frames
+of `longer` (below). With
 `earlier` the original's first motion is the frame its part appears in, which is later
 than its motion began; its time zero is therefore tried on every earlier frame too, and
 the one is kept with which the courses fit best, if that is less than half the misfit of
@@ -414,8 +469,25 @@ mode but `skip` the steps, judged by the port's own course since the original ha
 there: a step that differs from the port's step before it by more than the jump limit is a
 jump with its frame, the step before the first of these frames being the last one both
 sides have. So a part that goes on shrinking as it shrank has no jump, and one that leaps
-or halts at once while the port alone has it has. The report names the frames and how many were compared. `untilMs` and `reason`
-are needed in every mode. Everything else stays an absence: a part that
+or halts at once while the port alone has it has. The report names the frames and how
+many were compared. `untilMs` and `reason` are needed in every mode.
+
+A step like the one before it does not say where a part goes, so in the frames the port
+has alone every quantity that is not skipped is also judged by the port's own course in
+the frames both sides have. Under `longer` the part is leaving or settling and goes on at
+most as it went: it is never behind its last value of the frames both sides have, against
+the way it went there (last value less first), by more than the floor of one device pixel
+("it goes back"); no step that way is larger than its last step there, with one device
+pixel to spare over all these frames together ("it goes on faster than it went"); and a
+quantity that rested in the frames both sides have stays within a device pixel ("it
+moves"). So a part that slows down, rests or goes on evenly passes, and one that grows
+back, speeds up or drifts off deviates. A part that still moved fast when the original
+lost it may go on at that pace up to the bound: no more is known of it. Under `earlier`
+the part is coming: over these frames and the two after them the port does not turn back
+by more than `absolute` plus the floor once it has gone one way by more than that, the
+sum of its steps is not more than its range over the frames both sides have plus that
+slack, and no step differs from its next one by more than `jump` of that range plus the
+floor. What the part looks like when it is gone after the bound is not judged. Everything else stays an absence: a part that
 goes with the original and comes back, a gap of the original in the middle of its motion,
 an original that shows a part for longer.
 
@@ -427,6 +499,12 @@ wide enough switches a check off: `absolute` (0.5, logical pixels), `normalized`
 `jump` (0.05) as shares of the quantity's range, `travel` (1.0) the range in logical pixels
 below which a quantity has no course, `leadIn` (2) the number of frames the port may start
 later after the trigger than the original.
+
+A checked-in track is compared with itself by the tests, without a stated shift. It may
+fail that in two ways only: by the normalized check of a `normalized-clamped` quantity
+whose original goes beyond its ends (an entry of that mode on a quantity without a course
+fails the tests), and by the rest of a quantity with `restsAtMs`, since the original
+rests at another time, which is what that entry says.
 
 ### Reading the report
 
@@ -477,6 +555,15 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
 
 ### Limits
 
+- A part the port shows for longer (`longer`) is judged in the frames it has alone by its
+  own course: it may not go back and may not go faster than its last step beside the
+  original. One that goes on at exactly that last pace until `untilMs` is not found. For a
+  size that ends near nothing that is about one logical pixel, since a size cannot go
+  below none; for `snack_bar/hide.standard`, whose bar still has height when the
+  original's is gone, it is about 10: a bar that slides on at its last pace passes.
+  The rule hangs on that one last step, so noise of a tenth of a pixel in a capture can
+  raise a false alarm; none shows in the captures so far.
+
 - **Alignment on the first motion.** The two sides need different numbers of frames between
   the trigger and the first frame of the animation. Each side's time zero is the frame
   before the first one that differs from its frame 0 by more than half a device pixel, and
@@ -498,13 +585,22 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   longer selected: two frames), the second part's latency would show as a deviation of
   its course. A part whose first motion on the original lies `leadIn` frames or more after
   the scene's, and which moves on the port too, is set on its own first motion on both
-  sides, and tried a frame earlier and later by itself. The report prints its lead-ins
+  sides, and tried a frame earlier and later by itself; it does not count in the search
+  for the scene's shift. The report prints its lead-ins
   ("Lead-in of the part label, its own: ..."), its frames and times count from there, and
   it has its own late start: "the candidate's part label starts N frames (M ms) later after
   the trigger than the reference's". A part that begins less than `leadIn` frames after
   the scene keeps the scene's time zero: by that much the first motion of a slow start is
-  found late anyway. So a part of the port that is late against the port's other parts by
-  less than the original's own lateness plus that limit does not show.
+  found late anyway. Only a part that moves is set so; one that only comes or goes keeps
+  the scene's time zero, and a port that takes it away or shows it at another time has an
+  absence. How long after the scene the part starts, its stagger, is compared and printed
+  for both sides: the original's holds its own latency, so the port's may be shorter by
+  the original's lead-in and `leadIn` frames, and longer by `leadIn` frames ("the
+  candidate's part label starts N frames after the scene's first motion, the reference's
+  M frames: K frames earlier"). So a stagger the port has lost shows once it is longer
+  than the original's lead-in and the limit (5 frames here), and not below that.
+  An entry may state the shift of a part in the place of the search (`"shift"`, under
+  [Expectations](#expectations)).
 - **Quantisation floor.** The original places parts on whole device pixels, so its numbers
   move in steps of a third of a logical pixel. One such step is added to every limit: to
   `absolute` as it is, to `normalized` and `jump` as a share of the original's range. A

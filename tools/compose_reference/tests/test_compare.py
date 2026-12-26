@@ -499,8 +499,9 @@ class PresenceTest(unittest.TestCase):
     def test_in_mode_normalized_the_steps_are_compared_there_and_not_the_values(self):
         xs = reference_course()
         normalized = {"thumb.x": {"mode": "normalized", "reason": "another end"}}
-        # the candidate goes on a little, smoothly, where the reference is held: no finding
-        on = xs[:21] + [xs[20] + 0.2 * step for step in range(1, 5)]
+        # the candidate goes on a little, smoothly, where the reference is held, by less
+        # than a device pixel in all, as it had all but come to rest: no finding
+        on = xs[:21] + [xs[20] + 0.05 * step for step in range(1, 5)]
         result = compare_tracks(self.reference(), self.candidate(25, on),
                                 self.longer(192, **normalized))
         self.assertTrue(result.passed, [r.worst for r in result.results])
@@ -790,7 +791,7 @@ class TimeFrameTest(unittest.TestCase):
     def test_another_course_in_the_same_time_passes(self):
         # the reference's width swings past its end, the candidate's goes another way to
         # another end, both from the first frame of the motion to about its 20th
-        result = self.compare(self.widths(overshoot, lead_in=3), self.widths(ease, travel=5.0))
+        result = self.compare(self.widths(overshoot, lead_in=3), self.widths(ease, travel=8.0))
         self.assertTrue(result.passed, [r.worst for r in result.results])
         width = result.result("thumb", "width")
         self.assertEqual((width.mode, width.verdict), ("skip", "passed"))
@@ -873,7 +874,7 @@ class TimeFrameTest(unittest.TestCase):
         every = {f"thumb.{quantity}": self.ENTRY for quantity in ("x", "y", "width", "height")}
         reference = track(reference_course(lead_in=3), widths=self.widths(lead_in=3),
                           source="compose")
-        candidate = track(reference_course(), widths=self.widths(travel=5.0))
+        candidate = track(reference_course(), widths=self.widths(travel=8.0))
         result = compare_tracks(reference, candidate, expectations(every))
         self.assertTrue(result.passed, [r.worst for r in result.results])
         self.assertEqual((result.alignment.reference_zero, result.alignment.candidate_zero),
@@ -1024,11 +1025,14 @@ class PartAlignmentTest(unittest.TestCase):
         # after their triggers the reference's label starts in frame 6, the candidate's in 9
         result = self.compare(self.scene(3, lead_in=2, source="compose"), self.scene(8))
         self.assertFalse(result.passed)
-        self.assertEqual(len(result.problems), 1)
+        self.assertEqual(len(result.problems), 2)
         self.assertRegex(result.problems[0],
                          "the candidate's part label starts 3 frames .* later")
+        # and after the scene's first motion: 8 frames where the reference's starts 3
+        self.assertRegex(result.problems[1], "label starts 8 frames after the scene's first "
+                         r"motion, the reference's 3 frames: 5 frames later \(limit 2")
         # within the limit it is none
-        result = self.compare(self.scene(3, lead_in=2, source="compose"), self.scene(7))
+        result = self.compare(self.scene(3, lead_in=2, source="compose"), self.scene(5))
         self.assertEqual(result.problems, [])
 
     def test_a_displaced_frame_of_such_a_part_is_a_jump_with_its_frames(self):

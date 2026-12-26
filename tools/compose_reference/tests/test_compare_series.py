@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 import compare_series
 from m3compare.png import read_png
@@ -670,6 +671,28 @@ class BatchTest(unittest.TestCase):
 
     def verdicts(self):
         return {entry["id"]: entry["verdict"] for entry in self.summary()["pairs"]}
+
+    def test_an_error_while_comparing_one_pair_fails_that_pair_and_the_run_goes_on(self):
+        self.originals()
+        root = self.candidates()
+        compare_pair = compare_series.compare_pair
+
+        def failing(reference_path, *arguments, **options):
+            if "on.standard" in reference_path:
+                raise TypeError("unsupported operand type(s) for -: 'float' and 'NoneType'")
+            return compare_pair(reference_path, *arguments, **options)
+
+        with unittest.mock.patch.object(compare_series, "compare_pair", failing):
+            code, out, err = self.compare("--candidate-root", root)
+        self.assertEqual(code, 1)
+        verdicts = self.verdicts()
+        self.assertEqual(verdicts["switch/on.standard"], "failed")
+        self.assertEqual(sorted(set(verdicts.values())), ["failed", "passed"])
+        self.assertEqual(list(verdicts.values()).count("failed"), 1)
+        entry = [e for e in self.summary()["pairs"] if e["id"] == "switch/on.standard"][0]
+        self.assertEqual(entry["worst"], "an error of the comparison, TypeError: unsupported "
+                         "operand type(s) for -: 'float' and 'NoneType'")
+        self.assertIn("switch/on.standard  failed", out)
 
     def test_write_tracks_writes_one_track_per_series_and_names_tracks_without_series(self):
         stale = self.path("reference", "slider", "drag.standard")

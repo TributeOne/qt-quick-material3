@@ -70,7 +70,9 @@ carry a header saying so:
   `dialog.dart`); the rest of them comes from material-components-android, below
 - `src/material3/buttons/FloatingActionButton.qml`
 - `src/material3/buttons/buttonsizevariant.h`, `src/material3/buttons/buttonshapevariant.h`,
-  `src/material3/buttons/expressivelabelbutton.h`, `src/material3/buttons/ButtonToggle.qml`,
+  `src/material3/buttons/iconbuttonwidthvariant.h`,
+  `src/material3/buttons/expressivelabelbutton.h`,
+  `src/material3/buttons/expressiveiconbutton.h`, `src/material3/buttons/ButtonToggle.qml`,
   `src/material3/buttons/buttonshapemotion.h`, `src/material3/buttons/buttonshapemotion.cpp`
   (the last two with the framework)
 - `src/material3/card/Card.qml`

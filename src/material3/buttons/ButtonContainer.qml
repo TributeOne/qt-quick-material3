@@ -44,14 +44,16 @@ import Material3
 //   the outline, the shadow and the state layers (ButtonInk) are made when there is something
 //   of them to see, and stay. The elevation and the outline's color are on their way as if
 //   they had been there.
-// - A label button of Material 3 Expressive has another shape while it is pressed and while
-//   it is selected. It gives the shape of its state (expressiveShape) while it has that
+// - A label button or an IconButton of Material 3 Expressive has another shape while it is
+//   pressed and while it is selected. It gives the shape of its state (expressiveShape) while it has that
 //   form: the container then goes there over 200 ms as the source's Material does
 //   (material.dart:870-927; buttonshapemotion.h), from the shape it shows, the outline and
 //   the shadow with it, while the state layers have the new shape at once, as the InkWell
 //   has it (button_style_button.dart:596). What moves the shape (shapeMotion) is made with the
 //   first change that moves, and stays until the level changes. Shown at once, without a way: the shape a button is
-//   made with, and the shape of another level, as everything else of a level is; a button
+//   made with, and the shape of another level, as the sizes and the fill of a level are (the
+//   color of the outline and the elevation go to those of another level over their 200 ms,
+//   as they go to those of another state, and as the source's Material lets them); a button
 //   that is made without a parent and given one later comes to the level of its theme only
 //   then.
 // - The shape is the container's own to show only while nobody else has set it: a radius
@@ -62,7 +64,8 @@ import Material3
 // - A FilledButton or an OutlinedButton of Material 3 Expressive that is checkable is a
 //   toggle button (toggles). What tells assistive technology so (ButtonToggle) is made when
 //   such a button is first checkable; with Theme.Material3 a checkable button is what Qt
-//   Quick Controls makes of it.
+//   Quick Controls makes of it. An IconButton tells of its selection by itself, in both
+//   levels, and does not set toggles.
 // - The control gives the container no id: a delegate with an id is made also where an app
 //   replaces it (Qt Quick Controls defers a delegate only while nothing names it), so the
 //   container watches by itself what it has to follow.

@@ -2,7 +2,9 @@
 // Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its FloatingActionButton.extended
 // (floating_action_button.dart:251) with the Material 3 defaults
-// (generated/fab_defaults_m3.g.dart) on its RawMaterialButton (button.dart).
+// (generated/fab_defaults_m3.g.dart) on its RawMaterialButton (button.dart), and with the
+// Material 3 Expressive defaults (generated/fab_defaults_m3e.g.dart) on its
+// ButtonStyleButton (button_style_button.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
@@ -58,6 +60,24 @@ import Material3
 // them; such a page takes the window's, Window.contentItem.SafeArea, as AppBar does. The Scaffold
 // also never makes the button wider than itself (scaffold.dart:1273).
 //
+// With Theme.styleVariant Theme.Material3Expressive the button is what the source builds
+// then (floating_action_button.dart:536-541, 553-608): a ButtonStyleButton with the
+// Expressive defaults. The references E are lines of generated/fab_defaults_m3e.g.dart.
+// - The padding is 16 at the start and at the end, with and without an icon (E:84-87), and
+//   the label has the text style titleMedium (E:31-32).
+// - The state layer is the foreground color, the app's too, at 0.1 while pressed, 0.08
+//   while hovered and 0.1 while focused (E:48-61), and the press has no highlight of the
+//   theme under its ripple (button_style_button.dart:594-595). The shadow has the color
+//   scheme's shadow color (E:64). The icon's color follows a change over 200 ms as the
+//   label's does (button_style_button.dart:578-582).
+// - The same as with Material 3: 56 high (E:89-103) at the standard density (E:133), the
+//   tap target of the theme (E:136), the icon of 24 (E:105-110) and the gap of 8 (E:28), the
+//   rounded rectangle with corners of 16 in every state (E:124-126), the elevation 6 and 8
+//   under a mouse, a press counting before a hover (E:71-81), and no look of its own for a
+//   disabled button (E:35-45, 75).
+// The button has no sizeVariant and no shapeVariant: the source's Expressive floating action
+// button has neither.
+//
 // Parts, read-only, for measuring and tests: background is the container, labelItem the
 // line of the label and iconItem the square of the icon (null where there is none).
 //
@@ -68,7 +88,8 @@ import Material3
 // StateLayer's on every platform.
 // Not ported: the regular, the small and the large button, isExtended false and the change to
 // it, heroTag, mini, shape, the colors of the states and the elevations as properties, the
-// spacing, padding and text style as properties, the theme, clipBehavior,
+// spacing, padding and text style as properties, the theme (the level is Theme.styleVariant,
+// not that of a FloatingActionButtonTheme), clipBehavior,
 // FloatingActionButtonLocation and its animator, and the way the Scaffold makes the button
 // appear and turn. See also ButtonContainer.qml and ButtonContent.qml.
 T.Button {
@@ -93,8 +114,8 @@ T.Button {
     rightInset: geometry.horizontalInset
     leftPadding: geometry.leftPadding
     rightPadding: geometry.rightPadding
-    // extendedTextStyle (fab_defaults_m3.g.dart:72)
-    font: control.Theme.textTheme.labelLarge.font
+    // extendedTextStyle (fab_defaults_m3.g.dart:72); Expressive: textStyle (E:31-32)
+    font: geometry.expressive ? control.Theme.textTheme.titleMedium.font : control.Theme.textTheme.labelLarge.font
     // The keyboard gives the focus, a tap or a click does not, as in the source
     // (button.dart:391-395). So a text field keeps it, and the on-screen keyboard stays. The
     // template takes it on every platform but macOS (Qt 6.11.3:
@@ -114,10 +135,17 @@ T.Button {
         id: geometry
 
         control: control
-        // extendedPadding: 20, and 16 before an icon (fab_defaults_m3.g.dart:69-70)
-        paddingStart: control.icon.name !== "" ? 16 : 20
-        paddingEnd: 20
-        // RawMaterialButton's own default, which the source leaves (button.dart:70)
+        // floating_action_button.dart:536-538
+        expressive: control.Theme.styleVariant === Theme.Material3Expressive
+        // tapTargetSize: the theme's in both levels (button.dart:420-437; E:136), where
+        // the other buttons of the Expressive level have a padded one
+        padded: control.Theme.tapTargetSize === Theme.Padded
+        // extendedPadding: 20, and 16 before an icon (fab_defaults_m3.g.dart:69-70);
+        // Expressive: padding, 16 at both ends (E:84-87)
+        paddingStart: geometry.expressive || control.icon.name !== "" ? 16 : 20
+        paddingEnd: geometry.expressive ? 16 : 20
+        // RawMaterialButton's own default, which the source leaves (button.dart:70);
+        // Expressive: VisualDensity.standard (E:133)
         densityAdjustment: Qt.point(0, 0)
     }
 
@@ -126,15 +154,16 @@ T.Button {
 
         text: control.text
         font: control.font
-        lineHeight: control.Theme.textTheme.labelLarge.pixelLineHeightFor(control.font.pixelSize)
+        lineHeight: (geometry.expressive ? control.Theme.textTheme.titleMedium : control.Theme.textTheme.labelLarge).pixelLineHeightFor(control.font.pixelSize)
         // the same while disabled (floating_action_button.dart:627-630, 661-665)
         color: control.foregroundColor
         iconName: control.icon.name
-        // iconSize (fab_defaults_m3.g.dart:65)
+        // iconSize (fab_defaults_m3.g.dart:65; E:105-110)
         iconSize: 24
-        // an IconTheme, which is not animated (button.dart:410-411)
-        iconColorFades: false
-        // extendedIconLabelSpacing (fab_defaults_m3.g.dart:22)
+        // an IconTheme, which is not animated (button.dart:410-411); Expressive: an
+        // AnimatedTheme (button_style_button.dart:578-582)
+        iconColorFades: geometry.expressive
+        // extendedIconLabelSpacing (fab_defaults_m3.g.dart:22; E:28)
         spacing: 8
         mirrored: control.mirrored
         overflows: true
@@ -155,24 +184,30 @@ T.Button {
     background: ButtonContainer {
         control: control
         hovered: sensor.hovered
-        // fab_defaults_m3.g.dart:55-57
+        // fab_defaults_m3.g.dart:55-57; the same with Expressive, in every state (E:124-126)
         radius: 16
         color: control.backgroundColor
-        // hoverColor and focusColor (fab_defaults_m3.g.dart:40-42), whatever foregroundColor is
-        overlayColor: control.Theme.colorScheme.onPrimaryContainer
+        // hoverColor and focusColor (fab_defaults_m3.g.dart:40-42), whatever foregroundColor
+        // is. Expressive: the foreground color, the app's too, with its alpha replaced
+        // whatever it is, none included (E:50-59)
+        overlayColor: geometry.expressive ? Qt.rgba(control.foregroundColor.r, control.foregroundColor.g, control.foregroundColor.b, 1) : control.Theme.colorScheme.onPrimaryContainer
         hoverOpacity: 0.08
         focusOpacity: 0.1
         // While pressed the highlight and the ripple have a color each, with their opacity in
         // the alpha: the source gives its button no highlightColor, so it is the theme's
         // (floating_action_button.dart:708-729, ink_well.dart:1076, theme_data.dart:597), and
-        // splashColor is onPrimaryContainer at 0.1 (fab_defaults_m3.g.dart:38)
-        pressedOverlayColor: control.Theme.dark ? "#40cccccc" : "#66bcbcbc"
-        rippleColor: Qt.alpha(control.Theme.colorScheme.onPrimaryContainer, 0.1)
-        pressedOpacity: 1
+        // splashColor is onPrimaryContainer at 0.1 (fab_defaults_m3.g.dart:38). Expressive:
+        // no highlight (button_style_button.dart:595), and the ripple in the color above at
+        // 0.1 (E:51-53)
+        pressedOverlayColor: geometry.expressive ? overlayColor : control.Theme.dark ? "#40cccccc" : "#66bcbcbc"
+        rippleColor: geometry.expressive ? overlayColor : Qt.alpha(control.Theme.colorScheme.onPrimaryContainer, 0.1)
+        pressedOpacity: geometry.expressive ? 0.1 : 1
         // elevation, focusElevation and highlightElevation are 6, hoverElevation 8
-        // (fab_defaults_m3.g.dart:13-16); a press counts before a hover (button.dart:332-348)
+        // (fab_defaults_m3.g.dart:13-16); a press counts before a hover (button.dart:332-348).
+        // Expressive: the same numbers in the same order (E:71-81)
         elevation: sensor.hovered && !control.down ? 8 : 6
-        // the theme's shadowColor (button.dart:387, theme_data.dart:565)
-        shadowColor: "#000000"
+        // the theme's shadowColor (button.dart:387, theme_data.dart:565); Expressive: the
+        // color scheme's (E:64)
+        shadowColor: geometry.expressive ? control.Theme.colorScheme.shadow : "#000000"
     }
 }

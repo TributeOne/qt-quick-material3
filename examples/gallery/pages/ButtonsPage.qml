@@ -4,8 +4,8 @@ import QtQuick
 import QtQuick.Layouts
 import Material3
 
-// The buttons: TextButton, FilledButton (also tonal), OutlinedButton and the four variants
-// of IconButton. Each row of label buttons has the button with and without an icon,
+// The buttons: TextButton, FilledButton (also tonal), OutlinedButton, the four variants of
+// IconButton and, at the end, two of FloatingActionButton, with and without an icon. Each row of label buttons has the button with and without an icon,
 // enabled and disabled; the text buttons end with one whose icon stands after the label
 // (iconAlignment); below the outlined ones, one in the error color of the scheme
 // (foregroundColor and sideColor), and a row of label buttons that are toggle buttons: a
@@ -13,10 +13,11 @@ import Material3
 // top counts the clicks. The rows wrap when the window is narrower than a row, as on a
 // phone.
 //
-// The switch at the top gives the label buttons their Material 3 Expressive form
-// (Theme.styleVariant on the page's content), and the two segmented buttons below it
-// choose the size and the shape of that form (sizeVariant, shapeVariant); they do nothing
-// while the switch is off. The icon buttons have no Expressive form yet.
+// The switch at the top gives the buttons their Material 3 Expressive form
+// (Theme.styleVariant on the page's content), and the three segmented buttons below it
+// choose the size and the shape of that form (sizeVariant, shapeVariant) and the width of
+// the icon buttons (iconButtonWidth); they do nothing while the switch is off. A
+// FloatingActionButton has neither sizes nor shapes to choose.
 Item {
     id: root
 
@@ -24,6 +25,7 @@ Item {
     property bool expressive: false
     property int sizeVariant: ButtonSizeVariant.Small
     property int shapeVariant: ButtonShapeVariant.Round
+    property int iconButtonWidth: IconButtonWidthVariant.Standard
 
     // The four variants of the icon button
     component IconRow: Flow {
@@ -60,6 +62,9 @@ Item {
 
                 objectName: iconRow.objectName + modelData.name
                 variant: modelData.variant
+                sizeVariant: root.sizeVariant
+                iconButtonWidth: root.iconButtonWidth
+                shapeVariant: root.shapeVariant
                 enabled: iconRow.buttonsEnabled
                 checkable: iconRow.checkable
                 text: qsTr("Bookmark")
@@ -151,6 +156,27 @@ Item {
 
                 ButtonSegment {
                     label: qsTr("Square")
+                }
+            }
+
+            SegmentedButton {
+                id: widthButton
+
+                objectName: "widthButton"
+                enabled: root.expressive
+                selected: [root.iconButtonWidth]
+                onSelectionChanged: selection => root.iconButtonWidth = selection[0]
+
+                ButtonSegment {
+                    label: qsTr("Narrow")
+                }
+
+                ButtonSegment {
+                    label: qsTr("Standard")
+                }
+
+                ButtonSegment {
+                    label: qsTr("Wide")
                 }
             }
 
@@ -430,6 +456,31 @@ Item {
             IconRow {
                 objectName: "iconButtonToggle"
                 checkable: true
+            }
+
+            PageText {
+                Layout.topMargin: 8
+                text: qsTr("FloatingActionButton")
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                // room for the shadows
+                Layout.bottomMargin: 8
+                spacing: 16
+
+                FloatingActionButton {
+                    objectName: "floatingActionButton"
+                    text: qsTr("Label")
+                    onClicked: ++root.clicks
+                }
+
+                FloatingActionButton {
+                    objectName: "floatingActionButtonIcon"
+                    text: qsTr("Label")
+                    icon.name: "add"
+                    onClicked: ++root.clicks
+                }
             }
         }
     }

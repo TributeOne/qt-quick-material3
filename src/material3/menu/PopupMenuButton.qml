@@ -47,12 +47,18 @@ import Material3
 // animation). A button without entries opens nothing (popup_menu.dart:1731-1732).
 //
 // The button is an IconButton (Standard), 40 x 40 with the padding 8 (popup_menu.dart:1379,
-// 1828) and the tap target of the theme around it, with the icon more_horiz where
+// 1828) and the tap target of the theme around it (padded on every platform with
+// Theme.Material3Expressive, as every IconButton's), with the icon more_horiz where
 // Theme.platform is iOS or macOS and more_vert elsewhere (popup_menu.dart:1827;
 // icons.dart:20-31, 84). Its color is the theme's icon color, 0xDD000000 and in a dark
 // theme white (popup_menu.dart:1831; theme_data.dart:622-624; constants.dart:63, 69),
 // which IconButton's state layer follows. An app sets icon.name, iconSize and color as on
-// any IconButton.
+// any IconButton. The padding of 8 and the icon size, the icon theme's 24
+// (popup_menu.dart:1830; flutter: widgets/icon_theme.dart:64-69,
+// widgets/icon_theme_data.dart:51-52), are given to the IconButton as such, so
+// with Theme.Material3Expressive they go before the defaults of a sizeVariant: only the
+// minimum size of the container follows it, 40 by 40 for the small and the extra small
+// button and 96 by 96 for a large one, with the icon of 24 in its middle.
 //
 // Where the menu opens (showButtonMenu(), which a click calls): over the button's whole
 // box, the tap target included (popup_menu.dart:1708-1714), its top at the box's top. Its
@@ -213,6 +219,15 @@ IconButton {
 
     icon.name: control.Theme.platform === Theme.IOS || control.Theme.platform === Theme.MacOS ? "more_horiz" : "more_vert"
     color: control.Theme.dark ? "#ffffff" : "#dd000000"
+    // iconSize: widget.iconSize ?? popupMenuTheme.iconSize ?? iconTheme.size
+    // (popup_menu.dart:1830), the size of the icon theme (flutter:
+    // widgets/icon_theme_data.dart:51-52)
+    iconSize: 24
+    // padding: widget.padding (popup_menu.dart:1379, 1828)
+    leftPadding: 8
+    rightPadding: 8
+    topPadding: 8
+    bottomPadding: 8
     tooltip: qsTr("Show menu")
 
     onClicked: control.showButtonMenu()

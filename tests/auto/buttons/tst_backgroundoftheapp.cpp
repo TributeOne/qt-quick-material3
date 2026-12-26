@@ -9,7 +9,7 @@
 
 #include <memory>
 
-// A label button whose app gives it a background of its own has that one alone: Qt Quick
+// A button whose app gives it a background of its own has that one alone: Qt Quick
 // Controls makes a style's delegate only when it is needed, unless something names it by an
 // id, and then it is made beside the app's and stays, hidden. So the style's container has no
 // id, and nothing of the button reaches for it.
@@ -21,6 +21,8 @@ private slots:
     void initTestCase();
     void onlyTheAppsBackground_data();
     void onlyTheAppsBackground();
+    void iconAndFloatingActionButton_data();
+    void iconAndFloatingActionButton();
 
 private:
     QQuickView m_view;
@@ -87,6 +89,68 @@ void tst_BackgroundOfTheApp::onlyTheAppsBackground()
         button->setProperty("checkable", true);
         QCOMPARE(containersOf(button.get()), own ? 0 : 1);
         QCOMPARE(button->property("background").value<QQuickItem *>(), background);
+    }
+}
+
+// The same of an IconButton of each kind and of a FloatingActionButton, in both levels: the
+// Expressive form reaches for nothing of the style's container either, pressed, selected
+// and through a change of the level
+void tst_BackgroundOfTheApp::iconAndFloatingActionButton_data()
+{
+    QTest::addColumn<QByteArray>("button");
+    QTest::addColumn<bool>("expressive");
+    QTest::addColumn<bool>("toggles");
+    for (const bool expressive : { false, true }) {
+        const char *level = expressive ? "Expressive" : "Material 3";
+        for (const char *variant : { "Standard", "Filled", "FilledTonal", "Outlined" }) {
+            QTest::addRow("IconButton %s, %s", variant, level)
+                    << QByteArray("IconButton { variant: IconButton.") + variant
+                               + "; icon.name: \"add\"; checkable: true"
+                                 "; sizeVariant: ButtonSizeVariant.Medium"
+                                 "; shapeVariant: ButtonShapeVariant.Square"
+                    << expressive << true;
+        }
+        QTest::addRow("FloatingActionButton, %s", level)
+                << QByteArray("FloatingActionButton { text: \"Label\"; icon.name: \"add\"")
+                << expressive << false;
+    }
+}
+
+void tst_BackgroundOfTheApp::iconAndFloatingActionButton()
+{
+    QFETCH(QByteArray, button);
+    QFETCH(bool, expressive);
+    QFETCH(bool, toggles);
+    for (const bool own : { false, true }) {
+        QQmlComponent component(m_view.engine());
+        component.setData(QByteArray("import QtQuick\nimport Material3\nItem { property bool"
+                                     " expressive: ")
+                                  + (expressive ? "true" : "false")
+                                  + "\nTheme.styleVariant: expressive ?"
+                                    " Theme.Material3Expressive : Theme.Material3\n"
+                                  + button + "; objectName: \"button\""
+                                  + (own ? "; background: Rectangle { objectName: \"own\" }" : "")
+                                  + " } }",
+                          QUrl());
+        const std::unique_ptr<QQuickItem> stage(qobject_cast<QQuickItem *>(component.create()));
+        QVERIFY2(stage, qPrintable(component.errorString()));
+        stage->setParentItem(m_view.contentItem());
+        auto *item = stage->findChild<QQuickItem *>(QStringLiteral("button"));
+        QVERIFY(item);
+        const auto *background = item->property("background").value<QQuickItem *>();
+        QVERIFY(background);
+        QCOMPARE(background->objectName(), own ? QStringLiteral("own") : QString());
+        QCOMPARE(containersOf(item), own ? 0 : 1);
+
+        const QPoint at = item->mapToScene({ item->width() / 2, item->height() / 2 }).toPoint();
+        QTest::mouseClick(&m_view, Qt::LeftButton, {}, at);
+        if (toggles)
+            QVERIFY(item->property("checked").toBool());
+        stage->setProperty("expressive", !expressive);
+        QTest::mouseClick(&m_view, Qt::LeftButton, {}, at);
+        stage->setProperty("expressive", expressive);
+        QCOMPARE(containersOf(item), own ? 0 : 1);
+        QCOMPARE(item->property("background").value<QQuickItem *>(), background);
     }
 }
 

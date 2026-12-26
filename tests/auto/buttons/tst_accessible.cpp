@@ -30,6 +30,9 @@ private slots:
     void levelChanges_data();
     void levelChanges();
     void checkableTextButton();
+    void iconButtonInBothLevels_data();
+    void iconButtonInBothLevels();
+    void floatingActionButtonInBothLevels();
 
 private:
     std::unique_ptr<QQuickItem> create(const QByteArray &qml);
@@ -310,6 +313,117 @@ void tst_ButtonsAccessible::checkableTextButton()
     QVERIFY(interface);
     QCOMPARE(interface->role(), QAccessible::CheckBox);
     QVERIFY(interface->state().checkable);
+}
+
+// An IconButton tells the same in both levels, and through a change of the level: the
+// source gives it Semantics(selected: isSelected) whatever the variant is
+// (icon_button.dart:1025), so it is a button, selected while it is a toggle button that is
+// on, of each of its four kinds. Nothing but the button's own bindings tells it: no
+// ButtonToggle is made for it.
+void tst_ButtonsAccessible::iconButtonInBothLevels_data()
+{
+    QTest::addColumn<QByteArray>("variant");
+    QTest::addColumn<bool>("expressive");
+    for (const bool expressive : { false, true }) {
+        const char *level = expressive ? "Expressive" : "Material 3";
+        for (const char *variant : { "Standard", "Filled", "FilledTonal", "Outlined" })
+            QTest::addRow("%s, %s", variant, level) << QByteArray(variant) << expressive;
+    }
+}
+
+void tst_ButtonsAccessible::iconButtonInBothLevels()
+{
+    QFETCH(QByteArray, variant);
+    QFETCH(bool, expressive);
+    const std::unique_ptr<QQuickItem> stage = create(
+            QByteArray("Item { property bool expressive: ") + (expressive ? "true" : "false")
+            + "\nTheme.styleVariant: expressive ? Theme.Material3Expressive : Theme.Material3\n"
+              "IconButton { objectName: \"button\"; variant: IconButton."
+            + variant
+            + "; icon.name: \"bookmark_border\"; selectedIcon: \"bookmark\"\n"
+              "tooltip: \"Bookmark\"; sizeVariant: ButtonSizeVariant.Large } }");
+    QVERIFY(stage);
+    auto *button = stage->findChild<QQuickItem *>(QStringLiteral("button"));
+    QVERIFY(button);
+    QAccessibleInterface *interface = QAccessible::queryAccessibleInterface(button);
+    QVERIFY(interface);
+
+    for (int round = 0; round < 3; ++round) {
+        // a plain button: the tooltip is its name (icon_button.dart:570-574)
+        QCOMPARE(interface->role(), QAccessible::Button);
+        QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Bookmark"));
+        QVERIFY(interface->state().focusable);
+        QVERIFY(!interface->state().checkable);
+        QVERIFY(!interface->state().selected);
+        QCOMPARE(interface->childCount(), 0);
+
+        // a toggle button
+        QVERIFY(QQmlProperty::write(button, QStringLiteral("checkable"), true));
+        QCOMPARE(interface->role(), QAccessible::Button);
+        QVERIFY(interface->state().checkable);
+        QVERIFY(!interface->state().checked);
+        QVERIFY(!interface->state().selected);
+        QVERIFY(QQmlProperty::write(button, QStringLiteral("checked"), true));
+        QCOMPARE(interface->role(), QAccessible::Button);
+        QVERIFY(interface->state().checked);
+        QVERIFY(interface->state().selected);
+        QCOMPARE(button->property("background").value<QQuickItem *>()->property("toggle")
+                         .value<QObject *>(),
+                 nullptr);
+
+        // the other level while it is selected: the same
+        QVERIFY(QQmlProperty::write(stage.get(), QStringLiteral("expressive"),
+                                    !stage->property("expressive").toBool()));
+        QCOMPARE(interface->role(), QAccessible::Button);
+        QVERIFY(interface->state().checkable);
+        QVERIFY(interface->state().checked);
+        QVERIFY(interface->state().selected);
+        QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Bookmark"));
+
+        button->setEnabled(false);
+        QVERIFY(interface->state().disabled);
+        QVERIFY(interface->state().selected);
+        button->setEnabled(true);
+
+        // a button that is not checkable is never selected
+        QVERIFY(QQmlProperty::write(button, QStringLiteral("checkable"), false));
+        QVERIFY(!interface->state().selected);
+        QVERIFY(!interface->state().checkable);
+        QCOMPARE(interface->role(), QAccessible::Button);
+        QVERIFY(QQmlProperty::write(button, QStringLiteral("checked"), false));
+    }
+}
+
+// A FloatingActionButton is a button with its label as its name and its tooltip as its
+// description in both levels: the source wraps both forms in the same Tooltip and
+// MergeSemantics (floating_action_button.dart:536-551), around a button either way
+// (button.dart:421-425, button_style_button.dart:619-623)
+void tst_ButtonsAccessible::floatingActionButtonInBothLevels()
+{
+    const std::unique_ptr<QQuickItem> stage = create(
+            "Item { property bool expressive: false\n"
+            "Theme.styleVariant: expressive ? Theme.Material3Expressive : Theme.Material3\n"
+            "FloatingActionButton { objectName: \"button\"; text: \"Create\"\n"
+            "icon.name: \"add\"; tooltip: \"Create a note\" } }");
+    QVERIFY(stage);
+    auto *button = stage->findChild<QQuickItem *>(QStringLiteral("button"));
+    QVERIFY(button);
+    QAccessibleInterface *interface = QAccessible::queryAccessibleInterface(button);
+    QVERIFY(interface);
+    for (const bool expressive : { false, true, false }) {
+        QVERIFY(QQmlProperty::write(stage.get(), QStringLiteral("expressive"), expressive));
+        QCOMPARE(interface->role(), QAccessible::Button);
+        QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Create"));
+        QCOMPARE(interface->text(QAccessible::Description), QStringLiteral("Create a note"));
+        QVERIFY(interface->state().focusable);
+        QVERIFY(!interface->state().checkable);
+        QVERIFY(!interface->state().selected);
+        QVERIFY(!interface->state().disabled);
+        QCOMPARE(interface->childCount(), 0);
+        button->setEnabled(false);
+        QVERIFY(interface->state().disabled);
+        button->setEnabled(true);
+    }
 }
 
 int main(int argc, char **argv)

@@ -4,6 +4,8 @@
 #include "buttons/buttonshapemotion.h"
 #include "buttons/buttonshapevariant.h"
 #include "buttons/buttonsizevariant.h"
+#include "buttons/expressiveiconbutton.h"
+#include "buttons/iconbuttonwidthvariant.h"
 #include "buttons/expressivelabelbutton.h"
 #include "shape/shapes.h"
 
@@ -17,6 +19,8 @@ using Material3::ButtonShape;
 using Material3::ButtonShapeMotion;
 using Material3::ButtonShapeVariant;
 using Material3::ButtonSizeVariant;
+using Material3::ExpressiveIconButton;
+using Material3::IconButtonWidthVariant;
 using Material3::ExpressiveLabelButton;
 using Material3::Shapes;
 
@@ -43,6 +47,8 @@ private slots:
     void anotherShapeVariantMoves();
     void aButtonThatIsMadePressedOrSelectedDoesNotMove();
     void theBoxChangesOnTheWay();
+    void iconButton_data();
+    void iconButton();
 };
 
 namespace {
@@ -839,6 +845,124 @@ void tst_ButtonShapeMotion::theBoxChangesOnTheWay()
     stage.step(0);
     stage.step(300);
     QCOMPARE(container->property("radius").toDouble(), Shapes::full);
+}
+
+// An IconButton of Material 3 Expressive moves as the label buttons do: the source builds
+// both on the Material of its ButtonStyleButton (button_style_button.dart:628-641), whose
+// way from one shape to the next follows from the two shapes and the shorter side of the
+// box alone, and the shapes of the icon button's states are those of the label buttons
+// (expressiveiconbutton.h). So every case of the tables above, read from the original's
+// label buttons, holds for the icon button of the same size in its standard width, which is
+// as wide as it is high: the filled kind for the filled button's cases, the tonal, the
+// standard and the outlined kind for those of the tonal, the text and the outlined button.
+//
+// The other widths: a wide button is as high as the standard one and wider, so its shorter
+// side and its case are the same. A narrow one is less wide than high, and its shorter side
+// is its width: the narrow small button, 32 by 40 with the pressed corner of 8 and the square
+// one of 12, is the case of the extra small label button, 32 high with the same two corners.
+// The other narrow buttons have widths the tables have no case for.
+void tst_ButtonShapeMotion::iconButton_data()
+{
+    QTest::addColumn<int>("index");
+    QTest::addColumn<int>("size");
+    QTest::addColumn<int>("width");
+    int index = 0;
+    for (const Case &row : caseRows) {
+        QTest::addRow("%s", row.name) << index << row.size
+                                      << int(IconButtonWidthVariant::Standard);
+        QTest::addRow("%s, wide", row.name) << index << row.size
+                                            << int(IconButtonWidthVariant::Wide);
+        if (row.size == ButtonSizeVariant::XSmall) {
+            QTest::addRow("%s, as the narrow small button", row.name)
+                    << index << int(ButtonSizeVariant::Small)
+                    << int(IconButtonWidthVariant::Narrow);
+        }
+        ++index;
+    }
+}
+
+void tst_ButtonShapeMotion::iconButton()
+{
+    QFETCH(int, index);
+    QFETCH(int, size);
+    QFETCH(int, width);
+    const Case &row = caseRows[index];
+    const char *variant = row.kind == Filled ? "Filled"
+            : row.kind == Tonal ? "FilledTonal"
+            : row.kind == Text ? "Standard" : "Outlined";
+    // the text button's cases have no toggle button; the standard icon button could be one
+    QByteArray button = QByteArray("IconButton { variant: IconButton.") + variant
+            + "; icon.name: \"add\"; sizeVariant: " + QByteArray::number(size)
+            + "; iconButtonWidth: " + QByteArray::number(width)
+            + "; shapeVariant: " + QByteArray::number(row.shape) + ";";
+    if (row.selected >= 0)
+        button += " checkable: true; checked: " + QByteArray(row.selected ? "true;" : "false;");
+    SteppedScene stage(scene(button));
+    QVERIFY(stage.isValid());
+    QQuickWindow *window = stage.root()->window();
+    window->requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(window));
+    auto *item = stage.find(QStringLiteral("button"));
+    QQuickItem *container = containerOf(item);
+    const QPoint at = item->mapToScene({ item->width() / 2, item->height() / 2 }).toPoint();
+    QTest::mouseMove(window, QPoint(2, 2));
+    stage.step(0);
+
+    QCOMPARE(container->width(), ExpressiveIconButton::minimumWidth(size, width));
+    QCOMPARE(container->height(), ExpressiveIconButton::minimumHeight(size));
+    QCOMPARE(std::min(container->width(), container->height()), row.shortestSide);
+    if (width == IconButtonWidthVariant::Narrow)
+        QCOMPARE(container->width(), row.shortestSide);
+    else
+        QCOMPARE(container->height(), row.shortestSide);
+    QVERIFY(near(drawnRadius(container, container), row.radius, "at rest"));
+    QVERIFY(!partOf(item, "shapeMotion"));
+
+    int count = 0;
+    for (const Step &step : stepRows) {
+        if (std::strcmp(step.name, row.name) != 0)
+            continue;
+        ++count;
+        switch (step.op) {
+        case Press:
+            QTest::mousePress(window, Qt::LeftButton, {}, at);
+            break;
+        case Release: {
+            // (see original())
+            const bool checked = item->property("checked").toBool();
+            QTest::mouseRelease(window, Qt::LeftButton, {}, at);
+            item->setProperty("checked", checked);
+            break;
+        }
+        case Select:
+            item->setProperty("checked", true);
+            break;
+        case Deselect:
+            item->setProperty("checked", false);
+            break;
+        case Wait:
+            break;
+        }
+        stage.step(0);
+        if (step.milliseconds > 0)
+            stage.step(step.milliseconds);
+        SKIP_IF_ACTIVATION_LOST(stage);
+        const QByteArray what = QByteArray::number(count) + " " + QByteArray(step.name);
+        QVERIFY2(near(drawnRadius(container, container), step.radius, what.constData()),
+                 what.constData());
+        if (const QQuickItem *layer = inkLayerOf(item))
+            QVERIFY2(near(drawnRadius(layer, container), step.ink, what.constData()),
+                     what.constData());
+        else
+            QVERIFY(step.op != Press);
+    }
+    QVERIFY(count > 0);
+    stage.step(300);
+    const bool pressed = item->property("down").toBool();
+    const bool selected = item->property("checkable").toBool()
+            && item->property("checked").toBool();
+    QCOMPARE(container->property("radius").toDouble(),
+             ExpressiveIconButton::shape(row.shape, size, pressed, selected));
 }
 
 int main(int argc, char *argv[])

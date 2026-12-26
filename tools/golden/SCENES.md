@@ -281,6 +281,93 @@ Parts `container`, `icon`, `tap_target`.
   `onSurfaceVariant` (`generated/outlined_icon_button_defaults_m3.g.dart:68-72`),
   so those two pictures have the same fill.
 
+The package also carries Material 3 Expressive defaults for the four
+(`generated/icon_button_defaults_m3e.g.dart`,
+`filled_icon_button_defaults_m3e.g.dart`,
+`filled_tonal_icon_button_defaults_m3e.g.dart`,
+`outlined_icon_button_defaults_m3e.g.dart`, chosen in
+`icon_button.dart:789, 1146-1183`). They are off by default. The scenes below
+switch them on, and no other scene uses them.
+
+#### Material 3 Expressive: expressive_<kind>, expressive_<kind>_sizes, expressive_<kind>_square, expressive_<kind>_selected, expressive_<kind>_selected_states, expressive_<kind>_unselected
+
+Per kind (`standard`, `filled`, `filled_tonal`, `outlined`), the button below an
+`IconButtonTheme` of the variant `StyleVariant.material3Expressive`, which is
+all that differs from the scenes above; the size, the width and the shape are
+`ButtonStyle.sizeVariant`, `iconButtonWidth` and `shapeVariant` of the button's
+own style (`button_style.dart:496, 508, 521`).
+
+| Scene | What | Captures |
+|---|---|---|
+| `expressive_<kind>` | the default size, width and shape: small, standard, round; a plain button (`isSelected: null`); states `enabled`, `hovered`, `focused`, `pressed-0150`, `disabled` | `ios`, light and dark |
+| `expressive_<kind>_sizes` | the five sizes below each other, 8 apart, each row with the widths narrow, standard and wide beside each other, 8 apart; 480 x 448 | `ios` and `macos`, light |
+| `expressive_<kind>_square` | `ButtonShapeVariant.square`, small; states `enabled`, `pressed-0150` | `ios`, light |
+| `expressive_<kind>_selected` | a toggle button with a `selectedIcon`: `enabled` is `isSelected: false`, `selected` is `isSelected: true`, `disabled` is the selected one without `onPressed` | `ios`, light and dark |
+
+| `expressive_<kind>_selected_states` | the selected toggle button under the pointer: states `hovered`, `pressed-0150`. A scene of its own, since a state names what the pointer does | `ios`, light |
+| `expressive_<kind>_unselected` | the toggle button that is not selected (`isSelected: false`) without `onPressed`: state `disabled` | `ios`, light |
+
+Parts: `container`, `icon`, `tap_target` as above. The scene of the sizes has
+them per button, `container_<size>_<width>`, `icon_<size>_<width>`,
+`tap_target_<size>_<width>`, for `xsmall`, `small`, `medium`, `large`, `xlarge`
+and `narrow`, `standard`, `wide`.
+
+The lines below are those of `generated/icon_button_defaults_m3e.g.dart`; the
+other three files have the same values in their own lines.
+
+| Measured, by size | xsmall | small | medium | large | xlarge |
+|---|---|---|---|---|---|
+| container, narrow (minimum size, lines 142-168) | 28 x 32 | 32 x 40 | 48 x 56 | 64 x 96 | 104 x 136 |
+| container, standard | 32 x 32 | 40 x 40 | 56 x 56 | 96 x 96 | 136 x 136 |
+| container, wide | 40 x 32 | 52 x 40 | 72 x 56 | 128 x 96 | 184 x 136 |
+| tap target, narrow | 48 x 48 | 48 x 48 | 48 x 56 | 64 x 96 | 104 x 136 |
+| tap target, standard | 48 x 48 | 48 x 48 | 56 x 56 | 96 x 96 | 136 x 136 |
+| tap target, wide | 48 x 48 | 52 x 48 | 72 x 56 | 128 x 96 | 184 x 136 |
+| padding left and right: narrow, standard, wide (lines 98-140) | 4, 6, 10 | 4, 8, 14 | 12, 16, 24 | 16, 32, 48 | 32, 48, 72 |
+| padding above and below | 6 | 8 | 16 | 32 | 48 |
+| icon (lines 174-180) | 20 | 24 | 24 | 32 | 40 |
+
+- Density and tap target size are the defaults' own, `VisualDensity.standard` and
+  `MaterialTapTargetSize.padded` (lines 267, 270), not the theme's: the picture
+  and the parts of `expressive_<kind>_sizes` are the same on `ios` and `macos`,
+  byte for byte, and both are kept to show it. The other scenes name `ios` only.
+- Shape (lines 183-259): the shapes of the label buttons' Expressive form. At
+  rest a stadium, with `ButtonShapeVariant.square` a rounded rectangle of 12,
+  12, 16, 28, 28 by the size; pressed a rounded rectangle of 8, 8, 12, 16, 16;
+  the selected toggle button has the shape the other variant has at rest.
+  `pressed-0150` is on the way, as that of the label buttons: the corner of
+  `expressive_<kind>` is 8.485 there (from 20 to 8), that of
+  `expressive_<kind>_square` 8.162 (from 12 to 8).
+- Colors of the plain button: as in Material 3, but the disabled fill of the
+  filled kinds, `onSurface` at 10 %
+  (`generated/filled_icon_button_defaults_m3e.g.dart:46-48`), and the outlined
+  kind: its side is `outlineVariant` in every state, disabled too, and its
+  overlay 10 % of `onSurfaceVariant` while pressed and while focused
+  (`generated/outlined_icon_button_defaults_m3e.g.dart:71-94, 272-299`), so
+  `focused` and `hovered` differ, which they do not in Material 3.
+- The toggle button (`expressive_<kind>_selected`): not selected, the standard
+  kind is as the plain one, the filled kind `surfaceContainer` with
+  `onSurfaceVariant` (`generated/filled_icon_button_defaults_m3e.g.dart:52-54,
+  67-69`), the tonal and the outlined kind as the plain one; selected,
+  `primary` as the icon's color, filled `primary` with `onPrimary`, tonal
+  `secondary` with `onSecondary`
+  (`generated/filled_tonal_icon_button_defaults_m3e.g.dart:49-51, 64-66`),
+  outlined `inverseSurface` with `onInverseSurface` and no side
+  (`generated/outlined_icon_button_defaults_m3e.g.dart:52-54, 64-66, 274-276`),
+  each a rounded rectangle of 12 showing the selected icon. The selected one
+  disabled keeps that shape, with the fill `onSurface` at 10 %, for the outlined
+  kind too (lines 46-49 there), and none for the standard kind.
+- `expressive_<kind>_selected_states`: the overlay is the selected icon's
+  color, 8 % hovered and 10 % pressed (`primary` for the standard kind,
+  `generated/icon_button_defaults_m3e.g.dart:62-72`); `pressed-0150` is on the
+  way from the rounded rectangle of 12 to that of 8, at 8.162, with the ink
+  clipped to the pressed shape.
+- `expressive_<kind>_unselected`: disabled, the toggle button that is not
+  selected is a stadium with the icon in `onSurface` at 38 %; the filled and
+  the tonal kind have the fill `onSurface` at 10 %, the outlined kind its side
+  in `outlineVariant` and no fill
+  (`generated/outlined_icon_button_defaults_m3e.g.dart:46-50, 277-288`).
+
 ### floating_action_button
 
 `FloatingActionButton.extended`: `label` (the label alone) and `icon` (an icon
@@ -297,6 +384,26 @@ and `disabled`, light and dark, `ios` and `macos`. Parts `container`, `label`,
 - `pressed-0150` has two colors: the theme's highlight (`theme_data.dart:597`),
   since the button names none (`ink_well.dart:1076`), and the splash in
   `onPrimaryContainer` (line 38).
+
+#### Material 3 Expressive: expressive_label, expressive_icon
+
+The same two below a `FloatingActionButtonTheme` of the variant
+`StyleVariant.material3Expressive`, with which the button is built on a
+`ButtonStyleButton` with the defaults of `generated/fab_defaults_m3e.g.dart`
+(`floating_action_button.dart:536-541, 553-608`); the lines below are that
+file's. The same states, light and dark, `ios` only. No other scene uses the
+variant.
+
+- 56 high (lines 89-103), padding 16 at both ends, with an icon too (lines
+  84-87), icon 24 (lines 105-110), 8 between icon and label (line 28), corners
+  16 in every state (lines 124-126). The label is `titleMedium` (lines 31-32):
+  "Label" is 39.742 x 24, so the container is 71.742 wide, 103.742 with the
+  icon. The tap target is the container's rect.
+- Elevation 6, hovered 8, pressed 6 (lines 71-81), the shadow in the scheme's
+  `shadow` (line 64). `disabled` looks like `enabled` (lines 35-45, 75).
+- The overlay is `onPrimaryContainer` at 8 % hovered and 10 % focused and
+  pressed (lines 48-61); `pressed-0150` has that one color, with no highlight
+  under the splash (`button_style_button.dart:594-595`).
 
 ### segmented_button
 

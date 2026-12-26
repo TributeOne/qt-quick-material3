@@ -71,9 +71,18 @@ import Material3
 //
 // An IconButton child takes the original's icon size of an icon button, 20
 // (SwipeMotion.childIconSize), when the layout is completed or the button is added later,
-// unless its iconSize is no longer IconButton's default of 24 by then: an app that gives a
+// unless its iconSize is no longer IconButton's default by then: an app that gives a
 // size of its own keeps it. As with IconButton's colors, the app's size is seen by its
 // difference from the default, so an app that wants 24 itself gets 20.
+//
+// With Theme.Material3Expressive the buttons have the shapes and the colors of that level.
+// The original has no such level, so the measures are this layout's to say: an IconButton of
+// the default size (sizeVariant small, iconButtonWidth standard) keeps what it measures here
+// with Material 3, the icon of 20 and, where the theme does not pad tap targets, the width of
+// its container, which the Expressive defaults would pad to 48. A button with another
+// sizeVariant or iconButtonWidth is the app's and measures what that level gives it, its
+// icon too. The icon's size is bound, not assigned, so it follows the level and the variant
+// whichever the layout was made with.
 //
 // A layout that is not revealed is invisible, as the original's is INVISIBLE
 // (ListItemRevealLayout.java:120-125): the row sets its visible to false. It is not drawn, takes
@@ -136,18 +145,47 @@ Item {
         }
     }
 
+    // Whether an IconButton has the default size of its level: with Material 3 every one,
+    // with Material 3 Expressive the small one of the standard width (see above)
+    function ofDefaultSize(button: IconButton): bool {
+        return button.Theme.styleVariant !== Theme.Material3Expressive || (button.sizeVariant === ButtonSizeVariant.Small && button.iconButtonWidth === IconButtonWidthVariant.Standard);
+    }
+
+    // IconButton.iconSize's default for the button's level and size (IconButton.qml:
+    // icon_button_defaults_m3.g.dart:91, expressiveiconbutton.h)
+    function defaultIconSize(button: IconButton): real {
+        return button.Theme.styleVariant === Theme.Material3Expressive ? ExpressiveIconButton.iconSize(button.sizeVariant) : arrangement.iconButtonDefault;
+    }
+
+    // By itself, since Qt compiles no function with another one in it
+    function bindIconSize(button: IconButton): void {
+        button.iconSize = Qt.binding(() => layout.ofDefaultSize(button) ? SwipeMotion.childIconSize : layout.defaultIconSize(button));
+    }
+
     // The icon size of the IconButton children whose iconSize is still IconButton's default
     // (IconButton.qml); bindings of the app have their values only once the layout is
-    // completed
+    // completed. It is bound in the default's place, so it goes on following the level and
+    // the size variant.
     function sizeIcons() {
         if (!arrangement.completed)
             return;
         const children = layout.children;
         for (let i = 0; i < children.length; ++i) {
             const button = children[i] as IconButton;
-            if (button && button.iconSize === arrangement.iconButtonDefault)
-                button.iconSize = SwipeMotion.childIconSize;
+            if (button && button.iconSize === layout.defaultIconSize(button))
+                layout.bindIconSize(button);
         }
+    }
+
+    // The width of a child at rest: its implicit width. An IconButton of the default size
+    // under Material 3 Expressive has the one it has with Material 3 (see above): where the
+    // theme does not pad tap targets, that of its container, the minimum of 40
+    // (icon_button_defaults_m3.g.dart:82-83) or its content with the paddings.
+    function restWidth(child: Item): real {
+        const button = child as IconButton;
+        if (button !== null && button.Theme.styleVariant === Theme.Material3Expressive && layout.ofDefaultSize(button) && button.Theme.tapTargetSize !== Theme.Padded)
+            return Math.max(arrangement.iconButtonMinimum, button.implicitContentWidth + button.leftPadding + button.rightPadding);
+        return child.implicitWidth;
     }
 
     onWidthChanged: layout.arrange()
@@ -165,12 +203,14 @@ Item {
         property bool completed: false
         // IconButton.iconSize's default (IconButton.qml, icon_button_defaults_m3.g.dart:91)
         readonly property real iconButtonDefault: 24
+        // IconButton's minimum width with Material 3 (icon_button_defaults_m3.g.dart:82-83)
+        readonly property real iconButtonMinimum: 40
 
         // The children that were hidden when the layout was last revealed
         property list<Item> hidden: []
         // The children that count, in their order (see above)
         readonly property list<Item> shown: layout.visible ? layout.children.filter(child => child.visible) : layout.children.filter(child => arrangement.hidden.indexOf(child) < 0)
-        readonly property list<real> widths: arrangement.shown.map(child => child.implicitWidth)
+        readonly property list<real> widths: arrangement.shown.map(child => layout.restWidth(child))
         readonly property list<real> leftMargins: arrangement.shown.map(child => child.Layout.leftMargin)
         readonly property list<real> rightMargins: arrangement.shown.map(child => child.Layout.rightMargin)
         readonly property int primaryIndex: layout.primaryFirst ? 0 : arrangement.shown.length - 1

@@ -37,7 +37,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
-| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`) and `OutlinedButton` have their Expressive form, ported from the original: see [Components](#components). Every other component is drawn and moved with `Theme.Material3Expressive` as with `Theme.Material3` |
+| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` have their Expressive form, ported from the original: see [Components](#components). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
 | Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
@@ -627,8 +627,85 @@ Column {
   - Which buttons inside other components follow the theme: the buttons of a
     `DialogButtonBox` and the action of a `SnackBar` do, as in the original. The segments of
     a `SegmentedButton` and the buttons of the toolbars of a text selection stay Material 3,
-    as the original keeps them. `IconButton` and `FloatingActionButton` have no Expressive
-    form yet.
+    as the original keeps them.
+- **IconButton with Material 3 Expressive:** under `Theme.styleVariant:
+  Theme.Material3Expressive` the four kinds have the original's Expressive defaults (origin:
+  `material_ui`, `generated/icon_button_defaults_m3e.g.dart`,
+  `filled_icon_button_defaults_m3e.g.dart`, `filled_tonal_icon_button_defaults_m3e.g.dart`,
+  `outlined_icon_button_defaults_m3e.g.dart`). With `Theme.Material3` none of the following
+  has an effect, and the button is what it was.
+
+  ```qml
+  Row {
+      Theme.styleVariant: Theme.Material3Expressive
+
+      IconButton { icon.name: "add"; variant: IconButton.Filled; sizeVariant: ButtonSizeVariant.Medium }
+      IconButton { icon.name: "edit"; iconButtonWidth: IconButtonWidthVariant.Wide }
+      IconButton {
+          icon.name: "bookmark_border"; selectedIcon: "bookmark"
+          variant: IconButton.Outlined; shapeVariant: ButtonShapeVariant.Square; checkable: true
+      }
+  }
+  ```
+
+  - `sizeVariant` is the original's `ButtonStyle.sizeVariant`, the same five values as for
+    the label buttons, `Small` the default. The container is 32, 40, 56, 96 or 136 high and
+    the icon 20, 24, 24, 32 or 40; the padding above and below is 6, 8, 16, 32 or 48.
+    `iconSize` follows the size unless the app sets it.
+  - `iconButtonWidth` is the original's `ButtonStyle.iconButtonWidth`:
+    `IconButtonWidthVariant.Narrow`, `Standard` (the default) or `Wide`. It gives the padding
+    at the left and the right, and so the container's width:
+
+    | | XSmall | Small | Medium | Large | XLarge |
+    |---|---|---|---|---|---|
+    | `Narrow`: padding, width | 4, 28 | 4, 32 | 12, 48 | 16, 64 | 32, 104 |
+    | `Standard` | 6, 32 | 8, 40 | 16, 56 | 32, 96 | 48, 136 |
+    | `Wide` | 10, 40 | 14, 52 | 24, 72 | 48, 128 | 72, 184 |
+
+  - `shapeVariant`, the pressed shape, the shape of the selected toggle button and the way
+    from one shape to the next are those of the label buttons above, with the same corners
+    by the size; a `radius` the app sets on the `background` stays.
+  - `checkable` and `checked` are the original's `isSelected` in both levels: a button that
+    is not checkable is a plain one (`isSelected: null`), with the colors of a plain one.
+    The toggle button has other colors than with Material 3: the filled kind is
+    `surfaceContainer` with `onSurfaceVariant` while not selected, the tonal kind
+    `secondary` with `onSecondary` while selected and as a plain one else; the standard and
+    the outlined kind keep theirs. The disabled fill is `onSurface` at 10 %, where Material 3
+    has 12 %. The outlined kind's outline is `outlineVariant` in every state but selected,
+    1, 1, 1, 2 or 3 wide by the size, and its state layer is the icon's color at 10 % while
+    pressed and while focused. `color` and `disabledColor` hold as with Material 3.
+    Assistive technology is told the same in both levels.
+  - The tap target is padded on every platform, whatever `Theme.tapTargetSize` is; the
+    density is the standard one, as with Material 3.
+  - The ripple of a toggle button keeps the color the press began with, as in the
+    original; with Material 3 it follows the button's color while it runs, as before.
+  - Every `IconButton` follows the theme, also inside other components: the original
+    keeps none of them on Material 3. That holds for `BackButton`, `CloseButton`,
+    `PopupMenuButton`, the close icon of a `SnackBar`, the leading button and the actions
+    of an `AppBar`, the icon buttons an app puts into a `ListTile` or a `SearchBar`, and the
+    "more" button of a text selection's toolbar; the buttons of a `SideSheet` and those in a
+    `ListItemRevealLayout`, which are not the original's, do so too. In its default size
+    such a button measures what it measures with Material 3, but for the padded tap target
+    on the desktop, and shows the pressed shape. Two of them have rules of their own. A
+    `PopupMenuButton` keeps its padding of 8 and its icon of 24 in every `sizeVariant`, as
+    the original gives them to its button itself: only the container's minimum size
+    follows the variant (40 by 40 up to small, 96 by 96 for large). In a
+    `ListItemRevealLayout`, which has no Expressive form in its origin, a button of the
+    default size keeps the measures it has there with Material 3 in both levels, the icon
+    of 20 and a container that is not padded to 48 on the desktop, and takes only the
+    shapes and the colors; a button with another `sizeVariant` or `iconButtonWidth` is the
+    app's and measures what the level gives it.
+- **FloatingActionButton with Material 3 Expressive:** the original then builds the button
+  on its `ButtonStyleButton` with Expressive defaults (origin: `material_ui`,
+  `generated/fab_defaults_m3e.g.dart`). The padding is 16 at both ends, with and without an
+  icon, where Material 3 has 20, and 16 before an icon; the label has the text style
+  `titleMedium`; the state layer is the foreground color, the app's `foregroundColor` too,
+  at 10 % while pressed, 8 % while hovered and 10 % while focused, and the press has no
+  second color under its ripple; the shadow has the color scheme's `shadow`; the icon's
+  color follows a change over 200 ms as the label's does. The height of 56, the corners of
+  16 in every state, the elevations, the tap target of the theme and the look of a disabled
+  button are those of Material 3. It has no `sizeVariant` and no `shapeVariant`: the
+  original's has neither.
 - **FloatingActionButton:** the original's extended form, `icon.name` with `text` or a
   `text` alone, 56 high on every platform, with a shadow that a mouse raises. Its label is
   one line whatever the width, and a disabled one looks like an enabled one, as in the
@@ -1415,7 +1492,10 @@ an app gives is replaced. A button is drawn as wide and as high as the layout ma
 original's theme gives its buttons no insets at the sides: an `IconButton` of the default width
 where tap targets are padded (Android, iOS) is drawn 48 wide, not with the 40 wide container
 in the middle of its tap target that it has elsewhere. An `IconButton` takes the icon size 20
-of the original's icon buttons, unless the app gave it a size other than its default of 24.
+of the original's icon buttons, unless the app gave it a size other than its default (24, and
+with Material 3 Expressive the size of its `sizeVariant`). Under Material 3 Expressive a button
+of the default size keeps these measures, and one with another `sizeVariant` or
+`iconButtonWidth` has those of that level: see "IconButton with Material 3 Expressive" above.
 
 ```qml
 import QtQuick
@@ -1824,7 +1904,37 @@ Each is stated where the code is, with its sources; the file is named here.
   the title and before the buttons, not the dialog's description as in the source.
 - **A checkable `IconButton`** is a button that is selected while it is checked, as in the
   source. Qt also reports it as checkable, so iOS reads its state as checked or unchecked
-  besides the trait "selected", and macOS gives the button the value 1 or 0.
+  besides the trait "selected", and macOS gives the button the value 1 or 0. That is the
+  same in both levels. A click selects it, as every checkable button of Qt; the source's
+  is selected by its app only.
+- **The ripple of an `IconButton` that is a toggle button** follows the button's color
+  while it runs with `Theme.Material3`; the source's keeps the color of the moment of the
+  press in both levels (`ink_well.dart:1132-1135`). With `Theme.Material3Expressive` it keeps
+  it here too, as the ripple of every button in its Expressive form does, the label buttons
+  included.
+- **An `IconButton` of Material 3 Expressive that is given exactly the width or the height of
+  its tap target**, 48 for the default size, counts as not given a size in that direction,
+  and draws its container of 40 in the middle, where the source's button that is given 48
+  has a container of 48. The size is seen by its difference from the implicit one
+  (`ButtonGeometry.qml`); with Material 3 that could happen only where the theme pads tap
+  targets, with Expressive it happens on the desktop too. Any other size is the container's.
+- **A change of `Theme.styleVariant` while a button is pressed** can end the ripple that
+  runs: an outlined `IconButton` and a `FloatingActionButton` show their press in a state
+  layer of its own with Material 3 and in the one of hover and focus with Expressive, and
+  the press moves from one to the other.
+- **The outline's color and the elevation at a change of the level** go to their new
+  values over 200 ms, as in the source, while the shape, the sizes and the fill are those
+  of the new level at once.
+- **The outline of an outlined `IconButton` of Material 3 Expressive** that is selected or
+  deselected comes and goes by its color, at its full width, as that of an `OutlinedButton`
+  does.
+- **The width of an `IconButton` and its size and shape** are properties of the button
+  (`iconButtonWidth`, `sizeVariant`, `shapeVariant`), not of an `IconButtonTheme` around it,
+  so a component that holds icon buttons has them in the default size: the source's
+  theme could give them another one.
+- **A `FloatingActionButton` of Material 3 Expressive** has no `sizeVariant` or
+  `shapeVariant`, as in the source, and none of the regular, small and large forms, which
+  the source has in that level as well (`generated/fab_defaults_m3e.g.dart:89-127`).
 - **A checkable `FilledButton` or `OutlinedButton`** is selected by a click, as every
   checkable button of Qt; the source's toggle button is selected by its app only. With
   `Theme.Material3Expressive` iOS is told that it is selected, the other platforms that it
@@ -1843,7 +1953,7 @@ Each is stated where the code is, with its sources; the file is named here.
 - **The first picture of a shape on its way** shows what the time since the press made of
   it, up to one picture's time, as every animation of Qt Quick that begins between two
   pictures; the source's shows the shape the way began with.
-- **The shape of an Expressive label button on its way:** the source moves the shape, the
+- **The shape of an Expressive button on its way:** the source moves the shape, the
   elevation and the outline of a button in one animation, which begins anew when any of the
   three changes; here each has its own, of the same duration and curve. With the defaults
   they differ only when an `OutlinedButton` that is a toggle button is selected or

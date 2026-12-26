@@ -1,0 +1,425 @@
+{
+  "schema": 1,
+  "scene": "icon_button/expressive_standard_sizes",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    480,
+    448
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container_xsmall_narrow": {
+      "kind": "surface",
+      "rect": [
+        170,
+        24,
+        28,
+        32
+      ]
+    },
+    "icon_xsmall_narrow": {
+      "kind": "icon",
+      "rect": [
+        174,
+        30,
+        20,
+        20
+      ]
+    },
+    "tap_target_xsmall_narrow": {
+      "kind": "surface",
+      "rect": [
+        160,
+        16,
+        48,
+        48
+      ]
+    },
+    "container_xsmall_standard": {
+      "kind": "surface",
+      "rect": [
+        224,
+        24,
+        32,
+        32
+      ]
+    },
+    "icon_xsmall_standard": {
+      "kind": "icon",
+      "rect": [
+        230,
+        30,
+        20,
+        20
+      ]
+    },
+    "tap_target_xsmall_standard": {
+      "kind": "surface",
+      "rect": [
+        216,
+        16,
+        48,
+        48
+      ]
+    },
+    "container_xsmall_wide": {
+      "kind": "surface",
+      "rect": [
+        276,
+        24,
+        40,
+        32
+      ]
+    },
+    "icon_xsmall_wide": {
+      "kind": "icon",
+      "rect": [
+        286,
+        30,
+        20,
+        20
+      ]
+    },
+    "tap_target_xsmall_wide": {
+      "kind": "surface",
+      "rect": [
+        272,
+        16,
+        48,
+        48
+      ]
+    },
+    "container_small_narrow": {
+      "kind": "surface",
+      "rect": [
+        166,
+        76,
+        32,
+        40
+      ]
+    },
+    "icon_small_narrow": {
+      "kind": "icon",
+      "rect": [
+        170,
+        84,
+        24,
+        24
+      ]
+    },
+    "tap_target_small_narrow": {
+      "kind": "surface",
+      "rect": [
+        158,
+        72,
+        48,
+        48
+      ]
+    },
+    "container_small_standard": {
+      "kind": "surface",
+      "rect": [
+        218,
+        76,
+        40,
+        40
+      ]
+    },
+    "icon_small_standard": {
+      "kind": "icon",
+      "rect": [
+        226,
+        84,
+        24,
+        24
+      ]
+    },
+    "tap_target_small_standard": {
+      "kind": "surface",
+      "rect": [
+        214,
+        72,
+        48,
+        48
+      ]
+    },
+    "container_small_wide": {
+      "kind": "surface",
+      "rect": [
+        270,
+        76,
+        52,
+        40
+      ]
+    },
+    "icon_small_wide": {
+      "kind": "icon",
+      "rect": [
+        284,
+        84,
+        24,
+        24
+      ]
+    },
+    "tap_target_small_wide": {
+      "kind": "surface",
+      "rect": [
+        270,
+        72,
+        52,
+        48
+      ]
+    },
+    "container_medium_narrow": {
+      "kind": "surface",
+      "rect": [
+        144,
+        128,
+        48,
+        56
+      ]
+    },
+    "icon_medium_narrow": {
+      "kind": "icon",
+      "rect": [
+        156,
+        144,
+        24,
+        24
+      ]
+    },
+    "tap_target_medium_narrow": {
+      "kind": "surface",
+      "rect": [
+        144,
+        128,
+        48,
+        56
+      ]
+    },
+    "container_medium_standard": {
+      "kind": "surface",
+      "rect": [
+        200,
+        128,
+        56,
+        56
+      ]
+    },
+    "icon_medium_standard": {
+      "kind": "icon",
+      "rect": [
+        216,
+        144,
+        24,
+        24
+      ]
+    },
+    "tap_target_medium_standard": {
+      "kind": "surface",
+      "rect": [
+        200,
+        128,
+        56,
+        56
+      ]
+    },
+    "container_medium_wide": {
+      "kind": "surface",
+      "rect": [
+        264,
+        128,
+        72,
+        56
+      ]
+    },
+    "icon_medium_wide": {
+      "kind": "icon",
+      "rect": [
+        288,
+        144,
+        24,
+        24
+      ]
+    },
+    "tap_target_medium_wide": {
+      "kind": "surface",
+      "rect": [
+        264,
+        128,
+        72,
+        56
+      ]
+    },
+    "container_large_narrow": {
+      "kind": "surface",
+      "rect": [
+        88,
+        192,
+        64,
+        96
+      ]
+    },
+    "icon_large_narrow": {
+      "kind": "icon",
+      "rect": [
+        104,
+        224,
+        32,
+        32
+      ]
+    },
+    "tap_target_large_narrow": {
+      "kind": "surface",
+      "rect": [
+        88,
+        192,
+        64,
+        96
+      ]
+    },
+    "container_large_standard": {
+      "kind": "surface",
+      "rect": [
+        160,
+        192,
+        96,
+        96
+      ]
+    },
+    "icon_large_standard": {
+      "kind": "icon",
+      "rect": [
+        192,
+        224,
+        32,
+        32
+      ]
+    },
+    "tap_target_large_standard": {
+      "kind": "surface",
+      "rect": [
+        160,
+        192,
+        96,
+        96
+      ]
+    },
+    "container_large_wide": {
+      "kind": "surface",
+      "rect": [
+        264,
+        192,
+        128,
+        96
+      ]
+    },
+    "icon_large_wide": {
+      "kind": "icon",
+      "rect": [
+        312,
+        224,
+        32,
+        32
+      ]
+    },
+    "tap_target_large_wide": {
+      "kind": "surface",
+      "rect": [
+        264,
+        192,
+        128,
+        96
+      ]
+    },
+    "container_xlarge_narrow": {
+      "kind": "surface",
+      "rect": [
+        20,
+        296,
+        104,
+        136
+      ]
+    },
+    "icon_xlarge_narrow": {
+      "kind": "icon",
+      "rect": [
+        52,
+        344,
+        40,
+        40
+      ]
+    },
+    "tap_target_xlarge_narrow": {
+      "kind": "surface",
+      "rect": [
+        20,
+        296,
+        104,
+        136
+      ]
+    },
+    "container_xlarge_standard": {
+      "kind": "surface",
+      "rect": [
+        132,
+        296,
+        136,
+        136
+      ]
+    },
+    "icon_xlarge_standard": {
+      "kind": "icon",
+      "rect": [
+        180,
+        344,
+        40,
+        40
+      ]
+    },
+    "tap_target_xlarge_standard": {
+      "kind": "surface",
+      "rect": [
+        132,
+        296,
+        136,
+        136
+      ]
+    },
+    "container_xlarge_wide": {
+      "kind": "surface",
+      "rect": [
+        276,
+        296,
+        184,
+        136
+      ]
+    },
+    "icon_xlarge_wide": {
+      "kind": "icon",
+      "rect": [
+        348,
+        344,
+        40,
+        40
+      ]
+    },
+    "tap_target_xlarge_wide": {
+      "kind": "surface",
+      "rect": [
+        276,
+        296,
+        184,
+        136
+      ]
+    }
+  }
+}

@@ -24,6 +24,7 @@ private slots:
     void firstPress_data();
     void firstPress();
     void colorChange();
+    void expressiveColorChange();
 };
 
 static const QByteArray scene = "Rectangle { width: 240; height: 120; Theme.brightness: Theme.Light\n"
@@ -314,6 +315,51 @@ void tst_FloatingActionButtonMotion::colorChange()
     QCOMPARE(colorOf("iconItem"), QColor(Qt::white));
     stage.step(150);
     QCOMPARE(colorOf("labelItem"), QColor(Qt::white));
+}
+
+// With Theme.Material3Expressive the icon's color goes to a new foregroundColor over 200 ms,
+// linearly, as the label's does: the source's ButtonStyleButton puts the icon theme into an
+// AnimatedTheme of that duration (button_style_button.dart:578-582, constants.dart:39),
+// where the button of Material 3 has an IconTheme that is not animated
+// (button.dart:410-411; colorChange() above). The state layer has the new color at once.
+void tst_FloatingActionButtonMotion::expressiveColorChange()
+{
+    QByteArray expressive = scene;
+    expressive.replace("Theme.brightness: Theme.Light",
+                       "Theme.brightness: Theme.Light; property bool expressive: true\n"
+                       "Theme.styleVariant: expressive ? Theme.Material3Expressive"
+                       " : Theme.Material3");
+    SteppedScene stage(expressive);
+    QVERIFY(stage.isValid());
+    auto *button = stage.find(QStringLiteral("button"));
+    QCOMPARE(button->property("rightPadding").toReal(), 16.0);
+    button->setProperty("foregroundColor", QColor(Qt::black));
+    stage.step(0);
+    stage.step(300);
+    const auto colorOf = [button](const char *part) {
+        return button->property(part).value<QQuickItem *>()->property("color").value<QColor>();
+    };
+    QCOMPARE(colorOf("iconItem"), QColor(Qt::black));
+    button->setProperty("foregroundColor", QColor(Qt::white));
+    QCOMPARE(containerOf(button)->property("overlayColor").value<QColor>(), QColor(Qt::white));
+    stage.step(0);
+    stage.step(50);
+    QVERIFY(near(colorOf("iconItem").redF(), 0.25, 0.01));
+    QVERIFY(near(colorOf("labelItem").redF(), 0.25, 0.01));
+    stage.step(50);
+    QVERIFY(near(colorOf("iconItem").redF(), 0.5, 0.01));
+    QVERIFY(near(colorOf("labelItem").redF(), 0.5, 0.01));
+    stage.step(50);
+    QVERIFY(near(colorOf("iconItem").redF(), 0.75, 0.01));
+    stage.step(100);
+    QCOMPARE(colorOf("iconItem"), QColor(Qt::white));
+    QCOMPARE(colorOf("labelItem"), QColor(Qt::white));
+
+    // back with Material 3: at once again
+    QVERIFY(stage.root()->setProperty("expressive", false));
+    QCOMPARE(button->property("rightPadding").toReal(), 20.0);
+    button->setProperty("foregroundColor", QColor(Qt::black));
+    QCOMPARE(colorOf("iconItem"), QColor(Qt::black));
 }
 
 int main(int argc, char *argv[])

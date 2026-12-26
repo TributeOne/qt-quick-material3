@@ -25,7 +25,10 @@ import Material3
 // The ripple of a toggle button keeps the color it began with: the source's splash has the
 // overlay color of the moment of the press (ink_well.dart:1132-1135, 1158), and the click
 // that selects the button gives it another one while the ripple still runs. Hover and focus
-// have the color of the moment.
+// have the color of the moment. That holds for the label buttons that can be toggle buttons
+// (ButtonContainer.toggles) and for every button in its Material 3 Expressive form, so for an
+// IconButton of that level; the ripple of an IconButton of Material 3 follows the button's
+// color while it runs, as it did before that level came.
 Item {
     id: root
 
@@ -51,7 +54,7 @@ Item {
         bottomLeftRadius: root.ofShape ? root.container.shape : root.container.bottomLeftRadius
         bottomRightRadius: root.ofShape ? root.container.shape : root.container.bottomRightRadius
         color: root.container.overlayColor
-        rippleColor: root.container.toggles ? root.splashColor : root.container.overlayColor
+        rippleColor: root.container.toggles || root.container.expressive ? root.splashColor : root.container.overlayColor
         hoverOpacity: root.container.hoverOpacity
         focusOpacity: root.container.focusOpacity
         pressedOpacity: root.container.pressedOpacity

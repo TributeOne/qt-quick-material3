@@ -1,7 +1,7 @@
 // The counterpart of examples/gallery/pages/ButtonsPage.qml.
 //
-// The buttons: TextButton, FilledButton (also tonal), OutlinedButton and the four variants
-// of IconButton. Each row of label buttons has the button with and without an icon,
+// The buttons: TextButton, FilledButton (also tonal), OutlinedButton, the four variants of
+// IconButton and, at the end, two of FloatingActionButton, with and without an icon. Each row of label buttons has the button with and without an icon,
 // enabled and disabled; the text buttons end with one whose icon stands after the label
 // (iconAlignment); below the outlined ones, one in the error color of the scheme
 // (foregroundColor and side), and a row of label buttons that are toggle buttons: a
@@ -9,11 +9,11 @@
 // top counts the clicks. The rows wrap when the window is narrower than a row, as on a
 // phone.
 //
-// The switch at the top gives the label buttons their Material 3 Expressive form (the
-// variant of the three component themes around the page's content), and the two segmented
-// buttons below it choose the size and the shape of that form (sizeVariant, shapeVariant
-// of the themes' style); they do nothing while the switch is off. The icon buttons have no
-// Expressive form here: the port's have none yet.
+// The switch at the top gives the buttons their Material 3 Expressive form (the variant of
+// the five component themes around the page's content), and the three segmented buttons
+// below it choose the size and the shape of that form (sizeVariant, shapeVariant of the
+// themes' style) and the width of the icon buttons (iconButtonWidth); they do nothing
+// while the switch is off. A FloatingActionButton has neither sizes nor shapes to choose.
 
 import 'package:material_ui/material_ui.dart';
 
@@ -36,6 +36,7 @@ class _ButtonsPageState extends State<ButtonsPage> {
   bool _expressive = false;
   ButtonSizeVariant _size = ButtonSizeVariant.small;
   ButtonShapeVariant _shape = ButtonShapeVariant.round;
+  IconButtonWidthVariant _width = IconButtonWidthVariant.standard;
   final Set<_Toggle> _selected = <_Toggle>{};
 
   void _click() => setState(() => ++_clicks);
@@ -62,8 +63,17 @@ class _ButtonsPageState extends State<ButtonsPage> {
         data: FilledButtonThemeData(variant: variant, style: style),
         child: OutlinedButtonTheme(
           data: OutlinedButtonThemeData(variant: variant, style: style),
-          // below the themes, which the buttons look up from their own place
-          child: Builder(builder: _buildPage),
+          child: IconButtonTheme(
+            data: IconButtonThemeData(
+              variant: variant,
+              style: style.copyWith(iconButtonWidth: _width),
+            ),
+            child: FloatingActionButtonTheme(
+              data: FloatingActionButtonThemeData(variant: variant),
+              // below the themes, which the buttons look up from their own place
+              child: Builder(builder: _buildPage),
+            ),
+          ),
         ),
       ),
     );
@@ -137,6 +147,27 @@ class _ButtonsPageState extends State<ButtonsPage> {
           onSelectionChanged: _expressive
               ? (Set<ButtonShapeVariant> selected) =>
                     setState(() => _shape = selected.first)
+              : null,
+        ),
+        SegmentedButton<IconButtonWidthVariant>(
+          segments: const <ButtonSegment<IconButtonWidthVariant>>[
+            ButtonSegment<IconButtonWidthVariant>(
+              value: IconButtonWidthVariant.narrow,
+              label: Text('Narrow'),
+            ),
+            ButtonSegment<IconButtonWidthVariant>(
+              value: IconButtonWidthVariant.standard,
+              label: Text('Standard'),
+            ),
+            ButtonSegment<IconButtonWidthVariant>(
+              value: IconButtonWidthVariant.wide,
+              label: Text('Wide'),
+            ),
+          ],
+          selected: <IconButtonWidthVariant>{_width},
+          onSelectionChanged: _expressive
+              ? (Set<IconButtonWidthVariant> selected) =>
+                    setState(() => _width = selected.first)
               : null,
         ),
         PageText('Clicks: $_clicks'),
@@ -221,6 +252,23 @@ class _ButtonsPageState extends State<ButtonsPage> {
         const _IconRow(),
         const SectionTitle('IconButton, checkable (a toggle button)'),
         _IconRow(onClicked: _click, checkable: true),
+        const SectionTitle('FloatingActionButton'),
+        ButtonRow(
+          children: <Widget>[
+            // (several on one page: no hero)
+            FloatingActionButton.extended(
+              heroTag: null,
+              onPressed: _click,
+              label: label,
+            ),
+            FloatingActionButton.extended(
+              heroTag: null,
+              onPressed: _click,
+              icon: icon,
+              label: label,
+            ),
+          ],
+        ),
       ],
     );
   }

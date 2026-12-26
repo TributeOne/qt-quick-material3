@@ -73,7 +73,20 @@ class LoadSeriesTest(unittest.TestCase):
                  ("frames", 0, "frames"), ("dpr", "3", "dpr"), ("size", [40], "size"),
                  ("parts", {}, "parts"), ("parts", {"thumb": {"color": "magenta"}}, "color"),
                  ("parts", {"thumb": {}}, "color"), ("scene", "", "scene"),
-                 ("motionScheme", 3, "motionScheme"), ("source", None, "source"))
+                 ("motionScheme", 3, "motionScheme"), ("source", None, "source"),
+                 ("still", "yes", "still"), ("still", 1, "still"),
+                 ("gesture", "swipe", "gesture"), ("gesture", {}, "gesture"),
+                 ("gesture", {"points": []}, "gesture"),
+                 ("gesture", {"points": [[0, 20, 10]]}, "gesture"),
+                 ("gesture", {"points": [[16, 20, 10], [32, 20, 6]]}, "gesture"),
+                 ("gesture", {"points": [[0, 20, 10], [16, 20, 6], [16, 20, 2]]}, "gesture"),
+                 ("gesture", {"points": [[0, 20, 10], [16.5, 20, 6]]}, "gesture"),
+                 ("gesture", {"points": [[0, 20, 10], [16, 20]]}, "gesture"),
+                 ("gesture", {"points": [[0, 20, 10], [16, "20", 6]]}, "gesture"),
+                 ("gesture", {"points": [[0, 20, 10], [16, True, 6]]}, "gesture"),
+                 ("gesture", {"points": [[0, 20, 10], [16, 40, 6]]}, "gesture"),
+                 ("gesture", {"points": [[0, 20, 10], [16, 20, 20]]}, "gesture"),
+                 ("gesture", {"points": [[0, 20, 10], [16, 20, -1]]}, "gesture"))
         for key, value, named in cases:
             with self.subTest(key=key, value=value):
                 write_series(self.directory, thumb_boxes([10, 11]))
@@ -127,6 +140,11 @@ class TrackFileTest(unittest.TestCase):
             data = json.load(handle)
         self.assertEqual(data["versions"], versions)
         self.assertEqual(load_track(self.path).extra, {"versions": versions})
+
+    def test_a_gesture_and_the_word_still_are_kept_as_they_are(self):
+        extra = {"gesture": {"points": [[0, 20, 10], [16, 39.5, 0]]}, "still": True}
+        write_track(self.path, a_track(extra=extra))
+        self.assertEqual(load_track(self.path).extra, extra)
 
     def test_wrong_tracks_are_errors(self):
         cases = (

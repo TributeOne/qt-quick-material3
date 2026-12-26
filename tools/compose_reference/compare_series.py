@@ -68,12 +68,22 @@ Inputs:
   A series directory (m3series/series.py has the format):
       series.json                 scene, motionScheme, source, stepMs, frames, dpr, size, and
                                   the parts with their marker colors
+                                  Two more fields of the original's header are carried into
+                                  its track and read by the capture program: "gesture", the
+                                  way of a finger played before frame 0 and lifted as the
+                                  trigger, and "still": true, a scene that is expected to
+                                  stand still (m3series/series.py).
       frame_0000.png, ...         one picture per step, size * dpr device pixels each
   A track file: the header of series.json and, in each part, the lists x, y, width, height.
   An expectations file (m3series/compare.py has the format and the modes):
       {"thumb.x": {"mode": "normalized", "reason": "..."},
        "track.width": {"mode": "skip", "reason": "..."},
+       "indicator.presence": {"mode": "longer", "untilMs": 248, "reason": "..."},
        "tolerances": {"absolute": 1.0, "reason": "..."}}
+    "<part>.presence" lets the candidate show a part for longer than the reference does, up
+    to untilMs after time zero, in the frames that follow the reference's last one with the
+    part. These frames are printed with their number and compared with the reference's last
+    values: the values in mode all, the steps in every mode but skip.
     "tolerances" replaces defaults (absolute 0.5, normalized 0.02, jump 0.05, travel 1.0,
     leadIn 2) and needs its reason like every other entry; the reports print it.
 
@@ -104,6 +114,9 @@ What is done:
      (1 / dpr logical pixels, as a share of the reference's range for normalized and jumps),
      since the original places parts on whole device pixels. The limits used are printed.
      A part that one side has in a frame and the other has not is reported with its frames.
+     A reference whose header says "still": true is of a scene that is expected to stand
+     still: two sides that rest pass, and a candidate that moves is the deviation "the
+     scene is expected to stand still ..., the candidate moves from frame N on".
   4. The ends. The compared frames have to reach the reference's last moving frame: a
      candidate that starts too late or ends too early for that is a deviation. Frames of the
      candidate after the reference's last one (its tail) are compared with the reference held
@@ -158,7 +171,8 @@ absent part, a side that never moves while the other does, a candidate that star
 after the trigger or an end that is not compared (point 4), 2 when the run could not start:
 wrong arguments, a series, track or expectations file that cannot be read or does not fit,
 two series that are not two plays of the same thing (scene, motionScheme, stepMs, size, part
-names), or a file in OUT that cannot be removed or written. Nothing is written to OUT then.
+names, gesture, still), or a file in OUT that cannot be removed or written. Nothing is
+written to OUT then.
 Exit code with --reference-root: 0 only when no pair deviated, failed or was not captured and
 the capture program ended with 0; 1 otherwise; 2 for wrong arguments, a root without a track
 or series that matches, or a capture program that cannot be started. --write-tracks and
@@ -174,7 +188,7 @@ import subprocess
 import sys
 
 from m3series.compare import (
-    TOLERANCE_KEYS, compare_tracks, load_expectations, parse_expectations)
+    TOLERANCE_KEYS, compare_tracks, gesture_points, load_expectations, parse_expectations)
 from m3series.measure import measure_series
 from m3series.series import HEADER_FILE, load_series, load_track, write_track
 from m3series.sheet import make_sheet
@@ -271,6 +285,8 @@ def report_json(reference, candidate, comparison, expectations, info):
             "candidate": {"leadIn": alignment.candidate_zero,
                           "firstFrame": alignment.candidate_start}},
         "problems": list(comparison.problems),
+        "still": comparison.still,
+        "gesture": reference.extra.get("gesture"),
         "quantities": [
             {"part": result.part, "quantity": result.quantity, "mode": result.mode,
              "reason": result.reason, "verdict": result.verdict, "worst": result.worst,
@@ -293,6 +309,15 @@ def report_json(reference, candidate, comparison, expectations, info):
              "referenceFrame": absence.reference_frame,
              "lastCandidateFrame": absence.last_candidate_frame, "timeMs": absence.time_ms}
             for absence in comparison.absences],
+        "presence": [
+            {"part": part, "mode": entry.mode, "untilMs": entry.until_ms, "reason": entry.reason,
+             "outlasts": [
+                 {"candidateFrame": outlast.candidate_frame,
+                  "lastCandidateFrame": outlast.last_candidate_frame,
+                  "referenceFrame": outlast.reference_frame, "timeMs": outlast.time_ms,
+                  "lastTimeMs": outlast.last_time_ms, "frames": outlast.frames}
+                 for outlast in comparison.outlasts if outlast.part == part]}
+            for part, entry in expectations.presence.items()],
         "sheets": list(info["sheets"]),
         "tracks": {"reference": reference.parts, "candidate": candidate.parts},
     }
@@ -322,6 +347,35 @@ def alignment_line(alignment, tolerances):
             f"{alignment.reference_start} and candidate frame {alignment.candidate_start} on; "
             f"a candidate may start {tolerances.lead_in:g} "
             f"frame{'' if tolerances.lead_in == 1 else 's'} later than the reference")
+
+
+STILL_LINE = "Still: the scene is expected to stand still (\"still\" in the reference's header)"
+
+
+def gesture_line(reference):
+    """The line of the reports about the gesture that both sides played, or None without one."""
+    points = gesture_points(reference)
+    if points is None:
+        return None
+    return (f"Gesture: {_plural(len(points), 'point')} in {points[-1][0]:g} ms, the lift at "
+            "the last one: " + ", ".join(json.dumps(point) for point in points))
+
+
+def outlast_line(outlast, aligned):
+    """What the reports say about frames in which the candidate alone has a part, as the
+    expectations allow it."""
+    origin = "time zero" if aligned else "frame 0"
+    if outlast.last_candidate_frame == outlast.candidate_frame:
+        frames = f"frame {outlast.candidate_frame}, {outlast.time_ms:g} ms"
+    else:
+        frames = (f"frames {outlast.candidate_frame} to {outlast.last_candidate_frame}, "
+                  f"{outlast.time_ms:g} to {outlast.last_time_ms:g} ms")
+    compared = ("this frame is" if outlast.frames == 1
+                else f"these {outlast.frames} frames are")
+    return (f"{outlast.part}: on the candidate alone in its {frames} after {origin}, inside "
+            f"the {outlast.until_ms:g} ms it may last longer than on the reference; "
+            f"{compared} compared with the reference's last values, of its frame "
+            f"{outlast.reference_frame}")
 
 
 def tail_line(alignment):
@@ -367,7 +421,12 @@ def report_markdown(reference, candidate, comparison, expectations, info):
         f"- Floor added to every limit: one device pixel of the reference, "
         f"{1 / reference.dpr:.3f} lp",
         f"- {alignment_line(comparison.alignment, comparison.tolerances)}",
-        f"- {tail_line(comparison.alignment)}", ""]
+        f"- {tail_line(comparison.alignment)}"]
+    if gesture_line(reference):
+        lines.append(f"- {gesture_line(reference)}")
+    if comparison.still:
+        lines.append(f"- {STILL_LINE}")
+    lines.append("")
     for problem in comparison.problems:
         lines += [f"Deviation: {problem}.", ""]
     lines += [_row("Part", "Quantity", "Mode", "Verdict", "Worst number against its limit",
@@ -389,6 +448,19 @@ def report_markdown(reference, candidate, comparison, expectations, info):
                   "of the jump; one displaced frame is a jump into it and out of it."]
     else:
         lines.append("None.")
+    if expectations.presence:
+        lines += ["", "## Presence", ""]
+        aligned = comparison.alignment.aligned
+        for part, entry in expectations.presence.items():
+            found = [outlast for outlast in comparison.outlasts if outlast.part == part]
+            for outlast in found:
+                lines.append(f"- {outlast_line(outlast, aligned)}. Reason of the expectation: "
+                             f"{entry.reason}")
+            if not found:
+                lines.append(
+                    f"- {part}: may last up to {entry.until_ms:g} ms after "
+                    f"{'time zero' if aligned else 'frame 0'} longer than on the reference; it "
+                    f"does not in this comparison. Reason of the expectation: {entry.reason}")
     if comparison.absences:
         lines += ["", "## Parts absent on one side", "",
                   _row("Part", "Absent on", "Candidate frames", "Reference frame", "Time (ms)"),
@@ -637,7 +709,7 @@ def write_tracks(options):
 def run_single(options):
     _need(options, ("reference", "candidate", "out"))
     try:
-        _, candidate, comparison = compare_pair(
+        reference, candidate, comparison = compare_pair(
             options.reference, options.candidate, options.out, options.expectations,
             align=not options.no_align)
     except OSError as error:
@@ -649,6 +721,10 @@ def run_single(options):
     print(frames_line(comparison.alignment, candidate.step_ms))
     print(alignment_line(comparison.alignment, comparison.tolerances))
     print(tail_line(comparison.alignment))
+    if gesture_line(reference):
+        print(gesture_line(reference))
+    if comparison.still:
+        print(STILL_LINE)
     for result in comparison.results:
         line = f"{result.part}.{result.quantity}  {result.verdict}  {result.worst}"
         if result.reason:
@@ -658,6 +734,9 @@ def run_single(options):
         print(f"jump: {jump.part}.{jump.quantity} at candidate frame {jump.candidate_frame}, "
               f"reference frame {jump.reference_frame}, {jump.time_ms:g} ms: step differs by "
               f"{jump.value:.3f} (limit {jump.limit:.3f})")
+    for outlast in comparison.outlasts:
+        print(f"presence: {outlast_line(outlast, comparison.alignment.aligned)}  "
+              f"[longer: {outlast.reason}]")
     for absence in comparison.absences:
         print(f"absent: {absence.part} on the {absence.missing_on} side from candidate frame "
               f"{absence.candidate_frame} to {absence.last_candidate_frame}")

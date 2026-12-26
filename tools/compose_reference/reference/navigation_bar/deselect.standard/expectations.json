@@ -1,0 +1,11 @@
+{
+  "indicator.width": {
+    "mode": "normalized",
+    "reason": "The indicator's width at its ends is the port's own, on purpose: 25.6 (0.4 of 64) to 64, where Compose's goes from 0 to 56. README.md, \"Known differences from the original\", Springs with Material 3 Expressive, NavigationBar: \"the indicator grows from 0.4 of its width, the original's least, where Compose's grows from none\"; and \"Motion by springs with Material 3 Expressive\": \"The sizes, colors and places at the ends stay the original's\". The original of both sentences is Flutter's Material library, which the bar is ported from; what this comparison is made against is Compose. Only the course in time is compared."
+  },
+  "indicator.presence": {
+    "mode": "longer",
+    "untilMs": 352,
+    "reason": "The port's indicator is still in the picture when Compose's is gone, on purpose. The port keeps the geometry of Flutter's Material library, which it is ported from: README.md, \"Known differences from the original\", Springs with Material 3 Expressive, NavigationBar: \"the indicator grows from 0.4 of its width, the original's least, where Compose's grows from none\" (the original of that sentence is Flutter's). Deselecting runs the same way backwards: the port's indicator shrinks only to 0.4 of its width and is drawn while its opacity is above 0 (src/material3/navigationbar/navigationmotion.cpp), while the width of Compose's reaches zero before its alpha does. The opacity goes to 0 by the default effects spring (stiffness 1600, damping ratio 1), which the port takes as at rest, and sets on 0, when its value and its velocity are both below 0.001 (src/material3/spring/springcontroller.h, \"Where it rests\"): the velocity, 1600 t e^(-40 t), is the later of the two and falls below 0.001 a second 329.4 ms after the spring began, which on the port's clock of 8 ms is the step at 336 ms. untilMs is that and two frames of 8 ms, 352. In the captures the indicator is measurable for a shorter time: last in the port's frame 24, 192 ms after time zero, where the spring's opacity is 0.004; below that the measuring does not find it."
+  }
+}

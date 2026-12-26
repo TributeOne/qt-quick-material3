@@ -177,6 +177,60 @@ class CompareSeriesTest(unittest.TestCase):
         self.assertEqual(report["tolerances"]["jump"], 0.04)
         self.assertEqual(report["quantities"][0]["reason"], "the port keeps its inset")
 
+    def test_a_part_that_may_last_longer_is_printed_with_its_frames_and_its_reason(self):
+        xs = course(ease, FRAMES, 8.0, 20.0)
+        reference = self.series("reference", xs[:21] + [None] * (FRAMES - 21), source="compose")
+        candidate = self.series("candidate", xs[:25] + [None] * (FRAMES - 25))
+        expectations = self.path("expectations.json")
+
+        def expect(until_ms):
+            with open(expectations, "w", encoding="utf-8") as handle:
+                json.dump({"thumb.presence": {"mode": "longer", "untilMs": until_ms,
+                                              "reason": "it fades where the original shrinks"}},
+                          handle)
+            return run("--reference", reference, "--candidate", candidate,
+                       "--expectations", expectations, "--out", self.out)
+
+        self.assertEqual(run("--reference", reference, "--candidate", candidate,
+                             "--out", self.out)[0], 1)
+        self.assertEqual(self.report()["presence"], [])
+        self.assertNotIn("## Presence", self.markdown())
+
+        code, out, _ = expect(192)
+        self.assertEqual(code, 0, out)
+        line = ("thumb: on the candidate alone in its frames 21 to 24, 168 to 192 ms after time "
+                "zero, inside the 192 ms it may last longer than on the reference; these 4 "
+                "frames are compared with the reference's last values, of its frame 20")
+        self.assertIn(f"presence: {line}  [longer: it fades where the original shrinks]", out)
+        markdown = self.markdown()
+        self.assertIn("## Presence", markdown)
+        self.assertIn(f"- {line}. Reason of the expectation: it fades where the original "
+                      "shrinks", markdown)
+        self.assertNotIn("## Parts absent on one side", markdown)
+        self.assertEqual(self.report()["presence"], [
+            {"part": "thumb", "mode": "longer", "untilMs": 192,
+             "reason": "it fades where the original shrinks",
+             "outlasts": [{"candidateFrame": 21, "lastCandidateFrame": 24, "referenceFrame": 20,
+                           "timeMs": 168, "lastTimeMs": 192, "frames": 4}]}])
+        self.assertEqual(self.sheets(), [])
+
+        # beyond the bound it is an absence again, from the first frame that is too late
+        code, out, _ = expect(176)
+        self.assertEqual(code, 1)
+        self.assertIn("absent: thumb on the reference side from candidate frame 23 to 24", out)
+        self.assertIn("in its frames 21 to 22, 168 to 176 ms after time zero, inside the 176 ms",
+                      self.markdown())
+        self.assertIn("## Parts absent on one side", self.markdown())
+        self.assertEqual(self.sheets(), ["sheet_0023.png"])
+
+        # an entry that excuses nothing is printed all the same
+        code, out, _ = run("--reference", reference, "--candidate", reference,
+                           "--expectations", expectations, "--out", self.out)
+        self.assertEqual(code, 0, out)
+        self.assertIn("- thumb: may last up to 176 ms after time zero longer than on the "
+                      "reference; it does not in this comparison. Reason of the expectation: "
+                      "it fades where the original shrinks", self.markdown())
+
     def test_expectations_beside_the_reference_are_used_when_none_are_named(self):
         candidate = self.series(
             "candidate", [x + 2.0 for x in course(ease, FRAMES, 8.0, 20.0, lead_in=1)])
@@ -312,6 +366,82 @@ class CompareSeriesTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("candidate never moves", out)
         self.assertIn("candidate never moves", self.markdown())
+
+    def stamp(self, directory, **fields):
+        """Adds header fields to the series.json of a directory."""
+        path = os.path.join(directory, "series.json")
+        with open(path, encoding="utf-8") as handle:
+            header = json.load(handle)
+        header.update(fields)
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(header, handle)
+        return directory
+
+    def test_a_scene_that_stands_still_passes_at_rest_and_says_so(self):
+        gesture = {"points": [[0, 20, 10], [16, 20, 6], [32, 20, 2]]}
+        reference = self.stamp(self.series("reference", [8.0] * FRAMES, source="compose"),
+                               still=True, gesture=gesture)
+        candidate = self.stamp(self.series("candidate", [8.0] * FRAMES),
+                               still=True, gesture=gesture)
+        code, out, _ = run("--reference", reference, "--candidate", candidate,
+                           "--out", self.out)
+        self.assertEqual(code, 0, out)
+        self.assertIn("expected to stand still", out)
+        report = self.report()
+        self.assertEqual((report["passed"], report["still"], report["gesture"]),
+                         (True, True, gesture))
+        self.assertIn("- Still: the scene is expected to stand still", self.markdown())
+        self.assertIn("- Gesture: 3 points in 32 ms, the lift at the last one: "
+                      "[0, 20, 10], [16, 20, 6], [32, 20, 2]", self.markdown())
+
+    def test_a_candidate_that_moves_in_a_scene_that_stands_still_is_a_deviation(self):
+        reference = self.stamp(self.series("reference", [8.0] * FRAMES, source="compose"),
+                               still=True)
+        candidate = self.stamp(
+            self.series("candidate", course(ease, FRAMES, 8.0, 20.0, lead_in=4)), still=True)
+        message = "expected to stand still (\"still\" in the reference's header), the " \
+                  "candidate moves from frame 5 on"
+        for arguments in ((), ("--no-align",)):
+            with self.subTest(arguments=arguments):
+                code, out, _ = run("--reference", reference, "--candidate", candidate,
+                                   "--out", self.out, *arguments)
+                self.assertEqual(code, 1)
+                self.assertIn(message, out)
+                self.assertIn(message, self.markdown())
+                self.assertEqual(self.report()["problems"], ["the scene is " + message])
+
+    def test_two_sides_that_were_not_played_alike_cannot_be_compared(self):
+        gesture = {"points": [[0, 20, 10], [16, 20, 6]]}
+        xs = course(ease, FRAMES, 8.0, 20.0)
+        dragged = self.stamp(self.series("dragged", xs, source="compose"), gesture=gesture)
+        resting = self.stamp(self.series("resting", xs, source="compose"), still=True)
+        plain = self.series("plain", xs)
+        other = self.stamp(self.series("other", xs),
+                           gesture={"points": [[0, 20, 10], [16, 20, 7]]})
+        cases = ((dragged, plain, "gesture: the reference has one, the candidate has none"),
+                 (dragged, other, "gesture: the points differ"),
+                 (resting, plain, "still: reference true, candidate false"))
+        for reference, candidate, message in cases:
+            with self.subTest(message=message):
+                code, _, err = run("--reference", reference, "--candidate", candidate,
+                                   "--out", self.out)
+                self.assertEqual(code, 2)
+                self.assertIn(message, err)
+                self.assertFalse(os.path.exists(os.path.join(self.out, "report.json")))
+        # a gesture that is none is an error of the series that has it
+        broken = self.stamp(self.series("broken", xs), gesture={"points": [[0, 20, 10]]})
+        code, _, err = run("--reference", dragged, "--candidate", broken, "--out", self.out)
+        self.assertEqual(code, 2)
+        self.assertRegex(err, r"broken.series\.json: gesture")
+
+    def test_a_report_without_gesture_or_still_does_not_name_them(self):
+        candidate = self.series("candidate", course(ease, FRAMES, 8.0, 20.0, lead_in=1))
+        code, _, _ = run("--reference", self.reference(), "--candidate", candidate,
+                         "--out", self.out)
+        self.assertEqual(code, 0)
+        self.assertNotIn("Still", self.markdown())
+        self.assertNotIn("Gesture", self.markdown())
+        self.assertEqual((self.report()["still"], self.report()["gesture"]), (False, None))
 
     def test_series_that_cannot_be_compared_end_with_exit_code_2_and_a_message(self):
         reference = self.reference()

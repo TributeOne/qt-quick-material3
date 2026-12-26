@@ -13,7 +13,17 @@ the Qt side alike:
 "stepMs" is the animation time between two frames, "frames" the number of pictures (frame 0 is
 the state before the trigger), "size" is in logical pixels. A part is found in a picture by its
 marker color, a pure color that nothing else in the scene has (measure.py). Other keys (the
-original's "versions") are not looked at, and are kept.
+original's "versions") are not looked at, and are kept. Two of them say how the scene was
+played, and a track carries them to the Qt side, whose capture program reads them:
+
+  "gesture": {"points": [[0, 120, 200], [16, 120, 184], ...]}
+      the way of one finger, each point [ms, x, y]: milliseconds of the gesture's own time
+      from the touch-down on, the place in logical pixels of the scene. The finger is put
+      down at the first point and moved through the others before frame 0, and lifting it
+      at the last point is the trigger. At least two points inside the scene, the first
+      at 0 ms, each later than the one before it by whole milliseconds.
+  "still": true
+      the scene is expected to stand still after its trigger (compare.py); true or false.
 
 A track is what was measured in a series: for every part its centre x and y and its width and
 height over the frames, in logical pixels, null where the part is not in a frame. A track file
@@ -179,8 +189,33 @@ def _header(data, path):
         if "color" not in part:
             raise ValueError(f"{path}: parts.{name}.color: missing")
         colors[name] = parse_color(part["color"], f"{path}: parts.{name}.color")
+    if "still" in data and not isinstance(data["still"], bool):
+        fail("still", "true or false")
+    if "gesture" in data and not _is_gesture(data["gesture"], header["size"]):
+        fail("gesture", "{\"points\": [[ms, x, y], ...]} with at least two points inside the "
+                        "scene, the first at 0 ms, each later than the one before it by whole "
+                        "milliseconds")
     header["extra"] = {key: value for key, value in data.items() if key not in _KNOWN}
     return header, colors
+
+
+def _is_gesture(gesture, size):
+    """Whether the value is the "gesture" of a header, as the capture program reads one."""
+    points = gesture.get("points") if isinstance(gesture, dict) else None
+    if not isinstance(points, list) or len(points) < 2:
+        return False
+    before = None
+    for point in points:
+        if (not isinstance(point, list) or len(point) != 3
+                or not all(_number(value) for value in point)):
+            return False
+        time, x, y = point
+        if time != int(time) or (time != 0 if before is None else time <= before):
+            return False
+        if not (0 <= x < size[0] and 0 <= y < size[1]):
+            return False
+        before = time
+    return True
 
 
 def load_series(directory):

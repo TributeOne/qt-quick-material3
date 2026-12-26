@@ -19,7 +19,8 @@ own number of frames between the trigger and the first frame of the animation.
      pixels), or in which a part is there that was not in frame 0 or the other way round. The
      frame before it is that side's time zero, and the number of frames before time zero its
      lead-in. A side that never moves while the other does is a deviation; the two are then
-     compared from the mover's time zero and the other's frame 0, without step 2.
+     compared from the mover's time zero and the other's frame 0, without step 2. Two sides
+     that never move are compared frame by frame.
   2. A slow start crosses that threshold a frame earlier on the side that travels further.
      So the candidate is also tried one frame earlier and one frame later against the
      reference (a shift of -1 and +1; where the candidate has no earlier frame, the reference
@@ -52,6 +53,22 @@ The ends. The frames both sides have from there on are not all there is to look 
     that half device pixel. Otherwise nothing can be said about the tail, and a tail is then
     a deviation: "the reference does not rest at its end; record a longer duration".
 
+A scene that is expected to stand still. A reference whose header says "still": true (a
+swipe that moves nothing, say) is one that rests on purpose: Comparison.still tells, and a
+candidate that moves is then "the scene is expected to stand still ("still" in the
+reference's header), the candidate moves from frame N on", N being the first frame that
+differs from its frame 0. Nothing else changes: two sides that rest pass, as they do without
+the word, and a reference that moves all the same is compared as every other. The rule
+holds with align=False as well.
+
+Played alike. The header fields "gesture" and "still" say how a scene was played, and both
+sides carry them. Two tracks whose gestures are not the same points, or of which one has a
+gesture and the other none, or which do not agree on "still", do not fit (ValueError).
+With a gesture the first picture is the same moment on both sides, the finger down at the
+gesture's last point with the lift to come, so step 2 of the alignment is left out: the
+lead-ins are found and judged as ever, and the candidate is not moved by a frame, which a
+side that starts faster than the other would otherwise cause.
+
 Per part and quantity (x, y, width, height), over the compared frames in which both sides
 have the part, v being the values and range the highest value minus the lowest:
 
@@ -75,6 +92,29 @@ A part that one side has in a frame and the other has not is an absence, a devia
 own, reported with its frames. A quantity whose part is in no compared frame on both sides is
 a deviation.
 
+A part that may last longer. Where the port keeps a part in the picture for longer than the
+original on purpose (it fades where the original shrinks to nothing), the expectations say
+so for the part's presence:
+
+  {"indicator.presence": {"mode": "longer", "untilMs": 248, "reason": "..."}}
+
+The entry covers one run of frames: those that follow the reference's last frame with the
+part, in which the candidate has had the part without a break since that frame, when the
+reference never has the part again. They are no absence as long as they are not later than
+`untilMs` after time zero (after frame 0 with align=False), and are listed in
+Comparison.outlasts. A candidate that still shows the part after that is an absence from the
+first such frame on, so a part that hangs is still found. Everything else stays an absence:
+a part that goes with the reference and comes back, a gap of the reference in the middle of
+its motion, a part the candidate has before the reference ever had, and a reference that
+has the part for longer than the candidate.
+In the frames the candidate has alone it is compared with the reference held at the values
+of its last frame with the part, each quantity in its mode: in mode all the values
+themselves (absolute), in mode normalized no values; and in both the steps: a frame there
+is a jump when the candidate's step of progress, a share of its range over the frames both
+sides have, is above the jump limit, the reference's step being 0, from the step into the
+first of these frames on. The number of these frames is in the Outlast. "longer" is the only
+mode; `untilMs` and `reason` are needed.
+
 Modes, from the expectations:
   all          absolute, normalized and jumps (the default)
   normalized   normalized and jumps only. A candidate that does not move where the reference
@@ -88,12 +128,12 @@ Expectations, the deliberate differences of one scene and scheme:
    "track.width": {"mode": "skip", "reason": "..."},
    "tolerances": {"absolute": 1.0, "reason": "..."}}
 
-A key is <part>.<quantity>, split at the last dot. Every entry whose mode is not "all" needs
-a reason. "tolerances" replaces defaults (absolute 0.5, normalized 0.02, jump 0.05, travel
-1.0, leadIn 2) for this scene and scheme and needs a reason as well, a non-empty text beside the
-numbers: a limit set wide enough switches a check off. An entry for a part or quantity that
-does not exist, an unknown mode or key, a tolerance that is no number of at least 0 and a
-missing reason raise ValueError.
+A key is <part>.<quantity>, split at the last dot, or <part>.presence (above). Every entry
+whose mode is not "all" needs a reason. "tolerances" replaces defaults (absolute 0.5,
+normalized 0.02, jump 0.05, travel 1.0, leadIn 2) for this scene and scheme and needs a
+reason as well, a non-empty text beside the numbers: a limit set wide enough switches a
+check off. An entry for a part or quantity that does not exist, an unknown mode or key, a
+tolerance that is no number of at least 0 and a missing reason raise ValueError.
 """
 
 import dataclasses
@@ -104,6 +144,8 @@ from typing import NamedTuple, Optional
 from .series import QUANTITIES
 
 MODES = ("all", "normalized", "skip")
+PRESENCE = "presence"  # in the place of a quantity: the entry is about the part being there
+PRESENCE_MODES = ("longer",)
 REST_FRAMES = 3  # frames at the reference's end that must not change, for a tail to be compared
 SHIFT_GAIN = 0.5  # a shift is taken when its misfit is less than this share of shift 0's
 # Slack for the float noise of differences; far below anything measured.
@@ -133,11 +175,21 @@ class Expectation:
 
 
 @dataclass(frozen=True)
+class Presence:
+    """How much longer than on the reference a part may be there on the candidate."""
+
+    mode: str  # "longer"
+    until_ms: float  # since time zero
+    reason: str
+
+
+@dataclass(frozen=True)
 class Expectations:
     tolerances: Tolerances = Tolerances()
     entries: dict = dataclasses.field(default_factory=dict)  # (part, quantity) -> Expectation
     overrides: dict = dataclasses.field(default_factory=dict)  # tolerances as written
     tolerance_reason: str = ""  # why the tolerances are overridden
+    presence: dict = dataclasses.field(default_factory=dict)  # part -> Presence
 
     def entry(self, part, quantity):
         return self.entries.get((part, quantity), Expectation())
@@ -156,6 +208,7 @@ def parse_expectations(data, parts, source="<expectations>"):
     overrides = {}
     tolerance_reason = ""
     entries = {}
+    presence = {}
     for key, value in data.items():
         where = f"{source}: {key}"
         if key == "tolerances":
@@ -184,6 +237,9 @@ def parse_expectations(data, parts, source="<expectations>"):
             raise ValueError(f"{where}: expected <part>.<quantity> or tolerances")
         if part not in parts:
             raise ValueError(f"{where}: no part {part!r} (parts: {', '.join(parts)})")
+        if quantity == PRESENCE:
+            presence[part] = _parse_presence(value, where)
+            continue
         if quantity not in QUANTITIES:
             raise ValueError(
                 f"{where}: no quantity {quantity!r} (quantities: {', '.join(QUANTITIES)})")
@@ -204,7 +260,29 @@ def parse_expectations(data, parts, source="<expectations>"):
         entries[(part, quantity)] = Expectation(mode, reason.strip())
     fields = {TOLERANCE_KEYS[name]: limit for name, limit in overrides.items()}
     return Expectations(dataclasses.replace(Tolerances(), **fields), entries, overrides,
-                        tolerance_reason)
+                        tolerance_reason, presence)
+
+
+def _parse_presence(value, where):
+    """The Presence of an entry <part>.presence; ValueError names `where`."""
+    if not isinstance(value, dict):
+        raise ValueError(f"{where}: expected an object, got {value!r}")
+    for name in value:
+        if name not in ("mode", "untilMs", "reason"):
+            raise ValueError(f"{where}: unknown key {name!r} (known: mode, untilMs, reason)")
+    mode = value.get("mode")
+    if mode not in PRESENCE_MODES:
+        raise ValueError(
+            f"{where}: mode: expected {', '.join(PRESENCE_MODES)}, got {mode!r}")
+    until = value.get("untilMs")
+    if (isinstance(until, bool) or not isinstance(until, (int, float)) or not until >= 0
+            or until == float("inf")):
+        raise ValueError(f"{where}: untilMs: expected a number of at least 0, the "
+                         f"milliseconds after time zero, got {until!r}")
+    reason = value.get("reason")
+    if not isinstance(reason, str) or not reason.strip():
+        raise ValueError(f"{where}: reason: mode {mode!r} needs a non-empty reason")
+    return Presence(mode, until, reason.strip())
 
 
 def load_expectations(path, parts):
@@ -250,6 +328,21 @@ class Absence(NamedTuple):
     candidate_frame: int
     last_candidate_frame: int
     time_ms: float
+
+
+class Outlast(NamedTuple):
+    """Frames that follow each other in which the candidate alone has a part, as the
+    expectations allow it (<part>.presence)."""
+
+    part: str
+    reference_frame: int  # the reference's last frame with the part, whose values are held
+    candidate_frame: int  # of the first frame
+    last_candidate_frame: int
+    time_ms: float  # of the first frame
+    last_time_ms: float  # of the last frame
+    until_ms: float  # the bound of the expectation
+    frames: int  # how many frames were compared with the held values
+    reason: str
 
 
 @dataclass(frozen=True)
@@ -300,6 +393,8 @@ class Comparison:
     tolerances: Tolerances
     problems: list  # deviations of the whole comparison, as texts
     step_ms: float
+    still: bool = False  # the reference says that its scene is expected to stand still
+    outlasts: list = dataclasses.field(default_factory=list)  # Outlast, by candidate frame
 
     @property
     def jumps(self):
@@ -328,6 +423,23 @@ def check_fit(reference, candidate):
     if sorted(reference.parts) != sorted(candidate.parts):
         raise ValueError(f"parts: reference {', '.join(sorted(reference.parts))}; "
                          f"candidate {', '.join(sorted(candidate.parts))}")
+    ours, theirs = reference.extra.get("still") is True, candidate.extra.get("still") is True
+    if ours != theirs:
+        raise ValueError(f"still: reference {str(ours).lower()}, candidate "
+                         f"{str(theirs).lower()}")
+    ours, theirs = gesture_points(reference), gesture_points(candidate)
+    if (ours is None) != (theirs is None):
+        has, lacks = ("reference", "candidate") if theirs is None else ("candidate", "reference")
+        raise ValueError(f"gesture: the {has} has one, the {lacks} has none")
+    if ours != theirs:
+        raise ValueError(f"gesture: the points differ: reference {json.dumps(ours)}, "
+                         f"candidate {json.dumps(theirs)}")
+
+
+def gesture_points(track):
+    """The points of a track's gesture, [[ms, x, y], ...], or None without a gesture."""
+    gesture = track.extra.get("gesture")
+    return gesture["points"] if gesture is not None else None
 
 
 def time_zero(track, quantities):
@@ -391,16 +503,18 @@ class _Frames:
         self.step_ms = step_ms
         self.last = reference_frames - 1
 
-    def frames(self, index):
-        # in the tail the reference is held at its last frame
-        return min(self.starts[0] + index, self.last), self.starts[1] + index
+    def frames(self, index, hold=None):
+        # in the tail the reference is held at its last frame; in a frame that the
+        # candidate has alone, at the frame `hold` of its last values
+        ours = index if hold is None or index <= hold else hold
+        return min(self.starts[0] + ours, self.last), self.starts[1] + index
 
     def time(self, index):
         # Without alignment there is no time zero: the time is that of the frame
         return index * self.step_ms
 
-    def check(self, value, limit, index):
-        ours, theirs = self.frames(index)
+    def check(self, value, limit, index, hold=None):
+        ours, theirs = self.frames(index, hold)
         return Check(value, limit, value <= limit + _EPSILON, ours, theirs, self.time(index))
 
 
@@ -410,13 +524,20 @@ def _largest(differences):
     return abs(value), index
 
 
-def _compare_quantity(part, quantity, ours, theirs, expectation, tolerances, floor, frames):
-    """The QuantityResult for the two lists of values over the compared frames."""
+def _compare_quantity(part, quantity, ours, theirs, expectation, tolerances, floor, frames,
+                      solo=None):
+    """The QuantityResult for the two lists of values over the compared frames.
+
+    `solo`, with a part that may last longer on the candidate: (hold, indices), the frames
+    the candidate has alone and the frame of the reference's last values, which are held for
+    them. They count for the values (mode all) and for the steps, not for the courses.
+    """
     base = dict(part=part, quantity=quantity, mode=expectation.mode, reason=expectation.reason)
     if expectation.mode == "skip":
         return QuantityResult(verdict="skipped", worst="not compared", **base)
     both = [index for index, (a, b) in enumerate(zip(ours, theirs))
             if a is not None and b is not None]
+    hold, alone = solo or (None, [])
     if not both:
         message = "the part is on both sides in no frame that is compared"
         return QuantityResult(verdict="deviation", message=message, worst=message,
@@ -425,13 +546,17 @@ def _compare_quantity(part, quantity, ours, theirs, expectation, tolerances, flo
     checks = []  # (name, unit, Check)
     absolute = None
     if expectation.mode == "all":
-        value, index = _largest([(index, theirs[index] - ours[index]) for index in both])
-        absolute = frames.check(value, tolerances.absolute + floor, index)
+        value, index = _largest([(index, theirs[index] - ours[index]) for index in both]
+                                + [(index, theirs[index] - ours[hold]) for index in alone])
+        absolute = frames.check(value, tolerances.absolute + floor, index, hold)
         checks.append(("absolute", " lp", absolute))
 
     first = both[0]
     range_r = max(ours[index] for index in both) - min(ours[index] for index in both)
     range_c = max(theirs[index] for index in both) - min(theirs[index] for index in both)
+    # with the frames the candidate has alone: whether it moves at all
+    reach_c = (max(theirs[index] for index in both + alone)
+               - min(theirs[index] for index in both + alone))
     normalized = jump_limit = mean = None
     jumps = []
     problem = ""
@@ -456,9 +581,12 @@ def _compare_quantity(part, quantity, ours, theirs, expectation, tolerances, flo
             steps = {index: ((progress_c[index] - progress_c[index - 1])
                              - (progress_r[index] - progress_r[index - 1]))
                      for index in both if index - 1 in progress_r}
+            # alone the candidate's steps are all there is: the reference is held
+            steps.update({index: (theirs[index] - theirs[index - 1]) / range_c
+                          for index in alone})
             for start, end in _runs([index for index in sorted(steps)
                                      if abs(steps[index]) > jump_limit + _EPSILON]):
-                reference_frame, candidate_frame = frames.frames(start)
+                reference_frame, candidate_frame = frames.frames(start, hold)
                 jumps.append(Jump(
                     part, quantity, reference_frame, candidate_frame, frames.frames(end)[1],
                     frames.time(start),
@@ -466,8 +594,8 @@ def _compare_quantity(part, quantity, ours, theirs, expectation, tolerances, flo
     else:
         note = (f"no course: the reference's range is {range_r:.2f} lp, "
                 f"not more than {tolerances.travel:g}")
-        if expectation.mode == "normalized" and range_c > tolerances.travel:
-            problem = (f"the candidate moves (range {range_c:.2f} lp), the reference does not "
+        if expectation.mode == "normalized" and reach_c > tolerances.travel:
+            problem = (f"the candidate moves (range {reach_c:.2f} lp), the reference does not "
                        f"({range_r:.2f} lp)")
 
     passed = not problem and not jumps and all(check.passed for _, _, check in checks)
@@ -498,9 +626,10 @@ def _held(values, start, length):
 
 
 def _compare_from(reference, candidate, expectations, compared, starts, rests):
-    """(results, absences, length, tail) for the two tracks compared from the frames `starts`
-    on. `rests` says that the reference is at rest at its end: then the candidate's frames
-    after the reference's last one are compared as well, with the reference's last values."""
+    """(results, absences, length, tail, outlasts) for the two tracks compared from the frames
+    `starts` on. `rests` says that the reference is at rest at its end: then the candidate's
+    frames after the reference's last one are compared as well, with the reference's last
+    values."""
     start_r, start_c = starts
     ours_left, theirs_left = reference.frames - start_r, candidate.frames - start_c
     tail = max(0, theirs_left - ours_left) if rests else 0
@@ -509,25 +638,49 @@ def _compare_from(reference, candidate, expectations, compared, starts, rests):
     floor = 1 / reference.dpr
     results = []
     absences = []
+    outlasts = []
     for part in reference.parts:
+        ours = _held(reference.parts[part]["x"], start_r, length)
+        theirs = candidate.parts[part]["x"][start_c:start_c + length]
+        solo = None
+        if any((part, quantity) in compared for quantity in QUANTITIES):
+            longer = expectations.presence.get(part)
+            for side, has, lacks in (("candidate", ours, theirs), ("reference", theirs, ours)):
+                for first, last in _runs([index for index in range(length)
+                                          if has[index] is not None and lacks[index] is None]):
+                    # The candidate may have the part for longer than the reference: in the
+                    # frames after the reference's last one with the part, when it has had
+                    # the part in that frame too and the reference never has it again, up
+                    # to the bound of the expectation
+                    if (side == "reference" and longer is not None and first > 0
+                            and ours[first - 1] is not None and theirs[first - 1] is not None
+                            and all(value is None for value in ours[first:])):
+                        inside = [index for index in range(first, last + 1)
+                                  if frames.time(index) <= longer.until_ms + _EPSILON]
+                        if inside:
+                            solo = (first - 1, inside)
+                            reference_frame, candidate_frame = frames.frames(first, first - 1)
+                            outlasts.append(Outlast(
+                                part, reference_frame, candidate_frame,
+                                frames.frames(inside[-1])[1], frames.time(inside[0]),
+                                frames.time(inside[-1]), longer.until_ms, len(inside),
+                                longer.reason))
+                            first = inside[-1] + 1
+                        if first > last:
+                            continue
+                    reference_frame, candidate_frame = frames.frames(first)
+                    absences.append(Absence(part, side, reference_frame, candidate_frame,
+                                            frames.frames(last)[1], frames.time(first)))
         for quantity in QUANTITIES:
             results.append(_compare_quantity(
                 part, quantity,
                 _held(reference.parts[part][quantity], start_r, length),
                 candidate.parts[part][quantity][start_c:start_c + length],
-                expectations.entry(part, quantity), expectations.tolerances, floor, frames))
-        if not any((part, quantity) in compared for quantity in QUANTITIES):
-            continue
-        ours = _held(reference.parts[part]["x"], start_r, length)
-        theirs = candidate.parts[part]["x"][start_c:start_c + length]
-        for side, has, lacks in (("candidate", ours, theirs), ("reference", theirs, ours)):
-            for first, last in _runs([index for index in range(length)
-                                      if has[index] is not None and lacks[index] is None]):
-                reference_frame, candidate_frame = frames.frames(first)
-                absences.append(Absence(part, side, reference_frame, candidate_frame,
-                                        frames.frames(last)[1], frames.time(first)))
+                expectations.entry(part, quantity), expectations.tolerances, floor, frames,
+                solo))
     absences.sort(key=lambda absence: absence.candidate_frame)
-    return results, absences, length, tail
+    outlasts.sort(key=lambda outlast: outlast.candidate_frame)
+    return results, absences, length, tail, outlasts
 
 
 def _misfit(results):
@@ -559,15 +712,24 @@ def compare_tracks(reference, candidate, expectations=None, align=True):
     rests = ends is None or ends <= reference.frames - 1 - REST_FRAMES
     shift = 0
     starts = (0, 0)
+    still = reference.extra.get("still") is True
+    # A scene that is expected to stand still, and does on the reference: a candidate that
+    # moves is the finding, with alignment and without
+    stirs = still and ours is None and theirs is not None
+    if stirs:
+        problems.append("the scene is expected to stand still (\"still\" in the reference's "
+                        f"header), the candidate moves from frame {theirs + 1} on")
     if align:
         for side, zero, other, other_zero in (("reference", ours, "candidate", theirs),
                                               ("candidate", theirs, "reference", ours)):
-            if zero is None and other_zero is not None:
+            if zero is None and other_zero is not None and not stirs:
                 problems.append(f"the {side} never moves, the {other} moves from frame "
                                 f"{other_zero + 1} on; the {side} is compared from its frame 0")
         starts = (ours or 0, theirs or 0)
     outcome = _compare_from(reference, candidate, expectations, compared, starts, rests)
-    if align and ours is not None and theirs is not None:
+    # With a gesture frame 0 is the same moment on both sides: the candidate is not shifted
+    if (align and ours is not None and theirs is not None
+            and gesture_points(reference) is None):
         best = SHIFT_GAIN * _misfit(outcome[0])
         for other in (-1, 1):
             moved = _shifted(*starts, other)
@@ -575,7 +737,7 @@ def compare_tracks(reference, candidate, expectations=None, align=True):
             if tried[2] > 0 and _misfit(tried[0]) < best - _EPSILON:
                 best, shift, outcome = _misfit(tried[0]), other, tried
         starts = _shifted(*starts, shift)
-    results, absences, length, tail = outcome
+    results, absences, length, tail, outlasts = outcome
 
     # The compared frames have to show the reference's motion to its end
     reached = starts[0] + length - tail - 1  # the reference's last compared frame
@@ -604,4 +766,4 @@ def compare_tracks(reference, candidate, expectations=None, align=True):
     passed = (not problems and not absences
               and all(result.verdict != "deviation" for result in results))
     return Comparison(passed, results, absences, alignment, expectations.tolerances, problems,
-                      reference.step_ms)
+                      reference.step_ms, still, outlasts)

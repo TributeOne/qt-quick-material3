@@ -18,8 +18,9 @@ without an emulator.
 | `gradlew`, `gradle/wrapper/` | The Gradle wrapper |
 | `src/test/kotlin/com/example/composereference/Scene.kt` | What a scene is; the clock's numbers and the screen |
 | `src/test/kotlin/com/example/composereference/ScenesTest.kt` | Plays every scene with every motion scheme and writes its series |
+| `src/test/kotlin/com/example/composereference/Series.kt`, `SeriesTest.kt` | The header of a series and which series fail for showing no motion, with their tests |
 | `src/test/kotlin/com/example/composereference/scenes/` | The scenes, one file per component, and `Scenes.kt`, the list of all |
-| `scenes/<component>/<scene>.qml` | The Qt scenes, which `--scenes` takes: one QML file per scene for both motion schemes, its root a `Scene` with `triggered` and `markers`. The capture program of `tools/compare` plays them ([its README, "Series"](../compare/README.md#series-the-motion-of-a-scene-as-stop-motion)) |
+| `scenes/<component>/<scene>.qml` | The Qt scenes, which `--scenes` takes: one QML file per scene for both motion schemes, its root a `Scene` with `triggered` and `markers`. The capture program of `tools/compare` plays them, with the gesture of their track where it has one ([its README, "Series"](../compare/README.md#series-the-motion-of-a-scene-as-stop-motion)) |
 | `compare_series.py`, `m3series/` | The comparison: measures the series of both sides and compares them (Python 3, standard library only) |
 | `tests/` | The tests of the comparison, on series they draw themselves |
 | `reference/<component>/<scene>.<scheme>/track.json` | The original's tracks: what was measured in its series. Checked in |
@@ -63,7 +64,8 @@ The run fails when
   pixel ratio;
 - all pictures of a series are the same, or the last one is the same as the first (a scene
   that ends where it started says so with `endsChanged = false`): a capture that shows
-  nothing of the motion does not pass silently.
+  nothing of the motion does not pass silently. A scene that is expected to stand still
+  says so with `still = true` and is not failed for it.
 
 ## What is written
 
@@ -102,10 +104,17 @@ for example `switch/on.expressive/`. `series.json`:
 - `motionScheme`: `expressive` or `standard`, the motion scheme of the theme the scene was
   played in (`MaterialExpressiveTheme(motionScheme = ...)` with `MotionScheme.expressive()`
   or `MotionScheme.standard()`).
-- `stepMs`: the animation time between two pictures.
+- `stepMs`: the animation time between two pictures: 8, and 16 in a scene with a gesture
+  ("The clock").
 - `frames`: the number of pictures. `frame_0000.png` is the scene before the trigger; then
   one picture follows after every frame of the clock: the lead-in allowance of 8 frames and
   the scene's duration divided by `stepMs`.
+- `gesture`, only in a scene that has one, between `size` and `parts`: the way of one
+  finger, `{ "points": [[0, 120, 200], [16, 120, 184], ...] }`, each point the
+  milliseconds from the touch-down on and the place in logical pixels of the scene
+  ("A gesture").
+- `still`, only when it is true, at the same place: the scene is expected to stand still
+  after its trigger.
 - `size`: the scene's width and height in logical pixels. Every picture is this size times
   `dpr`, the device pixel ratio, which is 3 as in the image comparison
   ([decision 0013](../../docs/decisions/0013-comparison-at-pixel-ratio-3.md)).
@@ -138,6 +147,69 @@ what was measured in them, the tracks of the parts, written by the Python part.
   start from something that has to settle first (an open sheet).
 - The test uses the first `runComposeUiTest`, which the test library marks as superseded
   by the one in its package `v2`. The facts above are measured with the first one.
+- A scene with a gesture is played at full speed, a `MotionDurationScale` of 1: a frame of
+  the clock is 16 ms of animation time there, and so is its `stepMs`. What settles a thing
+  that a finger lets go runs at full speed whatever the scale says: the fling behavior
+  that snaps to an anchor sets the scale to 1 for its animation (Compose Foundation,
+  `gestures/snapping/SnapFlingBehavior.kt`, `fling`: `withContext(motionScaleDuration)`,
+  which is `DefaultScrollMotionDurationScale`), as a scroll's fling does. At half speed
+  the sheet that was let go would move 16 ms per picture and everything else in the scene
+  8 ms. Measured on the modal bottom sheet: thrown down, it moves as its spring does with
+  the velocity of the release in steps of 16 ms.
+
+## A gesture
+
+A scene whose motion begins when a finger lets go has a `gesture`: the points the finger
+goes through, written once, in the scene of this side. The series' header carries them, the
+track takes them over, and the capture program of the Qt side reads them from the track
+and plays them; the QML scene does not repeat them.
+
+- **The points.** `[ms, x, y]`: milliseconds of the gesture's own, real time from the
+  touch-down on, and the place in logical pixels of the scene. The first point is the
+  touch-down at 0, the last one is where the finger is lifted. Times are whole frames of
+  the clock, 16 ms, apart, so that every point is one event of one frame.
+- **What is recorded.** The drag is preparation: the finger goes down and through the
+  points before the first picture, which shows it still down at the last point. Lifting it
+  there, at the time of the last point, is the trigger; then one picture follows per frame,
+  as in every series.
+- **Time.** An event has the time of its point: the test library counts the times of its
+  events from the clock's time at the touch-down, in the milliseconds the scene gives
+  (`moveTo(position, delayMillis)`, `ui-test`, `InputDispatcher.kt`: `currentTime`,
+  `advanceEventTime`), and before it sends an event it moves the clock by the time since
+  the event before (`AndroidInputDispatcher.android.kt`, `flush`:
+  `advanceClockTime(event.eventTime - lastDispatchedEventTime)`, which is
+  `mainClock.advanceTimeBy(millis, ignoreFrameDuration = true)`). These are real
+  milliseconds, which `MotionDurationScale` does not stretch: the scale divides the play
+  time of an animation (Compose Animation, `SuspendAnimation.kt`,
+  `doAnimationFrameWithScale`), not the time of an event. The velocity of the finger is
+  computed from the times and places of the events (Compose UI,
+  `input/pointer/util/VelocityTracker.kt`), so it is that of the gesture as it is written,
+  and it is handed to the spring unchanged. The lift has the time of the last move: the
+  clock does not move between the first picture and the lift.
+- **The Qt side** does the same: its events have the times of the points, the animation
+  time moves by the time between two points before the later one is sent, in steps of
+  `stepMs` at most, and the lift comes at the time of the last point ([its README, "Series"](../compare/README.md#series-the-motion-of-a-scene-as-stop-motion)).
+- **No two equal steps while the thing follows the finger.** The original does not hand on
+  a move at which the finger is at the same place of the dragged thing as at the move
+  before, and it is when the thing has just moved by as much as the finger moves now
+  (Compose UI, `input/pointer/HitPathTracker.kt`, `Node.buildCache` with
+  `hasPositionChanged`; `ComposeUiFlags.isTriggerMoveEventsWhenLocationHasNotChangedEnabled`
+  is off at the pinned version). A finger that goes on by the same whole number of pixels
+  frame after frame loses every second move that way: measured on the modal bottom sheet,
+  six steps of 24 took the sheet down by 72 and not by 144. A real finger does not move by
+  the same fraction of a pixel twice. A gesture therefore changes its step from point to
+  point where the dragged thing follows it: slower and slower, or faster and faster. A
+  finger that goes faster and faster by the same amount each frame is on a parabola, which
+  the original's velocity tracker fits exactly.
+- **The distance before a drag begins** is not the same on both sides (8 dp of the
+  platform's touch slop in the original; the port's is its own). A gesture that first goes
+  where the thing cannot follow, an open sheet upwards, is past it on both sides before the
+  thing moves, and both then follow the finger from the turn on
+  (`scenes/BottomSheetScenes.kt`).
+- **Where the thing goes** after the lift depends on thresholds of the place and of the
+  velocity, on both sides, and they are not the same ones. A scene chooses its points so
+  that the outcome is the same by every rule of both sides, and names the rules beside its
+  points.
 
 ## What a picture shows
 
@@ -181,8 +253,8 @@ Scene(
 
 - `id` is `<component>/<scene>`, lowercase with underscores.
 - The size is in whole dp and at most the screen's.
-- `durationMs` is the animation time that is recorded, a multiple of 8 ms and long enough
-  for the motion to come to rest.
+- `durationMs` is the animation time that is recorded, a multiple of 8 ms (of 16 ms in a
+  scene with a gesture) and long enough for the motion to come to rest.
 - A part is painted in its marker color through the component's own parameters, in every
   state alike, so that it does not blend on its way; the color is opaque, pure (`#FF00FF`,
   `#00FFFF`, ...) and used for nothing else in the scene. Everything else is the
@@ -191,7 +263,15 @@ Scene(
   first.
 - The trigger starts the motion after the first picture. By default it sets
   `state.triggered`. A scene may give another one, any action on the test
-  (`ComposeUiTest`): a click or a drag with `performTouchInput`, for example.
+  (`ComposeUiTest`): a click with `performTouchInput`, for example.
+- A scene whose motion begins when a finger lets go gives a `gesture` and no trigger
+  ("A gesture"): `gesture = gesture(Triple(0, 120, 200), Triple(16, 120, 184), ...)`.
+- A scene in which nothing is to move (a swipe that an open sheet does not follow) says
+  `still = true`. Its series is written whatever it shows; a candidate that moves is then
+  the finding ("Comparing"). This side does not check that the swipe reached the
+  component; the Qt side checks that something in its scene took the touch.
+- A gesture's points lie inside the scene: x from 0 up to, and not with, the width, y
+  likewise. Both sides and the comparison refuse another one.
 - Every scene is played with both motion schemes; a scene does not choose one.
 
 Look up what a component offers in the sources of the pinned version, not from memory.
@@ -280,6 +360,27 @@ says so, per part and quantity:
 | `normalized` | The normalized course and jumps only: for a part that keeps another end position or size than the original |
 | `skip` | Nothing |
 
+A part that the port keeps in the picture for longer than the original, on purpose, has an
+entry for its presence in the place of a quantity:
+
+```json
+{
+  "indicator.presence": { "mode": "longer", "untilMs": 248, "reason": "..." }
+}
+```
+
+The entry covers one run of frames: those after the original's last frame with the part,
+in which the port has had the part without a break since that frame, when the original
+never has the part again. They are no absence up to `untilMs` after time zero; a port that
+still shows the part later is an absence from the first such frame on, so a part that
+hangs is still found. In these frames the port is compared with the original held at the
+values of its last frame with the part: the values themselves in mode `all`, and in every
+mode but `skip` the steps, so a part that jumps while the port alone has it is a jump with
+its frame. The report names the frames and how many were compared. `longer` is the only
+mode; `untilMs` and `reason` are needed. Everything else stays an absence: a part that
+goes with the original and comes back, a gap of the original in the middle of its motion,
+an original that shows a part for longer.
+
 Every entry that is not `all` needs a reason, and the reports print it, so nothing is left
 out unseen. An entry for a part or quantity that does not exist makes the file invalid: the
 pair is not compared (exit code 2 for one pair, `failed` in a run of all). `tolerances`
@@ -312,6 +413,17 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   since the first motion. This is what the comparison is for: a fault of the port shows as a
   sudden jump the original does not have. One displaced frame is one jump, at that frame.
 - **Parts absent on one side**, with their frames.
+- **Presence**, when the expectations have an entry for one: the frames in which the port
+  alone has the part, the bound, how many of these frames were compared with the
+  original's last values, and the reason; or that the port does not outlast the original
+  in this comparison.
+- **Gesture and still.** The gesture both sides played, and that the scene is expected to
+  stand still. Both sides say these in their headers, and a pair that does not agree on
+  them is not compared (exit code 2 for one pair, `failed` in a run of all). Two sides
+  that rest pass; a port that moves in such a scene is the deviation "the scene is
+  expected to stand still ("still" in the reference's header), the candidate moves from
+  frame N on", N its first frame that differs from its frame 0 by more than half a device
+  pixel, with `--no-align` too.
 - **Sheets.** `sheet_NNNN.png`, one per reported candidate frame: the frames from two before
   to two after it, the reported one under a bar, in three rows: the port, the original, and
   their difference (the original in grey, different pixels red). The original's row is only
@@ -333,6 +445,10 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   "the candidate starts N frames (M ms) later after the trigger than the reference", and
   its motion is compared all the same. So a delay of up to the original's latency plus that
   limit does not show. `--no-align` compares frame for frame and judges no lead-in.
+  In a scene with a gesture the candidate is not tried a frame earlier or later: its first
+  picture is the same moment on both sides, the finger down with the lift to come, and two
+  sides that start at different speeds would otherwise be set a frame apart
+  (`bottom_sheet/release_down`). The lead-ins are found and judged as everywhere.
 - **Quantisation floor.** The original places parts on whole device pixels, so its numbers
   move in steps of a third of a logical pixel. One such step is added to every limit: to
   `absolute` as it is, to `normalized` and `jump` as a share of the original's range. A
@@ -360,6 +476,13 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   frame that lies outside of where the quantity otherwise moves stretches the range of its
   side. The jump is reported at the right frame, but the normalized number of that quantity
   is then inflated over the whole course.
+- **The velocity of a release is each side's own estimate.** The original fits a parabola
+  to the moves of the last 100 ms; Qt takes 0.7 of the last move's distance over the time
+  between the last two events (Qt 6.11.3, `QMutableEventPoint::setTimestamp`). A gesture
+  that ends on the move hands the two springs different velocities for that reason
+  (`bottom_sheet/release_down`: 2125 a second in the original, 1400 in the port, before
+  both take the same share of it near the edge); one that ends at rest does not
+  (`bottom_sheet/release_up`).
 - **The centre needs all four sides.** A part's centre is the centre of its outline, so a
   part that another one covers in places keeps it, as a track does under its thumb. Once a
   whole side is covered or outside the picture, the centre moves, and so do width or

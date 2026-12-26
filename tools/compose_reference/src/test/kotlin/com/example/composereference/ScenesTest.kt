@@ -9,13 +9,16 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.example.composereference.scenes.scenes
@@ -56,7 +59,7 @@ class ScenesTest(private val sceneId: String, private val schemeId: String) {
                 "of ${configuration.screenWidthDp}x${configuration.screenHeightDp} dp"
         }
         val state = SceneState()
-        runComposeUiTest(effectContext = HalfSpeed) {
+        runComposeUiTest(effectContext = Speed(scene.durationScale)) {
             val dpr = density.density.toInt()
             check(dpr.toFloat() == density.density) {
                 "the device pixel ratio ${density.density} is not a whole number"
@@ -80,9 +83,16 @@ class ScenesTest(private val sceneId: String, private val schemeId: String) {
             directory.deleteRecursively()
             check(directory.mkdirs()) { "cannot create $directory" }
 
+            // The drag of a gesture is preparation: the first picture shows the finger
+            // still down at the gesture's last point, and lifting it is the trigger.
+            scene.gesture?.let { drag(it, dpr) }
             val first = capture(dpr)
             write(first, directory, 0)
-            scene.trigger(this, state)
+            when {
+                scene.gesture != null -> finger().performTouchInput { up() }
+                scene.trigger != null -> scene.trigger.invoke(this, state)
+                else -> state.triggered = true
+            }
             var moved = false
             var last = first
             for (index in 1 until scene.frames) {
@@ -91,12 +101,33 @@ class ScenesTest(private val sceneId: String, private val schemeId: String) {
                 moved = moved || !last.sameAs(first)
                 write(last, directory, index)
             }
-            // A capture that silently shows nothing of the motion must not pass.
-            check(moved) { "${scene.id}: all ${scene.frames} pictures are the same" }
-            check(!scene.endsChanged || !last.sameAs(first)) {
-                "${scene.id}: the last picture is the same as the first"
+            motionProblem(scene, moved, endsAsItBegan = last.sameAs(first))?.let { error(it) }
+            File(directory, "series.json").writeText(seriesJson(scene, scheme, dpr, versions()))
+        }
+    }
+
+    // Where the finger of a gesture touches: the window on top, which a dialog or a popup
+    // is when one is open.
+    private fun ComposeUiTest.finger() = onAllNodes(isRoot()).onLast()
+
+    // Puts the finger down at the gesture's first point and moves it through the others.
+    // Every event has the time of its point: the test library moves the clock by the time
+    // between two events before it sends the later one, in real milliseconds, which
+    // MotionDurationScale does not stretch (README.md, "A gesture"). The finger stays down:
+    // the gesture goes on in the next performTouchInput on the same window.
+    private fun ComposeUiTest.drag(gesture: Gesture, dpr: Int) {
+        val window = finger()
+        // The gesture's points count from the stage's corner, the events from the window's.
+        val corner =
+            onNodeWithTag(STAGE).fetchSemanticsNode().positionOnScreen -
+                window.fetchSemanticsNode().positionOnScreen
+        fun at(point: Gesture.Point) =
+            corner + Offset((point.x * dpr).toFloat(), (point.y * dpr).toFloat())
+        window.performTouchInput {
+            down(at(gesture.points.first()))
+            gesture.points.zipWithNext { earlier, later ->
+                moveTo(at(later), delayMillis = (later.timeMs - earlier.timeMs).toLong())
             }
-            File(directory, "series.json").writeText(seriesJson(dpr))
         }
     }
 
@@ -143,41 +174,22 @@ class ScenesTest(private val sceneId: String, private val schemeId: String) {
         }
     }
 
-    // The format is described in README.md, "What is written". Scene ids, part names and
-    // versions need no escaping.
-    private fun seriesJson(dpr: Int): String {
-        val parts =
-            scene.parts.joinToString(",\n") { """    "${it.name}": { "color": "${it.hex}" }""" }
-        return """
-            |{
-            |  "scene": "${scene.id}",
-            |  "motionScheme": "${scheme.id}",
-            |  "source": "compose",
-            |  "stepMs": $STEP_MS,
-            |  "frames": ${scene.frames},
-            |  "dpr": $dpr,
-            |  "size": [${scene.widthDp}, ${scene.heightDp}],
-            |  "parts": {
-            |$parts
-            |  },
-            |  "versions": {
-            |    "composeMaterial3": "${version("material3")}",
-            |    "composeFoundation": "${version("foundation")}",
-            |    "composeAnimation": "${version("animation")}"
-            |  }
-            |}
-            |"""
-            .trimMargin()
-    }
-
     companion object {
         private const val STAGE = "stage"
 
-        private object HalfSpeed : MotionDurationScale {
-            override val scaleFactor = DURATION_SCALE.toFloat()
+        private class Speed(scale: Int) : MotionDurationScale {
+            override val scaleFactor = scale.toFloat()
         }
 
         private val outputRoot = File(System.getProperty("composeReference.out") ?: "build/reference")
+
+        // The pinned versions as series.json names them.
+        private fun versions() =
+            mapOf(
+                "composeMaterial3" to version("material3"),
+                "composeFoundation" to version("foundation"),
+                "composeAnimation" to version("animation"),
+            )
 
         // What build.gradle.kts read from cmake/SourcePin.cmake.
         private fun version(library: String): String =

@@ -36,12 +36,15 @@ class ReferenceTest(unittest.TestCase):
                     for _, directory in places()}
         self.assertEqual(len(versions), 1, versions)
 
-    def test_every_track_shows_a_motion(self):
+    def test_every_track_shows_a_motion_unless_its_scene_stands_still(self):
         for place, directory in places():
             with self.subTest(place=place):
                 track = load_track(os.path.join(directory, "track.json"))
                 pairs = [(part, quantity) for part in track.parts for quantity in QUANTITIES]
-                self.assertIsNotNone(time_zero(track, pairs))
+                if track.extra.get("still"):
+                    self.assertIsNone(time_zero(track, pairs))
+                else:
+                    self.assertIsNotNone(time_zero(track, pairs))
 
     def test_every_expectations_file_fits_its_track_and_the_track_passes_against_itself(self):
         for place, directory in places():

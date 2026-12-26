@@ -345,6 +345,305 @@ class AlignmentTest(unittest.TestCase):
         self.assertEqual(result.alignment.reference_zero, result.alignment.candidate_zero)
 
 
+class PresenceTest(unittest.TestCase):
+    """"<part>.presence": the candidate may show a part for longer than the reference."""
+
+    GONE = 21  # the reference has the part in the frames before this one
+
+    def reference(self):
+        xs = reference_course()
+        return track(xs[:self.GONE] + [None] * (FRAMES - self.GONE), source="compose")
+
+    def candidate(self, gone, xs=None, widths=None):
+        xs = xs or reference_course()
+        return track(xs[:gone] + [None] * (FRAMES - gone), widths=widths)
+
+    def longer(self, until_ms, **entries):
+        return expectations({"thumb.presence": {"mode": "longer", "untilMs": until_ms,
+                                                "reason": "it fades where the original shrinks"},
+                             **entries})
+
+    def test_a_candidate_that_outlasts_the_reference_within_the_bound_passes(self):
+        # frames 21 to 24 are the candidate's alone; frame 24 is 192 ms after time zero
+        result = compare_tracks(self.reference(), self.candidate(25), self.longer(192))
+        self.assertTrue(result.passed, result.absences)
+        self.assertEqual(result.absences, [])
+        self.assertEqual(
+            [(o.part, o.candidate_frame, o.last_candidate_frame, o.reference_frame, o.time_ms,
+              o.last_time_ms, o.until_ms, o.frames, o.reason) for o in result.outlasts],
+            [("thumb", 21, 24, 20, 168, 192, 192, 4, "it fades where the original shrinks")])
+        self.assertEqual(result.result("thumb", "x").verdict, "passed")
+
+    def test_a_candidate_that_outlasts_the_bound_is_a_deviation_with_the_frame(self):
+        result = compare_tracks(self.reference(), self.candidate(25), self.longer(176))
+        self.assertFalse(result.passed)
+        self.assertEqual(
+            [(a.part, a.missing_on, a.candidate_frame, a.last_candidate_frame, a.time_ms)
+             for a in result.absences], [("thumb", "reference", 23, 24, 184)])
+        self.assertEqual([(o.candidate_frame, o.last_candidate_frame, o.frames)
+                          for o in result.outlasts], [(21, 22, 2)])
+        # a part that hangs for good is found as well
+        result = compare_tracks(self.reference(), self.candidate(FRAMES), self.longer(192))
+        self.assertEqual([(a.candidate_frame, a.last_candidate_frame) for a in result.absences],
+                         [(25, FRAMES - 1)])
+
+    def test_without_the_entry_an_absence_on_the_reference_stays_a_deviation(self):
+        result = compare_tracks(self.reference(), self.candidate(25))
+        self.assertFalse(result.passed)
+        self.assertEqual(
+            [(a.part, a.missing_on, a.candidate_frame, a.last_candidate_frame)
+             for a in result.absences], [("thumb", "reference", 21, 24)])
+        self.assertEqual(result.outlasts, [])
+
+    def test_a_reference_that_outlasts_the_candidate_stays_a_deviation(self):
+        result = compare_tracks(self.reference(), self.candidate(18), self.longer(1000))
+        self.assertFalse(result.passed)
+        self.assertEqual(
+            [(a.part, a.missing_on, a.candidate_frame, a.last_candidate_frame)
+             for a in result.absences], [("thumb", "candidate", 18, 20)])
+        self.assertEqual(result.outlasts, [])
+
+    def test_a_part_the_reference_has_not_had_yet_is_not_one_that_lasts_longer(self):
+        xs = reference_course()
+        late = track([None, None] + xs[2:], source="compose")
+        result = compare_tracks(late, track(xs), self.longer(1000), align=False)
+        self.assertEqual(
+            [(a.missing_on, a.candidate_frame, a.last_candidate_frame) for a in result.absences],
+            [("reference", 0, 1)])
+        self.assertEqual(result.outlasts, [])
+
+    def test_a_part_that_goes_with_the_reference_and_comes_back_is_an_absence(self):
+        # gone in frame 21 as on the reference, back in the frames 23 and 24
+        xs = reference_course()
+        back = track(xs[:21] + [None, None] + xs[23:25] + [None] * (FRAMES - 25))
+        result = compare_tracks(self.reference(), back, self.longer(1000))
+        self.assertFalse(result.passed)
+        self.assertEqual(
+            [(a.missing_on, a.candidate_frame, a.last_candidate_frame) for a in result.absences],
+            [("reference", 23, 24)])
+        self.assertEqual(result.outlasts, [])
+        # and one that outlasts, goes and comes back is excused for its first stay only
+        twice = track(xs[:23] + [None] + xs[24:26] + [None] * (FRAMES - 26))
+        result = compare_tracks(self.reference(), twice, self.longer(1000))
+        self.assertEqual([(o.candidate_frame, o.last_candidate_frame) for o in result.outlasts],
+                         [(21, 22)])
+        self.assertEqual(
+            [(a.missing_on, a.candidate_frame, a.last_candidate_frame) for a in result.absences],
+            [("reference", 24, 25)])
+
+    def test_a_gap_of_the_reference_in_the_middle_of_its_motion_is_an_absence(self):
+        xs = reference_course()
+        holed = track(xs[:8] + [None, None] + xs[10:], source="compose")
+        result = compare_tracks(holed, track(xs), self.longer(1000))
+        self.assertFalse(result.passed)
+        self.assertEqual(
+            [(a.missing_on, a.candidate_frame, a.last_candidate_frame) for a in result.absences],
+            [("reference", 8, 9)])
+        self.assertEqual(result.outlasts, [])
+
+    def test_the_frames_the_candidate_has_alone_are_compared_with_the_last_values(self):
+        xs = reference_course()
+        # at rest where the reference left the part: nothing to find
+        resting = xs[:21] + [xs[20]] * 4
+        result = compare_tracks(self.reference(), self.candidate(25, resting), self.longer(192))
+        self.assertTrue(result.passed, [r.worst for r in result.results])
+        # elsewhere and of another size in the frames 22 and 23: the values themselves
+        jumped = xs[:22] + [30.0, 30.0] + xs[24:25]
+        widths = [8.0] * 22 + [200.0, 200.0] + [8.0] * (FRAMES - 24)
+        result = compare_tracks(self.reference(), self.candidate(25, jumped, widths),
+                                self.longer(192))
+        self.assertFalse(result.passed)
+        x = result.result("thumb", "x")
+        self.assertFalse(x.absolute.passed)
+        self.assertEqual((x.absolute.candidate_frame, x.absolute.reference_frame), (22, 20))
+        self.assertAlmostEqual(x.absolute.value, abs(30.0 - xs[20]))
+        # into the frames 22 and 23 and out of them again
+        self.assertEqual([(jump.candidate_frame, jump.reference_frame) for jump in x.jumps],
+                         [(22, 20), (24, 20)])
+        width = result.result("thumb", "width")
+        self.assertAlmostEqual(width.absolute.value, 192.0)
+        self.assertEqual(width.absolute.candidate_frame, 22)
+        # the frames both sides have are compared as before
+        self.assertEqual(result.result("thumb", "y").verdict, "passed")
+
+    def test_in_mode_normalized_the_steps_are_compared_there_and_not_the_values(self):
+        xs = reference_course()
+        normalized = {"thumb.x": {"mode": "normalized", "reason": "another end"}}
+        # the candidate goes on a little, smoothly, where the reference is held: no finding
+        on = xs[:21] + [xs[20] + 0.2 * step for step in range(1, 5)]
+        result = compare_tracks(self.reference(), self.candidate(25, on),
+                                self.longer(192, **normalized))
+        self.assertTrue(result.passed, [r.worst for r in result.results])
+        self.assertIsNone(result.result("thumb", "x").absolute)
+        # a jump in one of these frames is found, with the frame
+        jumped = list(on)
+        jumped[23] += 5.0
+        result = compare_tracks(self.reference(), self.candidate(25, jumped),
+                                self.longer(192, **normalized))
+        self.assertFalse(result.passed)
+        x = result.result("thumb", "x")
+        self.assertEqual([(jump.candidate_frame, jump.reference_frame) for jump in x.jumps],
+                         [(23, 20)])
+        self.assertTrue(x.normalized.passed)
+        # a skipped quantity is not looked at there either (frame by frame: nothing else
+        # moves here that could set time zero)
+        skipped = {"thumb.x": {"mode": "skip", "reason": "r"}}
+        result = compare_tracks(self.reference(), self.candidate(25, jumped),
+                                self.longer(192, **skipped), align=False)
+        self.assertTrue(result.passed, result.absences)
+
+    def test_the_entry_is_checked(self):
+        good = {"mode": "longer", "untilMs": 248, "reason": "r"}
+        parsed = expectations({"thumb.presence": good})
+        self.assertEqual((parsed.presence["thumb"].until_ms, parsed.presence["thumb"].reason),
+                         (248, "r"))
+        self.assertEqual(expectations({"thumb.x": {"mode": "skip", "reason": "r"}}).presence, {})
+        cases = (
+            ({"knob.presence": good}, "no part 'knob'"),
+            ({"thumb.presence": {"untilMs": 248, "reason": "r"}}, "mode"),
+            ({"thumb.presence": dict(good, mode="shorter")}, "mode"),
+            ({"thumb.presence": dict(good, mode="skip")}, "mode"),
+            ({"thumb.presence": {"mode": "longer", "reason": "r"}}, "untilMs"),
+            ({"thumb.presence": dict(good, untilMs=-1)}, "untilMs"),
+            ({"thumb.presence": dict(good, untilMs="248")}, "untilMs"),
+            ({"thumb.presence": dict(good, untilMs=True)}, "untilMs"),
+            ({"thumb.presence": {"mode": "longer", "untilMs": 248}}, "reason"),
+            ({"thumb.presence": dict(good, reason="  ")}, "reason"),
+            ({"thumb.presence": dict(good, frames=3)}, "unknown key 'frames'"),
+            ({"thumb.presence": "longer"}, "expected an object"),
+        )
+        for data, message in cases:
+            with self.subTest(message=message, data=data):
+                with self.assertRaisesRegex(ValueError, rf"expectations\.json: .*{message}"):
+                    expectations(data)
+
+
+def still(a_track, value=True):
+    """The track as that of a scene that is expected to stand still."""
+    return dataclasses.replace(a_track, extra={"still": value})
+
+
+GESTURE = {"points": [[0, 20, 10], [16, 20, 6], [32, 20, 2]]}
+
+
+def dragged(a_track, gesture=None):
+    """The track as that of a scene with a gesture."""
+    return dataclasses.replace(a_track, extra={"gesture": gesture or GESTURE})
+
+
+class StillTest(unittest.TestCase):
+    """A reference that says "still": true: its scene is expected to stand still."""
+
+    MESSAGE = ("the scene is expected to stand still (\"still\" in the reference's header), "
+               "the candidate moves from frame 5 on")
+
+    def test_two_sides_that_rest_pass(self):
+        result = compare_tracks(still(track([8.0] * FRAMES, source="compose")),
+                                still(track([8.0] * FRAMES)))
+        self.assertTrue(result.passed)
+        self.assertTrue(result.still)
+        self.assertEqual(result.problems, [])
+        self.assertEqual((result.alignment.reference_zero, result.alignment.candidate_zero),
+                         (None, None))
+        self.assertEqual(result.result("thumb", "x").verdict, "passed")
+
+    def test_a_candidate_that_moves_is_a_deviation_with_the_frame_it_first_moves_in(self):
+        moving = [8.0] * 5 + [8.0 + step for step in range(1, FRAMES - 4)]
+        result = compare_tracks(still(track([8.0] * FRAMES, source="compose")),
+                                still(track(moving)))
+        self.assertFalse(result.passed)
+        self.assertEqual(result.problems, [self.MESSAGE])
+        self.assertEqual(result.alignment.candidate_zero, 4)
+        # and the numbers say by how much
+        self.assertFalse(result.result("thumb", "x").absolute.passed)
+
+    def test_it_is_one_without_alignment_too_also_below_the_limit_of_the_values(self):
+        # 0.4 lp from frame 5 on: inside the absolute limit of 0.5 + 1 / 3, but a motion
+        twitching = [8.0] * 5 + [8.4] * (FRAMES - 5)
+        for align in (True, False):
+            with self.subTest(align=align):
+                result = compare_tracks(still(track([8.0] * FRAMES, source="compose")),
+                                        still(track(twitching)), align=align)
+                self.assertTrue(result.result("thumb", "x").absolute.passed)
+                self.assertFalse(result.passed)
+                self.assertEqual(result.problems, [self.MESSAGE])
+
+    def test_a_candidate_that_rests_elsewhere_is_a_deviation_of_its_quantity(self):
+        result = compare_tracks(still(track([8.0] * FRAMES, source="compose")),
+                                still(track([10.0] * FRAMES)))
+        self.assertFalse(result.passed)
+        self.assertEqual(result.problems, [])
+        self.assertAlmostEqual(result.result("thumb", "x").absolute.value, 2.0)
+
+    def test_a_reference_that_moves_all_the_same_is_compared_as_every_other(self):
+        xs = reference_course(lead_in=3)
+        result = compare_tracks(still(track(xs, source="compose")), still(track(xs)))
+        self.assertTrue(result.passed)
+        self.assertEqual(result.alignment.reference_zero, result.alignment.candidate_zero)
+        result = compare_tracks(still(track(xs, source="compose")),
+                                still(track([8.0] * FRAMES)))
+        self.assertRegex(result.problems[0], "candidate never moves")
+
+    def test_without_the_word_nothing_changes(self):
+        moving = reference_course()
+        for value in (None, False):
+            reference, candidate = track([8.0] * FRAMES), track(moving)
+            if value is not None:
+                reference, candidate = still(reference, value), still(candidate, value)
+            result = compare_tracks(reference, candidate)
+            self.assertFalse(result.still)
+            self.assertRegex(result.problems[0], "reference never moves, the candidate moves")
+
+
+class PlayedAlikeTest(unittest.TestCase):
+    """Both sides say how their scene was played: the gesture, and that it stands still."""
+
+    def test_two_sides_that_do_not_say_the_same_do_not_fit(self):
+        xs = [8.0] * FRAMES
+        other = {"points": [[0, 20, 10], [16, 20, 7], [32, 20, 2]]}
+        cases = (
+            (still(track(xs)), track(xs), "still: reference true, candidate false"),
+            (track(xs), still(track(xs)), "still: reference false, candidate true"),
+            (dragged(track(xs)), track(xs), "gesture: the reference has one, the candidate "
+                                            "has none"),
+            (track(xs), dragged(track(xs)), "gesture: the candidate has one, the reference "
+                                            "has none"),
+            (dragged(track(xs)), dragged(track(xs), other),
+             r"gesture: the points differ: reference \[\[0, 20, 10\], \[16, 20, 6\], "
+             r"\[32, 20, 2\]\], candidate \[\[0, 20, 10\], \[16, 20, 7\], \[32, 20, 2\]\]"),
+        )
+        for reference, candidate, message in cases:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(ValueError, message):
+                    compare_tracks(reference, candidate)
+
+    def test_the_same_gesture_written_with_other_numbers_fits(self):
+        xs = reference_course()
+        floats = {"points": [[0.0, 20.0, 10.0], [16, 20, 6.0], [32, 20, 2]]}
+        result = compare_tracks(dragged(track(xs)), dragged(track(xs), floats))
+        self.assertTrue(result.passed)
+        self.assertTrue(compare_tracks(still(track(xs), False), track(xs)).passed)
+
+    def test_with_a_gesture_the_candidate_is_not_shifted(self):
+        # as in AlignmentTest: without a gesture this pair is shifted by one frame
+        reference = track(course(smooth, FRAMES, 8.0, 20.0), source="compose")
+        candidate = track(course(smooth, FRAMES, 5.0, 30.0))
+        expected = expectations({"thumb.x": {"mode": "normalized", "reason": "longer track"}})
+        self.assertEqual(compare_tracks(reference, candidate, expected).alignment.shift, 1)
+        result = compare_tracks(dragged(reference), dragged(candidate), expected)
+        alignment = result.alignment
+        # the lead-ins are still found, and the pair is compared from them on
+        self.assertEqual((alignment.reference_zero, alignment.candidate_zero, alignment.shift),
+                         (1, 0, 0))
+        self.assertEqual(alignment.frames(0), (1, 0))
+
+    def test_with_a_gesture_a_late_start_is_still_a_deviation(self):
+        reference = dragged(track(reference_course(lead_in=1), source="compose"))
+        candidate = dragged(track(reference_course(lead_in=4)))
+        result = compare_tracks(reference, candidate)
+        self.assertRegex(result.problems[0], "the candidate starts 3 frames")
+
+
 class CoverageTest(unittest.TestCase):
     """The compared frames have to reach the end of the reference's motion."""
 

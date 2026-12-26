@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 // The series bottom_sheet/*: the style's modal BottomSheet with its drag handle and a
-// content 200 high, over a white box, shown or hidden by the trigger. The sheet's surface
+// content 200 high, over a white box, shown or hidden by the trigger, or shown and dragged
+// by the gesture of its track, which the capture program plays. The sheet's surface
 // has its marker color, as the original's side gives one to its sheet; the drag handle and
 // the scrim are the style's own. The sheet is as high as its content and its handle
 // (isScrollControlled), as the original's is: without it the style's sheet ends at 9/16 of

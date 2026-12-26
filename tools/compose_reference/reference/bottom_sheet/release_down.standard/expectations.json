@@ -1,0 +1,6 @@
+{
+  "sheet.width": {
+    "mode": "skip",
+    "reason": "A limit of measuring, not a difference of the port, the same as in bottom_sheet/close: while the sheet leaves at the bottom, its last frames show only a sliver of its rounded top, and the width of that sliver is the chord of the corner arc, which changes by several pixels with a tenth of a pixel of height (tools/compose_reference/README.md, Limits, \"A sliver is not a size\"). Measured in the standard scheme at the last visible frame, frame 12 on both sides: the original 0.33 high and 189.94 wide, the port 0.42 high and 191.29 wide. Only the width is left out: sheet.y and sheet.height are compared."
+  }
+}

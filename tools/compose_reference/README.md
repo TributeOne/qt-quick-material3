@@ -554,3 +554,10 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
 ```sh
 python3 -m unittest discover -s tools/compose_reference/tests -t tools/compose_reference
 ```
+
+## Open
+
+- `text_field/*` skip the label's width: a text's width is laid out on whole pixels by the
+  original and is no measure of the label's scale (the reasons in the expectations have the
+  numbers). A label that is a block of a fixed width on both sides would be; the port's
+  label is a text, so the scene would need a way to give it one.

@@ -44,6 +44,7 @@ private slots:
     void madeSelectedIsThereAtOnce();
     void levelChangesAtRunTime();
     void levelChangesOnTheWay();
+    void backToMaterialThreeOnTheWay();
     void materialThreeHasNoSprings();
     void theDestinationOfTheStyle();
 };
@@ -521,6 +522,32 @@ void tst_NavigationSpring::theDestinationOfTheStyle()
     // the one that was chosen has lost its indicator
     QVERIFY(!first->property("indicatorItem").value<QQuickItem *>());
     QVERIFY(!motion->isIndicatorShown() == false);
+}
+
+// The level goes back to Material 3 while a way of Material 3 Expressive runs, and the value
+// changes then: the way that began with springs ends with springs, from what is shown and
+// with the velocity it has. At rest the springs are gone, and the next way is Material 3's.
+void tst_NavigationSpring::backToMaterialThreeOnTheWay()
+{
+    Scene s(expressive);
+    s.motion.setSelected(true);
+    s.stepped.step(0);
+    s.stepped.step(40);
+    const SpringSimulation size(Springs::expressiveFastSpatial, 0.0, 1.0, 0.0, true);
+    const double shown = s.motion.indicatorScale();
+    QCOMPARE(shown, 0.4 + 0.6 * size.x(0.040));
+    s.theme()->setStyleVariant(Theme::Material3);
+    s.motion.setSelected(false);
+    QVERIFY(s.motion.usesSprings());
+    QCOMPARE(s.motion.indicatorScale(), shown);
+    const SpringSimulation back(Springs::expressiveFastSpatial, size.x(0.040), 0.0,
+                                size.dx(0.040), true);
+    s.stepped.step(8);
+    QCOMPARE(s.motion.indicatorScale(), 0.4 + 0.6 * std::max(0.0, back.x(0.008)));
+    s.stepped.step(1500);
+    QVERIFY(!s.motion.isIndicatorShown());
+    s.motion.setSelected(true);
+    QVERIFY(!s.motion.usesSprings());
 }
 
 int main(int argc, char *argv[])

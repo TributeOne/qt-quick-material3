@@ -5,8 +5,13 @@
 // (generated/snackbar_defaults_m3.g.dart), and what its ScaffoldMessenger and its Scaffold
 // (scaffold.dart) do with one snack bar.
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
-// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
-// (BSD-3-Clause, see LICENSE).
+// THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: which springs of the motion scheme bring a snack bar in and
+// out, from Material's library for Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/SnackbarHost.kt). Copyright 2021 The Android Open
+// Source Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The
+// Qt integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
 
 import QtQuick
 import QtQuick.Templates as T
@@ -219,7 +224,7 @@ T.Popup {
     topInset: layout.barY
     bottomInset: control.height - layout.barY - layout.barHeight
     // FadeTransition (snack_bar.dart:878-879)
-    opacity: SnackBarMotion.opacity(motion.progress, layout.floating)
+    opacity: motion.sprung ? (layout.floating ? Math.max(0, Math.min(1, motion.fade.value)) : 1) : SnackBarMotion.opacity(motion.progress, layout.floating)
 
     // Where the animation is. Written by the transitions and the action only.
     QtObject {
@@ -235,7 +240,92 @@ T.Popup {
         property int showings: 0
         property int hiddenBy: SnackBar.Nothing
 
-        readonly property real heightFactor: SnackBarMotion.heightFactor(motion.progress, layout.floating, motion.reverseCurve)
+        // Material 3 Expressive (docs/decisions/0032). The source's snack bar has no form of
+        // that level. Compose's is scaled from 0.8 to 1 by the fast spatial spring of the
+        // motion scheme and fades by its fast effects spring (compose material3:
+        // SnackbarHost.kt:339-357, 401-420). Here, when the bar's theme has that level at
+        // the moment it is shown or hidden, with the numbers of Springs for
+        // Theme.motionScheme:
+        // - the share of its height that the box of the bar has is the fast spatial spring's
+        //   (size), from where it is to 1, and for the fixed bar that leaves to 0, in the
+        //   place of the 250 ms along the source's curves. What moves stays the source's:
+        //   the fixed bar rises, the floating one is uncovered, neither is scaled. The share
+        //   is kept between 0 and 1, since the box is never higher than the bar: the
+        //   expressive spring is not seen beyond its end.
+        // - the opacity of the floating bar is the fast effects spring's (fade), between 0
+        //   and 1, in the place of the source's interval of its time. The fixed bar does not
+        //   fade, as in the source.
+        // - the box of a floating bar that leaves keeps the height it has, the source's rule.
+        // - a bar that is hidden while it enters, or shown again while it leaves, goes on
+        //   from what is shown: the springs turn round with the velocity they have.
+        // - the time of a transition, which Qt wants when it begins, is the springs':
+        //   opened() comes when they rest, closed() when the floating bar has faded and
+        //   when the fixed one is out of sight, which is before its spring rests.
+        // The springs are made when the bar first moves with that level (SpringParts); a
+        // bar of Material 3 has none.
+        property SpringMotion size: null
+        property SpringMotion fade: null
+        // whether the springs have the bar at the moment
+        property bool sprung: false
+        // the milliseconds of the transition that began last
+        property int springTime: 0
+
+        readonly property real heightFactor: motion.sprung ? Math.max(0, Math.min(1, motion.size.value)) : SnackBarMotion.heightFactor(motion.progress, layout.floating, motion.reverseCurve)
+
+        // The bar is shown (to 1) or hidden (to 0). With Material 3 Expressive the springs
+        // take it from what is shown and the transition gets their time; with Material 3 the
+        // progress has it again.
+        function aim(target: int) {
+            // a way that began with springs ends with them: Material 3 takes the bar at rest
+            const onTheWay = motion.sprung && (motion.size.running || motion.fade.running);
+            if (control.Theme.styleVariant !== Theme.Material3Expressive && !onTheWay) {
+                if (motion.sprung) {
+                    const shown = motion.heightFactor;
+                    motion.size.stop();
+                    motion.fade.stop();
+                    motion.reverseCurve = false;
+                    motion.progress = shown;
+                    motion.sprung = false;
+                }
+                return;
+            }
+            if (motion.size === null) {
+                motion.size = SpringParts.motion.createObject(control) as SpringMotion;
+                motion.fade = SpringParts.motion.createObject(control) as SpringMotion;
+            }
+            const size = motion.size;
+            const fade = motion.fade;
+            if (!motion.sprung) {
+                // not the popup's opacity: Qt gives a popup that has closed the opacity 1
+                // until the next step (Qt 6.11.3: qquickpopup.cpp, finalizeExitTransition())
+                const shown = SnackBarMotion.opacity(motion.progress, layout.floating);
+                size.value = motion.heightFactor;
+                fade.value = shown;
+                motion.sprung = true;
+            }
+            // compose material3: SnackbarHost.kt:355, 342
+            size.spring = Springs.spring(control.Theme.motionScheme, Springs.FastSpatial);
+            fade.spring = Springs.spring(control.Theme.motionScheme, Springs.FastEffects);
+            let time = 0;
+            if (layout.floating) {
+                time = fade.restTime(fade.value, target, fade.velocity);
+                fade.animateTo(target);
+            } else {
+                fade.value = target;
+            }
+            if (target === 1) {
+                time = Math.max(time, size.restTime(size.value, 1, size.velocity));
+                size.animateTo(1);
+            } else if (layout.floating) {
+                // Threshold(0) (snack_bar.dart:605-609)
+                size.stop();
+            } else {
+                // over when the bar is out of sight
+                time = Math.min(size.restTime(size.value, 0, size.velocity), size.passTime(size.value, 0, size.velocity));
+                size.animateTo(0);
+            }
+            motion.springTime = Math.max(1, time);
+        }
     }
 
     // The layout of the source's build method (snack_bar.dart:706-809), in the
@@ -564,7 +654,8 @@ T.Popup {
         value: control.opacity < 1
     }
 
-    // snack_bar.dart:30, 519-530: 250 ms, linear
+    // snack_bar.dart:30, 519-530: 250 ms, linear; with Material 3 Expressive the time of the
+    // springs, which have the bar then
     enter: Transition {
         SequentialAnimation {
             ScriptAction {
@@ -580,7 +671,7 @@ T.Popup {
                 property: "progress"
                 from: 0
                 to: 1
-                duration: SnackBarMotion.transitionDuration
+                duration: motion.sprung ? motion.springTime : SnackBarMotion.transitionDuration
             }
         }
     }
@@ -597,12 +688,13 @@ T.Popup {
                 target: motion
                 property: "progress"
                 to: 0
-                duration: SnackBarMotion.transitionDuration * motion.progress
+                duration: motion.sprung ? motion.springTime : SnackBarMotion.transitionDuration * motion.progress
             }
         }
     }
 
     onAboutToShow: {
+        motion.aim(1);
         ++motion.showings;
         motion.hiddenBy = SnackBar.Nothing;
         keyboard.contentFocus = null;
@@ -627,7 +719,17 @@ T.Popup {
             displayTime.resume();
     }
     onAboutToHide: {
+        motion.aim(0);
         displayTime.stop();
         keyboard.giveBack();
+    }
+    onClosed: {
+        // the next entrance begins at nothing
+        if (motion.sprung) {
+            motion.size.value = 0;
+            motion.fade.value = 0;
+            motion.progress = 0;
+            motion.sprung = false;
+        }
     }
 }

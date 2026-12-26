@@ -6,11 +6,18 @@
 // ToggleableStateMixin and ToggleablePainter (Flutter 3.47.9,
 // https://github.com/flutter/flutter: widgets/toggleable.dart).
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
-// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
-// part of this project (BSD-3-Clause, see LICENSE).
+// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: what of a check box its springs move, where the mark is kept
+// in range and what a disabled one does, from Material's library for Jetpack Compose,
+// Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/Checkbox.kt), see toggle/togglemotion.h. Copyright
+// 2021 The Android Open Source Project. Used under the Apache License, Version 2.0, see
+// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
 //
 // Short references: CB is checkbox.dart, CBD generated/checkbox_defaults_m3.g.dart, TG
-// flutter: widgets/toggleable.dart.
+// flutter: widgets/toggleable.dart, CC compose material3: Checkbox.kt.
 
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -35,6 +42,20 @@ import Material3
 // box (CB:870, TG:620-647): it grows to the splash radius in 100 ms on a press (TG:106,
 // 162-163, 228-235) and shrinks on the release; while the check box is hovered or focused it
 // has the splash radius at once and fades in within 50 ms (TG:24, 164-181, 640-642).
+//
+// With Material 3 Expressive (toggle/togglemotion.h) the numbers of the motion's springs are
+// drawn in the place of the position, between the source's ends: the fill is the color at
+// the share of the box's spring between the inactive and the active one, the side the one at
+// the share of the side's spring between the two sides, in the place of the first quarter and
+// the first half; the mark is drawn as far as its spring says, from the begin of the way and
+// not beyond its end (CC:543-547, 669; a path has no part beyond its length), in the color at
+// the share of its color's spring between none and that of a mark, and it stays for 100 ms
+// while that fades when the box is unchecked, where the source's is gone at once. Between
+// the check and the dash the one is drawn back and the other drawn, the source's way, by the
+// share of the morph's spring over its two halves, also from the dash to the check, which the
+// source shows at once; Compose bends the one mark into the other (CC:655-659), which is
+// another drawing and not ported. A disabled box has the fill and the side of its value at
+// once (CC:568-585). The shrinking of the box stays on the position.
 //
 // The parts, for measuring and tests (read-only): boxItem is the box as it is drawn at the
 // moment (18 by 18 when settled), sideItem the ring of the side inside it, checkItem the
@@ -110,6 +131,9 @@ Item {
     // that is being unchecked is gone at once
     readonly property color checkColor: {
         const colors = root.Theme.colorScheme;
+        // with Material 3 Expressive on its way between the two (toggle/togglemotion.h)
+        if (motion.springs)
+            return root.lerpColor("#00000000", !root.enabled ? colors.surface : root.isError ? colors.onError : colors.onPrimary, motion.checkValue);
         if (!root.enabled)
             return root.selected ? colors.surface : "#00000000"; // CBD:70, 72
         if (root.selected)
@@ -129,16 +153,18 @@ Item {
     readonly property real boxT: root.fromOrToFalse ? root.position : 1
     readonly property real boxInset: 1 - Math.abs(root.boxT - 0.5) * 2
     // _colorAt (CB:772-776)
-    readonly property color fillColor: root.boxT >= 0.25 ? root.activeColor : root.lerpColor(root.inactiveColor, root.activeColor, root.boxT * 4)
+    readonly property color fillColor: motion.springs ? root.lerpColor(root.inactiveColor, root.activeColor, root.enabled ? motion.boxValue : (root.selected ? 1 : 0)) : root.boxT >= 0.25 ? root.activeColor : root.lerpColor(root.inactiveColor, root.activeColor, root.boxT * 4)
     // The side: up to t 0.5 BorderSide.lerp from the inactive to the active side, both
     // solid and inside, after that the active side (CB:885-889; flutter:
     // painting/borders.dart:255-276)
-    readonly property real sideWidth: root.boxT <= 0.5 ? root.inactiveSideWidth + (root.activeSideWidth - root.inactiveSideWidth) * root.boxT : root.activeSideWidth
-    readonly property color sideColor: root.boxT <= 0.5 ? root.lerpColor(root.inactiveSideColor, root.activeSideColor, root.boxT) : root.activeSideColor
+    // With Material 3 Expressive the share of the side's spring (toggle/togglemotion.h)
+    readonly property real sideShare: root.enabled ? motion.sideValue : (root.selected ? 1 : 0)
+    readonly property real sideWidth: motion.springs ? root.inactiveSideWidth + (root.activeSideWidth - root.inactiveSideWidth) * root.sideShare : root.boxT <= 0.5 ? root.inactiveSideWidth + (root.activeSideWidth - root.inactiveSideWidth) * root.boxT : root.activeSideWidth
+    readonly property color sideColor: motion.springs ? root.lerpColor(root.inactiveSideColor, root.activeSideColor, root.sideShare) : root.boxT <= 0.5 ? root.lerpColor(root.inactiveSideColor, root.activeSideColor, root.boxT) : root.activeSideColor
 
     // The mark: what it is and how much of it is drawn (CB:885-918)
-    readonly property bool markIsDash: root.fromOrToFalse ? internal.previousCheckState === Qt.PartiallyChecked || root.checkState === Qt.PartiallyChecked : (root.position <= 0.5 ? internal.previousCheckState !== Qt.Checked : root.checkState !== Qt.Checked)
-    readonly property real markT: root.fromOrToFalse ? (root.position > 0.5 ? (root.position - 0.5) * 2 : -1) : (root.position <= 0.5 ? 1 - root.position * 2 : (root.position - 0.5) * 2)
+    readonly property bool markIsDash: motion.springs ? motion.morphValue > 0.5 : root.fromOrToFalse ? internal.previousCheckState === Qt.PartiallyChecked || root.checkState === Qt.PartiallyChecked : (root.position <= 0.5 ? internal.previousCheckState !== Qt.Checked : root.checkState !== Qt.Checked)
+    readonly property real markT: motion.springs ? root.springMarkT(motion.markValue, motion.morphValue) : root.fromOrToFalse ? (root.position > 0.5 ? (root.position - 0.5) * 2 : -1) : (root.position <= 0.5 ? 1 - root.position * 2 : (root.position - 0.5) * 2)
     // The points of the stroke, in the item's coordinates: the check mark (CB:818-847) or
     // the dash (CB:849-866) at markT, none where nothing is drawn
     readonly property list<point> markPoints: root.markT < 0 ? [] : (root.markIsDash ? root.dashPoints(root.markT) : root.checkPoints(root.markT))
@@ -182,11 +208,21 @@ Item {
         return [Qt.point(start + (mid - start) * (1 - t), y), Qt.point(mid + (end - mid) * t, y)];
     }
 
+    // The mark of Material 3 Expressive: as much as its spring says, of the check up to the
+    // half of the morph and of the dash from there; nothing where none is drawn
+    function springMarkT(mark: real, morph: real): real {
+        const t = Math.min(1, mark) * (morph <= 0.5 ? 1 - 2 * morph : 2 * morph - 1);
+        return t > 0 ? t : -1;
+    }
+
     // The size of the tap target: kMinInteractiveDimension, 8 less for shrinkWrap
     // (CB:549-559; constants.dart:27)
     implicitWidth: root.padded ? Theme.minInteractiveDimension : Theme.minInteractiveDimension - 8
     implicitHeight: root.padded ? Theme.minInteractiveDimension : Theme.minInteractiveDimension - 8
 
+    // The fill and the side of a box that becomes enabled or disabled are there at once, with
+    // Material 3 Expressive too (CC:568-585)
+    onEnabledChanged: motion.settleColors()
     // didUpdateWidget (CB:456-463)
     onCheckStateChanged: {
         internal.previousCheckState = internal.shownCheckState;

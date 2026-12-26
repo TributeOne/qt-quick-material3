@@ -5,9 +5,15 @@
 // button (generated/segmented_button_defaults_m3.g.dart) over those of TextButton
 // (generated/text_button_defaults_m3.g.dart, text_button.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
-// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
-// (BSD-3-Clause, see LICENSE).
+// THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: which springs of the motion scheme move the label and the
+// icons of a segment, from Material's library for Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/SegmentedButton.kt). Copyright 2023 The Android Open
+// Source Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The
+// Qt integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
 
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Templates as T
 import Material3
@@ -65,6 +71,33 @@ import Material3
 // of the icon beside it (null where there is none). The segment itself is its tap target.
 //
 // Known deviations from the source: those of TextButton (see TextButton.qml).
+//
+// Material 3 Expressive (docs/decisions/0032). The source's segment has no form of that
+// level, and its shape and sizes stay those of Material 3. Compose's segment moves its label
+// aside by the fast spatial spring of the motion scheme when the check comes or goes
+// (CSB:391, 428-454), lets the check grow from nothing at its lower left corner by that
+// spring while it fades in by the default effects spring and takes it away at once
+// (CSB:649-661), and fades a segment's own icon and the check into each other by the default
+// effects spring (CSB:664-670). Here, when the segment's theme has that level at the moment
+// its check comes or goes, with the numbers of Springs for Theme.motionScheme:
+// - the label, or the icon in its place, goes from where it is shown to where the source
+//   lays it out now, by the fast spatial spring: the distance left is a shift of the content
+//   that the spring takes to 0, with the velocity it has. Nothing keeps it between the two
+//   places.
+// - the check has the scale of the fast spatial spring from 0 to 1, not below 0, about its
+//   lower left corner, and the opacity of the default effects spring, between 0 and 1. A
+//   check that goes is gone at once.
+// - where a segment has its own icon beside its label, the one that goes stays where it is
+//   and fades out while the one that comes fades in, by the default effects spring; one
+//   that turns round on its way goes on from the opacity it has, from rest.
+// - a change while a spring is on its way bends it, also when the theme has gone back to
+//   Material 3 meanwhile: a way that began with springs ends with them.
+// The places and sizes at the ends are the source's. A SegmentedButton without a width of
+// its own changes the width of its segments at once when a check comes, as in the source;
+// the label then moves by what is left of the way inside its segment. The springs are made
+// with the first such change (SpringParts); a segment of Material 3 has none.
+//
+// Short references: CSB is compose material3: SegmentedButton.kt.
 T.Button {
     id: control
 
@@ -91,13 +124,133 @@ T.Button {
     // The parts, for measuring and tests
     readonly property Item labelItem: content.labelItem
     readonly property Item iconItem: content.iconItem
+    // The icon that fades out while another one fades in, with Material 3 Expressive; null
+    // while there is none
+    property Icon outgoingIconItem: null
+
+    // Material 3 Expressive (see above), not for apps: whether the check is shown; the
+    // springs of the label's shift, of the check's scale and of the opacity of the icon
+    // that comes, null until they are first needed; the name of the icon before the last
+    // change; and whether the segment has been made
+    property bool checkShown: false
+    property SpringMotion shiftSpring: null
+    property SpringMotion scaleSpring: null
+    property SpringMotion fadeSpring: null
+    property string iconBefore
+    property bool made: false
+
+    // Where the source lays out the label, or the icon in its place, in the segment
+    function labelRestX(): real {
+        const label = content.labelItem;
+        return label === null ? 0 : label.mapToItem(control, 0, 0).x - content.labelShift;
+    }
+
+    // The label is laid out anew: it goes on from where it was shown (CSB:428-443)
+    function shiftLabel(before: real) {
+        const spring = control.shiftSpring;
+        if (spring === null)
+            return;
+        const shift = before + spring.value - control.labelRestX();
+        if (shift === 0 && !spring.running)
+            return;
+        const velocity = spring.velocity;
+        spring.value = shift;
+        spring.spring = Springs.spring(control.Theme.motionScheme, Springs.FastSpatial);
+        spring.animateTo(0, velocity);
+    }
+
+    function dropOutgoingIcon() {
+        if (control.outgoingIconItem !== null && !control.fadeSpring.running) {
+            control.outgoingIconItem.destroy();
+            control.outgoingIconItem = null;
+        }
+    }
+
+    onSelectedChanged: control.checkChanged()
+    onShowSelectedIconChanged: control.checkChanged()
+
+    function checkChanged() {
+        const shown = control.selected && control.showSelectedIcon;
+        if (control.checkShown === shown)
+            return;
+        // The content is laid out by checkShown, so it is laid out anew while that is
+        // written here: where the label was is asked before, and its shift is there before
+        // this function returns. No picture shows the label at its new place first.
+        const labelBefore = control.labelRestX();
+        control.checkShown = shown;
+        const before = control.iconBefore;
+        control.iconBefore = control.checkShown ? control.selectedIcon : control.text !== "" ? control.segment.iconName : "";
+        if (!control.made)
+            return;
+        const onTheWay = control.shiftSpring !== null && (control.shiftSpring.running || control.scaleSpring.running || control.fadeSpring.running);
+        if (control.Theme.styleVariant !== Theme.Material3Expressive && !onTheWay)
+            return;
+        if (control.shiftSpring === null) {
+            control.shiftSpring = SpringParts.motion.createObject(control) as SpringMotion;
+            control.scaleSpring = SpringParts.motion.createObject(control) as SpringMotion;
+            control.fadeSpring = SpringParts.motion.createObject(control) as SpringMotion;
+            control.scaleSpring.value = 1;
+            control.fadeSpring.value = 1;
+            control.fadeSpring.finished.connect(control.dropOutgoingIcon);
+        }
+        const scale = control.scaleSpring;
+        const fade = control.fadeSpring;
+        const effects = Springs.spring(control.Theme.motionScheme, Springs.DefaultEffects);
+        if (before !== "" && control.iconBefore !== "") {
+            // Crossfade (CSB:664-670): the icon that goes stays, with what the other lacks
+            const shown = Math.max(0, Math.min(1, fade.value));
+            if (control.outgoingIconItem === null)
+                control.outgoingIconItem = outgoingIcon.createObject(content) as Icon;
+            control.outgoingIconItem.name = before;
+            scale.value = 1;
+            fade.value = 1 - shown;
+            fade.spring = effects;
+            fade.animateTo(1);
+        } else {
+            if (control.outgoingIconItem !== null) {
+                control.outgoingIconItem.destroy();
+                control.outgoingIconItem = null;
+            }
+            if (control.checkShown) {
+                // fadeIn and scaleIn (CSB:653-659)
+                scale.value = 0;
+                scale.spring = Springs.spring(control.Theme.motionScheme, Springs.FastSpatial);
+                scale.animateTo(1);
+                fade.value = 0;
+                fade.spring = effects;
+                fade.animateTo(1);
+            } else {
+                // ExitTransition.None (CSB:652)
+                scale.value = 1;
+                fade.value = 1;
+            }
+            control.shiftLabel(labelBefore);
+        }
+    }
+    Component.onCompleted: {
+        control.checkShown = control.selected && control.showSelectedIcon;
+        control.iconBefore = control.icon.name;
+        control.made = true;
+    }
+
+    Component {
+        id: outgoingIcon
+
+        Icon {
+            x: content.iconItem !== null ? content.iconItem.x : 0
+            y: content.iconItem !== null ? content.iconItem.y : 0
+            size: 18
+            color: defaults.foregroundColor
+            opacity: control.fadeSpring !== null ? 1 - Math.max(0, Math.min(1, control.fadeSpring.value)) : 0
+        }
+    }
 
     readonly property real cornerRadius: Math.max(0, control.height - control.topInset - control.bottomInset) / 2
 
     text: control.segment.label
     // SB:582-586: the check, or the segment's icon beside its label; a segment without a
     // label has its icon in the label's place (content.labelIconName)
-    icon.name: control.selected && control.showSelectedIcon ? control.selectedIcon : control.text !== "" ? control.segment.iconName : ""
+    icon.name: control.checkShown ? control.selectedIcon : control.text !== "" ? control.segment.iconName : ""
     // SB:643
     enabled: control.segment.enabled
 
@@ -199,6 +352,10 @@ T.Button {
         // Row.spacing (SB:615-623)
         spacing: geometry.iconSpacing
         mirrored: control.mirrored
+        // 0, 1 and 1; with Material 3 Expressive on their way (see above)
+        labelShift: control.shiftSpring !== null ? control.shiftSpring.value : 0
+        iconScale: control.scaleSpring !== null ? Math.max(0, control.scaleSpring.value) : 1
+        iconOpacity: control.fadeSpring !== null ? Math.max(0, Math.min(1, control.fadeSpring.value)) : 1
     }
 
     // The hover of a mouse, never that of a finger, on every platform; the control's own

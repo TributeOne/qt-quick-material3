@@ -612,6 +612,33 @@ below `commonMain/androidx/compose/material3/` of its sources jar:
   `src/material3/bottomsheet/bottomsheetmotion.cpp`: the velocity a drag hands the sheet's
   spring, from `BottomSheet.kt`, "Copyright 2026 The Android Open Source Project", and
   `SheetDefaults.kt`, "Copyright 2023 The Android Open Source Project"
+- `src/material3/toggle/togglemotion.h`, `src/material3/toggle/togglemotion.cpp`: the mark
+  and the colors of a check box and the dot and the color of a radio button, from
+  `Checkbox.kt` and `RadioButton.kt`, both "Copyright 2021 The Android Open Source Project"
+- `src/material3/checkbox/CheckBoxIndicator.qml`: what of a check box its springs move, from
+  `Checkbox.kt`, "Copyright 2021 The Android Open Source Project"
+- `src/material3/radio/radiolook.h`, `src/material3/radio/radiolook.cpp`: what of a radio
+  button its springs move, from `RadioButton.kt`, "Copyright 2021 The Android Open Source
+  Project"
+- `src/material3/tabs/tabstrip.h`, `src/material3/tabs/tabstrip.cpp`: the indicator, the
+  colors and the scrolling of a tab bar, from `TabRow.kt` and `Tab.kt`, both "Copyright 2022
+  The Android Open Source Project"
+- `src/material3/menu/Menu.qml`: the opening and the closing of a menu, from `Menu.kt`,
+  "Copyright 2022 The Android Open Source Project"
+- `src/material3/snackbar/SnackBar.qml`: the entrance and the exit of a snack bar, from
+  `SnackbarHost.kt`, "Copyright 2021 The Android Open Source Project"
+- `src/material3/tooltip/Tooltip.qml`: the fade of a tooltip, from `Tooltip.kt`, "Copyright
+  2023 The Android Open Source Project"
+- `src/material3/textfield/TextFieldDecoration.qml`: the label, the border, the hint and the
+  prefix of a text field, from `internal/TextFieldImpl.kt` and `TextField.kt`, both
+  "Copyright 2022 The Android Open Source Project"
+- `src/material3/searchbar/SearchBar.qml`: the hint of a search bar, from
+  `internal/TextFieldImpl.kt`, "Copyright 2022 The Android Open Source Project"
+- `src/material3/segmentedbutton/SegmentedButtonSegment.qml`: the label and the icons of a
+  segment, from `SegmentedButton.kt`, "Copyright 2023 The Android Open Source Project"
+- `src/material3/listtile/listtiletexts.h`, `src/material3/listtile/listtiletexts.cpp`: the
+  fade of a list tile's text colors, from `ListItem.kt`, "Copyright 2022 The Android
+  Open Source Project"
 
 What the bottom sheet of that library inherits from Compose Foundation
 (androidx.compose.foundation:foundation, from the same repository), at the version the library
@@ -620,6 +647,14 @@ with a sheet that is let go on its anchor and with a fling, re-implemented in
 `src/material3/bottomsheet/BottomSheet.qml`, `src/material3/bottomsheet/bottomsheetmotion.h`
 and `src/material3/bottomsheet/bottomsheetmotion.cpp`.
 `commonMain/androidx/compose/foundation/gestures/AnchoredDraggable.kt`: "Copyright 2022 The
+Android Open Source Project".
+
+What the tab row of that library inherits from Compose Foundation, at the same version: what
+a scroll by an animation begins with and where its scroll state keeps it in range,
+re-implemented in `src/material3/reveal/flickablescroll_p.h` and
+`src/material3/reveal/flickablescroll.cpp`. `commonMain/androidx/compose/foundation/Scroll.kt`:
+"Copyright 2019 The Android Open Source Project";
+`commonMain/androidx/compose/foundation/gestures/ScrollExtensions.kt`: "Copyright 2021 The
 Android Open Source Project".
 
 What the chips of that library inherit from Compose Animation

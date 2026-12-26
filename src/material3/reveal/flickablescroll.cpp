@@ -2,11 +2,18 @@
 // Derived from the Flutter framework 3.47.9 (https://github.com/flutter/flutter), see
 // caretreveal.h.
 // Copyright 2014 The Flutter Authors. Used under the BSD 3-Clause License, see
+// THIRD_PARTY_NOTICES.md.
+// A scroll by a spring, for Material 3 Expressive: from Compose Foundation 1.12.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-foundation,
+// commonMain/androidx/compose/foundation/Scroll.kt and gestures/ScrollExtensions.kt), see
+// flickablescroll_p.h. Copyright 2019 The Android Open Source Project. Copyright 2021 The
+// Android Open Source Project. Used under the Apache License, Version 2.0, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
 
 #include "flickablescroll_p.h"
 #include "reveal.h"
+#include "spring/springmotion.h"
 
 #include <QtQuick/QQuickItem>
 
@@ -18,6 +25,7 @@ namespace Material3 {
 FlickableScroll::FlickableScroll(QQuickItem *flickable, Qt::Orientation orientation,
                                  int milliseconds, const Cubic &curve)
     : m_flickable(flickable), m_orientation(orientation), m_curve(curve)
+    , m_milliseconds(milliseconds)
 {
     m_animation.setDuration(milliseconds);
     m_animation.setStartValue(0.0);
@@ -55,13 +63,40 @@ bool FlickableScroll::scrollTo(qreal place, bool animated)
     }
     m_from = m_written = this->place();
     m_to = place;
+    m_animation.setDuration(m_milliseconds);
+    listen();
+    m_animation.start();
+    return true;
+}
+
+bool FlickableScroll::scrollTo(qreal place, const SpringDescription &spring)
+{
+    if (!m_flickable || m_flickable->property("dragging").toBool())
+        return false;
+    stop();
+    m_from = m_written = this->place();
+    m_to = place;
+    // This animation ends by a time that is fixed when it begins: the spring's own, from
+    // rest (flickablescroll_p.h)
+    const int rest = SpringMotion::restTime(spring, m_from, m_to, 0.0);
+    if (rest <= 0) {
+        write(m_to);
+        return true;
+    }
+    m_spring.emplace(spring, m_from, m_to, 0.0, true);
+    m_animation.setDuration(rest);
+    listen();
+    m_animation.start();
+    return true;
+}
+
+void FlickableScroll::listen()
+{
     connect(m_flickable, SIGNAL(movementStarted()), this, SLOT(stop()));
     if (m_orientation == Qt::Vertical)
         connect(m_flickable, SIGNAL(contentYChanged()), this, SLOT(moved()));
     else
         connect(m_flickable, SIGNAL(contentXChanged()), this, SLOT(moved()));
-    m_animation.start();
-    return true;
 }
 
 // The animation begins by writing where the content is already, and nobody hears of that. A
@@ -85,6 +120,7 @@ void FlickableScroll::takeOver()
 void FlickableScroll::stop()
 {
     m_animation.stop();
+    m_spring.reset();
     if (m_flickable)
         disconnect(m_flickable, nullptr, this, nullptr);
 }
@@ -93,6 +129,14 @@ void FlickableScroll::step(qreal progress)
 {
     if (!m_flickable) {
         stop();
+        return;
+    }
+    if (m_spring) {
+        // between the ends, and the two places of the way where one lies beyond them
+        const auto [first, last] = Reveal::ends(m_flickable, m_orientation);
+        const qreal least = std::min({ first, m_from, m_to });
+        const qreal most = std::max({ last, m_from, m_to });
+        write(std::clamp(m_spring->x(m_animation.currentTime() / 1000.0), least, most));
         return;
     }
     write(m_from + (m_to - m_from) * m_curve.transform(progress));

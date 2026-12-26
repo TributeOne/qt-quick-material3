@@ -6,6 +6,13 @@
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
 //
+// With Material 3 Expressive, which the Material library does not have for its Radio: what of
+// a radio button the springs of the motion scheme move and where the dot is kept in range,
+// from Material's library for Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/RadioButton.kt). Copyright 2021 The Android Open
+// Source Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md.
+//
 // Short references: RD is radio.dart, RDD generated/radio_defaults_m3.g.dart, TG flutter:
 // widgets/toggleable.dart.
 
@@ -28,6 +35,14 @@ namespace Material3 {
 // The ring and the dot have one color (RD:725-741, 840-851), that of the fill for the value off
 // and on (RDD:18-49) mixed by the position; a disabled radio button is the item's effective
 // enabled.
+//
+// With Material 3 Expressive (toggle/togglemotion.h) the dot's radius is 4.5 times the share
+// of the fast spatial spring, in the place of the position: beyond 4.5 on its way with the
+// expressive scheme, and no dot below 0 (compose material3: RadioButton.kt:105-110, 156-158).
+// The color is mixed by the share of the default effects spring, and is that of the value at
+// once while the button is disabled (RadioButton.kt:112-121). The radii and the colors at the
+// ends stay the source's, as do the reaction and the change of the color with a hover or the
+// focus, at once.
 class RadioLook : public QQuickItem
 {
     Q_OBJECT
@@ -68,6 +83,8 @@ public:
 
     // The position of the source, from 0, off, to 1, on
     qreal dotPosition() const { return m_motion.position(); }
+    // What moves it; for tests
+    const ToggleMotion *motion() const { return &m_motion; }
     QColor color() const { return m_color; }
     // Null until they are first seen
     QQuickItem *dotItem() const { return m_dot; }

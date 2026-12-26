@@ -4,6 +4,15 @@
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
 // BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
 // part of this project (BSD-3-Clause, see LICENSE).
+//
+// With Material 3 Expressive, which the Material library does not have for its TabBar: which
+// springs of the motion scheme move the indicator, the colors of the tabs and the view, from
+// Material's library for Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/TabRow.kt and Tab.kt). Copyright 2022 The Android Open
+// Source Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md.
+//
+// Short references: CTR is compose material3: TabRow.kt, CT compose material3: Tab.kt.
 
 #pragma once
 
@@ -79,6 +88,7 @@ public:
 
     // From the strip
     void setShare(double share); // TabMotion::selectedShare()
+    double share() const { return m_share; }
     InkOnNeed *ink() { return &m_ink; }
     void barChanged();
     // The label's box in the tab (the KeyedSubtree, :2083)
@@ -146,6 +156,34 @@ private:
 // once: the source gives its controller the new number of tabs without a way to another index
 // (tab_controller.dart:162-183, 507-527). So it does when it is made, also with an
 // index of Component.onCompleted.
+//
+// Material 3 Expressive (docs/decisions/0032). The source's TabBar has no form of that level.
+// Compose's row moves its indicator's offset and its width, each on its own, to those of the
+// chosen tab by the default spatial spring of the motion scheme (CTR:405-406, 524-527,
+// 680-749), scrolls to the tab by that spring (CTR:525, 1140-1160), and moves the color of a
+// tab that becomes the chosen one by the default effects spring and that of a tab that was
+// by the fast one (CT:269-292). Here, when the theme around the bar has that level at the
+// moment a tab is chosen (Springs::expressiveScheme()), with the numbers of Springs for
+// Theme.motionScheme:
+// - the indicator's left end and its width go by the spring from what is shown to where it
+//   rests below the chosen tab, the source's rest (label or tab). It replaces the 300 ms along
+//   Curves.ease and the source's way between, linear or elastic. Nothing keeps it between
+//   the two tabs: the expressive spring takes it beyond its rest. A width is none below 0.
+// - each tab's share of the selected color goes by a spring of its own from what is shown to
+//   1 or 0, kept between them, where the source's two tabs share one number.
+// - the view of a bar that scrolls goes to the source's place for the tab by the spring and
+//   stays between its ends (FlickableScroll).
+// - a tab that is chosen on the way bends each motion: a spring goes on with the velocity it
+//   has. A rest that moves on the way, because a tab changes its width, is followed in the
+//   same way (CTR:707-709, 723-725).
+// - the source's controller runs as with Material 3: the pages of a TabBarView follow it,
+//   in their 300 ms, since Compose's row has no pages. While pages under a finger lead the
+//   bar, it shows the source's indicator and colors for their place; springs that are still
+//   on their way then go there from where they are.
+// - when the springs and the controller rest, the springs are gone: at rest the bar is that
+//   of Material 3. With Material 3 none is made. A theme that goes back to Material 3 while
+//   they are on their way leaves them the bar until then: a way that began with springs ends
+//   with them.
 class TabStrip : public QQuickItem
 {
     Q_OBJECT
@@ -219,6 +257,10 @@ public:
         return m_currentIndex != m_position.index && m_currentIndex < m_tabs.size();
     }
 
+    // Whether springs move the indicator, the colors and the view (Material 3 Expressive,
+    // see above); for tests
+    bool usesSprings() const { return m_springs != nullptr; }
+
     void addLook(TabLook *look);
     void removeLook(TabLook *look);
 
@@ -286,6 +328,15 @@ private:
     bool m_placeDue = true;
     bool m_layoutEnds = false;
     std::unique_ptr<FlickableScroll> m_scroll;
+
+    // The springs of Material 3 Expressive (see above), made when a tab is chosen under that
+    // level and gone when the bar rests
+    struct StripSprings;
+    void springTo();
+    void aimSprings();
+    void advanceSprings(double milliseconds);
+    void dropSpringsAtRest();
+    std::unique_ptr<StripSprings> m_springs;
 };
 
 } // namespace Material3

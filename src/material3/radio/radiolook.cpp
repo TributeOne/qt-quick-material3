@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Derived from Flutter's Material library, see radiolook.h.
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
+// THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: what of a radio button its springs move and where the dot is
+// kept in range, from Material's library for Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/RadioButton.kt), see radiolook.h. Copyright 2021 The
+// Android Open Source Project. Used under the Apache License, Version 2.0, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
 
@@ -9,10 +15,18 @@
 #include "color/colormath.h"
 #include "ink/moduleitem_p.h"
 
+#include <algorithm>
+
 namespace Material3 {
 
-RadioLook::RadioLook(QQuickItem *parent) : QQuickItem(parent)
+RadioLook::RadioLook(QQuickItem *parent) : QQuickItem(parent), m_motion(this)
 {
+    m_motion.kind = ToggleMotion::Radio;
+    // with Material 3 Expressive the springs' numbers are drawn (toggle/togglemotion.h)
+    connect(&m_motion, &ToggleMotion::springsChanged, this, [this] {
+        showColor();
+        showDot();
+    });
     connect(&m_motion, &ToggleMotion::positionChanged, this, [this] {
         showColor();
         showDot();
@@ -86,8 +100,11 @@ void RadioLook::componentComplete()
 
 void RadioLook::itemChange(ItemChange change, const ItemChangeData &value)
 {
-    if (change == ItemEnabledHasChanged)
+    if (change == ItemEnabledHasChanged) {
+        // at once, in both directions (compose material3: RadioButton.kt:112-121)
+        m_motion.settleColors();
         showColor();
+    }
     QQuickItem::itemChange(change, value);
 }
 
@@ -106,7 +123,11 @@ void RadioLook::showColor()
     const auto fill = [this](bool checked) {
         return fillColor(colorScheme(), isEnabled(), checked, isHovered(), isFocused());
     };
-    const QColor color = mixColors(fill(false), fill(true), dotPosition());
+    // With Material 3 Expressive by the color's spring, and at once while the button is
+    // disabled (compose material3: RadioButton.kt:112-121)
+    const double share = !m_motion.usesSprings() ? dotPosition()
+            : isEnabled() ? m_motion.boxValue() : (isChecked() ? 1.0 : 0.0);
+    const QColor color = mixColors(fill(false), fill(true), share);
     if (m_color == color)
         return;
     m_color = color;
@@ -118,8 +139,13 @@ void RadioLook::showColor()
 // RD:844-851
 void RadioLook::showDot()
 {
-    if (isComponentComplete())
-        draw(m_dot, dotRadius * dotPosition(), m_color);
+    if (!isComponentComplete())
+        return;
+    // With Material 3 Expressive the share of the dot's spring, which goes beyond 1 and is no
+    // dot below 0 (compose material3: RadioButton.kt:105-110, 156-158)
+    const double share = m_motion.usesSprings() ? std::max(0.0, m_motion.markValue())
+                                                : dotPosition();
+    draw(m_dot, dotRadius * share, m_color);
 }
 
 // paintRadialReaction (TG:620-647), below the ring (RD:825)

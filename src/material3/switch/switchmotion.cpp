@@ -356,6 +356,10 @@ bool SwitchMotion::prepareSprings()
 {
     const auto spring = Springs::expressiveSpring(this, Springs::FastSpatial);
     if (!spring) {
+        // A way that began with springs ends with them, with the spring they have: the level
+        // of Material 3 takes the thumb at rest, where both levels show the same
+        if (m_springs && (m_springs->place.isRunning() || m_springs->size.isRunning()))
+            return true;
         m_springs.reset();
         return false;
     }

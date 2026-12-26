@@ -7,8 +7,14 @@
 // the one rule of the focus by the tab key, which is the style's TextField's and was read in the
 // version 3.41.7 (TextField.qml).
 // Copyright 2013 The Flutter Authors (material_ui), Copyright 2014 The Flutter Authors (the
-// framework). Used under the BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt
-// integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
+// framework). Used under the BSD 3-Clause License, see THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: which springs of the motion scheme fade the hint, from
+// Material's library for Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/internal/TextFieldImpl.kt, the text field that its
+// search bar holds). Copyright 2022 The Android Open Source Project. Used under the Apache
+// License, Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
+// part of this project (BSD-3-Clause, see LICENSE).
 
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -315,6 +321,7 @@ T.TextField {
     Component.onCompleted: {
         control.adoptLeading();
         control.adoptTrailing();
+        geometry.made = true;
         // after an app's handlers, see keyPressed()
         control.Keys.pressed.connect(control.keyPressed);
     }
@@ -323,6 +330,7 @@ T.TextField {
     // Linux and Windows (flutter 3.41.7:
     // packages/flutter/lib/src/widgets/editable_text.dart:2106-2119, :4776-4794)
     onActiveFocusChanged: {
+        geometry.changed(1);
         // only the bar with the focus has one
         if (control.activeFocus) {
             inputBox.caretReveal = revealComponent.createObject(control) as CaretReveal;
@@ -425,6 +433,74 @@ T.TextField {
         readonly property real inputTop: (control.height - geometry.lineHeight) / 2
         // Text that is being composed is text (the source has it in the field's value)
         readonly property bool empty: control.length === 0 && control.preeditText === ""
+
+        // Material 3 Expressive (docs/decisions/0032). The source's search bar has no form of
+        // that level. The placeholder of the text field in Compose's search bar has the
+        // opacity 1 with the focus and in an empty field, and 0 in a field without the focus
+        // that has a text; it goes there by the slow effects spring of the motion scheme when
+        // a field without the focus is emptied or an empty one gets the focus, and by the
+        // fast one otherwise, and it is not shown at all while the field has a text (compose
+        // material3: internal/TextFieldImpl.kt:127-132, 186-190, 2046-2071). Here, when the
+        // bar's theme has that level at the moment its text comes or goes or its focus
+        // changes, the hint's opacity is that spring's (hintSpring), with the numbers of
+        // Springs for Theme.motionScheme, from what is shown and with the velocity it has,
+        // kept between 0 and 1, in the place of the 20 ms. So a bar without the focus that
+        // is emptied gets its hint slowly, and one with the focus has it back at once, where
+        // the source's fades in. A theme that goes back to Material 3 while the spring is on
+        // its way leaves it the hint until it rests; then the 20 ms have it again. Nothing
+        // else of the bar moves by the motion scheme: what Compose's search bar moves by it
+        // besides is its way into the search view and its colors and place under a list that
+        // scrolls, which this bar does not have. The spring is made with the first change of
+        // that level (SpringParts); a bar of Material 3 has none.
+        property SpringMotion hintSpring: null
+        property bool sprung: false
+        // the 20 ms are off, a moment before and after the spring has the hint
+        property bool loose: false
+        // the bar has been made: what it is made with is no change
+        property bool made: false
+
+        // Compose's InputPhase: 0 focused, 1 without the focus and empty, 2 without it and
+        // not empty
+        function phaseOf(focused: bool, empty: bool): int {
+            return focused ? 0 : empty ? 1 : 2;
+        }
+
+        // The focus (told 1) or whether the bar is empty (told 2) has changed
+        function changed(told: int) {
+            if (!geometry.made)
+                return;
+            if (control.Theme.styleVariant !== Theme.Material3Expressive) {
+                if (!geometry.sprung)
+                    return;
+                if (!geometry.hintSpring.running) {
+                    // the 20 ms first, so that they take what is shown
+                    geometry.loose = false;
+                    geometry.sprung = false;
+                    return;
+                }
+            }
+            const focused = control.activeFocus;
+            const now = geometry.phaseOf(focused, geometry.empty);
+            const before = told === 1 ? geometry.phaseOf(!focused, geometry.empty) : geometry.phaseOf(focused, !geometry.empty);
+            const end = now === 2 ? 0 : 1;
+            if (geometry.hintSpring === null)
+                geometry.hintSpring = SpringParts.motion.createObject(control) as SpringMotion;
+            const spring = geometry.hintSpring;
+            if (!geometry.sprung) {
+                // The hint of a bar that had a text was not shown: it has the opacity of the
+                // phase before, and one that is still not shown that of its end
+                spring.value = !geometry.empty ? end : told === 2 ? (before === 2 ? 0 : 1) : hintLine.opacity;
+                geometry.loose = true;
+                geometry.sprung = true;
+            }
+            if (spring.running ? spring.target === end : spring.value === end)
+                return;
+            const slow = (before === 1 && now === 0) || (before === 2 && now === 1);
+            spring.spring = Springs.spring(control.Theme.motionScheme, slow ? Springs.SlowEffects : Springs.FastEffects);
+            spring.animateTo(end);
+        }
+
+        onEmptyChanged: geometry.changed(2)
         // The hint is there while the field is empty (input_decorator.dart:2388)
         readonly property bool hintShown: control.placeholderText !== "" && geometry.empty
         // Whether the ink shows a press, and where it began. Set when the press begins, the
@@ -704,7 +780,7 @@ T.TextField {
         // TextAlign.start, by the layout and not by the letters. Qt turns the side round itself
         // where the text inherits the mirroring.
         horizontalAlignment: geometry.mirrored && !hintLine.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
-        opacity: geometry.empty ? 1 : 0
+        opacity: geometry.sprung ? Math.max(0, Math.min(1, geometry.hintSpring.value)) : geometry.empty ? 1 : 0
         text: control.placeholderText
         textFormat: Text.PlainText
         elide: Text.ElideRight
@@ -717,6 +793,8 @@ T.TextField {
         color: control.placeholderTextColor
 
         Behavior on opacity {
+            enabled: !geometry.loose
+
             NumberAnimation {
                 // _kHintFadeTransitionDuration (input_decorator.dart:65) along _kTransitionCurve
                 // (input_decorator.dart:43), Curves.fastOutSlowIn, which is Easings.legacy

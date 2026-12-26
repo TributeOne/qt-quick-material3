@@ -248,6 +248,15 @@ TestCase {
         wait(Application.styleHints.mouseDoubleClickInterval + 50);
         // what the release itself moves (the cursor brought into view) comes to rest first
         testCase.waitForRest(flick);
+        // The long press puts the cursor on the line under it, and the caret is brought into
+        // view with 1 beyond its line on iOS (MultilineTextField.qml). The drag leaves the
+        // text wherever its last frame put it, so the line under the press is put wholly in
+        // view first, half a line in: then only a scrolling left behind by the drag can
+        // move the text
+        const lineHeight = field.selectionHandles.lineHeight;
+        verify(lineHeight > 0);
+        flick.contentY = Math.floor(flick.contentY / lineHeight) * lineHeight + lineHeight / 2;
+        wait(0);
         const scrolled = flick.contentY;
         verify(scrolled < Math.max(0, flick.contentHeight - flick.height), "room to scroll on: " + scrolled);
         const middle = flick.mapToItem(null, flick.width / 2, flick.height / 2);

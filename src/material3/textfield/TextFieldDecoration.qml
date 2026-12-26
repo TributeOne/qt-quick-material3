@@ -3,8 +3,17 @@
 // https://github.com/flutter/packages): the layout and the defaults of its InputDecorator
 // (input_decorator.dart, generated/input_decorator_defaults_m3.g.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
-// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
-// (BSD-3-Clause, see LICENSE).
+// THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: which springs of the motion scheme move the label, the border,
+// the hint and the prefix, and what a disabled border does, from Material's library for
+// Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/internal/TextFieldImpl.kt and TextField.kt).
+// Copyright 2022 The Android Open Source Project. Used under the Apache License, Version
+// 2.0, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this
+// project (BSD-3-Clause, see LICENSE).
+//
+// Short references: TFI is compose material3: internal/TextFieldImpl.kt.
 
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -32,6 +41,41 @@ import Material3
 // - The border between two states (input_decorator.dart:249-254) starts from the border
 //   of the old state in the source, also when the change before it was still under way;
 //   here it starts from what is drawn at that moment.
+//
+// Material 3 Expressive (docs/decisions/0032). The source's InputDecorator has no form of that
+// level. Compose's text field moves its label by the fast spatial spring of the motion
+// scheme, the colors of the label and of the indicator and the opacity of a prefix by its
+// fast effects spring, the indicator's thickness by the fast spatial spring, and the
+// placeholder's opacity by the slow effects spring when an empty field gets the focus or a
+// field without it is emptied and by the fast one otherwise (TFI:2036-2134). Here, when the
+// theme around the field has that level at the moment one of these changes, with the numbers
+// of Springs for Theme.motionScheme, each is its spring's from then on (sprung), from what is
+// shown:
+// - floatProgress, by which the source's label goes between its two places and sizes and the
+//   gap of the outline opens: the fast spatial spring's, in the place of the 167 ms along
+//   fastOutSlowIn. Nothing keeps it between 0 and 1 (TFI:1153, 1805): the label goes a
+//   little beyond its place with the expressive scheme. The gap has no width below none.
+// - borderWidth: the fast spatial spring's between 1 and 2, not below 0 (TFI:2133-2138).
+// - the colors of the label and of the border: from the color that is shown to that of the
+//   state by the share of the fast effects spring, between 0 and 1, with the source's
+//   Color.lerp. A color that changes on its way goes on from the color shown and from rest;
+//   Compose's keeps the velocity of each of its channels, in another color space.
+// - the border of a disabled field, and of one that becomes enabled, has its color and its
+//   width at once (TFI:2126-2141).
+// - the hint's opacity: 1 with the focus, without it 1 in an empty field without a label
+//   and 0 otherwise (TFI:2066-2070), by the slow or the fast effects spring, in the place of
+//   the 20 ms. A field with a text does not show its hint, whatever its opacity: a focused
+//   field that is emptied has it back at once, as in Compose, where the source's fades in.
+// - the prefix's opacity: the fast effects spring's, in the place of the 167 ms.
+// - a number that changes on its way goes on with the velocity it has.
+// What stays the source's: every place, size and color at the ends, the hover over the fill,
+// the shake of the label and the fade between the helper and the error text, which Compose
+// does not move by its motion scheme. The first change under that level takes everything
+// from what is shown and sends each spring to its end, also what the change is not about. A
+// theme that goes back to Material 3 while a spring is on its way leaves the springs the
+// field until all rest; then the durations have it again. The springs are made with the first
+// change of that level (SpringParts); a field of Material 3 has none, and for it each of the
+// six handlers below asks the level and returns.
 Item {
     id: root
 
@@ -162,23 +206,33 @@ Item {
     // (generated/input_decorator_defaults_m3.g.dart:45-66), every other one the outline's,
     // also for its underline (:69-89, input_decorator.dart:2312-2325). Focused comes before
     // hovered here, unlike in other components (:18-26).
-    readonly property color borderColorOfState: {
-        if (!root.enabled)
-            return root.withOpacity(root.colors.onSurface, root.filled ? 0.38 : 0.12);
-        if (root.hasError)
-            return root.focused ? root.colors.error : root.hovering ? root.colors.onErrorContainer : root.colors.error;
-        if (root.focused)
-            return root.colors.primary;
-        if (root.hovering)
-            return root.colors.onSurface;
-        return root.filled ? root.colors.onSurfaceVariant : root.colors.outline;
-    }
+    readonly property color borderColorOfState: root.borderColorNow()
     // 2 when focused, else the 1 of BorderSide (flutter: painting/borders.dart)
     readonly property real borderWidthOfState: root.enabled && root.focused ? 2 : 1
     // What is drawn: on the way from one state's border to the next
     // (input_decorator.dart:109-114, :224-229)
-    property color borderColor: root.borderColorOfState
-    property real borderWidth: root.borderWidthOfState
+    property color borderColor: root.sprung ? root.mixColors(root.borderFrom, root.borderTo, root.borderFade.value) : root.borderColorOfState
+    property real borderWidth: root.sprung ? Math.max(0, root.widthSpring.value) : root.borderWidthOfState
+
+    // Material 3 Expressive (see above), not for apps: whether the springs have what moves;
+    // whether the durations of Material 3 are off, which they are a moment before and after;
+    // the springs, null until they are first needed; and the two colors each color's spring
+    // goes between
+    property bool sprung: false
+    property bool loose: false
+    property SpringMotion floatSpring: null
+    property SpringMotion widthSpring: null
+    property SpringMotion hintSpring: null
+    property SpringMotion prefixSpring: null
+    property SpringMotion labelFade: null
+    property SpringMotion borderFade: null
+    property color labelFrom
+    property color labelTo
+    property color borderFrom
+    property color borderTo
+    // Whether the field was enabled when its border was last sent on its way; with Material 3
+    // when it last became enabled or disabled
+    property bool borderEnabled: true
 
     // The fill (input_decorator.dart:2173-2182) and the hover color that is blended over it
     // (input_decorator.dart:2184-2189): the theme's hover color, black or white at 4 %
@@ -194,7 +248,7 @@ Item {
 
     // How far the label has floated, from 0 to 1; the outline's gap opens with it
     // (input_decorator.dart:2068-2074, :2417)
-    property real floatProgress: root.labelShouldWithdraw ? 1 : 0
+    property real floatProgress: root.sprung ? root.floatSpring.value : root.labelShouldWithdraw ? 1 : 0
     // _kFinalLabelScale (input_decorator.dart:44)
     readonly property real finalLabelScale: 0.75
     // The gap of the outline at the floated label, from the container's left edge. The
@@ -203,7 +257,7 @@ Item {
     // of it (input_border.dart:334) and opens from its start with the label's float
     // (input_border.dart:561-565, input_decorator.dart:2417). No label, no gap.
     readonly property real gapPadding: 4
-    readonly property real gapExtent: root.hasLabel ? (labelLine.width * root.finalLabelScale + 2 * root.gapPadding) * root.floatProgress : 0
+    readonly property real gapExtent: root.hasLabel ? (labelLine.width * root.finalLabelScale + 2 * root.gapPadding) * Math.max(0, root.floatProgress) : 0
     readonly property real gapStart: root.mirrored ? root.width - labelBox.floatedStart + root.gapPadding - root.gapExtent : labelBox.floatedStart - root.gapPadding
 
     // The color of the label, at rest and floated
@@ -297,6 +351,153 @@ Item {
         }
     }
 
+    // Color.lerp (flutter 3.47.9: engine/src/flutter/lib/ui/painting.dart:424-456), the share
+    // kept between 0 and 1
+    function mixColors(a: color, b: color, share: real): color {
+        const t = Math.max(0, Math.min(1, share));
+        return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t);
+    }
+
+    function spring(role: int): springDescription {
+        return Springs.spring(root.Theme.motionScheme, role);
+    }
+
+    // borderColorOfState, as a function: what asks while the field's states change gets the
+    // color of the states of that moment, whichever of them has been told yet
+    function borderColorNow(): color {
+        const hovering = root.hovered && root.enabled;
+        if (!root.enabled)
+            return root.withOpacity(root.colors.onSurface, root.filled ? 0.38 : 0.12);
+        if (root.hasError)
+            return root.focused ? root.colors.error : hovering ? root.colors.onErrorContainer : root.colors.error;
+        if (root.focused)
+            return root.colors.primary;
+        if (hovering)
+            return root.colors.onSurface;
+        return root.filled ? root.colors.onSurfaceVariant : root.colors.outline;
+    }
+
+    // Whether a spring neither goes to an end nor rests on it
+    function goesElsewhere(spring: SpringMotion, end: real): bool {
+        return spring.running ? spring.target !== end : spring.value !== end;
+    }
+
+    // Compose's InputPhase (TFI:127-132): 0 focused, 1 without the focus and empty, 2 without
+    // it and not empty
+    function phaseOf(focused: bool, empty: bool): int {
+        return focused ? 0 : empty ? 1 : 2;
+    }
+
+    // Something that moves may have changed: what the field told (1 the focus, 2 whether it
+    // is empty, 3 whether it is enabled, 0 something else). Asks the level of the theme. With Material 3 Expressive
+    // the springs have everything, from what is shown, and each goes to its end of now. With
+    // Material 3 the durations have it, unless a spring is still on its way: a way that
+    // began with springs ends with them, and Material 3 takes the field at rest.
+    function changed(told: int) {
+        if (!root.completed)
+            return;
+        if (root.Theme.styleVariant !== Theme.Material3Expressive) {
+            if (!root.sprung) {
+                // kept for the first change of the other level, which may be this one's
+                // becoming enabled
+                if (told === 3)
+                    root.borderEnabled = root.enabled;
+                return;
+            }
+            let onTheWay = false;
+            for (const one of [root.floatSpring, root.widthSpring, root.hintSpring, root.prefixSpring, root.labelFade, root.borderFade])
+                onTheWay = onTheWay || one.running;
+            if (!onTheWay) {
+                // the durations first, so that they take what is shown
+                root.loose = false;
+                root.sprung = false;
+                return;
+            }
+        }
+        const withdrawn = !root.empty || (root.focused && root.enabled);
+        // placeholderOpacity (TFI:2066-2070); what hides the hint of a field with a text is
+        // its visible, as in Compose (TFI:186-190)
+        const hint = root.focused || (root.empty && !root.hasLabel) ? 1 : 0;
+        if (!root.sprung) {
+            if (root.floatSpring === null) {
+                root.floatSpring = SpringParts.motion.createObject(root) as SpringMotion;
+                root.widthSpring = SpringParts.motion.createObject(root) as SpringMotion;
+                root.hintSpring = SpringParts.motion.createObject(root) as SpringMotion;
+                root.prefixSpring = SpringParts.motion.createObject(root) as SpringMotion;
+                root.labelFade = SpringParts.motion.createObject(root) as SpringMotion;
+                root.borderFade = SpringParts.motion.createObject(root) as SpringMotion;
+            }
+            root.floatSpring.value = root.floatProgress;
+            root.widthSpring.value = root.borderWidth;
+            // The hint of a field that had a text was not shown: it has the opacity of the
+            // phase before, and one that is still not shown that of its end
+            const hintBefore = root.focused ? 1 : 0;
+            root.hintSpring.value = !root.empty ? hint : told === 2 ? hintBefore : hintLine.opacity;
+            root.prefixSpring.value = root.prefixLine !== null ? root.prefixLine.opacity : withdrawn ? 1 : 0;
+            root.labelFrom = labelLine.color;
+            root.labelTo = labelLine.color;
+            root.labelFade.value = 1;
+            root.borderFrom = root.borderColor;
+            root.borderTo = root.borderColor;
+            root.borderFade.value = 1;
+            root.loose = true;
+            root.sprung = true;
+        }
+
+        // the label and the prefix (TFI:2036-2045, 2074-2088)
+        const float = withdrawn ? 1 : 0;
+        if (root.goesElsewhere(root.floatSpring, float)) {
+            root.floatSpring.spring = root.spring(Springs.FastSpatial);
+            root.floatSpring.animateTo(float);
+        }
+        if (root.goesElsewhere(root.prefixSpring, float)) {
+            root.prefixSpring.spring = root.spring(Springs.FastEffects);
+            root.prefixSpring.animateTo(float);
+        }
+        // the hint (TFI:2046-2071): the phase before follows from what the field told
+        if (root.goesElsewhere(root.hintSpring, hint)) {
+            const now = root.phaseOf(root.focused, root.empty);
+            const before = told === 1 ? root.phaseOf(!root.focused, root.empty) : told === 2 ? root.phaseOf(root.focused, !root.empty) : now;
+            const slow = (before === 1 && now === 0) || (before === 2 && now === 1);
+            root.hintSpring.spring = root.spring(slow ? Springs.SlowEffects : Springs.FastEffects);
+            root.hintSpring.animateTo(hint);
+        }
+        // the label's color (TFI:2090-2112)
+        if (root.labelTo !== root.labelColor) {
+            root.labelFrom = labelLine.color;
+            root.labelTo = root.labelColor;
+            root.labelFade.value = 0;
+            root.labelFade.spring = root.spring(Springs.FastEffects);
+            root.labelFade.animateTo(1);
+        }
+        // The border (TFI:2123-2141), and the indicator of a filled field (compose material3:
+        // TextField.kt:776-800): at once while the field is disabled and when it becomes
+        // enabled, where Compose begins a new animation on its end (TFI:2126-2132)
+        const atOnce = !root.enabled || !root.borderEnabled;
+        root.borderEnabled = root.enabled;
+        const border = root.borderColorNow();
+        const width = root.enabled && root.focused ? 2 : 1;
+        if (root.borderTo !== border) {
+            root.borderFrom = root.borderColor;
+            root.borderTo = border;
+            if (atOnce) {
+                root.borderFade.value = 1;
+            } else {
+                root.borderFade.value = 0;
+                root.borderFade.spring = root.spring(Springs.FastEffects);
+                root.borderFade.animateTo(1);
+            }
+        } else if (atOnce) {
+            root.borderFade.value = 1;
+        }
+        if (atOnce) {
+            root.widthSpring.value = width;
+        } else if (root.goesElsewhere(root.widthSpring, width)) {
+            root.widthSpring.spring = root.spring(Springs.FastSpatial);
+            root.widthSpring.animateTo(width);
+        }
+    }
+
     // The label shakes once when an error text appears on a field whose label has floated
     // (input_decorator.dart:2143-2147)
     function showErrorText() {
@@ -314,14 +515,23 @@ Item {
     implicitHeight: root.implicitContainerHeight + root.supportingHeight
 
     onErrorTextChanged: root.showErrorText()
+    onFocusedChanged: root.changed(1)
+    onEmptyChanged: root.changed(2)
+    onEnabledChanged: root.changed(3)
+    onHasLabelChanged: root.changed(0)
+    onLabelColorChanged: root.changed(0)
+    onBorderColorOfStateChanged: root.changed(0)
     onPrefixTextChanged: root.showPrefixText()
     // runs when the whole field has been made, after what its user sets
     Component.onCompleted: {
+        root.borderEnabled = root.enabled;
         supportingBox.shownErrorText = root.errorText;
         root.completed = true;
     }
 
     Behavior on borderColor {
+        enabled: !root.loose
+
         ColorAnimation {
             duration: root.transitionDuration
             easing.type: Easing.BezierSpline
@@ -330,6 +540,8 @@ Item {
     }
 
     Behavior on borderWidth {
+        enabled: !root.loose
+
         NumberAnimation {
             duration: root.transitionDuration
             easing.type: Easing.BezierSpline
@@ -346,6 +558,8 @@ Item {
     // Forward along the curve, back along the flipped curve (input_decorator.dart:2070-2074),
     // which is the same curve run from 1 to 0: 1 - curve(t)
     Behavior on floatProgress {
+        enabled: !root.loose
+
         NumberAnimation {
             duration: root.transitionDuration
             easing.type: Easing.BezierSpline
@@ -413,10 +627,12 @@ Item {
             lineHeight: TextLeading.pixelLineHeight(labelLine.font.pixelSize, 1)
             topPadding: TextLeading.topPadding(labelLine.font, labelLine.lineHeight, labelLine.verticalAlignment)
             bottomPadding: TextLeading.bottomPadding(labelLine.font, labelLine.lineHeight, labelLine.verticalAlignment)
-            color: root.labelColor
+            color: root.sprung ? root.mixColors(root.labelFrom, root.labelTo, root.labelFade.value) : root.labelColor
 
             // AnimatedDefaultTextStyle (input_decorator.dart:2441-2444)
             Behavior on color {
+                enabled: !root.loose
+
                 ColorAnimation {
                     duration: root.transitionDuration
                     easing.type: Easing.BezierSpline
@@ -460,7 +676,7 @@ Item {
         // TextAlign.start, by the layout and not by the letters. Qt turns the side round
         // itself where the text inherits the mirroring.
         horizontalAlignment: root.mirrored && !hintLine.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
-        opacity: root.empty && !root.hasInlineLabel ? 1 : 0
+        opacity: root.sprung ? Math.max(0, Math.min(1, root.hintSpring.value)) : root.empty && !root.hasInlineLabel ? 1 : 0
         text: root.hintText
         textFormat: Text.PlainText
         // one line, as the field has one (text_field.dart:1248-1249,
@@ -475,6 +691,8 @@ Item {
         color: root.hintColor
 
         Behavior on opacity {
+            enabled: !root.loose
+
             NumberAnimation {
                 // _kHintFadeTransitionDuration (input_decorator.dart:65)
                 duration: 20
@@ -496,7 +714,7 @@ Item {
             Accessible.ignored: true
             x: root.mirrored ? root.width - root.inputStart : root.inputStart - prefix.width
             y: root.inputTop
-            opacity: root.labelShouldWithdraw ? 1 : 0
+            opacity: root.sprung ? Math.max(0, Math.min(1, root.prefixSpring.value)) : root.labelShouldWithdraw ? 1 : 0
             text: root.prefixText
             textFormat: Text.PlainText
             maximumLineCount: 1
@@ -511,6 +729,8 @@ Item {
             Component.onCompleted: root.prefixWidth = prefix.implicitWidth
 
             Behavior on opacity {
+                enabled: !root.loose
+
                 NumberAnimation {
                     duration: root.transitionDuration
                     easing.type: Easing.BezierSpline

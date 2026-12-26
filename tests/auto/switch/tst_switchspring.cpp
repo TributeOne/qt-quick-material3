@@ -47,6 +47,7 @@ private slots:
     void madeCheckedIsThereAtOnce();
     void settleEndsTheWay();
     void levelChangesAtRunTime();
+    void backToMaterialThreeOnTheWay();
     void materialThreeHasNoSpring();
     void theThumbOfTheControl_data();
     void theThumbOfTheControl();
@@ -608,6 +609,30 @@ void tst_SwitchSpring::theThumbOfTheControl()
     QCOMPARE(middle(), 36.0);
     QCOMPARE(thumb->width(), 24.0);
     QVERIFY(!motion->isAnimating());
+}
+
+// The level goes back to Material 3 while a way of Material 3 Expressive runs, and the value
+// changes then: the way that began with springs ends with springs, from what is shown and
+// with the velocity it has. At rest the springs are gone, and the next way is Material 3's.
+void tst_SwitchSpring::backToMaterialThreeOnTheWay()
+{
+    Scene s(expressive);
+    s.motion.setChecked(true);
+    s.step(40);
+    const SpringSimulation on(Springs::expressiveFastSpatial, 0.0, 1.0, 0.0, true);
+    QCOMPARE(s.motion.position(), on.x(0.040));
+    s.theme()->setStyleVariant(Theme::Material3);
+    s.motion.setChecked(false);
+    QVERIFY(s.motion.usesSpring());
+    QCOMPARE(s.motion.position(), on.x(0.040));
+    const SpringSimulation off(Springs::expressiveFastSpatial, on.x(0.040), 0.0, on.dx(0.040),
+                               true);
+    s.step(8);
+    QCOMPARE(s.motion.position(), off.x(0.008));
+    s.step(1500);
+    QCOMPARE(s.motion.position(), 0.0);
+    s.motion.setChecked(true);
+    QVERIFY(!s.motion.usesSpring());
 }
 
 int main(int argc, char *argv[])

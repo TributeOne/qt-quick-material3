@@ -98,6 +98,14 @@ Item {
     // Whether the icon's color follows a change over 200 ms, as the label's does
     property bool iconColorFades: true
 
+    // What a button may move of its content, and nothing by itself: the label, or the icon
+    // in its place, to the right of where it is laid out, and the icon beside it scaled
+    // about its lower left corner and translucent. The segments of a SegmentedButton of
+    // Material 3 Expressive do (segmentedbutton/SegmentedButtonSegment.qml).
+    property real labelShift: 0
+    property real iconScale: 1
+    property real iconOpacity: 1
+
     // The parts, for measuring and tests: the lines of the label, or the icon in its place,
     // and the square of the icon; null where there is none
     readonly property Item labelItem: root.hasLabel ? label : root.hasLabelIcon ? labelIcon.item as Item : null
@@ -127,6 +135,9 @@ Item {
         x: root.iconOnRight ? root.rowX + root.rowWidth - root.iconSize : root.rowX
         y: (root.height - root.iconSize) / 2
         visible: root.hasIcon
+        scale: root.iconScale
+        transformOrigin: Item.BottomLeft
+        opacity: root.iconOpacity
         name: root.iconName
         size: root.iconSize
         color: root.iconColor
@@ -145,7 +156,7 @@ Item {
     Loader {
         id: labelIcon
 
-        x: root.iconOnRight ? root.rowX : root.rowX + root.rowWidth - root.iconSize
+        x: (root.iconOnRight ? root.rowX : root.rowX + root.rowWidth - root.iconSize) + root.labelShift
         y: (root.height - root.iconSize) / 2
         active: root.hasLabelIcon
 
@@ -170,7 +181,7 @@ Item {
     Text {
         id: label
 
-        x: root.iconOnRight ? root.rowX : root.rowX + root.rowWidth - root.labelWidth
+        x: (root.iconOnRight ? root.rowX : root.rowX + root.rowWidth - root.labelWidth) + root.labelShift
         y: (root.height - root.labelHeight) / 2
         width: root.labelWidth
         height: root.labelHeight

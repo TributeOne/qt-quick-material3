@@ -2,8 +2,16 @@
 // Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): see tabmotion.h.
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
-// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
-// part of this project (BSD-3-Clause, see LICENSE).
+// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: which springs move the indicator, the colors of the tabs and
+// the view, from Material's library for Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/TabRow.kt and Tab.kt), see tabstrip.h. Copyright 2022
+// The Android Open Source Project. Used under the Apache License, Version 2.0, see
+// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
+//
+// Short references: as in tabstrip.h.
 
 #include "tabstrip.h"
 
@@ -11,10 +19,14 @@
 #include "ink/moduleitem_p.h"
 #include "reveal/flickablescroll_p.h"
 #include "reveal/reveal.h"
+#include "motion/motionclock.h"
+#include "spring/springcontroller.h"
+#include "spring/springs.h"
 
 #include <QtCore/QOperatingSystemVersion>
 
 #include <algorithm>
+#include <vector>
 
 namespace Material3 {
 
@@ -244,6 +256,55 @@ void TabLook::layOut()
     }
 }
 
+// The numbers of Compose's indicator and of its tabs (CTR:680-749, CT:269-292), on the clock
+// of the small motions
+struct TabStrip::StripSprings final : private MotionClock::Client
+{
+    StripSprings(TabStrip *strip, const TabSpan &shown)
+        : strip(strip)
+        , left(SpringDescription(), shown.left)
+        , width(SpringDescription(), shown.width())
+    {
+        left.snapToEnd = true;
+        width.snapToEnd = true;
+    }
+
+    // How much of the selected color a tab has
+    struct Share
+    {
+        QPointer<TabLook> look;
+        SpringController spring;
+    };
+
+    void run() { MotionClock::run(this); }
+    Share *shareOf(const TabLook *look)
+    {
+        for (Share &share : shares) {
+            if (share.look == look)
+                return &share;
+        }
+        return nullptr;
+    }
+    bool moves() const
+    {
+        if (left.isRunning() || width.isRunning())
+            return true;
+        return std::any_of(shares.cbegin(), shares.cend(),
+                           [](const Share &share) { return share.spring.isRunning(); });
+    }
+
+    TabStrip *strip;
+    // Theme.motionScheme when the last way began
+    Theme::MotionScheme scheme = Theme::ExpressiveMotion;
+    SpringController left;
+    SpringController width;
+    std::vector<Share> shares;
+
+private:
+    void advance(double milliseconds) override { strip->advanceSprings(milliseconds); }
+    bool isRunning() const override { return moves(); }
+};
+
 TabStrip::TabStrip(QQuickItem *parent) : QQuickItem(parent) { }
 
 TabStrip::~TabStrip() = default;
@@ -368,8 +429,10 @@ void TabStrip::move(double milliseconds)
     m_position.indexIsChanging = !arrived;
     show();
     emit positionMoved();
-    if (arrived)
+    if (arrived) {
         emit animatingChanged();
+        dropSpringsAtRest();
+    }
 }
 
 void TabStrip::addLook(TabLook *look)
@@ -497,6 +560,9 @@ void TabStrip::run(int index)
     m_position.indexIsChanging = true;
     m_from = m_position.value;
     m_way = 0.0;
+    // before the clock shows the new way's first picture: the springs begin with what is
+    // shown now
+    springTo();
     if (!m_clock) {
         m_clock = std::make_unique<QVariantAnimation>();
         m_clock->setStartValue(0.0);
@@ -514,9 +580,101 @@ void TabStrip::run(int index)
     if (!animating)
         emit animatingChanged();
     emit wayBegan();
-    // _scrollToCurrentIndex() (:1924-1928)
-    if (m_scrollable && m_view && scroll()->scrollTo(place(), true))
+    // _scrollToCurrentIndex() (:1924-1928); with Material 3 Expressive by the spring of the
+    // indicator (CTR:525, 1150-1158)
+    const bool scrolls = m_scrollable && m_view
+            && (m_springs ? scroll()->scrollTo(place(), Springs::spring(m_springs->scheme,
+                                                                        Springs::DefaultSpatial))
+                          : scroll()->scrollTo(place(), true));
+    if (scrolls)
         scroll()->takeOver();
+}
+
+// Asks the level of the theme when a way begins: with Material 3 Expressive the springs are
+// there, made from what is shown, and go to the chosen tab; with Material 3 there is none
+void TabStrip::springTo()
+{
+    const auto scheme = Springs::expressiveScheme(this);
+    if (!scheme) {
+        // A way that began with springs ends with them, under the scheme it began with:
+        // they are there only while one of them or the controller is on its way, and the
+        // level of Material 3 takes the bar at rest
+        if (m_springs)
+            aimSprings();
+        return;
+    }
+    if (!m_springs)
+        m_springs = std::make_unique<StripSprings>(this, m_indicator);
+    m_springs->scheme = *scheme;
+    aimSprings();
+}
+
+// Each spring goes to where the bar has its end now, from where it is and with the velocity
+// it has: the indicator to its rest below the chosen tab (CTR:698-730), a tab's color in by
+// the default effects spring and out by the fast one (CT:274-290). While the pages lead, the
+// ends are where the source has the indicator and the colors for their place.
+void TabStrip::aimSprings()
+{
+    StripSprings &springs = *m_springs;
+    if (m_position.index < 0 || m_position.index >= m_rests.size())
+        return;
+    const bool runs = m_position.indexIsChanging;
+    const TabSpan rest = runs ? m_rests.at(m_position.index)
+            : m_secondary ? TabMotion::linearIndicator(m_rests, m_position)
+                          : TabMotion::elasticIndicator(m_rests, m_position, m_mirrored);
+    const SpringDescription spatial = Springs::spring(springs.scheme, Springs::DefaultSpatial);
+    if (springs.left.target() != rest.left) {
+        springs.left.spring = spatial; // CTR:406, 527
+        springs.left.animateTo(rest.left);
+    }
+    if (springs.width.target() != rest.width()) {
+        springs.width.spring = spatial;
+        springs.width.animateTo(rest.width());
+    }
+    for (int i = 0; i < m_tabs.size(); ++i) {
+        TabLook *look = lookOf(m_tabs.at(i));
+        if (!look)
+            continue;
+        const double end = runs ? (i == m_position.index ? 1.0 : 0.0)
+                : std::clamp(TabMotion::selectedShare(i, m_position), 0.0, 1.0);
+        StripSprings::Share *share = springs.shareOf(look);
+        if (!share) {
+            const double shown = std::clamp(look->share(), 0.0, 1.0);
+            if (shown == end)
+                continue;
+            springs.shares.push_back({ look, SpringController(SpringDescription(), shown) });
+            share = &springs.shares.back();
+            share->spring.snapToEnd = true;
+        } else if (share->spring.target() == end) {
+            continue;
+        }
+        share->spring.spring = Springs::spring(
+                springs.scheme, end > share->spring.value() ? Springs::DefaultEffects
+                                                            : Springs::FastEffects);
+        share->spring.animateTo(end);
+    }
+    if (springs.moves())
+        springs.run();
+}
+
+void TabStrip::advanceSprings(double milliseconds)
+{
+    StripSprings &springs = *m_springs;
+    springs.left.advance(milliseconds);
+    springs.width.advance(milliseconds);
+    for (StripSprings::Share &share : springs.shares)
+        share.spring.advance(milliseconds);
+    show();
+    dropSpringsAtRest();
+}
+
+// At rest the bar is that of the other level: what it shows is where the springs ended
+void TabStrip::dropSpringsAtRest()
+{
+    if (!m_springs || m_springs->moves() || m_position.indexIsChanging)
+        return;
+    m_springs.reset();
+    show();
 }
 
 // The chosen tab stays the chosen one when another joins before it: the index goes with it. And
@@ -543,6 +701,7 @@ void TabStrip::settle(int index)
     const bool animating = m_position.indexIsChanging;
     if (m_clock)
         m_clock->stop();
+    m_springs.reset();
     m_position = { double(index), index, index, false };
     if (animating)
         emit animatingChanged();
@@ -604,9 +763,30 @@ void TabStrip::show()
                 ? TabMotion::linearIndicator(m_rests, m_position)
                 : TabMotion::elasticIndicator(m_rests, m_position, m_mirrored);
     }
-    for (int i = 0; i < m_tabs.size(); ++i) {
-        if (TabLook *look = lookOf(m_tabs.at(i)))
-            look->setShare(shown ? TabMotion::selectedShare(i, m_position) : 0.0);
+    if (m_springs && shown) {
+        // Material 3 Expressive: where the springs are, whose ends follow the bar. The width
+        // is none below 0.
+        aimSprings();
+        StripSprings &springs = *m_springs;
+        indicator.left = springs.left.value();
+        indicator.right = indicator.left + std::max(0.0, springs.width.value());
+        // at rest it is the rest itself, also in its last bit
+        if (!springs.left.isRunning() && !springs.width.isRunning()
+            && m_position.indexIsChanging) {
+            indicator = m_rests.at(m_position.index);
+        }
+        for (int i = 0; i < m_tabs.size(); ++i) {
+            TabLook *look = lookOf(m_tabs.at(i));
+            if (!look)
+                continue;
+            if (const StripSprings::Share *share = springs.shareOf(look))
+                look->setShare(std::clamp(share->spring.value(), 0.0, 1.0));
+        }
+    } else {
+        for (int i = 0; i < m_tabs.size(); ++i) {
+            if (TabLook *look = lookOf(m_tabs.at(i)))
+                look->setShare(shown ? TabMotion::selectedShare(i, m_position) : 0.0);
+        }
     }
     if (m_indicatorShown == shown && m_indicator.left == indicator.left
         && m_indicator.right == indicator.right)

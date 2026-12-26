@@ -5,8 +5,13 @@
 // generated/popup_menu_defaults_m3.g.dart. Lines of the Flutter framework
 // (https://github.com/flutter/flutter) were read at 3.41.7, not at the pinned 3.47.9.
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
-// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
-// part of this project (BSD-3-Clause, see LICENSE).
+// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: which springs of the motion scheme open and close a menu, from
+// Material's library for Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/Menu.kt). Copyright 2022 The Android Open Source
+// Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt
+// integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
 
 import QtQuick
 import QtQuick.Templates as T
@@ -74,6 +79,29 @@ import Material3
 // which upper corner stays where it is: the left one, or the right one in a mirrored
 // layout. The source decides it by the place of the button (popup_menu.dart:875-887):
 // something that opens the menu aligned with its own right edge sets growsFromRight.
+//
+// Material 3 Expressive (docs/decisions/0032). The source's menu has no form of that level.
+// Compose's is scaled from 0.8 to 1 by the fast spatial spring of the motion scheme and fades
+// by its fast effects spring (compose material3: Menu.kt:1829-1840, 2402-2405). Here, when the
+// menu's theme has that level at the moment it is opened or closed, with the numbers of
+// Springs for Theme.motionScheme:
+// - the time by which the source's surface grows and its entries come (motionTime) is the
+//   fast spatial spring's, from where it is to 1 or to 0, in the place of the progress over
+//   300 ms and its curves. What grows stays the source's, the surface from its corner and
+//   not a scaled picture. The time is kept between 0 and 1: the surface has no size beyond
+//   the menu's and none below nothing, so the expressive spring is not seen beyond its end.
+// - the opacity of the surface is the fast effects spring's, between 0 and 1, in the place of
+//   the first third of the time.
+// - a menu that is closed has no 100 ms in which nothing changes: they are the source's
+//   curve.
+// - a menu closed while it opens goes on from what is shown: both springs turn round with
+//   the velocity they have. (Qt takes no opening of a menu while it closes, 6.11.3, with
+//   either level.)
+// - the time of a transition, which Qt wants when it begins, is the springs': opened() comes
+//   when both rest. closed() comes when the surface has no size and no opacity any more, if
+//   that is before the spatial spring rests: what it does around nothing nobody sees.
+// The springs are made when the menu first moves with that level (SpringParts); a menu of
+// Material 3 has none.
 //
 // The height of the menu is the height of the surface at the moment, and the popup is
 // placed with it in every frame: the source lays its menu out at its size of the moment
@@ -155,8 +183,16 @@ T.Menu {
     // app's own transitions, or none, does not stay closing.
     property bool closing: false
 
+    // Material 3 Expressive (see above), not for apps: the springs of the time and of the
+    // opacity, null until the menu first moves with that level; whether they have the menu
+    // at the moment; and the milliseconds of the transition that began last.
+    property SpringMotion timeSpring: null
+    property SpringMotion opacitySpring: null
+    property bool sprung: false
+    property int springTime: 0
+
     // What is drawn follows from this (MenuMotion.time())
-    readonly property real motionTime: MenuMotion.time(control.openProgress, control.reverseCurve)
+    readonly property real motionTime: control.sprung ? Math.max(0, Math.min(1, control.timeSpring.value)) : MenuMotion.time(control.openProgress, control.reverseCurve)
     readonly property real widthFactor: MenuMotion.widthFactor(control.motionTime, entries.entryCount)
     readonly property real heightFactor: MenuMotion.heightFactor(control.motionTime, entries.entryCount)
 
@@ -169,6 +205,49 @@ T.Menu {
             return control.implicitHeight;
         const room = overlay.height - Math.max(0, control.topMargin) - Math.max(0, control.bottomMargin);
         return Math.min(control.implicitHeight, Math.max(0, room));
+    }
+
+    // The menu is opened (to 1) or closed (to 0). With Material 3 Expressive the springs take
+    // it from what is shown and the transition gets their time; with Material 3 the progress
+    // has it again, from what a spring shows.
+    function aim(target: int) {
+        // a way that began with springs ends with them: Material 3 takes the menu at rest
+        const onTheWay = control.sprung && (control.timeSpring.running || control.opacitySpring.running);
+        if (control.Theme.styleVariant !== Theme.Material3Expressive && !onTheWay) {
+            if (control.sprung) {
+                control.reverseCurve = false;
+                control.openProgress = control.motionTime;
+                control.sprung = false;
+                control.timeSpring.stop();
+                control.opacitySpring.stop();
+            }
+            return;
+        }
+        if (control.timeSpring === null) {
+            control.timeSpring = SpringParts.motion.createObject(control) as SpringMotion;
+            control.opacitySpring = SpringParts.motion.createObject(control) as SpringMotion;
+        }
+        const time = control.timeSpring;
+        const fade = control.opacitySpring;
+        if (!control.sprung) {
+            // not the popup's opacity: Qt gives a popup that has closed the opacity 1 until
+            // the next step (Qt 6.11.3: qquickpopup.cpp, finalizeExitTransition())
+            const shown = MenuMotion.surfaceOpacity(control.motionTime);
+            time.value = control.motionTime;
+            fade.value = shown;
+            control.sprung = true;
+        }
+        // compose material3: Menu.kt:1830-1831
+        time.spring = Springs.spring(control.Theme.motionScheme, Springs.FastSpatial);
+        fade.spring = Springs.spring(control.Theme.motionScheme, Springs.FastEffects);
+        const faded = fade.restTime(fade.value, target, fade.velocity);
+        let rest = Math.max(time.restTime(time.value, target, time.velocity), faded);
+        // closed: over when nothing is seen any more (see above)
+        if (target === 0)
+            rest = Math.min(rest, Math.max(time.passTime(time.value, 0, time.velocity), faded));
+        control.springTime = Math.max(1, rest);
+        time.animateTo(target);
+        fade.animateTo(target);
     }
 
     // The margin of an edge with an inset of the safe area; with margins below 0 the menu
@@ -206,7 +285,7 @@ T.Menu {
     horizontalPadding: 0 // popup_menu_defaults_m3.g.dart:46
 
     // popup_menu.dart:768, 795-797: the surface fades with its shadow and its entries
-    opacity: MenuMotion.surfaceOpacity(control.motionTime)
+    opacity: control.sprung ? Math.max(0, Math.min(1, control.opacitySpring.value)) : MenuMotion.surfaceOpacity(control.motionTime)
     // popup_menu.dart:769, 809-814
     leftInset: control.growsFromRight ? control.width * (1 - control.widthFactor) : 0
     rightInset: control.growsFromRight ? 0 : control.width * (1 - control.widthFactor)
@@ -270,7 +349,8 @@ T.Menu {
         }
     }
 
-    // popup_menu.dart:44, 996-998: 300 ms, linear
+    // popup_menu.dart:44, 996-998: 300 ms, linear; with Material 3 Expressive the time of the
+    // springs, which have the menu then
     enter: Transition {
         SequentialAnimation {
             PropertyAction {
@@ -283,7 +363,7 @@ T.Menu {
                 property: "openProgress"
                 from: 0
                 to: 1
-                duration: MenuMotion.duration
+                duration: control.sprung ? control.springTime : MenuMotion.duration
             }
         }
     }
@@ -303,24 +383,37 @@ T.Menu {
                 target: control
                 property: "openProgress"
                 to: 0
-                duration: MenuMotion.duration * control.openProgress
+                duration: control.sprung ? control.springTime : MenuMotion.duration * control.openProgress
             }
         }
     }
 
     onAboutToShow: {
         control.closing = false;
+        control.aim(1);
         // before the first picture, so that the menu has its width in it
         for (let i = 0; i < control.count; ++i)
             (control.itemAt(i) as MenuItem)?.makeLook();
     }
-    onAboutToHide: control.closing = true
+    onAboutToHide: {
+        control.closing = true;
+        control.aim(0);
+    }
     onOpened: {
         control.closing = false;
         // VoiceOver may have asked while the last entries were still invisible
         FadedIn.tell(control.contentItem);
     }
-    onClosed: control.closing = false
+    onClosed: {
+        control.closing = false;
+        // the next opening begins at nothing
+        if (control.sprung) {
+            control.timeSpring.value = 0;
+            control.opacitySpring.value = 0;
+            control.openProgress = 0;
+            control.sprung = false;
+        }
+    }
 
     // The current entry of a menu that scrolls is brought into view here; see
     // MenuEntries.qml for why the list does not follow currentIndex by a binding.

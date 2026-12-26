@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Derived from Flutter's Material library and from the Flutter framework, see listtiletexts.h.
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
-// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
-// part of this project (BSD-3-Clause, see LICENSE).
+// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: which spring of the motion scheme fades the colors, from
+// Material's library for Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/ListItem.kt), see listtiletexts.h. Copyright 2022 The
+// Android Open Source Project. Used under the Apache License, Version 2.0, see
+// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
 
 #include "listtiletexts.h"
 
@@ -10,8 +16,11 @@
 #include "listtilelabel_p.h"
 #include "motion/itemseen.h"
 #include "motion/motionclock.h"
+#include "spring/springcontroller.h"
+#include "spring/springs.h"
 
 #include <algorithm>
+#include <optional>
 #include <utility>
 
 namespace Material3 {
@@ -27,11 +36,16 @@ public:
     const Colors from;
     const Colors to;
     double elapsed = 0.0;
+    // With Material 3 Expressive: the share of the way, from 0 to 1, in the place of the
+    // time (compose material3: ListItem.kt:1503, 1518-1536)
+    std::optional<SpringController> spring;
 
 private:
     void advance(double milliseconds) override
     {
         elapsed += milliseconds;
+        if (spring)
+            spring->advance(milliseconds);
         // the end of this object when it was the last step
         m_texts->showFade();
     }
@@ -263,10 +277,22 @@ void ListTileTexts::updatePolish()
     const Colors to = colors();
     if (m_fade && m_fade->to == to)
         return;
+    // Asks the level of the theme when a way begins. A way that began with a spring ends
+    // with one, under the scheme it began with, also when the theme has gone back to
+    // Material 3 meanwhile.
+    std::optional<SpringDescription> spring =
+            Springs::expressiveSpring(this, Springs::DefaultEffects);
+    if (!spring && m_fade && m_fade->spring)
+        spring = m_fade->spring->spring;
     m_fade.reset();
     if (m_shown == to)
         return;
     m_fade = std::make_unique<Fade>(this, m_shown, to);
+    if (spring) {
+        m_fade->spring.emplace(*spring, 0.0);
+        m_fade->spring->snapToEnd = true;
+        m_fade->spring->animateTo(1.0);
+    }
     MotionClock::run(m_fade.get());
 }
 
@@ -274,10 +300,12 @@ void ListTileTexts::updatePolish()
 // (flutter: widgets/implicit_animations.dart:290)
 void ListTileTexts::showFade()
 {
-    const double share = m_fade->elapsed / fadeDuration;
+    const bool sprung = m_fade->spring.has_value();
+    const double share = sprung ? std::clamp(m_fade->spring->value(), 0.0, 1.0)
+                                : m_fade->elapsed / fadeDuration;
     const Colors from = m_fade->from;
     const Colors to = m_fade->to;
-    if (share >= 1.0) {
+    if (sprung ? !m_fade->spring->isRunning() : share >= 1.0) {
         m_fade.reset();
         show(to);
         return;

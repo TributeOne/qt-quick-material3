@@ -42,6 +42,7 @@ private slots:
     void madeSelectedIsThereAtOnce();
     void levelChangesAtRunTime();
     void levelChangesOnTheWayThenAnotherInput();
+    void backToMaterialThreeOnTheWay();
     void materialThreeHasNoSprings();
     void theChipOfTheStyle();
 };
@@ -557,6 +558,31 @@ void tst_ChipSpring::theChipOfTheStyle()
     stepped.step(1500);
     QCOMPARE(chip->width(), open);
     QVERIFY(!motion->isMoving());
+}
+
+// The level goes back to Material 3 while a way of Material 3 Expressive runs, and the value
+// changes then: the way that began with springs ends with springs, from what is shown and
+// with the velocity it has. At rest the springs are gone, and the next way is Material 3's.
+void tst_ChipSpring::backToMaterialThreeOnTheWay()
+{
+    Scene s(expressive);
+    s.motion.setSelected(true);
+    s.stepped.step(0);
+    s.stepped.step(40);
+    const SpringSimulation open(Springs::expressiveFastSpatial, 0.0, 1.0, 0.0, true);
+    QCOMPARE(s.motion.avatarDrawer(), open.x(0.040));
+    s.theme()->setStyleVariant(Theme::Material3);
+    s.motion.setSelected(false);
+    QVERIFY(s.motion.usesSprings());
+    QCOMPARE(s.motion.avatarDrawer(), open.x(0.040));
+    const SpringSimulation close(Springs::expressiveDefaultEffects, open.x(0.040), 0.0,
+                                 open.dx(0.040), true);
+    s.stepped.step(8);
+    QCOMPARE(s.motion.avatarDrawer(), close.x(0.008));
+    s.stepped.step(1500);
+    QCOMPARE(s.motion.avatarDrawer(), 0.0);
+    s.motion.setSelected(true);
+    QVERIFY(!s.motion.usesSprings());
 }
 
 int main(int argc, char *argv[])

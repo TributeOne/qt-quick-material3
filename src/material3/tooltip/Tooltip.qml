@@ -4,8 +4,13 @@
 // Flutter framework 3.47.9 (https://github.com/flutter/flutter): the RawTooltip it is built
 // on (widgets/raw_tooltip.dart:237).
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
-// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
-// part of this project (BSD-3-Clause, see LICENSE).
+// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: which spring of the motion scheme fades a tooltip, from
+// Material's library for Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/Tooltip.kt). Copyright 2023 The Android Open Source
+// Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt
+// integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
 
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -153,7 +158,7 @@ T.Popup {
     // bodyMedium with the size of the platform (tooltip.dart:557-559, 572-574)
     font: layout.textStyle.font
     // FadeTransition (tooltip.dart:621-622)
-    opacity: TooltipMotion.opacity(state.progress)
+    opacity: state.sprung ? Math.max(0, Math.min(1, state.fade.value)) : TooltipMotion.opacity(state.progress)
 
     // The sizes the platform chooses and the place
     QtObject {
@@ -202,6 +207,52 @@ T.Popup {
         // From aboutToHide() until the tooltip is hidden or shown again: the controller
         // runs in reverse
         property bool closing: false
+        // Material 3 Expressive (docs/decisions/0032). The source's tooltip has no form of
+        // that level. Compose's fades by the fast effects spring of the motion scheme and is
+        // scaled from 0.8 by its fast spatial spring (compose material3: Tooltip.kt:214-233).
+        // Here, when the tooltip's theme has that level at the moment it is shown or hidden,
+        // its opacity is the fast effects spring's (fade), with the numbers of Springs for
+        // Theme.motionScheme, from what is shown to 1 or 0 and kept between them, in the
+        // place of the 150 ms and the 75 ms along the source's curve. One that is hidden
+        // while it fades in, or shown again while it fades out, turns round with the velocity
+        // it has. The time of a transition, which Qt wants when it begins, is the spring's:
+        // opened() and closed() come when it rests. The scale is not ported: the source's
+        // tooltip has its size at once, and nothing of it would move by that spring. The
+        // spring is made when the tooltip first fades with that level (SpringParts); a
+        // tooltip of Material 3 has none.
+        property SpringMotion fade: null
+        // whether the spring has the opacity at the moment
+        property bool sprung: false
+        // the milliseconds of the transition that began last
+        property int springTime: 0
+
+        // The tooltip is shown (to 1) or hidden (to 0)
+        function aim(target: int) {
+            // a way that began with a spring ends with it: Material 3 takes the tooltip at rest
+            const onTheWay = state.sprung && state.fade.running;
+            if (control.Theme.styleVariant !== Theme.Material3Expressive && !onTheWay) {
+                if (state.sprung) {
+                    const shown = Math.max(0, Math.min(1, state.fade.value));
+                    state.fade.stop();
+                    state.progress = shown;
+                    state.sprung = false;
+                }
+                return;
+            }
+            if (state.fade === null)
+                state.fade = SpringParts.motion.createObject(control) as SpringMotion;
+            const fade = state.fade;
+            if (!state.sprung) {
+                // not the popup's opacity: Qt gives a popup that has closed the opacity 1
+                // until the next step (Qt 6.11.3: qquickpopup.cpp, finalizeExitTransition())
+                fade.value = TooltipMotion.opacity(state.progress);
+                state.sprung = true;
+            }
+            // compose material3: Tooltip.kt:215
+            fade.spring = Springs.spring(control.Theme.motionScheme, Springs.FastEffects);
+            state.springTime = Math.max(1, fade.restTime(fade.value, target, fade.velocity));
+            fade.animateTo(target);
+        }
         // _activeHoveringPointerDevices is not empty (raw_tooltip.dart:562-567)
         property bool hovering: false
         // What the timer does when it is up, and the touchDelay of a show it delays
@@ -567,7 +618,8 @@ T.Popup {
             target: state
             property: "progress"
             to: 1
-            duration: TooltipMotion.fadeInDuration * (1 - state.progress)
+            // with Material 3 Expressive the time of the spring, which has the opacity then
+            duration: state.sprung ? state.springTime : TooltipMotion.fadeInDuration * (1 - state.progress)
         }
     }
 
@@ -577,17 +629,28 @@ T.Popup {
             target: state
             property: "progress"
             to: 0
-            duration: TooltipMotion.fadeOutDuration * state.progress
+            duration: state.sprung ? state.springTime : TooltipMotion.fadeOutDuration * state.progress
         }
     }
 
     onAboutToShow: {
+        state.aim(1);
         state.closing = false;
         // ensureTooltipVisible cancels the timer (raw_tooltip.dart:781-789); a show that
         // sets one does so after this
         timer.stop();
         ++layout.revision;
     }
-    onAboutToHide: state.closing = true
-    onClosed: state.closing = false
+    onAboutToHide: {
+        state.aim(0);
+        state.closing = true;
+    }
+    onClosed: {
+        state.closing = false;
+        if (state.sprung) {
+            state.fade.value = 0;
+            state.progress = 0;
+            state.sprung = false;
+        }
+    }
 }

@@ -97,7 +97,8 @@ namespace Material3 {
 // What stays the source's: forwardOrCompleted, by which the destination has its selected
 // icon, at once (in Compose the icon is the app's, by the item's state), and the sizes and
 // places at the ends. The source's two controllers run as with Material 3; the springs are
-// beside them. With Material 3 none is made.
+// beside them. With Material 3 none is made. A theme that goes back to Material 3 while the
+// springs are on their way leaves them the destination until they rest.
 class NavigationMotion : public QObject, public QQmlParserStatus, private MotionClock::Client
 {
     Q_OBJECT

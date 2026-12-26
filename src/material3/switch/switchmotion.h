@@ -88,7 +88,9 @@ using SwitchController = AnimationController;
 // - a press that is held while the thumb is on its way makes it 28, as at rest, and puts
 //   the size's spring there (CS:307-311); when the press ends, the size goes on from 28.
 // Compose's thumb is placed and sized in whole pixels of the screen (CS:293, 325); here it is
-// where the spring is. With Material 3 nothing of this exists: no spring is made.
+// where the spring is. With Material 3 nothing of this exists: no spring is made. A theme
+// that goes back to Material 3 while the springs are on their way leaves them the thumb until
+// they rest: a way that began with springs ends with them.
 class SwitchMotion : public QObject, public QQmlParserStatus
 {
     Q_OBJECT

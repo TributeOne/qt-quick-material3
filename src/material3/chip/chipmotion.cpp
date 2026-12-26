@@ -119,6 +119,12 @@ bool ChipMotion::prepareSprings(Theme::MotionScheme *scheme)
 {
     const std::optional<Theme::MotionScheme> asked = Springs::expressiveScheme(this);
     if (!asked) {
+        // A way that began with springs ends with them, under the scheme they began with:
+        // the level of Material 3 takes the chip at rest
+        if (m_springs && (m_springs->avatar.isRunning() || m_springs->deleteIcon.isRunning())) {
+            *scheme = m_springs->scheme;
+            return true;
+        }
         m_springs.reset();
         return false;
     }
@@ -133,6 +139,7 @@ bool ChipMotion::prepareSprings(Theme::MotionScheme *scheme)
         m_springs->avatar.run(*asked, m_hasAvatar || m_selected);
         m_springs->deleteIcon.run(*asked, m_deletable);
     }
+    m_springs->scheme = *asked;
     return true;
 }
 

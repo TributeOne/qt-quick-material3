@@ -215,6 +215,8 @@ private:
     {
         Slot avatar;
         Slot deleteIcon;
+        // Theme.motionScheme when the last way of Material 3 Expressive began
+        Theme::MotionScheme scheme = Theme::ExpressiveMotion;
     };
 
     // Asks the level of the theme and makes the springs, or lets go of them; true with

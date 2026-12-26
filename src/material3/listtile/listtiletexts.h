@@ -7,6 +7,22 @@
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
 // BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
 // part of this project (BSD-3-Clause, see LICENSE).
+//
+// With Material 3 Expressive, which the Material library does not have for its ListTile:
+// which spring of the motion scheme fades the colors, from Material's library for Jetpack
+// Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/ListItem.kt). Copyright 2022 The Android Open Source
+// Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md.
+//
+// Material 3 Expressive (docs/decisions/0032): when the theme around the texts has that level
+// at the moment their colors begin a way, the share of the way from the colors shown to those
+// of the state is the default effects spring's, with the numbers of Springs for
+// Theme.motionScheme, kept between 0 and 1, in the place of the 200 ms (compose material3:
+// ListItem.kt:1503, 1518-1536, where a list item's content color goes by that spring when it
+// is enabled, selected or dragged, or no longer). Colors that change on their way go on from
+// the colors shown, from rest, and by a spring when the way before was a spring's. The colors
+// at the ends are the source's. With Material 3 no spring is made.
 
 #pragma once
 

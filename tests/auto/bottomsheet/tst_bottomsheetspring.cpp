@@ -55,6 +55,9 @@ private slots:
     void destroyedDuringASpring();
     void materialThreeWhileADragIsHeld();
     void levelChangesAtRunTime();
+    void backToMaterialThreeWhileItOpens();
+    void backToMaterialThreeWhileItCloses();
+    void backToMaterialThreeAfterADragLetGo();
     void materialThreeMakesNothing();
 };
 
@@ -954,6 +957,137 @@ void tst_BottomSheetSpring::materialThreeMakesNothing()
     QCOMPARE(sheet->property("visible").toBool(), false);
     QVERIFY(sheet->findChildren<SpringMotion *>().isEmpty());
     QCOMPARE(sheet->children().size(), children);
+}
+
+// The red of the scrim in the corner of the window, where no sheet is
+static int scrimShown(SteppedScene &scene)
+{
+    return SteppedScene::colorAt(scene.grab(), 10, 10).red();
+}
+
+// Steps the scene in milliseconds and tells the largest step of the sheet's top, in pixels,
+// and of the scrim's red, in levels, between two of them
+static void watch(SteppedScene &scene, QObject *sheet, int milliseconds, qreal *top, int *red)
+{
+    qreal lastTop = topOf(sheet);
+    int lastRed = scrimShown(scene);
+    for (int i = 0; i < milliseconds; ++i) {
+        scene.step(1);
+        if (!sheet->property("visible").toBool())
+            break;
+        *top = std::max(*top, qAbs(topOf(sheet) - lastTop));
+        *red = std::max(*red, qAbs(scrimShown(scene) - lastRed));
+        lastTop = topOf(sheet);
+        lastRed = scrimShown(scene);
+    }
+}
+
+// No more than a sheet of 200 travels in a millisecond on any of its ways, and a scrim of 82
+// levels in one
+static constexpr qreal tickOfTheSheet = 4.0;
+static constexpr int tickOfTheScrim = 4;
+
+// The level goes back to Material 3 while the sheet of Material 3 Expressive opens, and the
+// sheet is closed then: nothing steps, and it tells once that it is closed
+void tst_BottomSheetSpring::backToMaterialThreeWhileItOpens()
+{
+    SteppedScene scene(::scene(expressive));
+    QVERIFY(scene.isValid());
+    QObject *sheet = sheetOf(scene);
+    const QSignalSpy opened(sheet, SIGNAL(opened()));
+    const QSignalSpy closed(sheet, SIGNAL(closed()));
+    call(scene, "openSheet");
+    scene.step(0);
+    scene.step(60);
+    const qreal top = topOf(sheet);
+    const int red = scrimShown(scene);
+    QVERIFY(top > 450 && top < 630);
+    // the scrim is seen there, on its way
+    QVERIFY2(red < 250 && red > 180, qPrintable(QString::number(red)));
+    QVERIFY(QMetaObject::invokeMethod(scene.root(), "setExpressive", Q_ARG(QVariant, false)));
+    call(scene, "closeSheet");
+    scene.step(0);
+    QVERIFY2(qAbs(topOf(sheet) - top) <= tickOfTheSheet, qPrintable(QString::number(topOf(sheet))));
+    QVERIFY(qAbs(scrimShown(scene) - red) <= tickOfTheScrim);
+    qreal step = 0;
+    int fade = 0;
+    watch(scene, sheet, 1500, &step, &fade);
+    QVERIFY2(step <= tickOfTheSheet, qPrintable(QString::number(step)));
+    QVERIFY2(fade <= tickOfTheScrim, qPrintable(QString::number(fade)));
+    scene.step(16);
+    QCOMPARE(sheet->property("visible").toBool(), false);
+    QCOMPARE(opened.size(), 0);
+    QCOMPARE(closed.size(), 1);
+}
+
+// The same while it closes and its scrim fades, and it is opened again then
+void tst_BottomSheetSpring::backToMaterialThreeWhileItCloses()
+{
+    SteppedScene scene(::scene(expressive));
+    QVERIFY(scene.isValid());
+    QObject *sheet = sheetOf(scene);
+    openFully(scene);
+    const QSignalSpy opened(sheet, SIGNAL(opened()));
+    const QSignalSpy closed(sheet, SIGNAL(closed()));
+    call(scene, "closeSheet");
+    scene.step(0);
+    scene.step(30);
+    SpringMotion *scrim = springOf(sheet, 1);
+    QVERIFY(scrim && scrim->isMoving());
+    const qreal top = topOf(sheet);
+    const int red = scrimShown(scene);
+    QVERIFY(top > 445 && top < 630);
+    QVERIFY(QMetaObject::invokeMethod(scene.root(), "setExpressive", Q_ARG(QVariant, false)));
+    call(scene, "openSheet");
+    scene.step(0);
+    QVERIFY2(qAbs(topOf(sheet) - top) <= tickOfTheSheet, qPrintable(QString::number(topOf(sheet))));
+    QVERIFY(qAbs(scrimShown(scene) - red) <= tickOfTheScrim);
+    qreal step = 0;
+    int fade = 0;
+    watch(scene, sheet, 1500, &step, &fade);
+    QVERIFY2(step <= tickOfTheSheet, qPrintable(QString::number(step)));
+    QVERIFY2(fade <= tickOfTheScrim, qPrintable(QString::number(fade)));
+    scene.step(16);
+    QCOMPARE(topOf(sheet), 440.0);
+    QCOMPARE(opened.size(), 1);
+    QCOMPARE(closed.size(), 0);
+}
+
+// The same after a drag let the sheet go and its spring takes it down
+void tst_BottomSheetSpring::backToMaterialThreeAfterADragLetGo()
+{
+    SteppedScene scene(::scene(expressive));
+    QVERIFY(scene.isValid());
+    QObject *sheet = sheetOf(scene);
+    openFully(scene);
+    const QSignalSpy opened(sheet, SIGNAL(opened()));
+    const QSignalSpy closed(sheet, SIGNAL(closed()));
+    QWindow *window = scene.root()->window();
+    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, QPoint(180, 500));
+    for (int moved = 2; moved <= 122; moved += 2)
+        QTest::mouseMove(window, QPoint(180, 500 + moved), 100);
+    scene.step(0);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, QPoint(180, 622), 100);
+    scene.step(0);
+    scene.step(20);
+    const qreal top = topOf(sheet);
+    const int red = scrimShown(scene);
+    QVERIFY(top > 560 && top < 640);
+    QVERIFY(QMetaObject::invokeMethod(scene.root(), "setExpressive", Q_ARG(QVariant, false)));
+    call(scene, "openSheet");
+    scene.step(0);
+    QVERIFY2(qAbs(topOf(sheet) - top) <= tickOfTheSheet, qPrintable(QString::number(topOf(sheet))));
+    QVERIFY(qAbs(scrimShown(scene) - red) <= tickOfTheScrim);
+    qreal step = 0;
+    int fade = 0;
+    watch(scene, sheet, 1500, &step, &fade);
+    QVERIFY2(step <= tickOfTheSheet, qPrintable(QString::number(step)));
+    QVERIFY2(fade <= tickOfTheScrim, qPrintable(QString::number(fade)));
+    scene.step(16);
+    QCOMPARE(topOf(sheet), 440.0);
+    QCOMPARE(opened.size(), 1);
+    QCOMPARE(closed.size(), 0);
 }
 
 int main(int argc, char *argv[])

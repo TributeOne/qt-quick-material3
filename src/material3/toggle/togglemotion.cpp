@@ -1,15 +1,26 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Derived from the Flutter framework and from Flutter's Material library, see togglemotion.h.
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
-// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
-// part of this project (BSD-3-Clause, see LICENSE).
+// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: which springs move a check box and a radio button, from
+// Material's library for Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/Checkbox.kt and RadioButton.kt), see togglemotion.h.
+// Copyright 2021 The Android Open Source Project. Used under the Apache License, Version 2.0,
+// see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
+//
+// Short references: as in togglemotion.h.
 
 #include "togglemotion.h"
 
 #include "color/colormath.h"
+#include "spring/springs.h"
 
 #include <QtCore/QEasingCurve>
 #include <QtCore/QPointF>
+
+#include <algorithm>
 
 namespace Material3 {
 
@@ -55,6 +66,7 @@ ToggleMotion::~ToggleMotion() = default;
 void ToggleMotion::componentComplete()
 {
     m_position.setValue(m_checkState == Qt::Unchecked ? 0.0 : 1.0);
+    m_previous = m_checkState;
     m_reaction.run(m_pressed);
     m_hoverFade.setValue(m_hovered || m_focused ? 1.0 : 0.0);
     m_focusFade.setValue(m_hovered || m_focused ? 1.0 : 0.0);
@@ -79,13 +91,158 @@ void ToggleMotion::setCheckState(Qt::CheckState checkState)
 {
     if (m_checkState == checkState)
         return;
+    const Qt::CheckState before = m_checkState;
     m_checkState = checkState;
     if (m_complete) {
+        // from what is shown, so before the position is sent on its way
+        springTo(before);
         if (checkState == Qt::PartiallyChecked)
             m_position.setValue(0.0);
         m_position.run(checkState != Qt::Unchecked);
     }
+    m_previous = before;
     changeInput();
+    if (m_springs)
+        emit springsChanged();
+}
+
+// Asks the level of the theme: with Material 3 Expressive the springs are there, made from
+// what is shown, and go to the new value with the springs of the theme's scheme; with
+// Material 3 there is none
+void ToggleMotion::springTo(Qt::CheckState before)
+{
+    auto scheme = Springs::expressiveScheme(this);
+    if (!scheme) {
+        // A way that began with springs ends with them, under the scheme it began with: the
+        // level of Material 3 takes the toggle when the springs and the position rest, where
+        // both levels show the same
+        if (m_springs && (m_springs->isRunning() || m_position.running)) {
+            scheme = m_springs->scheme;
+        } else {
+            if (m_springs) {
+                m_springs.reset();
+                emit springsChanged();
+            }
+            return;
+        }
+    }
+    if (!m_springs) {
+        // What the toggle of the other level shows at the position t, also on its way, as
+        // the numbers of this one
+        const double t = m_shownPosition;
+        double mark = t;
+        double morph = 0.0;
+        double box = t;
+        double side = t;
+        double check = t;
+        if (kind == CheckBox) {
+            const bool fromOrToOff = m_previous == Qt::Unchecked || before == Qt::Unchecked;
+            // the fill over the first quarter, the side over the first half (CB:772-776,
+            // 885-889), the mark's color that of the value (CB:639-643)
+            box = fromOrToOff ? std::min(1.0, 4.0 * t) : 1.0;
+            side = fromOrToOff ? (t <= 0.5 ? t : 1.0) : 1.0;
+            check = before != Qt::Unchecked ? 1.0 : 0.0;
+            if (fromOrToOff) {
+                // drawn over the second half (CB:888-895)
+                mark = t > 0.5 ? (t - 0.5) * 2.0 : 0.0;
+                morph = m_previous == Qt::PartiallyChecked || before == Qt::PartiallyChecked
+                        ? 1.0 : 0.0;
+            } else {
+                // the one mark gives way to the other over the two halves (CB:897-918)
+                mark = 1.0;
+                morph = before == Qt::PartiallyChecked ? t : 1.0 - t;
+            }
+        }
+        const SpringDescription none;
+        m_springs.reset(new ToggleSprings { SpringController(none, mark),
+                                            SpringController(none, morph),
+                                            SpringController(none, box),
+                                            SpringController(none, side),
+                                            SpringController(none, check) });
+        for (SpringController *spring : { &m_springs->mark, &m_springs->morph, &m_springs->box,
+                                          &m_springs->side, &m_springs->check }) {
+            spring->snapToEnd = true;
+        }
+    }
+    ToggleSprings &springs = *m_springs;
+    springs.scheme = *scheme;
+    const bool on = m_checkState != Qt::Unchecked;
+    const double end = on ? 1.0 : 0.0;
+    if (kind == Radio) {
+        springs.mark.spring = Springs::spring(*scheme, Springs::FastSpatial); // CR:109
+        springs.mark.animateTo(end);
+        springs.box.spring = Springs::spring(*scheme, Springs::DefaultEffects); // CR:115
+        springs.box.animateTo(end);
+        return;
+    }
+    // colorAnimationSpecForState (CC:976-983): the box out is the faster one
+    const SpringDescription effects =
+            Springs::spring(*scheme, on ? Springs::DefaultEffects : Springs::FastEffects);
+    for (SpringController *color : { &springs.box, &springs.side, &springs.check }) {
+        color->spring = effects;
+        color->animateTo(end); // CC:568-585
+    }
+    if (!on) {
+        // snap(delayMillis = SnapAnimationDelay) of both (CC:538, 556): what is drawn of the
+        // mark stays for that time
+        springs.mark.stop();
+        springs.morph.stop();
+        springs.hold = markHold;
+        return;
+    }
+    springs.hold = -1.0;
+    const SpringDescription spatial = Springs::spring(*scheme, Springs::DefaultSpatial); // CC:531
+    const double morph = m_checkState == Qt::PartiallyChecked ? 1.0 : 0.0; // CC:559-565
+    if (before == Qt::Unchecked) {
+        springs.morph.setValue(morph); // snap() (CC:555)
+    } else {
+        springs.morph.spring = spatial; // CC:557
+        springs.morph.animateTo(morph);
+    }
+    springs.mark.spring = spatial; // CC:537, 539
+    springs.mark.animateTo(1.0); // CC:543-547
+}
+
+void ToggleMotion::settleColors()
+{
+    if (!m_springs)
+        return;
+    m_springs->box.setValue(m_springs->box.target());
+    m_springs->side.setValue(m_springs->side.target());
+    emit springsChanged();
+}
+
+qreal ToggleMotion::markValue() const
+{
+    return m_springs ? m_springs->mark.value() : (m_checkState != Qt::Unchecked ? 1.0 : 0.0);
+}
+
+qreal ToggleMotion::morphValue() const
+{
+    if (!m_springs)
+        return m_checkState == Qt::PartiallyChecked ? 1.0 : 0.0;
+    return std::clamp(m_springs->morph.value(), 0.0, 1.0);
+}
+
+qreal ToggleMotion::boxValue() const
+{
+    if (!m_springs)
+        return m_checkState != Qt::Unchecked ? 1.0 : 0.0;
+    return std::clamp(m_springs->box.value(), 0.0, 1.0);
+}
+
+qreal ToggleMotion::sideValue() const
+{
+    if (!m_springs)
+        return m_checkState != Qt::Unchecked ? 1.0 : 0.0;
+    return std::clamp(m_springs->side.value(), 0.0, 1.0);
+}
+
+qreal ToggleMotion::checkValue() const
+{
+    if (!m_springs)
+        return m_checkState != Qt::Unchecked ? 1.0 : 0.0;
+    return std::clamp(m_springs->check.value(), 0.0, 1.0);
 }
 
 // _handleHoverChanged and _handleFocusHighlightChanged (TG:261-287)
@@ -142,13 +299,33 @@ void ToggleMotion::advance(double milliseconds)
     m_reaction.advance(milliseconds);
     m_hoverFade.advance(milliseconds);
     m_focusFade.advance(milliseconds);
+    if (m_springs && m_springs->isRunning()) {
+        ToggleSprings &springs = *m_springs;
+        springs.mark.advance(milliseconds);
+        springs.morph.advance(milliseconds);
+        springs.box.advance(milliseconds);
+        springs.side.advance(milliseconds);
+        springs.check.advance(milliseconds);
+        if (springs.hold >= 0.0) {
+            springs.hold -= milliseconds;
+            // the value of the end from the delay on (CC:538, 556)
+            if (springs.hold <= 0.0) {
+                springs.hold = -1.0;
+                springs.mark.setValue(0.0);
+                springs.morph.setValue(0.0);
+            }
+        }
+        update();
+        emit springsChanged();
+        return;
+    }
     update();
 }
 
 bool ToggleMotion::isRunning() const
 {
     return m_position.running || m_reaction.running || m_hoverFade.running
-            || m_focusFade.running;
+            || m_focusFade.running || (m_springs && m_springs->isRunning());
 }
 
 void ToggleMotion::update()

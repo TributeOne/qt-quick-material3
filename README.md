@@ -37,7 +37,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
-| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` have their Expressive form, ported from the original: see [Components](#components). `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar` and the modal `BottomSheet` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" under [Components](#components). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
+| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` have their Expressive form, ported from the original: see [Components](#components). `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" under [Components](#components), which also says what has no difference between the levels and what is not ported. Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
 | Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
@@ -838,15 +838,45 @@ Column {
   its end and comes back, a change on the way bends the motion without a stop, and what is
   drawn rests on the end itself. The sizes, colors and places at the ends stay the
   original's, and so does every motion that Compose does not move by its motion scheme. So
-  far `Switch` (and `SwitchListTile`), `FilterChip`, `NavigationBar` and the modal
-  `BottomSheet` move so; each says below what its springs are. The level and the scheme are
-  read when a way begins, so a change of either holds from the next way on. With
+  far `Switch` (and `SwitchListTile`), `FilterChip`, `NavigationBar`, the modal
+  `BottomSheet`, `CheckBox` and `RadioButton` (and their list tiles), `TabBar`, `Menu` (and
+  with it `PopupMenuButton`), `SnackBar`, `Tooltip`, `TextField` and `MultilineTextField`,
+  the hint of `SearchBar`, `SegmentedButton` and the text colors of `ListTile` move so;
+  each says below what its springs are. Where Compose's
+  component is built otherwise than the original's (it scales a menu, a snack bar and a
+  tooltip, where the original's menu grows from a corner, its snack bar rises and its
+  tooltip only fades), the spring takes the original's number that does the same work, and
+  what Compose moves that the original's component does not have is not ported; each entry
+  says which. A number that the original's geometry cannot show beyond its end is kept in
+  range there, so a spring of the expressive scheme is not seen beyond it. The level and the
+  scheme are read when a way begins, so a change of either holds from the next way on. A
+  way that began with springs ends with them: when the level goes back to Material 3 while
+  a spring is on its way, a change that comes then still bends that spring, and the
+  durations of Material 3 take the component when it rests, so nothing steps. A component
+  that becomes enabled or disabled has the colors of its state at once, as in Compose. With
   `Theme.Material3`, the default, every component is drawn and moves as before: no spring is
   made, and nothing is asked of the theme while a component is made. What a component of
   that level carries for the other one is small: a pointer that stays empty in the motion
-  object of a switch, a chip and a destination, some state in a `BottomSheet`, and two
-  bindings whose value never changes with Material 3, the opacity of a
-  `NavigationDestination`'s indicator (1) and the `bottomInset` of a `BottomSheet` (0).
+  object of a switch, a chip, a destination, a check box, a radio button (with the value
+  before the last change beside it) and a tab bar, and a spring that stays empty in the
+  scroller of a tab bar that scrolls; some state in a `BottomSheet`; properties that stay
+  empty or false in a `Menu` (four), a `SnackBar` (four), a `Tooltip` (three), a text
+  field's decoration (thirteen) and a `SearchBar` (four); handlers that ask the level and
+  return: one more for the closing of a `SnackBar`, more work in those a `Menu` and a
+  `Tooltip` had, six in a text field's decoration (for its focus, its text, its being
+  enabled, its label, its label's color and its border's color, each run at every such
+  change; the one for its being enabled also notes that state), one in a `SearchBar` for its text and a call in the one it had for its focus,
+  and one in a check box's picture for its being enabled; a text field's border color is now
+  computed by a function; a segment of a `SegmentedButton` has seven more properties, two
+  handlers, a component and three bindings of its content that stay 0, 1 and 1, and the
+  content of every button has those three numbers with a binding each for the icon's scale,
+  its corner and its opacity and one more term in the place of its label; and bindings that read one more value that never changes with
+  Material 3: the opacity of a `NavigationDestination`'s indicator (1), the `bottomInset` of a
+  `BottomSheet` (0), six of a check box's picture and a seventh that is new (the share of
+  its side), the time and the opacity of a menu, the height and the opacity of a snack bar,
+  the opacity of a tooltip, six of a text field's decoration with the switch of each of its
+  six durations, and the hint's opacity of a search bar with the switch of its duration. A
+  radio button's motion object is now a child of its picture.
 
   No difference between the levels, because Compose moves it without its motion scheme or
   not at all: the colors of a `Switch` (at once in Compose; the original's 300 ms stay), its
@@ -855,9 +885,41 @@ Column {
   elevation is a tween of its own); the icon of a `NavigationDestination`, which changes at
   once, its ink and its tooltip, and everything of a destination whose label is always
   shown or always hidden but the indicator and the colors; the drag of a `BottomSheet`
-  under the pointer and the rule by which a drag closes it. `StandardBottomSheet`,
-  `DraggableScrollableSheet` and `SideSheet` have no springs yet: see [Known differences
-  from the original](#known-differences-from-the-original).
+  under the pointer and the rule by which a drag closes it; the shrinking of a check box by
+  a pixel on its way, the radial reactions of a check box and a radio button and their
+  colors, and a radio button's color at a hover; the ink, the hover and the divider of a
+  `TabBar`, and the pages of a `TabBarView`, which Compose's tab row does not have and
+  which keep their 300 ms; the label colors, the ink and the keyboard of a `MenuItem`; the
+  time a `SnackBar` stays, its action and its close icon; the times after which a `Tooltip`
+  comes and goes and its place; in a text field the hover over the fill, the shake of the
+  label, the fade between the helper and the error text, the cursor and the selection.
+  `StandardBottomSheet`, `DraggableScrollableSheet` and `SideSheet` have no springs yet: see
+  [Known differences from the original](#known-differences-from-the-original).
+
+  No difference because Compose Material 3 moves the whole component without its motion
+  scheme: `Slider` (its thumb and its track follow the value at once, and its sources name
+  no spring of the scheme), `Dialog`, `AlertDialog` and `SimpleDialog` (Compose's dialog is
+  the platform's window, which Compose Material 3 gives no animation of its own), `Card`,
+  `Divider`, `LinearProgressIndicator` and `CircularProgressIndicator` (durations of their
+  own), `ScrollBar` and `ScrollIndicator` (times of their own), and the elevation of every
+  component, which Compose moves in durations of its own. `MaterialBanner`, `ExpansionTile`
+  and `Wrap` have no counterpart in Compose Material 3.
+
+  Not ported, although Compose moves it by the motion scheme: the scale of a `Tooltip`, of a
+  `SnackBar` and of a `Menu` as a scale (see their entries); the bending of a check mark
+  into a dash; selected menu items, with their leading icon, their shape and their
+  container color, and menu groups, which the original's menu does not have; of
+  `SearchBar` everything but the hint, since Compose's springs there are those of
+  its way into the search view and of its colors and its place under a list that scrolls,
+  none of which the original's bar alone has; the container color of `AppBar` under a list
+  that scrolls and the snap of a collapsing bar, which the style's `AppBar` and
+  `BottomAppBar` do not have; the container shape and the elevation of Compose's list item,
+  which it moves by the fast spatial spring where the item is pressed, selected or dragged
+  (`ListItem.kt:1504-1505`): the original's `ListTile` has one shape and no elevation, so
+  these would change its picture; and the springs of Compose's pull-to-refresh
+  (`PullToRefresh.kt:598-601, 653-656, 791-797`), which move its own indicator's distance
+  and its box, where the original's `RefreshIndicator` has another indicator with a motion
+  of its own and nothing that corresponds.
 - **Switch with Material 3 Expressive** (origin of the springs: Compose Material 3,
   `Switch.kt`): the thumb goes to the other side by the fast spatial spring, in the place
   of the 300 ms along the original's curve, and its size goes from what it is to that of
@@ -872,6 +934,87 @@ Column {
       Theme.styleVariant: Theme.Material3Expressive
   }
   ```
+- **CheckBox with Material 3 Expressive** (origin of the springs: Compose Material 3,
+  `Checkbox.kt`; also `CheckboxListTile`): the mark is drawn by the default spatial spring
+  from the begin of the way, in the place of the second half of the 200 ms, and not beyond
+  its end; the fill, the side and the mark's color go between those of the original's two
+  states by the default effects spring when the box is checked and by the fast one when it
+  is unchecked, in the place of the first quarter and the first half; a box that is
+  unchecked keeps its mark for 100 ms while that fades, where the original's is gone at
+  once. Between the check and the dash the one is drawn back and the other drawn, the
+  original's way, by the default spatial spring over its two halves, also from the dash to
+  the check, which the original shows at once. A disabled box has its fill and its side at
+  once. The shrinking of the box by a pixel on its way and the reaction stay on the
+  original's 200 ms.
+- **RadioButton with Material 3 Expressive** (origin of the springs: Compose Material 3,
+  `RadioButton.kt`; also `RadioListTile`): the dot's radius goes between none and the
+  original's 4.5 by the fast spatial spring, beyond 4.5 on its way with the expressive
+  scheme and never below none, and the color of the ring and the dot between those of the
+  two states by the default effects spring, at once while the button is disabled; both in
+  the place of the 200 ms.
+- **TabBar with Material 3 Expressive** (origin of the springs: Compose Material 3,
+  `TabRow.kt` and `Tab.kt`): the indicator's left end and its width go, each on its own, by
+  the default spatial spring from what is shown to where the original's indicator rests
+  below the chosen tab, in the place of the 300 ms and of the original's way between
+  (linear, or elastic with one end ahead); with the expressive scheme the indicator goes a
+  little beyond its rest. The color of the tab that is chosen comes by the default effects
+  spring, that of the tab that was goes by the fast one, each tab from the color it has. A
+  bar that scrolls goes to the original's place for the tab by the default spatial spring,
+  from rest, and not beyond its ends. Another tab chosen on the way bends the indicator
+  and the colors without a step. The pages of a `TabBarView` keep their 300 ms, and while
+  a finger moves them the bar shows the original's indicator for their place. At rest the
+  bar is that of Material 3.
+- **Menu with Material 3 Expressive** (origin of the springs: Compose Material 3,
+  `Menu.kt`; so also the menu of a `PopupMenuButton`): the time by which the original's
+  surface grows from its corner and its entries come is the fast spatial spring's, in the
+  place of the 300 ms, and the opacity of the surface the fast effects spring's, in the
+  place of the first third of that time. Compose scales its menu from 0.8; here the
+  original's growth has that spring, kept within the menu's size, so nothing is seen beyond
+  it. Closing begins at once, without the original's 100 ms. `opened()` comes when the
+  springs rest, `closed()` when nothing of the menu is seen any more.
+- **SnackBar with Material 3 Expressive** (origin of the springs: Compose Material 3,
+  `SnackbarHost.kt`; so also the bar of a `SnackBarMessenger`): the share of its height by
+  which the fixed bar rises and the floating bar is uncovered is the fast spatial spring's,
+  kept within the bar, and the opacity of the floating bar the fast effects spring's, both
+  in the place of the 250 ms. Compose scales its bar from 0.8; here the original's rise has
+  that spring. The fixed bar does not fade, and the box of a floating bar that leaves keeps
+  its height, as in the original. A bar shown again while it leaves goes on from where it
+  is.
+- **Tooltip with Material 3 Expressive** (origin of the spring: Compose Material 3,
+  `Tooltip.kt`): the opacity is the fast effects spring's, in the place of the 150 ms in and
+  the 75 ms out. Compose also scales its tooltip from 0.8 by the fast spatial spring; the
+  original's has its size at once, and so has this one.
+- **TextField and MultilineTextField with Material 3 Expressive** (origin of the springs:
+  Compose Material 3, `internal/TextFieldImpl.kt`): the label goes between the original's
+  two places and sizes, and the gap of an outline opens, by the fast spatial spring, a
+  little beyond with the expressive scheme; the border's width goes between 1 and 2 by that
+  spring; the colors of the label and of the border go from the color shown to that of the
+  state by the fast effects spring; the prefix fades by the fast effects spring; all in the
+  place of the 167 ms. The hint has the opacity 1 with the focus and, without it, in an
+  empty field without a label, and none otherwise, and a field with a text does not show
+  it: so it fades by the slow effects spring when an empty field gets
+  the focus or a field without it is emptied, and by the fast one otherwise, in the place
+  of the 20 ms. The border of a disabled field, and of one that becomes enabled, has its
+  color and its width at once.
+- **ListTile with Material 3 Expressive** (origin of the spring: Compose Material 3,
+  `ListItem.kt`; so also `ItemDelegate`, `SwitchListTile`, `CheckboxListTile` and
+  `RadioListTile`): the colors of the title and the subtitle go from the colors shown to
+  those of the state by the default effects spring when the tile is selected or enabled, or
+  no longer, in the place of the 200 ms.
+- **SegmentedButton with Material 3 Expressive** (origin of the springs: Compose Material 3,
+  `SegmentedButton.kt`): when the check of a segment comes or goes, its label, or the icon
+  in its place, goes from where it was to where the original lays it out now by the fast
+  spatial spring, a little beyond with the expressive scheme; the check grows from nothing
+  at its lower left corner by that spring while it fades in by the default effects spring,
+  and is gone at once when it goes; a segment's own icon and the check fade into each other
+  by the default effects spring. The original's segment changes at once. The shape and the
+  sizes of the segments stay those of Material 3. A `SegmentedButton` without a `width` of
+  its own still changes the width of its segments at once when a check comes, as the
+  original does; the label then moves by what is left of its way inside the segment.
+- **SearchBar with Material 3 Expressive** (origin of the springs: Compose Material 3,
+  `internal/TextFieldImpl.kt`, the text field in its search bar): the hint of a bar without
+  the focus that is emptied comes by the slow effects spring, in the place of the 20 ms; one
+  with the focus has its hint back at once. Nothing else of the bar moves by a spring.
 - `Slider` is the source's slider in its look of 2023, the source's default, with Qt's
   properties. A `stepSize` makes it discrete, with tick marks where they have room and with
   `label`, a text for the value, above the thumb while it is dragged. `secondaryTrackValue` is
@@ -891,8 +1034,9 @@ Column {
   the colors move in 300 ms when `currentIndex` changes, not when tabs join or leave. An app
   that scrolls its lists itself can do so with `contentItem`, a `ListView`: it sets
   `interactive` to false and writes `contentX`. Pages that are swiped below it: `TabBarView`
-  (see [Components](#components)). Not ported: indicators of an app's own, `tabAlignment` and
-  the theme of the tabs.
+  (see [Components](#components)). With `Theme.Material3Expressive` the indicator, the colors
+  and the scrolling move by springs: see "TabBar with Material 3 Expressive" above. Not
+  ported: indicators of an app's own, `tabAlignment` and the theme of the tabs.
 - `ScrollIndicator` is the source's `Scrollbar` without its presses, and Qt's in use:
   `ScrollIndicator.vertical: ScrollIndicator {}` in a `ListView` or a `Flickable`. It comes with
   every movement of the list, also with a `contentY` the app writes, and goes 600 ms after the
@@ -923,7 +1067,8 @@ Column {
   every tap, on the check box too. A `CheckBox` draws the box only: its `text` is its name
   for assistive technology and is not shown, unlike that of the `CheckBox` of Qt Quick
   Controls, whose place it takes in a file that imports `Material3`. For a box with a
-  label use `CheckboxListTile`.
+  label use `CheckboxListTile`. With `Theme.Material3Expressive` the mark and the colors move
+  by springs: see "CheckBox with Material 3 Expressive" above.
 - `RadioButton` and `RadioListTile` are the source's radio button, whose ring fills with a dot
   when it is chosen; the tile has the radio button at the start (`controlAffinity`,
   `RadioListTile.Trailing` puts it at the end) and takes every tap. A `RadioButton` draws no
@@ -936,8 +1081,9 @@ Column {
   once, as in the source's `RadioGroup`; where the app's model chooses, that takes a
   `ButtonGroup.group`, and without one every button is a stop. Name the group with
   `ButtonGroup.group`: a button does not know of a `ButtonGroup` that has it in its list
-  `buttons`, and goes by its parent then. Not ported: `toggleable`, own colors and radii,
-  `radioScaleFactor`, the adaptive constructors.
+  `buttons`, and goes by its parent then. With `Theme.Material3Expressive` the dot and the
+  color move by springs: see "RadioButton with Material 3 Expressive" above. Not ported:
+  `toggleable`, own colors and radii, `radioScaleFactor`, the adaptive constructors.
 - **Card:** the original's elevated card, a surface in `surfaceContainerLow` with the radius
   12 and the elevation 1 around what is in it (`color`, `radius`, `elevation`). `margin`, 4 on
   every side, is the room around the surface and part of the card's size; one side is set with
@@ -1003,7 +1149,10 @@ Column {
   adds `Qt.ImhNoAutoUppercase` to them. With `echoMode: TextInput.Password` Qt adds that
   there are no capitals, no corrections and no suggestions, and on iOS the field is a secure
   text entry for the system, as the original's is (Qt's own `TextField` is none there). Not
-  with `TextInput.PasswordEchoOnEdit`.
+  with `TextInput.PasswordEchoOnEdit`. With
+  `Theme.Material3Expressive` the label, the border, the hint and the prefix move by springs,
+  in a `MultilineTextField` too: see "TextField and MultilineTextField with Material 3
+  Expressive" above.
 - **MultilineTextField:** the source's `TextField` with more than one line. It has the
   decoration of `TextField` (`labelText`, `placeholderText`, `helperText`, `errorText`, the two
   icons, `filled`, `border` with the values of `TextField`, ...) and `minLines` (1) and
@@ -1085,6 +1234,9 @@ Column {
       ]
   }
   ```
+
+  With `Theme.Material3Expressive` its hint fades by a spring: see "SearchBar with Material 3
+  Expressive" above.
 - **ItemDelegate:** list rows can be Qt's own `ItemDelegate`: in the style `Material3` it
   is the row of a one-line `ListTile`, 56 high on touch platforms and 48 on the desktop.
   `text` and `icon.name` become the title and the leading icon, and `highlighted` shows the
@@ -1271,13 +1423,16 @@ Column {
   over its own box, or under it with `position: PopupMenuButton.Under`, aligned to the
   nearer window edge. With `menuComponent: Menu { ... }` in place of children the menu is
   made when it is first opened and kept from then on; `menu` is null before. Use it where a
-  page has many of these buttons, such as one in every row of a list.
+  page has many of these buttons, such as one in every row of a list. With `Theme.Material3Expressive`
+  a menu opens and closes by springs: see "Menu with Material 3 Expressive" above.
 - **SnackBar:** a short message at the bottom edge of the item it is declared in, fixed or
   floating, with an optional action and close icon. `open()` and `close()` animate as
   Material 3 does. It stays `duration` ms after entering unless `persist`, which defaults
   to true when it has an action. It takes no focus and blocks nothing outside its box.
   `paused` holds the time while it is true, and the rest runs on afterwards; `actionButton` is
-  the button of the action, for a name of the app's own.
+  the button of the action, for a name of the app's own. With
+  `Theme.Material3Expressive` it comes and goes by springs: see "SnackBar with Material 3
+  Expressive" above.
 - **SnackBarMessenger:** shows messages one after the other, as the original's
   `ScaffoldMessenger` does. It is declared at the root of a page or a window and takes no place
   there. `showSnackBar()` takes the properties of a `SnackBar` and returns a handle, a number;
@@ -1485,7 +1640,9 @@ Column {
   `PopupMenuButton` ("Show menu"
   by default), `BackButton` ("Back"), `CloseButton` ("Close"), `ButtonSegment`, `FilterChip` and
   `NavigationDestination` (its label by default, 42 above it) have a `tooltip` property that
-  shows one.
+  shows one. With
+  `Theme.Material3Expressive` it fades by a spring: see "Tooltip with Material 3 Expressive"
+  above.
 - Popups (dialogs, menus, snack bars, tooltips) take the theme of the item they are
   declared in, see [Theme](#theme).
 - Accessibility comes from Qt's templates: a button has the role of a button and its
@@ -2322,6 +2479,21 @@ Each is stated where the code is, with its sources; the file is named here.
     is the framework's widget with its own physics, and Compose's sheet of a scaffold
     (springs for showing, hiding and settling) would replace those. `SideSheet` is from
     Material's Android library, and Compose Material 3 has no side sheet.
+  - `CheckBox`: Compose bends the check into the dash; here the one is drawn back and the
+    other drawn. Compose's box does not shrink on its way, and its colors go through the
+    Oklab color space.
+  - `RadioButton`: Compose draws its dot smaller by half the ring's stroke; the radii are the
+    original's.
+  - `TabBar`: Compose's indicator does not follow the pages under a finger, and its tab row
+    has no pages; a scroll that is begun anew on its way begins from rest, as in Compose,
+    where the indicator keeps its velocity.
+  - `Menu`, `SnackBar`, `Tooltip`: not scaled (see above). Qt takes no opening of a menu
+    while it closes (6.11.3), so only a `SnackBar` and a `Tooltip` turn round from closing.
+  - `TextField`: a color that changes on its way goes on from the color shown and from rest,
+    where Compose's keeps a velocity; Compose's label also changes its text style on the way,
+    the original's is scaled. The hint, also a `SearchBar`'s, has Compose's opacities, so a
+    field with the focus that is emptied has its hint back at once, where the original's
+    fades in within its 20 ms.
 - **BottomSheet:** as wide as the room whatever its content; the velocity at the end of a
   drag is Qt's estimate; it closes where material_ui asks a `PopScope` first; no
   coupling with a `DraggableScrollableSheet` inside it, no shape, elevation or animation

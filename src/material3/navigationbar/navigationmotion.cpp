@@ -96,6 +96,12 @@ void NavigationMotion::setSelected(bool selected)
                 m_springs->alpha.spring = Springs::spring(*scheme, Springs::DefaultEffects);
                 m_springs->size.animateTo(selected ? 1.0 : 0.0);
                 m_springs->alpha.animateTo(selected ? 1.0 : 0.0);
+            } else if (m_springs
+                       && (m_springs->size.isRunning() || m_springs->alpha.isRunning())) {
+                // A way that began with springs ends with them, with the springs they have:
+                // the level of Material 3 takes the destination at rest
+                m_springs->size.animateTo(selected ? 1.0 : 0.0);
+                m_springs->alpha.animateTo(selected ? 1.0 : 0.0);
             } else {
                 m_springs.reset();
             }

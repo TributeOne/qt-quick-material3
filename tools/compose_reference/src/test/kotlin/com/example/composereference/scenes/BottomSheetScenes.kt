@@ -74,7 +74,8 @@ private fun Sheet(hide: Boolean) {
 // distances a finger has to go before a drag begins, which are not the same: the
 // original's is the touch slop of the platform (8 dp), and the first move is counted less
 // that distance; the port's is 18, and the drag begins where the finger is then (the
-// port's README, "BottomSheet"). After the stroke both sides are dragging, and both have
+// port's docs/components.md, "BottomSheet"). After the stroke both sides are dragging, and
+// both have
 // the sheet where it was, so from the turn at y = 168 on the sheet is down by exactly as
 // much as the finger is below 168.
 //
@@ -143,7 +144,8 @@ private val releaseDown =
 // On upwards at 1000 a second, 16 a frame, and let go on the way: the sheet is on its end
 // and stays there, whatever the velocity (compose foundation 1.12.0,
 // gestures/AnchoredDraggable.kt, animateTo: nothing is animated from the target to itself;
-// the port's README, "BottomSheet": "one that is let go open and at rest stays as it is").
+// the port's docs/components.md, "BottomSheet": "one that is let go open and at rest stays
+// as it is").
 // The sheet does not follow the finger here, so equal steps are all handed on.
 private val swipeUp =
     gesture(*turn, Triple(48, 120, 152), Triple(64, 120, 136), Triple(80, 120, 120))
@@ -199,8 +201,9 @@ private val flingDownShort =
 // port closes it, by the close rule of the library it is ported from, which it keeps:
 // only a fling downwards above 700 a second decides by itself, and otherwise a sheet with
 // less than its half above the edge closes (material_ui 1.14.0: bottom_sheet.dart:330-338;
-// README.md, "BottomSheet": "whether the sheet closes is still the original's rule (700
-// px/s downwards, or below its half)", and "Known differences from the original",
+// docs/components.md, "BottomSheet": "whether the sheet closes is still the original's rule
+// (700 px/s downwards, or below its half)", and docs/known-differences.md, "Known differences
+// from the original",
 // BottomSheet: "Where that rule and Compose's fling disagree (a sheet below its half that
 // is thrown upwards closes here), the spring gets no velocity"). That is another end, not
 // another course to the same end: the port's sheet leaves while the original's stays, and

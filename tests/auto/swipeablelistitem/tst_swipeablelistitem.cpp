@@ -781,8 +781,8 @@ void tst_SwipeableListItem::tapAfterTheArrivalReachesTheContent()
     QCOMPARE(row.told(), QStringLiteral("423"));
 }
 
-// A handler that closes the row when the slide to the full swipe arrives (the README's
-// pattern) starts the close slide from inside the frame that ended the first one
+// A handler that closes the row when the slide to the full swipe arrives (the pattern of
+// docs/components.md) starts the close slide from inside the frame that ended the first one
 void tst_SwipeableListItem::closeAskedWhenTheFullSwipeArrives()
 {
     SCENE(rowQml("Indirect",
@@ -1008,7 +1008,7 @@ void tst_SwipeableListItem::buttonsTakeTheirShare()
     QCOMPARE(Row::iconOpacity(row.play), 1.0);
     // beyond E = 136 + 16 the primary button grows from its width at E: progress
     // (268 - 152) / 248, the primary button lerp(71.53, 386, 0.468) = 218.62, the other
-    // lerp(72.47, 6, 0.468) = 41.38 (README, "Full swipe from the zone's end")
+    // lerp(72.47, 6, 0.468) = 41.38 (docs/components.md, "Full swipe from the zone's end")
     pointer.move({ 200, 0 });
     QCOMPARE(row.offset(), 268.0);
     QCOMPARE(row.play->width(), 219.0);
@@ -2483,11 +2483,11 @@ void tst_SwipeableListItem::rowsOfAListView()
     pointer.release();
 }
 
-// The usage of the README's section "Swipeable list item", as it is written there: the ListView
-// whose rows close from their state handler after the primary action
+// The usage of the section "Swipeable list item" of docs/components.md, as it is written there: the
+// ListView whose rows close from their state handler after the primary action
 static QByteArray readmeExample()
 {
-    QFile file(QFINDTESTDATA("../../../README.md"));
+    QFile file(QFINDTESTDATA("../../../docs/components.md"));
     if (!file.open(QIODevice::ReadOnly))
         return {};
     const QByteArray readme = file.readAll();

@@ -120,7 +120,7 @@ import Material3
 // the moment. It is not the control's background, which lies below the reveal layouts: the
 // container lies above them, as the original's card does. The row has no background of its own.
 //
-// Known deviations from the original (README, "Swipeable list item"): the slops are the
+// Known deviations from the original (docs/components.md, "Swipeable list item"): the slops are the
 // style's; the release velocity is Qt's estimate; the content and the layouts have no margins;
 // the buttons are not custom actions of the content for assistive technology.
 T.Control {

@@ -1,0 +1,522 @@
+# Known differences
+
+Where the port differs from the original, and why.
+
+## Known differences from the original
+
+Each is stated where the code is, with its sources; the file is named here.
+
+- **Letter spacing and glyph advances** are kept in 64ths of a pixel by Qt, and the rest
+  is cut off: 0.4 becomes 25/64, 0.15 becomes 9/64, 0.1 becomes 6/64, and each glyph's
+  advance loses up to 1/64. At 12 px a text is up to 0.33 % narrower ('Supporting text' in
+  bodySmall: 87.406 against 87.697). What is sized by its label follows: a button with the
+  label "Label" is 0.087 narrower, which moves the rounded ends of an outlined button's
+  outline by a fraction of a pixel, and the outline's gap in an outlined `TextField` ends
+  up to 0.06 device pixels earlier than in the original
+  (`src/material3/typography/textstyle.h`).
+- **Kerning in the system font of iOS and macOS** is that of its large shapes for all sizes
+  in Qt; "Supporting text" is up to 0.3 % wider for it (`src/material3/typography/textstyle.h`).
+- **Glyph positions:** the original's text engine puts half of the letter spacing before
+  each glyph, Qt does not. Glyphs, and a text field's selection, start 0.25 further left
+  for bodyLarge (`src/material3/textfield/TextField.qml`).
+- **The place of the glyphs in a line** is computed from the line height in whole pixels,
+  where the source computes it from the product before rounding: the baseline differs by
+  at most 0.1 pixels in the fifteen styles (`textstyle.h`).
+- **The text scale has a floor and a ceiling:** at `Theme.textScale` 0, and wherever a style's
+  scaled size is below one pixel, the original draws nothing; Qt has no font below one pixel, so
+  the style's font has one pixel and its line the multiple of that pixel, the two always fitting
+  together. A scaled size above 65535 pixels, the most `QFont` takes, is drawn at 65535.
+  `Theme.textScale` refuses a scale above 100 with a warning and keeps its value, as it does a
+  negative one; the original has no maximum (`src/material3/typography/textstyle.h`,
+  `src/material3/theme/theme.h`, decision 0026).
+- **Native tracking:** with `Theme.nativeTracking` the system font of iOS and macOS is spaced
+  as native apps space it, not as the original spaces it: 0.8 pixels narrower per glyph at 16
+  pixels. Its known limit is the pinned optical size: the shapes stay the original's, those
+  for 17 points on macOS and for 29 on iOS's seven large styles, where native text takes the
+  shapes of its size. displayLarge on macOS is 421.55 pixels wide where native text is
+  370.61. Without the input the original's spacing is drawn
+  (`src/material3/typography/textstyle.h`, decision 0029).
+- **Native line height:** with `Theme.nativeLineHeight` the lines of the system font of iOS
+  and macOS are the font's own, not the multiples of Material 3: bodyLarge 19 pixels on macOS
+  where the original has 24. They are rounded to whole pixels, as every line, where native text
+  keeps the fraction (bodyMedium 16 where native text has 16.48). The controls whose height
+  comes from their lines get lower with them: a text field on iOS 51 pixels instead of 56, a
+  snack bar of one line 44 instead of 48, an alert dialog 8 lower; at large text scales also a
+  button whose label is higher than its least height. The line is the system font's also
+  for glyphs from another font, where native text takes the tallest font's line: Thai with
+  stacked marks and emoji touch the next line (native Thai lines are 22 pixels at 16). Without
+  the input the original's lines are drawn (`src/material3/typography/textstyle.h`,
+  decision 0030).
+- **A density of an unknown name:** `Theme.visualDensity: "tight"` is refused with a warning and
+  the density stays, set or the platform's; the original has no names to get wrong, its named
+  densities are constants (`src/material3/density/visualdensity.h`, decision 0027).
+- **The ellipsis of a single line that is cut off** stands at the end of its letters, where the
+  original puts it at the end of the layout: in a mirrored layout a Latin label or helper text of
+  a text field ends in "..." at the right, the original's at the left, and a Hebrew one that is not
+  mirrored the other way round. The original lays out the whole paragraph in the direction around
+  it; Qt takes the paragraph's direction from its first letter, and a `Text` has no property for
+  it (`src/material3/textfield/TextFieldDecoration.qml`).
+- **A tab's text that does not fit** ends in an ellipsis; the original fades it out
+  (`src/material3/tabs/TabButton.qml`).
+- **The highlight of Latin lines in a mirrored `MultilineTextField`:** the lines between the first
+  and the last one are highlighted from where the longest line begins, in the original each from
+  its own begin (`src/material3/textfield/MultilineTextField.qml`).
+- **The highlight at the end of a wrapped line** of a `MultilineTextField` reaches about 5 pixels
+  further in the original, in a layout that is not mirrored; seen, and the cause not looked for.
+- **`baselineOffset`** of a text that is aligned to the center or the bottom of its own
+  item is Qt Quick's and leaves out what such a text is moved by (measured for
+  `bodyMedium` in the system font of macOS: 1.5 and 3 pixels too high). The text is drawn
+  where the source draws it; top-aligned text reports the baseline it has (`textstyle.h`).
+- **Glyphs the font lacks** come from another font. The source lets such a run of text
+  make its line higher; here the place of the glyphs is that of the font asked for
+  (`textstyle.h`).
+- **Only the text geometry for scripts like the Latin one** (the source's `englishLike`)
+  is ported; its `dense` and `tall` sets are not, every language gets the same sizes
+  (`src/material3/typography/typography.h`).
+- **The ripple is the same on every platform**, the source's `InkRipple`, also on
+  Android, where the source's default is `InkSparkle`
+  (`src/material3/ink/StateLayer.qml`, `inkripple.h`).
+- **At most four ripples** are drawn together, the newest four; the source keeps every
+  ripple until it has faded (`src/material3/ink/inkfeatures.h`).
+- **A disabled `StateLayer` is empty at once**, where the source lets a running ripple
+  fade. Shapes other than rounded rectangles are not supported (`StateLayer.qml`).
+- **The shadow** is the one of the renderer the reference images are made with: Skia's
+  shadow for a directional light, an ambient and a spot layer. The source's other
+  renderer, Impeller, which draws on devices, uses another model and differs slightly
+  ([decision 0008](decisions/0008-shadow-model.md),
+  `src/material3/shadow/physicalshadow.h`).
+- **`Icon`'s default color is not a role of the color scheme**: black at 87 % on a light
+  theme (`#dd000000`) and white on a dark one, as the source sets it in Material 3 too
+  (`theme_data.dart:622-624`, `constants.dart:63` and `:69`, cited in
+  `src/material3/icons/Icon.qml`). A control sets the color its defaults name.
+- **Accessibility of a dialog**: Qt makes an open dialog one element with the role of a
+  dialog and its `title` as name, and `Accessible.name` or `Accessible.description` set on
+  the dialog have no effect there. The content is a text element of its own, read after
+  the title and before the buttons, not the dialog's description as in the source.
+- **A checkable `IconButton`** is a button that is selected while it is checked, as in the
+  source. Qt also reports it as checkable, so iOS reads its state as checked or unchecked
+  besides the trait "selected", and macOS gives the button the value 1 or 0. That is the
+  same in both levels. A click selects it, as every checkable button of Qt; the source's
+  is selected by its app only.
+- **The ripple of an `IconButton` that is a toggle button** follows the button's color
+  while it runs with `Theme.Material3`; the source's keeps the color of the moment of the
+  press in both levels (`ink_well.dart:1132-1135`). With `Theme.Material3Expressive` it keeps
+  it here too, as the ripple of every button in its Expressive form does, the label buttons
+  included.
+- **An `IconButton` of Material 3 Expressive that is given exactly the width or the height of
+  its tap target**, 48 for the default size, counts as not given a size in that direction,
+  and draws its container of 40 in the middle, where the source's button that is given 48
+  has a container of 48. The size is seen by its difference from the implicit one
+  (`ButtonGeometry.qml`); with Material 3 that could happen only where the theme pads tap
+  targets, with Expressive it happens on the desktop too. Any other size is the container's.
+- **A change of `Theme.styleVariant` while a button is pressed** can end the ripple that
+  runs: an outlined `IconButton` and a `FloatingActionButton` show their press in a state
+  layer of its own with Material 3 and in the one of hover and focus with Expressive, and
+  the press moves from one to the other.
+- **The outline's color and the elevation at a change of the level** go to their new
+  values over 200 ms, as in the source, while the shape, the sizes and the fill are those
+  of the new level at once.
+- **The outline of an outlined `IconButton` of Material 3 Expressive** that is selected or
+  deselected comes and goes by its color, at its full width, as that of an `OutlinedButton`
+  does.
+- **The width of an `IconButton` and its size and shape** are properties of the button
+  (`iconButtonWidth`, `sizeVariant`, `shapeVariant`), not of an `IconButtonTheme` around it,
+  so a component that holds icon buttons has them in the default size: the source's
+  theme could give them another one.
+- **A `FloatingActionButton` of Material 3 Expressive** has no `sizeVariant` or
+  `shapeVariant`, as in the source, and none of the regular, small and large forms, which
+  the source has in that level as well (`generated/fab_defaults_m3e.g.dart:89-127`).
+- **A checkable `FilledButton` or `OutlinedButton`** is selected by a click, as every
+  checkable button of Qt; the source's toggle button is selected by its app only. With
+  `Theme.Material3Expressive` iOS is told that it is selected, the other platforms that it
+  is checked. With `Theme.Material3`, and a checkable `TextButton` in both levels, it is what
+  Qt Quick Controls makes of it, a check box for assistive technology when it is made
+  checkable: the source's Material 3 buttons have no toggle form to see, and its
+  `TextButton` cannot be a toggle button.
+- **The pressed shape and the keyboard:** the source holds the pressed state of a button for
+  100 ms when Space, Return or Enter activate it, so its Expressive button goes towards the
+  pressed shape for 100 ms and back. Here Return and Enter click without a pressed state,
+  and Space shows the pressed shape for as long as the key is held.
+- **Another level while a button is there:** a change of `Theme.styleVariant` shows the shape
+  of the new level at once, where the source's `Material` goes there over 200 ms. So a
+  button that is made without a parent and given one later, which comes to its theme only
+  then, does not move into its shape.
+- **The first picture of a shape on its way** shows what the time since the press made of
+  it, up to one picture's time, as every animation of Qt Quick that begins between two
+  pictures; the source's shows the shape the way began with.
+- **The shape of an Expressive button on its way:** the source moves the shape, the
+  elevation and the outline of a button in one animation, which begins anew when any of the
+  three changes; here each has its own, of the same duration and curve. With the defaults
+  they differ only when an `OutlinedButton` that is a toggle button is selected or
+  deselected while it is pressed and its shape is still on its way: the source begins the
+  way of the shape anew, here it goes on. The outline of such a button comes and goes by
+  its color, at its full width, where the source also lets the width grow and shrink.
+- **The level of a button is `Theme.styleVariant`**, one inherited value for every kind of
+  button, where the source has a variant on each kind's component theme; the size and the
+  shape are properties of a button, not of a theme around it.
+- **A fill the app gives a `TextButton` or an `OutlinedButton`** also holds while the button
+  is disabled, as in the source. That the app gave one is seen by its difference from the
+  default, so with Material 3 Expressive an app that assigns the default's own color has
+  the disabled fill of the defaults.
+- **CheckBox:** a mouse's hover shows on every platform. On ios and android the source
+  shows it only after a key was pressed (or with a mouse connected from the start): its
+  focus highlight mode, which the style does not have (`src/material3/checkbox/CheckBox.qml`).
+- **What iOS is told:** Qt tells the value of a `CheckBox` and a `Switch`, 1 or 0, as the original
+  does, and not that they are switches. A list tile is named there by its title and its subtitle,
+  as the original's; an app that sets `Accessible.name` itself puts in what belongs to it, for a
+  description is only a hint on iOS. On the other platforms the subtitle is the description.
+- **The texts of a list tile** fade when the tile is selected or enabled, or no longer. The
+  original fades them for every change of their color; here a change of the theme, the color
+  scheme, `textColor` or `selectedColor` is shown at once and ends a fade that is on its way
+  (possible later). A tile whose `title` or `subtitle` changes in the same step does not fade,
+  because in a list that is another row; the original's fades. A row of a `ListView` with
+  `reuseItems` that comes back with the same title and becomes the current one in the same step
+  may fade once (`src/material3/listtile/listtiletexts.h`).
+- **Card:** a press on the bare surface reaches also an item that lies behind the card without
+  being around it; the original keeps it from that one. Another elevation is shown at once
+  (`src/material3/card/Card.qml`).
+- **ExpansionTile:** `enabled: false` disables the content too, as Qt Quick's `enabled` does; the
+  original's disables the header only. Whether the tile is open is told as text in the
+  description, since Qt Quick's `Accessible` has no expanded state, and Android hears no text
+  for what a tap does. When the content goes with the focus in it, the header gets the focus;
+  in the original what had it before (`src/material3/expansiontile/ExpansionTile.qml`).
+- **RadioButton:** what is said of `CheckBox` about the hover. In a group whose chosen button
+  is disabled the Tab key stops at the first one that is not; the original seems to leave such
+  a group out (read, not tried). Qt gives a tap on the chosen button a `clicked()`, where the
+  original says nothing. A screen reader hears a radio button and whether it is checked, not
+  its place in the group (`src/material3/radio/RadioButton.qml`, `radiochoice.h`).
+- **TextField:** the counter of `maximumLength` and `suffixText` are not ported, nor is the
+  floating cursor of the keyboard of iOS (a long press on the space bar), which
+  Qt 6.11.3 does not report (its text input for iOS has none of UIKit's methods of a floating
+  cursor, `qiostextresponder.mm`); UIKit moves the cursor then through Qt as with any selection. The handles, the toolbar and the menu of `Theme.StyleControls`
+  (also in `MultilineTextField` and `SelectableText`): words end where Qt's do, at punctuation
+  too, where the original keeps "don't" one word; a change of the text or the selection that an
+  app makes takes them away, the original keeps them; a
+  drag of a handle begins after 18 pixels along one axis from the drawn handle, 36 beside it and
+  2 from iOS's collapsed one, the original's after as many in any direction. Share is offered
+  only with `Theme.selectionShare`, and the app shares. The magnifier shows the picture of the
+  window's top item, or of the open popup, that holds the field, on the window's color: what lies
+  outside of it is not in the lens, and in a popup the handles are in its picture and under it,
+  where the original has them above and outside; the picture is scaled with a linear filter,
+  and the shadow's blur is taken across its outline only. Look Up, Search Web and Live Text, which
+  the original offers on iOS, and the buttons of the platform's text processing are not
+  ported, but for Look Up in the system's menu of a tool (`Theme.selectionMenu`), which the
+  system does; the original's Cupertino toolbar offers Look Up too. A drag of a handle and a
+  long press bring the end they move into view as the original does, in the field and in the
+  Flickables around it, at once and without `scrollPadding`, as far as the finger has gone; on
+  iOS the text scrolls instead while the finger is held beyond what shows, as the native one
+  does (decision 0024). Paste is offered when the clipboard has a text, asked at the original's moments:
+  after Copy and Cut, when the toolbar shows, when the app is active again, and when Qt tells
+  of a change. On iOS UIKit's pasteboard answers (`hasStrings`, as in the original), in the
+  style's only code that talks to iOS directly (`src/material3/textfield/clipboardstatus.cpp`,
+  through the Objective-C runtime): it never brings up iOS's question whether the app may
+  paste, which reading the text does, and it works in an app that blocks the clipboard's
+  signals, as the gallery does for QTBUG-149610. Elsewhere the field's own rule for Qt's
+  `canPaste` answers, asked again at those moments, but of the clipboard's formats only, never
+  of its content, which macOS asks the user about: Paste is offered for a text format whose text
+  is empty, where Qt's `TextInput` does not offer it (the original asks `hasStrings`, a question
+  for the format too). On Android the clip's description answers whether it has a text type, as
+  in the original's engine, through Qt's JNI classes: the clip, which Android 12 and later tell
+  the user of, is never read, nor is Qt's clipboard asked, which reads it. With
+  `Theme.PlatformControls` nothing is asked. The toolbar stands at a secondary click
+  only when that opened it; the original keeps the place of the last one for every later
+  toolbar of the field. On iOS (decision 0024) the parts are the Cupertino ones; the system's edit menu and loupe
+  come from a tool (`Theme.selectionMenu`, `Theme.selectionLoupe`), and the ported Cupertino
+  toolbar and magnifier are the fallback without one: the magnifier shows the window's items
+  but itself, each taken of the part under the lens, and its elliptical corners and its outer
+  shadow are drawn by a shader that is close and not exact. The toolbar's labels are in the
+  theme's font family; the original's
+  name none and are in the system's font (`src/material3/textfield/TextSelectionHandles.qml`). The `prefixText` is an element of its own
+  for assistive technology in the original, read before the field; here it is the first line of
+  the field's name, while it shows as there. A focus an app gives with `forceActiveFocus`
+  selects nothing; only the tab key selects all, on desktop platforms (`TextField.qml`).
+- **MultilineTextField:** the text of a field that is higher than its lines begins at the top;
+  the original puts a short one into the middle of an outlined field, unless
+  `textAlignVertical` is `TextAlignVertical.top`. No `maxLength`, `textAlign` and `prefixText`.
+  After a press of the mouse that was held for long without moving, a drag selects nothing, here
+  and in `TextField` (Qt 6.11.3: `qquickpresshandler.cpp:65-82`). Page Up and Page Down go by
+  the place of the cursor each time; the original remembers the one the first of them began at.
+  `editor.contentWidth` is the width the text is wrapped at
+  (`src/material3/textfield/MultilineTextField.qml`, `linelayout.h`).
+- **SelectableText:** the highlight is as high as the letters and has gaps between the lines. The
+  arrow keys with Shift select only with `selectByKeyboard: true`. A press beside it on something
+  that takes no focus leaves the selection.
+- **SearchBar:** a press beside the text, on a leading `Icon` or in the padding, places the
+  cursor at the nearest end of the text, where the original's tap only gives the focus. While
+  it is disabled the surface and its shadow fade as one picture and the text and the slots
+  each over it, where the original fades the whole bar as one; a letter is mixed with the
+  faded surface by about a quarter of the difference to what lies behind. A finger's press on
+  the text gives the focus at its release, as in the style's `TextField`; on macOS the original
+  gives it at once and shows the cursor while the finger is down. It keeps no width
+  between `constraints.minWidth` and `maxWidth` of its own, and asks for `minWidth` where
+  `maxWidth` is `Infinity`; an item in a slot higher than `maxHeight` keeps its height. A
+  minimum above its maximum is taken as the original's release build takes it (its debug build
+  asserts): the bar is `minHeight` high where its content is lower and `maxHeight` high
+  otherwise, and asks for `minWidth`. The bar's own `activeFocusOnTab` is false: the text's
+  stop of the Tab key is an item between the slots; set to true, it gives back Qt's own chain,
+  the bar before its slots, and it cannot take the enabled bar out of the chain. At the end of
+  the chain Tab in the text goes on to the window's first stop also in a window inside another
+  one, where Qt's own step hands the focus to the parent window, for which Qt has no public
+  way. No search view, suggestions, `SearchBarTheme`, shape, side or padding as properties
+  (`src/material3/searchbar/SearchBar.qml`).
+- **Switch:** an app that handles `onPressAndHold` gets no toggle from a press that was held
+  that long, also when the thumb is dragged afterwards: the thumb goes back (Qt 6.11.3:
+  `qquickabstractbutton.cpp:189`). A mouse's hover and the keyboard focus show the circle on
+  every platform.
+- **Slider:** a finger's press changes the value after 100 ms, at the release of a tap or when
+  it went 18 pixels sideways, wherever the slider is. In the source it waits only where
+  something else wants the finger, as in a list, and jumps at the press elsewhere; a mouse
+  does that here too, and a stylus, which the source treats as a finger. A scroller of the app
+  that holds a press back before it hands it on delays the slider by that time too, and one
+  that takes a touch by itself has to respect `QQuickItem::keepTouchGrab()`. A value the app sets
+  during a drag does not move the thumb; the source shows it until the next move. Assistive
+  technology hears the value as a number, not as a percentage or as the label: Qt has no text
+  for it (`src/material3/slider/Slider.qml`, `sliderinput.h`).
+- **TabBar:** a text that does not fit its tab ends in an ellipsis; the original fades it out.
+  The arrow keys move the focus from tab to tab and stop at the last one. The place of a tab,
+  "Tab 1 of 3", is its description for assistive technology, where the original adds it to the
+  name. `position: TabBar.Footer` leaves the indicator at the bottom, and a disabled tab looks
+  like the others; the original has neither. In a bar that scrolls, the chosen tab rests 52
+  beyond the middle, as in the original (`src/material3/tabs/TabBar.qml`).
+- **TabBarView:** a tap on a page that is on its way is heard by what lies there. A finger that takes
+  the pages on the way to a tab that is not beside takes the indicator along at once. In a plain
+  `Flickable` the pages come to rest on a curve and not with a spring
+  (`src/material3/tabs/TabBarView.qml`).
+- **RefreshIndicator:** over a plain `Flickable` the pull is the way of the content, half of the
+  finger's, also on Android. Without `noSpinner`, `adaptive` and `triggerMode`
+  (`src/material3/refreshindicator/RefreshIndicator.qml`).
+- **ScrollIndicator:** the original shortens its bar by all of the window's insets, also where the
+  list does not reach under them; here it is by the part that lies over the bar
+  (`src/material3/scrollbar/ScrollIndicator.qml`).
+- **ScrollBar:** on iOS the phone gives no tick when the thumb is taken, for which Qt has no public
+  way; a drag of the thumb stops at the ends of the list and does not fling it, where the original
+  goes past the end and on. `interactive: false` holds on iOS too. A program that writes
+  `contentY` during a drag is overruled by the next move; in the original a jump ends the drag.
+  A finger beside the bar takes the thumb only near it; the original pages after 100 ms where one
+  is held beside the track, on the desktop (`src/material3/scrollbar/ScrollBar.qml`,
+  `scrollbarinput.h`).
+- **A press outside a text field** takes the focus from it, as in the original: with a mouse or
+  a stylus, and on a desktop with a finger too. The original's `TextFieldTapRegion`, for buttons
+  that belong to a field, is not ported: set the field's `releaseFocusOnPressOutside` to false.
+  The focus goes to the focus scope around the field: a dialog or a bottom sheet closes with
+  Escape as before, and a `Page` or a `FocusScope` goes on hearing keys with `Keys`. An `Item`
+  that does so around a field hears none after such a press. A control of the style does not
+  take the focus itself. An app that wants that sets `focusPolicy: Qt.StrongFocus`.
+- **A word that is still being composed** (Japanese or Chinese, most words on Android) is in
+  the original's text already; Qt keeps it apart in `preeditText`. So that `clicked()` and
+  `toggled()` find the whole `text`, a control of the style ends the composing when it is
+  released: the word stays as it is, and its suggestions go. On the controls that toggle, a
+  scroll that begins there ends it too. A `MouseArea`, a `TapHandler` or a `Shortcut` of the
+  app that reads a field's text calls `InputMethod.commit()` first.
+- **Keeping the line in view:** moving only the cursor or the selection scrolls nothing; the
+  original's field follows the user there (flutter: `widgets/editable_text.dart:5147`), and
+  Qt does not tell the user's move from the program's. A read-only field scrolls nothing;
+  the original's does while the keyboard comes up. No more room for the handle of a selection
+  on Android. A drag goes on when the user types meanwhile. In a `Flickable` that gets lower
+  while the keyboard is up the line is brought into view once more
+  (`src/material3/reveal/caretreveal.h`).
+- **AppBar:** in a toolbar lower than 48 an `IconButton` keeps its height of 48 with
+  `Theme.Padded` and is cut to the bar, where the original's constraints make it as high as
+  the bar; what is drawn and takes taps is the same part of it. A negative `toolbarHeight` is
+  0 (`src/material3/appbar/AppBar.qml`).
+- **Dialog:** a fade that is turned around begins anew. While it fades,
+  what its content draws outside of the surface is not seen.
+  Above the keyboard and in the middle of the safe area it is drawn moved, and its `x`
+  and `y` stay those of the middle of the window. An app's own footer, such as a `RowLayout`, gets no padding from
+  the style.
+- **SimpleDialog:** the arrow keys do nothing until a row has the focus (Tab). No scroll bar of
+  its own on the desktop.
+- **Menu:** `popup()` with an item moves the menu so the item lies at the point (Qt);
+  `PopupMenuButton` never passes one. An entry with `visible: false` can still become
+  current by the arrow keys: give it `enabled: false` as well. Arrow keys do not wrap.
+  `menu.currentIndex` is not updated when entries are inserted in front of the current
+  one. No expanded state for the button. An entry's `background` and `contentItem` are null
+  until its menu opens for the first time, as a tab's `background` is until its first hover,
+  focus or press: to have none, assign an empty `Item`, not null.
+- **SnackBar:** it sits in the window's overlay, above other
+  popups; the overflow rule uses the parent's width; no navigation bar or
+  floating-button handling; its buttons are not in the window's Tab order (once focused,
+  Tab and Backtab lead back out); no swipe to dismiss; the floating margin always takes
+  presses.
+- **SnackBarMessenger:** it shows its bar in one item, where the original shows one in every
+  `Scaffold` below it, and its time runs on while another page or a dialog covers it.
+  `clearSnackBars()` tells of the messages it drops, with the reason `Remove`; the original never
+  does. No `snackBarAnimationStyle` and no material banners
+  (`src/material3/snackbar/SnackBarMessenger.qml`).
+- **MaterialBanner:** only the form that a page has in it. The one the `ScaffoldMessenger` shows,
+  with its motion and its announcement, is not ported, nor are the paddings and
+  `forceActionsBelow` (`src/material3/materialbanner/MaterialBanner.qml`).
+- **SegmentedButton:** a label higher than the room between a segment's paddings stays centred
+  and is cut only at the stadium inside the outline; the original's text shrinks to that room,
+  starts at its top and is cut at its bottom (`button_style_button.dart:563-568`; flutter:
+  `rendering/paragraph.dart:972, 985-987, 1056`). The cut at the stadium runs through an offscreen
+  layer, and only while a label or an icon reaches out of the stadium; the original clips every
+  segment always (`segmented_button.dart:1087-1108`;
+  `src/material3/segmentedbutton/SegmentedButton.qml`).
+- **FilterChip:** a label that does not fit ends in an ellipsis, where the original fades it
+  out (`chip.dart:1427`). An avatar that is given or taken away while the chip is shown
+  appears and goes at once, where the original fades it over 150 ms (`chip.dart:1434-1438`);
+  its room opens and closes as in the original. The scrim under the check mark of a disabled
+  chip with an avatar covers the avatar's whole circle, where the original's covers only what
+  the avatar painted (`chip.dart:2156-2158, 2198-2204`). A chip that is wider than its
+  container, one narrower than the padded tap target or one that was given more width,
+  takes a press beside the container too, the original only above and below
+  (`chip.dart:1550-1571`). A tap toggles the chip itself; set `checkable: false` to decide
+  in `clicked()` as the original's `onSelected` does. The splash of a chip with a `tooltip`
+  begins with the press of a finger, where the original's begins 100 ms later or with the
+  lift, since its tap competes with the tooltip's long press (as `NavigationDestination`
+  has it). No elevated chip
+  (`src/material3/chip/FilterChip.qml`, `src/material3/chip/ChipContent.qml`).
+  The delete button: for assistive technology it is as large as the strip that takes its
+  taps, the last 28 inside the chip's padding with the padding after them, as high as the
+  chip, where the original gives it a square of 48, or 40 with shrunk tap targets, changed
+  by the density, around the icon (`chip.dart:1276-1285, 2455-2462`), and its tooltip is
+  around that strip, where the original's is around the icon. `deleteIcon` is an icon's
+  name and no widget, and there is no `deleteIconColor`. A delete button that is taken away
+  is gone at once and takes no tap while its icon fades out. An icon that comes back while
+  it fades out goes on from where it is, where the original begins a new one beside the old.
+  With a mouse on the delete button of a chip that has a `tooltip`, both tooltips are
+  hovered, where the original shows the delete button's alone. On iOS, Qt's bridge lists
+  the children of an element before the element, so VoiceOver may read the "Delete" of a
+  chip before the chip; not yet checked on a device. The radius of its splash is
+  14.4, also where the app gave the chip other paddings, which the original adds
+  (`chip.dart:1293`; `src/material3/chip/ChipDeleteButton.qml`,
+  `src/material3/chip/ChipDeleteInk.qml`).
+- **FloatingActionButton:** the extended form only; no regular, small or large button, no
+  `isExtended` false, hero, shape, or colors and elevations of the states as properties, and
+  nothing of the `Scaffold`'s places, their animation and the way the button appears
+  (`FloatingActionButton.qml`).
+- **BottomAppBar:** no notch, floating action button, elevation, shadow, tint or clip. It
+  takes every press that its items do not. Behind the on-screen keyboard it keeps the
+  lower inset, which the source's bar loses there (`BottomAppBar.qml`).
+- **NavigationBar:** destinations are icons by name and a text, not any widget; no
+  `animationDuration`, elevation, shadow, tint, indicator shape, overlay color, label style
+  or padding, and no theme. Behind the on-screen keyboard the bar keeps the lower inset, which
+  is the source's `maintainBottomViewPadding: true`, not its default (`NavigationBar.qml`,
+  `NavigationDestination.qml`).
+- **The on-screen keyboard:** by default `ViewInsets.bottom` takes the keyboard's height
+  from Qt and assumes it docked at the screen's lower edge; it changes when Qt reports
+  the keyboard, not frame by frame with the keyboard's animation as in the source, so what
+  follows it animates itself (`Dialog` in the source's 100 ms). An app can assign the
+  value frame by frame itself. On iOS Qt also scrolls the
+  whole window so that the cursor is above the keyboard; that is Qt's and is not handled
+  by the style (`src/material3/viewinsets/viewinsets.h`).
+- **The page below a dialog, a sheet or a menu** stays in what assistive technology is told;
+  the source hides it (flutter 3.47.9: `widgets/modal_barrier.dart:264`). Qt has no way to leave
+  it out: `modal` only stops input (6.11.3).
+- **Springs with Material 3 Expressive, against Compose Material 3,** from which only the
+  choice of a spring for a part comes: the numbers are the original's `Springs`, computed by
+  the original's simulation, which is done when the value is within 0.001 of its end and
+  slower than 0.001 a second, where Compose's springs end at a threshold of what is seen;
+  a way can therefore end some milliseconds earlier or later than Compose's. Compose places
+  and sizes in whole pixels of the screen, here the numbers are the spring's. A level or a
+  scheme that changes while something is on its way holds from the next way on.
+  - `Switch`: the colors, the reactions, the size of a pressed thumb (28, grown in 100 ms;
+    Compose's is 28 at once) and the drag are the original's; Compose's switch cannot be
+    dragged.
+  - `FilterChip`: Compose's selectable chip has no check mark of its own (an app gives it a
+    leading icon while it is selected), so the fade of the leading room is on the original's
+    check mark, which is still drawn in its 195 ms, and on the avatar. Compose has a second
+    form of its filter chip, which it marks as the Expressive one: its shape changes by the
+    fast spatial spring when it is pressed or selected, its two rooms open and close by that
+    spring, and what is in them fades in and out by the default effects spring. Its springs
+    carry a note in Compose's source that they are to be replaced, and its shapes are no
+    motion; here the springs are those of Compose's other filter chip, and the shapes are
+    not ported.
+  - `NavigationBar`: the indicator grows from 0.4 of its width, the original's least, where
+    Compose's grows from none; the colors go through the original's color arithmetic, where
+    Compose's go through the Oklab color space; the indicator fades, where the original's is
+    never translucent. The springs are those of Compose's `NavigationBar`. The bar that
+    Compose marks as the Expressive one is another component, `ShortNavigationBar`, with
+    other sizes and places and the default spatial spring for its indicator; it is not
+    ported.
+  - `BottomSheet`: the sheet's spring counts the share of the sheet above the edge, where
+    Compose's counts pixels, so it rests within a thousandth of the sheet's height; where a
+    drag settles is the original's rule (700 px/s, or below the half), where Compose has a
+    distance of 56 and a velocity of 125; the scrim of a dragged sheet goes below the half
+    for the same reason. Where that rule and Compose's fling disagree (a sheet below its
+    half that is thrown upwards closes here), the spring gets no velocity. A sheet takes no
+    drag while it opens, also one that is opened again while it closes, which Compose's
+    takes. A sheet that is thrown down is closed, and lets the pointer through, when it has
+    reached the edge and its scrim has gone, where Compose dismisses the sheet at the edge
+    and the scrim with it. A sheet whose level changes to Material 3 Expressive while it is
+    shown has Qt's estimate of the velocity at its next release, and the tracker's from its
+    next showing on. Compose's partially expanded sheet and its predictive back are not
+    ported.
+  - `StandardBottomSheet` and `DraggableScrollableSheet` move as with Material 3: the sheet
+    is the framework's widget with its own physics, and Compose's sheet of a scaffold
+    (springs for showing, hiding and settling) would replace those. `SideSheet` is from
+    Material's Android library, and Compose Material 3 has no side sheet.
+  - `CheckBox`: Compose bends the check into the dash; here the one is drawn back and the
+    other drawn. Compose's box does not shrink on its way, and its colors go through the
+    Oklab color space.
+  - `RadioButton`: Compose draws its dot smaller by half the ring's stroke; the radii are the
+    original's.
+  - `TabBar`: Compose's indicator does not follow the pages under a finger, and its tab row
+    has no pages; a scroll that is begun anew on its way begins from rest, as in Compose,
+    where the indicator keeps its velocity.
+  - `Menu`, `SnackBar`, `Tooltip`: not scaled (see above). Qt takes no opening of a menu
+    while it closes (6.11.3), so only a `SnackBar` and a `Tooltip` turn round from closing.
+  - `TextField`: a color that changes on its way goes on from the color shown and from rest,
+    where Compose's keeps a velocity; Compose's label also changes its text style on the way,
+    the original's is scaled. The hint, also a `SearchBar`'s, has Compose's opacities, so a
+    field with the focus that is emptied has its hint back at once, where the original's
+    fades in within its 20 ms.
+- **BottomSheet:** as wide as the room whatever its content; the velocity at the end of a
+  drag is Qt's estimate (with Material 3 Expressive that of Compose's tracker); it closes where material_ui asks a `PopScope` first; no
+  coupling with a `DraggableScrollableSheet` inside it, no shape, elevation or animation
+  style (`BottomSheet.qml`).
+- **StandardBottomSheet:** as wide as the room whatever its content; the page gives it its
+  room, where the source's `Scaffold` lays it out itself. Only the persistent sheet,
+  `Scaffold.bottomSheet`: no `showBottomSheet` (the sheet that slides in and is dragged
+  away), no scrim over the body and no shrinking floating action button above 70 %, no
+  reset of the sheet on "back", no keyboard inset, no elevation, of the shape only the
+  `radius` of the upper corners, and of the constraints only `maxWidth`
+  (`StandardBottomSheet.qml`).
+- **DraggableScrollableSheet:** the sheet and a list inside it are not coupled: the source
+  moves the sheet through the list's scroll position, grows it to its largest size and then
+  scrolls the list; here a drag that begins on a `Flickable` that can scroll is the list's at
+  every size, and any other drag on the sheet moves it. Without `snap` the sheet stays where
+  the drag ends, where the source lets it coast. Two fingers on a touchpad drag it only on
+  macOS, where Qt tells the phases of the scroll; when they lift in the move, the first event
+  of the system's momentum still moves the sheet, since Qt does not tell it from a move of
+  the fingers. The velocity at a release is that of Android's tracker, not the source's
+  estimate for iOS and macOS. A finger drags after 18 px on every device, where the source
+  takes the touch slop that Android tells. No `DraggableScrollableActuator`, no
+  notifications (`sizeChanged()` instead), no `shouldCloseOnMinExtent`
+  (`src/material3/draggablescrollablesheet/DraggableScrollableSheet.qml`).
+- **SideSheet** (against mdc-android, its origin): the scrim follows the sheet's progress,
+  since neither origin says how it fades (Android's window manager dims the window); the
+  modal sheet slides its whole way, its width and its margin, where Android translates the
+  window by its width, so that a detached sheet leaves nothing showing; the drag begins
+  after the style's slops, more than 1 px with a mouse and 18 px with a finger, as the
+  bottom sheet's, where the library's drag helper takes Android's 8 dp for every pointer;
+  the velocity at the release is Android's `VelocityTracker`'s from the events' times, as the
+  swipeable list item's (`gesture/pointervelocity.h`), and the library's threshold of 500 device
+  pixels a second is taken at the density 3.0, as the swipeable list item's, 500 / 3, about 167
+  logical pixels a second (decision 0025); a press on a sliding sheet stops it only once it
+  becomes a drag; the site gives no place above or below the header's elements, so the
+  header begins at the top; the site's actions do not add up (16 above, a 40 high button
+  and 24 below are 80, not their 72), so the bar keeps 72 with 16 above the buttons and the
+  24 is not used; no divider, no callbacks beyond
+  `sheetState` and `progress`, no predictive back (`src/material3/sidesheet/SideSheet.qml`).
+- **Tooltip:** not moved while shown when an ancestor of the target moves; a finger on a
+  disabled target is also seen where another item covers the target, and is watched by an
+  item without an area in an ancestor: Qt's layouts, positioners and containers are passed
+  over, types made of them too, but a layout an app writes itself gets one more child while
+  a target in it is disabled (not with `triggerMode: Tooltip.Manual`); the press of a button
+  below a long press is canceled when the finger is lifted, not when the long press is
+  recognized; nested tooltips both show for the mouse; no rich message, decoration, text
+  style, constraints, theme or haptic feedback (`src/material3/tooltip/Tooltip.qml`).
+- **Few texts of the library:** it carries the source's English texts, marked for
+  translation, only where a part needs a name or a tooltip: "Back" and "Close" of
+  `BackButton` and `CloseButton`, "Show menu" of `PopupMenuButton`, "Delete" of the delete
+  button of a `FilterChip`, "Dismiss" of the
+  bottom sheet's drag handle, "Expanded", "Collapsed", "double tap to collapse" and "double tap
+  to expand" of `ExpansionTile` (docs/decisions/0018). The source's "Popup menu", the
+  "Dismiss" of the dialog's and the menu's barrier and the snack bar's "Close" are not
+  added yet. An app sets `Accessible.name` or `text` where it needs them; the snack bar's
+  close icon is named through the button that `closeIconItem` lies in.
+- **No `draggedOpacity`** in `StateLayers` and **no `Shapes.largeTop`**: the Material 3
+  code of the pinned source uses neither (`src/material3/state/statelayers.h`,
+  `src/material3/shape/shapes.h`).

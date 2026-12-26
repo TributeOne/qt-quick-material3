@@ -1,6 +1,6 @@
 {
   "indicator.width": {
     "mode": "normalized",
-    "reason": "The indicator's width at its ends is the port's own, on purpose: 25.6 (0.4 of 64) to 64, where Compose's goes from 0 to 56. README.md, \"Known differences from the original\", Springs with Material 3 Expressive, NavigationBar: \"the indicator grows from 0.4 of its width, the original's least, where Compose's grows from none\"; and \"Motion by springs with Material 3 Expressive\": \"The sizes, colors and places at the ends stay the original's\". The original of both sentences is Flutter's Material library, which the bar is ported from; what this comparison is made against is Compose. Only the course in time is compared."
+    "reason": "The indicator's width at its ends is the port's own, on purpose: 25.6 (0.4 of 64) to 64, where Compose's goes from 0 to 56. docs/known-differences.md, \"Known differences from the original\", Springs with Material 3 Expressive, NavigationBar: \"the indicator grows from 0.4 of its width, the original's least, where Compose's grows from none\"; and \"Motion by springs with Material 3 Expressive\": \"The sizes, colors and places at the ends stay the original's\". The original of both sentences is Flutter's Material library, which the bar is ported from; what this comparison is made against is Compose. Only the course in time is compared."
   }
 }

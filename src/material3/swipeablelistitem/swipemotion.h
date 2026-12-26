@@ -44,8 +44,8 @@ using SwipeVelocity = PointerVelocity;
 // Functions of their arguments alone. Offsets are distances from the closed position toward
 // the side being revealed, never negative; a velocity is toward opening that side, in logical
 // pixels a second. Android's margins are not there: a Qt item has none, so the content's and
-// the reveal layouts' margins of the original are 0 here (README, "Swipeable list item").
-// The states and modes are the numbers of SwipeableListItem.SwipeState and
+// the reveal layouts' margins of the original are 0 here (docs/components.md, "Swipeable list
+// item"). The states and modes are the numbers of SwipeableListItem.SwipeState and
 // ListItemRevealLayout.PrimaryActionSwipeMode, which are those of the original.
 class SwipeMotion : public QObject
 {
@@ -174,7 +174,7 @@ public:
     //   (RL:289-309); margins and paddings at their own size. The original's progress is
     //   (revealed - intrinsic) / (fullWidth - intrinsic) from the children's own widths
     //   (RL:250-312, 255-261, 420-427), so its places jump at E; the full swipe is the same
-    //   (README, "Full swipe from the zone's end").
+    //   (docs/components.md, "Full swipe from the zone's end").
     // The places are on whole device pixels of the layout's screen, laid out at the content's
     // place rounded to them. A child's left edge is where the original's sizes put it,
     // rounded; the room before it, a padding or a gap of two margins, is its own size, rounded,
@@ -185,11 +185,11 @@ public:
     // original's right edge, rounded, as the original's strip is then wider than the content.
     // The original floors each child, margin and gap to device pixels (ints of Android pixels,
     // RL:141, 166-173, 330-345) and leaves the remainder between the last child and the
-    // content (README, "Swipeable list item"). Here no edge, no gap and no room at an end goes
-    // back while the content moves on, up to the open place and its overshoot nothing steps
-    // by more than a device pixel while the content moves by one, and beyond, across E too, by
-    // more than its rate toward the full swipe's place plus one. At rest (closed, open, the
-    // full swipe) with sizes in whole logical pixels both give the same places.
+    // content (docs/components.md, "Swipeable list item"). Here no edge, no gap and no room at an
+    // end goes back while the content moves on, up to the open place and its overshoot nothing
+    // steps by more than a device pixel while the content moves by one, and beyond, across E too,
+    // by more than its rate toward the full swipe's place plus one. At rest (closed, open, the full
+    // swipe) with sizes in whole logical pixels both give the same places.
     Q_INVOKABLE static QList<qreal> childPlaces(const QList<qreal> &widths,
                                                 const QList<qreal> &leftMargins,
                                                 const QList<qreal> &rightMargins,

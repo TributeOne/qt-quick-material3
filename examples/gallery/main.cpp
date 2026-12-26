@@ -43,7 +43,7 @@ int main(int argc, char *argv[])
 #endif
     // This project's style, and no fallback style on purpose: a control that is not ported
     // yet shows up as Qt's Basic one, which keeps visible what is missing. An app sets
-    // QQuickStyle::setFallbackStyle("Material") here instead (README.md).
+    // QQuickStyle::setFallbackStyle("Material") here instead (docs/components.md).
     QQuickStyle::setStyle(QStringLiteral("Material3"));
 
     QQmlApplicationEngine engine;

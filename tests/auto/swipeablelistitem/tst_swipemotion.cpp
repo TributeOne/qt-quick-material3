@@ -300,8 +300,8 @@ void tst_SwipeMotion::sharesGoOnUpToTheOvershoot()
 
 // Beyond the open place and its overshoot, E = 136 + 16 = 152, every child goes linearly from
 // its width at E, as the share lays it out there, to the original's full swipe, with
-// progress = (revealed - E) / (400 - E) (README, "Full swipe from the zone's end"). At E the
-// share is 152 / 136: the first child 71.53 wide, the last one 71.53 and the 0.94 that the
+// progress = (revealed - E) / (400 - E) (docs/components.md, "Full swipe from the zone's end"). At
+// E the share is 152 / 136: the first child 71.53 wide, the last one 71.53 and the 0.94 that the
 // margins, at their own width, leave of the share.
 void tst_SwipeMotion::primaryChildGrowsBeyond()
 {
@@ -327,8 +327,8 @@ void tst_SwipeMotion::primaryChildGrowsBeyond()
 // The app's buttons, 64 wide with 2 at each side, on a content 430 wide at the ratio 3, around
 // E = 152 (456 device pixels) and at the full swipe (1290): the places in device pixels as
 // (x, width, icon) triples. The original jumps from 456 to 457, the primary child from 214 to
-// 251 and the other one from 214 to 182, its icon from 1 to 0.94 (README, "Full swipe from the
-// zone's end"); here each moves by a device pixel at most.
+// 251 and the other one from 214 to 182, its icon from 1 to 0.94 (docs/components.md, "Full swipe
+// from the zone's end"); here each moves by a device pixel at most.
 void tst_SwipeMotion::fullSwipeContinuesFromTheZonesEnd_data()
 {
     QTest::addColumn<int>("primaryIndex");

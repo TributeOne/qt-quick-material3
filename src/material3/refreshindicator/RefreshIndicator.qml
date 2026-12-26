@@ -53,7 +53,7 @@ import Material3
 // - scrolling: whether the list moves, under the finger or by itself.
 //
 // Such a scroller may stretch the list at its start only while allowsStretch is true: not before
-// the circle is armed (:542-551). README.md has the example for one that is known.
+// the circle is armed (:542-551). docs/components.md has the example for one that is known.
 //
 // Assistive technology: the circle is a progress bar named semanticsLabel. Neither the source nor
 // this file gives it a way to refresh: an app that wants one offers a button that calls show().

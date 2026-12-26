@@ -181,7 +181,7 @@ private:
 //   (TouchRecord in swipearea.cpp) did not see as an event of the window itself: the area
 //   cannot give such a press again.
 // An app's scroller that holds presses itself is told to hand the row's press over at once
-// (pressAtOnce in the README): the row has it at once, only the item inside it waits.
+// (pressAtOnce in docs/components.md): the row has it at once, only the item inside it waits.
 //
 // An item inside the row that keeps the grab itself keeps it. A Switch or a Slider in the
 // content keeps its sideways drag, with a finger and with a mouse: it keeps the grab before the

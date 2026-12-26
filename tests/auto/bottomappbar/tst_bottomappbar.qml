@@ -246,7 +246,7 @@ TestCase {
         compare(stage.pressesBelow, 1);
     }
 
-    // The typical uses of the bar (README.md): what is in it gets its presses
+    // The typical uses of the bar (docs/components.md): what is in it gets its presses
     function test_uses() {
         const root = testCase.Window.contentItem;
         const row = createTemporaryObject(rowBarComponent, root) as ButtonBar;

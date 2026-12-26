@@ -905,7 +905,8 @@ TestCase {
         SignalSpy {}
     }
 
-    // A bar with its constraints in the declaration, as README.md shows them, and in a binding
+    // A bar with its constraints in the declaration, as docs/components.md shows them, and in a
+    // binding
     Component {
         id: declaredConstraintsComponent
 

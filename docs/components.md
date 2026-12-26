@@ -1,0 +1,1455 @@
+# Components and controls
+
+What the project has, as the table of its state, then the components one by one, the controls
+that are not ported yet and the components from another origin.
+
+| Part | State |
+|---|---|
+| The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
+| Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `FilterChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`: extra types named like the original's widgets, see [Components](#components) |
+| `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
+| Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
+| Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
+| Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
+| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` have their Expressive form, ported from the original: see [Components](#components). `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" under [Components](#components), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
+| Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library: see [Components from another origin](#components-from-another-origin) |
+| Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
+| Gallery | One page per subject in `examples/gallery` |
+
+### Components
+
+The components are extra types of `import Material3`, named like the widgets of the
+original and built on Qt's templates, so they behave like Qt's controls: `clicked()`,
+`enabled`, `text`, `icon.name`, `checked`, focus and keyboard are Qt's. Every other
+property has the original's name, meaning and default
+([decision 0015](decisions/0015-extra-types-named-after-the-original.md)). Each file
+documents its properties and names the lines of the source its values come from.
+
+```qml
+import QtQuick
+import Material3
+
+Column {
+    FilledButton { text: qsTr("Save"); icon.name: "add"; onClicked: console.log("save") }
+    FilledButton { text: qsTr("Later"); tonal: true }
+    OutlinedButton { text: qsTr("Cancel") }
+    TextButton { text: qsTr("Details") }
+    IconButton {
+        variant: IconButton.FilledTonal
+        tooltip: qsTr("Bookmark")           // shown by the mouse or a long press; the name
+        icon.name: "bookmark_border"
+        selectedIcon: "bookmark"
+        checkable: true
+    }
+
+    ListTile {
+        width: 360
+        title: qsTr("Title")
+        subtitle: qsTr("Supporting text")
+        leading: Icon { name: "person" }
+        onClicked: console.log("tapped")
+    }
+    SwitchListTile { width: 360; title: qsTr("Notifications"); checked: true }
+    CheckboxListTile { width: 360; title: qsTr("Downloads"); onToggled: console.log(checked) }
+    RadioListTile {
+        width: 360
+        title: qsTr("High")
+        checkable: false                     // the app's model chooses: a tap only asks
+        autoExclusive: false
+        checked: settings.quality === "high"
+        onClicked: settings.askFor("high")
+    }
+    Divider { width: 360; indent: 16 }
+
+    SegmentedButton {
+        id: range
+        selected: [0]                        // indices; the app owns the selection
+        onSelectionChanged: selection => range.selected = selection
+        ButtonSegment { label: qsTr("Day") }
+        ButtonSegment { label: qsTr("Week") }
+    }
+
+    LinearProgressIndicator { width: 360; value: 0.4 }
+    CircularProgressIndicator { indeterminate: true }
+}
+```
+
+- A button is its tap target: where the theme pads tap targets (phones) it is at least
+  48 high and wide, and its `background` is the smaller container. The colors of the
+  original's `styleFrom` are properties (`foregroundColor`, `backgroundColor`, ...), and
+  `OutlinedButton` also takes `sideColor`, the color of its outline in every state.
+  A label too long for its button wraps into lines and the button grows, as in the
+  original; `elide: Text.ElideRight` on `TextButton`, `FilledButton` or `OutlinedButton`
+  makes it one line ending in an ellipsis instead. Their icon stands before the label;
+  `iconAlignment: TextButton.End` (`FilledButton.End`, `OutlinedButton.End`), the original's
+  `IconAlignment.end`, puts it after the label, with the paddings unchanged.
+- **TextButton, FilledButton, OutlinedButton with Material 3 Expressive:** under
+  `Theme.styleVariant: Theme.Material3Expressive` the three have the original's Expressive
+  defaults (origin: `material_ui`, `generated/text_button_defaults_m3e.g.dart`,
+  `filled_button_defaults_m3e.g.dart`, `filled_tonal_button_defaults_m3e.g.dart`,
+  `outlined_button_defaults_m3e.g.dart`). With `Theme.Material3` none of the following has
+  an effect, and the buttons are what they were.
+
+  ```qml
+  Column {
+      Theme.styleVariant: Theme.Material3Expressive
+
+      FilledButton { text: qsTr("Save"); sizeVariant: ButtonSizeVariant.Medium }
+      OutlinedButton { text: qsTr("Cancel"); shapeVariant: ButtonShapeVariant.Square }
+      FilledButton { text: qsTr("Bold"); tonal: true; checkable: true }
+  }
+  ```
+
+  - `sizeVariant` is the original's `ButtonStyle.sizeVariant`: `ButtonSizeVariant.XSmall`,
+    `Small` (the default), `Medium`, `Large` or `XLarge`. The container is at least 32, 40,
+    56, 96 or 136 high and 64 wide; the padding at the left and the right is 12, 16, 24, 48
+    or 64, the same with an icon, with none above and below; the icon is 20, 20, 24, 32 or
+    40 and stands 4, 8, 8, 12 or 16 from the label; the label has the text style
+    `labelLarge`, `labelLarge`, `titleMedium`, `headlineSmall` or `headlineLarge`. The
+    paddings and the gap do not follow the text scale, as they do with Material 3.
+  - `shapeVariant` is the original's `ButtonStyle.shapeVariant`: `ButtonShapeVariant.Round`
+    (the default, a stadium) or `ButtonShapeVariant.Square` (a rounded rectangle with
+    corners of 12, 12, 16, 28 or 28 by the size).
+  - A pressed button is a rounded rectangle with corners of 8, 8, 12, 16 or 16. The
+    container goes from one shape to the next over 200 ms, the outline and the shadow with
+    it, as the original's `Material` does; the state layer has the new shape at once. An
+    app that sets `radius` or single corners on a button's `background` keeps them: the
+    shape of such a button does not follow its state. A `background` of the app's own
+    replaces the container altogether.
+  - `checkable` makes a `FilledButton` or an `OutlinedButton` a toggle button, the
+    original's `isSelected`, with `checked` as its value; a click selects it, as with every
+    checkable button of Qt, where the original leaves that to the app. A toggle button has
+    colors of its own, also while it is not selected, and the selected one has the shape
+    the other shape variant has at rest. A `TextButton` has no such form, as in the
+    original. Assistive technology is told of a button that is selected or not. With
+    `Theme.Material3` a checkable button looks like a plain one and is what Qt Quick
+    Controls makes of it, for assistive technology too, as before.
+  - The density is the standard one and the tap target is padded on every platform,
+    whatever `Theme.visualDensity` and `Theme.tapTargetSize` are: a button is at least 48
+    high also on the desktop.
+  - The colors: the disabled fill is `onSurface` at 10 %, and a disabled `TextButton` has
+    it too; a `FilledButton` has no shadow under a mouse; an `OutlinedButton` has its label
+    in `onSurfaceVariant` and its outline in `outlineVariant` in every state, 1, 1, 1, 2 or
+    3 wide by the size. The properties for colors hold as with Material 3.
+  - Which buttons inside other components follow the theme: the buttons of a
+    `DialogButtonBox` and the action of a `SnackBar` do, as in the original. The segments of
+    a `SegmentedButton` and the buttons of the toolbars of a text selection stay Material 3,
+    as the original keeps them.
+- **IconButton with Material 3 Expressive:** under `Theme.styleVariant:
+  Theme.Material3Expressive` the four kinds have the original's Expressive defaults (origin:
+  `material_ui`, `generated/icon_button_defaults_m3e.g.dart`,
+  `filled_icon_button_defaults_m3e.g.dart`, `filled_tonal_icon_button_defaults_m3e.g.dart`,
+  `outlined_icon_button_defaults_m3e.g.dart`). With `Theme.Material3` none of the following
+  has an effect, and the button is what it was.
+
+  ```qml
+  Row {
+      Theme.styleVariant: Theme.Material3Expressive
+
+      IconButton { icon.name: "add"; variant: IconButton.Filled; sizeVariant: ButtonSizeVariant.Medium }
+      IconButton { icon.name: "edit"; iconButtonWidth: IconButtonWidthVariant.Wide }
+      IconButton {
+          icon.name: "bookmark_border"; selectedIcon: "bookmark"
+          variant: IconButton.Outlined; shapeVariant: ButtonShapeVariant.Square; checkable: true
+      }
+  }
+  ```
+
+  - `sizeVariant` is the original's `ButtonStyle.sizeVariant`, the same five values as for
+    the label buttons, `Small` the default. The container is 32, 40, 56, 96 or 136 high and
+    the icon 20, 24, 24, 32 or 40; the padding above and below is 6, 8, 16, 32 or 48.
+    `iconSize` follows the size unless the app sets it.
+  - `iconButtonWidth` is the original's `ButtonStyle.iconButtonWidth`:
+    `IconButtonWidthVariant.Narrow`, `Standard` (the default) or `Wide`. It gives the padding
+    at the left and the right, and so the container's width:
+
+    | | XSmall | Small | Medium | Large | XLarge |
+    |---|---|---|---|---|---|
+    | `Narrow`: padding, width | 4, 28 | 4, 32 | 12, 48 | 16, 64 | 32, 104 |
+    | `Standard` | 6, 32 | 8, 40 | 16, 56 | 32, 96 | 48, 136 |
+    | `Wide` | 10, 40 | 14, 52 | 24, 72 | 48, 128 | 72, 184 |
+
+  - `shapeVariant`, the pressed shape, the shape of the selected toggle button and the way
+    from one shape to the next are those of the label buttons above, with the same corners
+    by the size; a `radius` the app sets on the `background` stays.
+  - `checkable` and `checked` are the original's `isSelected` in both levels: a button that
+    is not checkable is a plain one (`isSelected: null`), with the colors of a plain one.
+    The toggle button has other colors than with Material 3: the filled kind is
+    `surfaceContainer` with `onSurfaceVariant` while not selected, the tonal kind
+    `secondary` with `onSecondary` while selected and as a plain one else; the standard and
+    the outlined kind keep theirs. The disabled fill is `onSurface` at 10 %, where Material 3
+    has 12 %. The outlined kind's outline is `outlineVariant` in every state but selected,
+    1, 1, 1, 2 or 3 wide by the size, and its state layer is the icon's color at 10 % while
+    pressed and while focused. `color` and `disabledColor` hold as with Material 3.
+    Assistive technology is told the same in both levels.
+  - The tap target is padded on every platform, whatever `Theme.tapTargetSize` is; the
+    density is the standard one, as with Material 3.
+  - The ripple of a toggle button keeps the color the press began with, as in the
+    original; with Material 3 it follows the button's color while it runs, as before.
+  - Every `IconButton` follows the theme, also inside other components: the original
+    keeps none of them on Material 3. That holds for `BackButton`, `CloseButton`,
+    `PopupMenuButton`, the close icon of a `SnackBar`, the leading button and the actions
+    of an `AppBar`, the icon buttons an app puts into a `ListTile` or a `SearchBar`, and the
+    "more" button of a text selection's toolbar; the buttons of a `SideSheet` and those in a
+    `ListItemRevealLayout`, which are not the original's, do so too. In its default size
+    such a button measures what it measures with Material 3, but for the padded tap target
+    on the desktop, and shows the pressed shape. Two of them have rules of their own. A
+    `PopupMenuButton` keeps its padding of 8 and its icon of 24 in every `sizeVariant`, as
+    the original gives them to its button itself: only the container's minimum size
+    follows the variant (40 by 40 up to small, 96 by 96 for large). In a
+    `ListItemRevealLayout`, which has no Expressive form in its origin, a button of the
+    default size keeps the measures it has there with Material 3 in both levels, the icon
+    of 20 and a container that is not padded to 48 on the desktop, and takes only the
+    shapes and the colors; a button with another `sizeVariant` or `iconButtonWidth` is the
+    app's and measures what the level gives it.
+- **FloatingActionButton with Material 3 Expressive:** the original then builds the button
+  on its `ButtonStyleButton` with Expressive defaults (origin: `material_ui`,
+  `generated/fab_defaults_m3e.g.dart`). The padding is 16 at both ends, with and without an
+  icon, where Material 3 has 20, and 16 before an icon; the label has the text style
+  `titleMedium`; the state layer is the foreground color, the app's `foregroundColor` too,
+  at 10 % while pressed, 8 % while hovered and 10 % while focused, and the press has no
+  second color under its ripple; the shadow has the color scheme's `shadow`; the icon's
+  color follows a change over 200 ms as the label's does. The height of 56, the corners of
+  16 in every state, the elevations, the tap target of the theme and the look of a disabled
+  button are those of Material 3. It has no `sizeVariant` and no `shapeVariant`: the
+  original's has neither.
+- **FloatingActionButton:** the original's extended form, `icon.name` with `text` or a
+  `text` alone, 56 high on every platform, with a shadow that a mouse raises. Its label is
+  one line whatever the width, and a disabled one looks like an enabled one, as in the
+  original. The app places it. The original's default place is 16 from the edges, above the
+  window's lower inset and above a fixed `SnackBar`, whose height is 0 while it is closed:
+
+  ```qml
+  FloatingActionButton {
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      anchors.rightMargin: 16 + parent.SafeArea.margins.right
+      anchors.bottomMargin: 16 + Math.max(parent.SafeArea.margins.bottom, snackBar.height)
+      icon.name: "add"
+      text: qsTr("Create")
+  }
+  ```
+
+  Above a bottom bar only the part of the inset counts that the bar does not cover, above
+  the on-screen keyboard none of it. A floating `SnackBar` does not move the button in the
+  original; it is shown above it.
+- **SegmentedButton:** its segments are `ButtonSegment` declarations (`label`, `iconName`,
+  `enabled`), told apart by their index. A segment has a label, an icon or both; one without
+  a label shows its icon alone, or after the check while selected, and its `tooltip` is its
+  name for assistive technology. `selected` is a list of indices that the app
+  owns: a tap only asks for a new one with `selectionChanged(selection)`, by the
+  original's rules (`multiSelectionEnabled`, `emptySelectionAllowed`). The selected
+  segment shows a check (`showSelectedIcon`, `selectedIconName`); `enabled: false`
+  disables the whole button. A segment's `tooltip` shows over it, and its
+  `buttonObjectName` is the `objectName` of its button, for tests. Every segment is as
+  wide as the widest, and a width given to the button is split equally. A label that does
+  not fit wraps, and the segments grow with it; where a height given to the button is too
+  low for its lines, what reaches beyond the outline is cut there, as in the original. Not
+  ported: the vertical direction, and the outline in two colors where only some segments
+  are disabled.
+- **FilterChip:** the original's flat filter chip. `text` is its label and `checked` the
+  original's `selected`; it is `checkable` from the start, so a tap toggles it and
+  `toggled()` tells of it, where the original only calls `onSelected` and leaves the change
+  to the app. A selected chip shows a check mark before its label and grows by its room
+  (`showCheckmark`). `avatar` is an item before the label, an `Icon` for example, which gets
+  the chip's size and color for icons; the check mark of a selected chip is then drawn over
+  it. `tooltip` shows a tooltip over the chip. `enabled: false` is the original's chip
+  without `onSelected`. Several chips stand in a `Wrap` or a row of the app's. A chip that
+  is given a size keeps the container it wants, in its middle, as the original's does, and
+  only one that is given less has a smaller one, with its label cut. A selected chip has a
+  slight shadow while a pointer presses it, as the original's has. Not ported:
+  `FilterChip.elevated`, and the properties for other colors, shapes and paddings of the
+  label.
+
+  With Material 3 Expressive (origin of the springs: Compose Material 3, `Chip.kt`) the room
+  of the check mark or the avatar and the room of the delete icon open by the fast spatial
+  spring and close by the default effects spring, in the place of the 150 ms of the
+  original's drawers, and what is in them fades in by the slow effects spring and out by the
+  fast effects spring, which the original does not have. With the expressive scheme a chip
+  that is selected is a little wider than it will be for a moment. The check mark is still
+  drawn stroke by stroke, as the original draws it.
+
+  `deletable: true` is the original's chip with `onDeleted`: it has a delete icon after its
+  label (`deleteIcon`, an icon's name, "clear" by default), and the end of the chip is a
+  button of its own. A tap there, at any height of the chip, tells `deleted()` and neither
+  toggles nor clicks the chip; what a deletion does is the app's. The Tab key reaches the
+  delete button after the chip, and Space, Return and Enter delete there.
+  `deleteButtonTooltipMessage` ("Delete" by default) is that button's tooltip and its name
+  for assistive technology; with an empty message the button has no tooltip and is named
+  "Delete". A disabled chip keeps the icon, cannot be deleted and shows no tooltip of the
+  delete button.
+
+  ```qml
+  Wrap {
+      spacing: 8
+
+      FilterChip {
+          text: qsTr("Albums")
+          checked: true
+      }
+
+      FilterChip {
+          text: qsTr("On this device")
+          avatar: Icon {
+              name: "download_done"
+          }
+          onToggled: library.onlyLocal = checked
+      }
+
+      FilterChip {
+          text: qsTr("Jazz")
+          deletable: true
+          onDeleted: genres.remove(text)
+      }
+  }
+  ```
+- `Divider`, `ListTile` and `LinearProgressIndicator` have no width of their own; give
+  them one. A divider is one logical pixel thick, a `thickness` of 0 is a hairline of one
+  screen pixel ([decision 0016](decisions/0016-divider-thickness.md)).
+- A progress indicator without a value is `indeterminate: true`.
+- An `Icon` in a tile has the tile's icon color unless it sets its own `color`, which wins
+  in every state of the tile.
+- A tile's `title` and `subtitle` are strings; `titleContent` and `subtitleContent` put
+  items in their place (a row of buttons, say), as wide as the room of the texts and
+  placed by their `baselineOffset`. On a `ListTile`, `titleTextStyle` and
+  `subtitleTextStyle` take a style of `Theme.textTheme` for font and line height (the
+  color stays the tile's), and
+  `titleElide`, `subtitleElide`, `titleMaximumLineCount` and `subtitleMaximumLineCount`
+  cut the texts, which wrap by default: the overflow and maxLines of a `Text` that an app
+  gives the source as its title or subtitle. `interactive: false` on a `ListTile` or an
+  `ItemDelegate` makes a row that only shows something: enabled colors, but no tap, focus or state. A press on such a
+  row goes to what lies behind it, in a list to the list. The texts of a tile, and of an
+  `ItemDelegate`, go over to their new color in 200 ms when it is selected or enabled, or no
+  longer; the icons change at once, as in the source. A delegate that a view with `reuseItems`
+  gives to another row, or that gets another title, shows the new color at once.
+- `dimmed: true` on a `ListTile` is the source's `enabled: false`: the row looks disabled and
+  takes no tap, while a button in it works. Qt's `enabled: false` takes the button along.
+- A `Label` as `leading` or `trailing` of a `ListTile` has `leadingAndTrailingTextStyle`,
+  `labelSmall` by default, in the color of the subtitle, unless the app gave it a font or a color
+  of its own.
+- `Switch` and `SwitchListTile` are the source's switch with its motion: the thumb goes to
+  the other side and can be dragged there, a held press grows it, and a press, a mouse and
+  the keyboard focus show the circle around it. The switch in a tile is a whole switch; a tap
+  beside it toggles it too. A `Switch` inside a delegate of a `ListView` with `reuseItems`
+  shows the way to the value of its new row unless the delegate calls its `settle()` in
+  `ListView.onReused`; a `SwitchListTile` that is the delegate does that itself. Icons in the
+  thumb are not ported.
+- **Switch with Material 3 Expressive** (origin of the springs: Compose Material 3,
+  `Switch.kt`): the thumb goes to the other side by the fast spatial spring, in the place
+  of the 300 ms along the original's curve, and its size goes from what it is to that of
+  its end by the same spring, in the place of the stretch over 34 by 22. With the
+  expressive scheme the thumb goes a tenth of its way beyond the end, and is that much
+  larger or smaller there, before it rests; with the standard scheme hardly at all. A
+  drag stays the pointer's, and the spring takes the thumb from where it is let go, its
+  size from the 28 of a thumb that is held.
+
+  ```qml
+  Switch {
+      Theme.styleVariant: Theme.Material3Expressive
+  }
+  ```
+- **CheckBox with Material 3 Expressive** (origin of the springs: Compose Material 3,
+  `Checkbox.kt`; also `CheckboxListTile`): the mark is drawn by the default spatial spring
+  from the begin of the way, in the place of the second half of the 200 ms, and not beyond
+  its end; the fill, the side and the mark's color go between those of the original's two
+  states by the default effects spring when the box is checked and by the fast one when it
+  is unchecked, in the place of the first quarter and the first half; a box that is
+  unchecked keeps its mark for 100 ms while that fades, where the original's is gone at
+  once. Between the check and the dash the one is drawn back and the other drawn, the
+  original's way, by the default spatial spring over its two halves, also from the dash to
+  the check, which the original shows at once. A disabled box has its fill and its side at
+  once. The shrinking of the box by a pixel on its way and the reaction stay on the
+  original's 200 ms.
+- **RadioButton with Material 3 Expressive** (origin of the springs: Compose Material 3,
+  `RadioButton.kt`; also `RadioListTile`): the dot's radius goes between none and the
+  original's 4.5 by the fast spatial spring, beyond 4.5 on its way with the expressive
+  scheme and never below none, and the color of the ring and the dot between those of the
+  two states by the default effects spring, at once while the button is disabled; both in
+  the place of the 200 ms.
+- **TabBar with Material 3 Expressive** (origin of the springs: Compose Material 3,
+  `TabRow.kt` and `Tab.kt`): the indicator's left end and its width go, each on its own, by
+  the default spatial spring from what is shown to where the original's indicator rests
+  below the chosen tab, in the place of the 300 ms and of the original's way between
+  (linear, or elastic with one end ahead); with the expressive scheme the indicator goes a
+  little beyond its rest. The color of the tab that is chosen comes by the default effects
+  spring, that of the tab that was goes by the fast one, each tab from the color it has. A
+  bar that scrolls goes to the original's place for the tab by the default spatial spring,
+  from rest, and not beyond its ends. Another tab chosen on the way bends the indicator
+  and the colors without a step. The pages of a `TabBarView` keep their 300 ms, and while
+  a finger moves them the bar shows the original's indicator for their place. At rest the
+  bar is that of Material 3.
+- **Menu with Material 3 Expressive** (origin of the springs: Compose Material 3,
+  `Menu.kt`; so also the menu of a `PopupMenuButton`): the time by which the original's
+  surface grows from its corner and its entries come is the fast spatial spring's, in the
+  place of the 300 ms, and the opacity of the surface the fast effects spring's, in the
+  place of the first third of that time. Compose scales its menu from 0.8; here the
+  original's growth has that spring, kept within the menu's size, so nothing is seen beyond
+  it. Closing begins at once, without the original's 100 ms. `opened()` comes when the
+  springs rest, `closed()` when nothing of the menu is seen any more.
+- **SnackBar with Material 3 Expressive** (origin of the springs: Compose Material 3,
+  `SnackbarHost.kt`; so also the bar of a `SnackBarMessenger`): the share of its height by
+  which the fixed bar rises and the floating bar is uncovered is the fast spatial spring's,
+  kept within the bar, and the opacity of the floating bar the fast effects spring's, both
+  in the place of the 250 ms. Compose scales its bar from 0.8; here the original's rise has
+  that spring. The fixed bar does not fade, and the box of a floating bar that leaves keeps
+  its height, as in the original. A bar shown again while it leaves goes on from where it
+  is.
+- **Tooltip with Material 3 Expressive** (origin of the spring: Compose Material 3,
+  `Tooltip.kt`): the opacity is the fast effects spring's, in the place of the 150 ms in and
+  the 75 ms out. Compose also scales its tooltip from 0.8 by the fast spatial spring; the
+  original's has its size at once, and so has this one.
+- **TextField and MultilineTextField with Material 3 Expressive** (origin of the springs:
+  Compose Material 3, `internal/TextFieldImpl.kt`): the label goes between the original's
+  two places and sizes, and the gap of an outline opens, by the fast spatial spring, a
+  little beyond with the expressive scheme; the border's width goes between 1 and 2 by that
+  spring; the colors of the label and of the border go from the color shown to that of the
+  state by the fast effects spring; the prefix fades by the fast effects spring; all in the
+  place of the 167 ms. The hint has the opacity 1 with the focus and, without it, in an
+  empty field without a label, and none otherwise, and a field with a text does not show
+  it: so it fades by the slow effects spring when an empty field gets
+  the focus or a field without it is emptied, and by the fast one otherwise, in the place
+  of the 20 ms. The border of a disabled field, and of one that becomes enabled, has its
+  color and its width at once.
+- **ListTile with Material 3 Expressive** (origin of the spring: Compose Material 3,
+  `ListItem.kt`; so also `ItemDelegate`, `SwitchListTile`, `CheckboxListTile` and
+  `RadioListTile`): the colors of the title and the subtitle go from the colors shown to
+  those of the state by the default effects spring when the tile is selected or enabled, or
+  no longer, in the place of the 200 ms.
+- **SegmentedButton with Material 3 Expressive** (origin of the springs: Compose Material 3,
+  `SegmentedButton.kt`): when the check of a segment comes or goes, its label, or the icon
+  in its place, goes from where it was to where the original lays it out now by the fast
+  spatial spring, a little beyond with the expressive scheme; the check grows from nothing
+  at its lower left corner by that spring while it fades in by the default effects spring,
+  and is gone at once when it goes; a segment's own icon and the check fade into each other
+  by the default effects spring. The original's segment changes at once. The shape and the
+  sizes of the segments stay those of Material 3. A `SegmentedButton` without a `width` of
+  its own still changes the width of its segments at once when a check comes, as the
+  original does; the label then moves by what is left of its way inside the segment.
+- **SearchBar with Material 3 Expressive** (origin of the springs: Compose Material 3,
+  `internal/TextFieldImpl.kt`, the text field in its search bar): the hint of a bar without
+  the focus that is emptied comes by the slow effects spring, in the place of the 20 ms; one
+  with the focus has its hint back at once. Nothing else of the bar moves by a spring.
+- `Slider` is the source's slider in its look of 2023, the source's default, with Qt's
+  properties. A `stepSize` makes it discrete, with tick marks where they have room and with
+  `label`, a text for the value, above the thumb while it is dragged. `secondaryTrackValue` is
+  a second value, what is buffered of a song for example. `moved()` tells each value a user
+  chooses, `changeEnded()` once the last one, also when a list took the touch in the middle of
+  a drag. While a finger or a mouse is down the thumb stays with it, whatever value the app
+  sets. A range should be a multiple of `stepSize`: else the last step ends before `to`. The
+  label is the slider's name for assistive technology unless the app gives one, so a slider
+  with a label needs an `Accessible.name` ("Volume"). Not ported: the look of
+  `year2023: false`, vertical sliders, `RangeSlider`, `allowedInteraction`,
+  `Slider.adaptive`, other shapes.
+- `TabBar` with its `TabButton`s is the source's `TabBar`, and Qt's in use: `currentIndex`,
+  a `Repeater` of tabs, `TabBar.tabBar` and `TabBar.index`. `variant` chooses
+  `TabBar.Primary` (the default, the indicator below the label) or `TabBar.Secondary` (below
+  the whole tab); `text`, `icon.name` or both make a tab; `scrollable: true` gives the tabs
+  their own widths, begins 52 after the start and rolls to the chosen one. The indicator and
+  the colors move in 300 ms when `currentIndex` changes, not when tabs join or leave. An app
+  that scrolls its lists itself can do so with `contentItem`, a `ListView`: it sets
+  `interactive` to false and writes `contentX`. Pages that are swiped below it: `TabBarView`
+  (see [Components](#components)). With `Theme.Material3Expressive` the indicator, the colors
+  and the scrolling move by springs: see "TabBar with Material 3 Expressive" above. Not
+  ported: indicators of an app's own, `tabAlignment` and the theme of the tabs.
+- `ScrollIndicator` is the source's `Scrollbar` without its presses, and Qt's in use:
+  `ScrollIndicator.vertical: ScrollIndicator {}` in a `ListView` or a `Flickable`. It comes with
+  every movement of the list, also with a `contentY` the app writes, and goes 600 ms after the
+  last one, 1200 ms on iOS; a list whose content fits shows none. An app that scrolls its lists
+  itself may write `active` while it does. It looks as the original's on each platform, and on
+  iOS the thumb becomes shorter past an end. It lies over the list, takes no room in it and
+  keeps out of the window's safe area. **The style shows a bar wherever an app puts one, on
+  every platform.** The original puts one beside a vertical list by itself on the desktop, and
+  none on iOS and Android: an app that wants to be like it leaves the bar out on a phone.
+- `ScrollBar` is the source's `Scrollbar`, seen as a `ScrollIndicator` is and taken by its
+  thumb, with a mouse or a finger. On the desktop the thumb shows the mouse and the drag by
+  its color, and a press beside it scrolls by a page; on iOS it becomes thicker while it is
+  held. On Android it is not `interactive` unless the app says so, as in the source. `policy:
+  ScrollBar.AlwaysOn` is the source's `thumbVisibility`, and `trackVisibility: true` gives
+  such a bar its track. A bar that is not seen takes no press, and a mouse near its place
+  brings it back. The drag also moves a list that is not `interactive` because the app scrolls
+  it itself: such a scroller hears of it by a `contentY` it has not written, with the press,
+  and lets go. `stepSize`, `snapMode`, `increase()` and `decrease()` are Qt's. On the desktop
+  assistive technology finds the bar also while it is not seen; it reads its value and sets
+  it, 0 at the start of the list and 100 at its end. On iOS and Android it is
+  `Accessible.ignored`, as the original tells nothing of it; an app may set that to false.
+  There is no `ScrollView` of the style yet: Qt's Basic one keeps Basic's bars unless the app
+  sets `ScrollBar.vertical` on it. Not ported: `thickness`, `radius`, `scrollbarOrientation`,
+  the theme of the bar.
+- `CheckBox` and `CheckboxListTile` are the source's check box with its animations, the
+  error colors (`isError`) and `tristate`; the tile places the check box at the end
+  (`controlAffinity`, `CheckboxListTile.Leading` puts it at the start), and the tile takes
+  every tap, on the check box too. A `CheckBox` draws the box only: its `text` is its name
+  for assistive technology and is not shown, unlike that of the `CheckBox` of Qt Quick
+  Controls, whose place it takes in a file that imports `Material3`. For a box with a
+  label use `CheckboxListTile`. With `Theme.Material3Expressive` the mark and the colors move
+  by springs: see "CheckBox with Material 3 Expressive" above.
+- `RadioButton` and `RadioListTile` are the source's radio button, whose ring fills with a dot
+  when it is chosen; the tile has the radio button at the start (`controlAffinity`,
+  `RadioListTile.Trailing` puts it at the end) and takes every tap. A `RadioButton` draws no
+  `text`, as a `CheckBox`. There are two ways to choose. Qt's: the radio buttons with one
+  parent, or with one `ButtonGroup.group`, let one of them be checked, and `toggled()` tells
+  it. Or the app's model chooses, as in the example above: with `checkable: false` and
+  `autoExclusive: false` a tap gives `clicked()` and nothing else, also one on the chosen
+  button; the dot moves when the `checked` the app has bound changes, which may be later or
+  never. In a group the arrow keys choose the next or the previous button and the Tab key stops
+  once, as in the source's `RadioGroup`; where the app's model chooses, that takes a
+  `ButtonGroup.group`, and without one every button is a stop. Name the group with
+  `ButtonGroup.group`: a button does not know of a `ButtonGroup` that has it in its list
+  `buttons`, and goes by its parent then. With `Theme.Material3Expressive` the dot and the
+  color move by springs: see "RadioButton with Material 3 Expressive" above. Not ported:
+  `toggleable`, own colors and radii, `radioScaleFactor`, the adaptive constructors.
+- **Card:** the original's elevated card, a surface in `surfaceContainerLow` with the radius
+  12 and the elevation 1 around what is in it (`color`, `radius`, `elevation`). `margin`, 4 on
+  every side, is the room around the surface and part of the card's size; one side is set with
+  Qt's `topInset`, `leftInset`, `rightInset` or `bottomInset`. `padding` is the room inside, 0
+  by default. The card is as high as its one child asks for, so several rows go into a
+  `Column`. It clips nothing, takes no tap, and lets a press that its rows do not take go on to
+  the list it is in. Only the elevated card is ported.
+- **ExpansionTile:** a `ListTile` with an arrow that shows its `content` below it and hides it
+  again, in 200 ms. `content` is one item with everything in it; it is made when the tile opens
+  and goes when it has closed, and the tile makes it as wide as itself. A tap turns `expanded`
+  and gives `toggled()`. With `expandable: false` the app's model has it: a tap gives
+  `clicked()` and nothing else, which is the way for a list, whose rows come and go:
+
+  ```qml
+  Card {
+      width: parent.width
+
+      Column {
+          width: parent.width
+
+          ListTile { width: parent.width; title: qsTr("Album") }
+          ExpansionTile {
+              width: parent.width
+              title: qsTr("Tracks")
+              expandable: false
+              expanded: page.tracksShown
+              onClicked: page.tracksShown = !page.tracksShown
+              content: Column {
+                  Repeater {
+                      model: 12
+
+                      ListTile { required property int index; width: parent.width; title: index }
+                  }
+              }
+          }
+      }
+  }
+  ```
+
+  A tile that is open when it is made shows its content at once. `headerItem` is its `ListTile`:
+  a name or a press action of the app's own for assistive technology is set there, and a test
+  taps it. Not ported: the source's controller, `maintainState`, an item of the app's own in
+  place of the arrow, colors, shapes and paddings as properties.
+- **Wrap:** its children side by side, and in a further line where the width is used up, with
+  `spacing` between two of a line and `runSpacing` between the lines, both 0. Qt's `Flow` has one
+  spacing for both. Right to left with `LayoutMirroring`. A model that only moves rows of a
+  `Repeater` in it calls `forceLayout()` afterwards. Not ported: the alignments, `direction`.
+- A file that sets a property this style adds to one of Qt's controls imports
+  `Material3`; with `import QtQuick.Controls` alone it runs, but qmllint reports the
+  property as missing.
+- The read-only properties whose names end in `Item` (`labelItem`, `iconItem`, ...) are
+  the parts the image comparison measures.
+- **TextField:** the style's `TextField` with the source's `InputDecoration` laid flat on it:
+  `labelText`, `helperText`, `errorText`, `prefixIcon`, `suffixIcon` (icon names), `filled`,
+  `border` (`TextField.Underline`, the default, or `TextField.Outline`), `fillColor`,
+  `prefixText` (a text before the input that is no part of `text`, an "@" say; it shows with
+  the focus or a text), `cursorWidth`, `cursorColor`, `scrollPadding` and `revealEnabled`
+  (see [The on-screen keyboard](using.md#the-on-screen-keyboard)). `placeholderText` is the source's hintText: a hint that does
+  not float. The field takes the width it is given; its implicit width is that of the text
+  or hint plus the paddings. The on-screen keyboard begins with small letters, as the
+  original's does by default; `inputMethodHints` sets something else (`Qt.ImhNone` for a
+  capital at the begin of a sentence). An app that sets other hints and wants small letters
+  adds `Qt.ImhNoAutoUppercase` to them. With `echoMode: TextInput.Password` Qt adds that
+  there are no capitals, no corrections and no suggestions, and on iOS the field is a secure
+  text entry for the system, as the original's is (Qt's own `TextField` is none there). Not
+  with `TextInput.PasswordEchoOnEdit`. With
+  `Theme.Material3Expressive` the label, the border, the hint and the prefix move by springs,
+  in a `MultilineTextField` too: see "TextField and MultilineTextField with Material 3
+  Expressive" above.
+- **MultilineTextField:** the source's `TextField` with more than one line. It has the
+  decoration of `TextField` (`labelText`, `placeholderText`, `helperText`, `errorText`, the two
+  icons, `filled`, `border` with the values of `TextField`, ...) and `minLines` (1) and
+  `maxLines` (0, no limit): without a height of the app's the field is as high as its text
+  between the two, and then the text scrolls. With a height it fills it, the source's `expands`.
+
+  ```qml
+  MultilineTextField { width: parent.width; labelText: qsTr("Description"); maxLines: 4 }
+  MultilineTextField { anchors.fill: parent; border: TextField.Outline; placeholderText: qsTr("Your text") }
+  ```
+
+  `text`, `length`, `readOnly` and `inputMethodHints` are at the field, everything else of the
+  text at `editor`, Qt's `TextArea` (`editor.cursorPosition`, `editor.select()`, `editor.undo()`,
+  `editor.textEdited`). `flickable` scrolls the text and is as large as the part that shows. An
+  app attaches a scroll bar to it, or gives it to a scroller of its own:
+
+  ```qml
+  MultilineTextField {
+      id: field
+
+      ScrollBar { id: bar; parent: field; x: field.width - width; y: field.flickable.y; height: field.flickable.height }
+      Component.onCompleted: field.flickable.ScrollBar.vertical = bar
+  }
+  ```
+
+  The field takes the focus for its editor: `field.forceActiveFocus()`. Tab leaves it, Return
+  begins a line. `Accessible.name` and `Accessible.description` on the field reach the editor,
+  which is the element for assistive technology.
+- **SelectableText:** a text that can be selected and copied but not changed, in the look of a
+  `Label`. It is plain text and wraps. `lineHeight` is the multiple of the font's size, as a style
+  of the text theme has it, not the pixels a `Label` takes. It is Qt's `TextArea`, so
+  `selectedText`, `copy()` and `selectionColor` are there.
+
+  ```qml
+  SelectableText {
+      width: parent.width
+      text: page.lyrics
+      font: Theme.textTheme.bodyLarge.font
+      lineHeight: Theme.textTheme.bodyLarge.lineHeight
+  }
+  ```
+- **SearchBar:** the original's search bar, the pill alone, without the search view: a
+  stadium in `surfaceContainerHigh` with a shadow at the elevation 6, a `leading` item before
+  the text and `trailing` items after it, 56 high. It is a text field itself, so `text`,
+  `placeholderText` (the hint), `accepted()`, `textEdited()`, `inputMethodHints` and the
+  attached `EnterKey.type` work on the bar as on a `TextField`, with the style's cursor,
+  selection and handles. A mouse over the bar shows the ink of the whole bar, and so does a
+  press beside the text's line; a press on the text is the text's. A tap anywhere on the bar
+  but on a button in a slot gives it the focus and is `tapped()`. An `Icon`
+  or `IconButton` in `leading` is `onSurface`, in `trailing` `onSurfaceVariant`, unless it has
+  a color of its own. `constraints` holds the original's limits of its size, by default at
+  least 360 and at most 800 wide and at least 56 high (`constraints.minWidth`, `maxWidth`,
+  `minHeight`, `maxHeight`): it asks for `maxWidth`, takes the width it is given, and is as
+  high as its line and its slots within `minHeight` and `maxHeight`, everything in the
+  vertical middle (`constraints.minHeight: 48` makes a bar of 48). The Tab key goes through
+  what in `leading` takes the focus, the text, then what in `trailing` takes it, and Shift+Tab
+  back; an app's own `Keys` handler on the bar that accepts Tab, or its `KeyNavigation.tab`,
+  keeps the key. For assistive technology it is the editable text of a search, named by its
+  hint while the hint shows.
+
+  ```qml
+  SearchBar {
+      id: searchBar
+
+      width: parent.width
+      placeholderText: qsTr("Search")
+      EnterKey.type: Qt.EnterKeySearch
+      onAccepted: songs.search(searchBar.text)
+
+      leading: Icon {
+          name: "search"
+      }
+      trailing: [
+          IconButton {
+              icon.name: "close"
+              tooltip: qsTr("Clear")
+              onClicked: searchBar.clear()
+          }
+      ]
+  }
+  ```
+
+  With `Theme.Material3Expressive` its hint fades by a spring: see "SearchBar with Material 3
+  Expressive" above.
+- **ItemDelegate:** list rows can be Qt's own `ItemDelegate`: in the style `Material3` it
+  is the row of a one-line `ListTile`, 56 high on touch platforms and 48 on the desktop.
+  `text` and `icon.name` become the title and the leading icon, and `highlighted` shows the
+  selected color. An app may give it its own `contentItem`, and then reads `highlighted`
+  and `enabled` itself for its colors:
+
+  ```qml
+  ItemDelegate { width: ListView.view.width; text: model.name; icon.name: "inbox"; highlighted: ListView.isCurrentItem }
+  ```
+- **Dialogs:** the style's `Dialog`, which `QtQuick.Controls` apps use as before. It is
+  modal, takes the focus and centers itself in the window, over a 32 % scrim with its own
+  fade (`barrierColor` sets another). A tap beside it, when released, or Escape closes it
+  unless `barrierDismissible: false`. While the on-screen keyboard is up it stands in the
+  middle of the room above it and is not higher than that room. `AlertDialog` adds `icon`,
+  `iconColor` and `content`, a text, or `contentContent`, an item in its place (a
+  `TextField`, say). Buttons are children of a `DialogButtonBox` in `footer`, or
+  `standardButtons`. They keep their order on every platform, stand at the end edge 8
+  apart, and stack when they do not fit.
+  `titleTextStyle` takes a style of `Theme.textTheme` for the title.
+- **SimpleDialog:** a `Dialog` with rows to choose from as its children: `SimpleDialogOption`
+  (`text`, `clicked()`), `ListTile`, `RadioListTile` or a `Repeater` of them. Its width goes in
+  steps of 56, and rows that do not fit scroll below the title (`flickable`, for a `ScrollBar`
+  or a scroller of the app's own). A click does not close it, the app does. The arrow keys go from
+  row to row once one has the focus; in a group of radio buttons they choose.
+
+  ```qml
+  SimpleDialog {
+      id: sorting
+
+      title: qsTr("Sort by")
+
+      SimpleDialogOption { text: qsTr("Name"); onClicked: sorting.close() }
+      SimpleDialogOption { text: qsTr("Date"); onClicked: sorting.close() }
+  }
+  ```
+- **BottomSheet:** the source's modal bottom sheet: it rises from the window's bottom edge
+  over a 32 % scrim (`barrierColor`), at most 640 wide, as high as its content up to 9/16
+  of the window or, with `isScrollControlled`, the whole window. `showDragHandle`,
+  `enableDrag` (drag down to close; a list inside that can scroll keeps its own drags),
+  `isDismissible` (a tap on the scrim or Escape closes it), `useSafeArea`,
+  `backgroundColor`. Content is its children, `width: sheet.availableWidth`. With
+  Material 3 Expressive (origin of the springs: Compose Material 3, `BottomSheet.kt`,
+  `ModalBottomSheet.kt`, `SheetDefaults.kt`) it rises by the default spatial spring, a
+  little beyond open with the expressive scheme, where its surface reaches down to the edge,
+  and sinks by the fast effects spring; a sheet that a drag lets go is taken by the default
+  spatial spring with the velocity of the release, up or down, as far as its end and not
+  beyond it, and one that is let go open and at rest stays as it is. The velocity of the
+  release is that of Compose's own tracker, a fit over the last events of the press, and
+  whether the sheet closes is still the original's rule (700 px/s downwards, or below its
+  half), decided with that velocity; the sheet of Material 3 keeps Qt's estimate. The scrim
+  comes and goes by the default effects spring, and
+  goes already while a drag holds the sheet below its half. `opened()` and `closed()` come
+  when the spring rests, later than the 250 and 200 ms of Material 3, and the sheet takes no
+  drag before it is open.
+- **StandardBottomSheet:** the source's standard bottom sheet in its persistent form,
+  `Scaffold.bottomSheet`: a surface at the bottom of the page while the page behind it stays
+  usable. It is an item of the page and no popup: give it the room the sheet may take
+  (`anchors.fill: parent` in the page's content) and declare it after what it lies over. The
+  surface stands at the bottom of that room, in its middle, at most `maxWidth` wide (640,
+  the source's default constraints; `Infinity` for a surface as wide as the room), as high
+  as its content's `implicitHeight` and no higher than the room; only the surface takes the
+  pointer. It has the modal sheet's surface (`backgroundColor`; `radius`, the radius of its
+  upper corners, 28 as the source's default shape and 0 for square corners), no drag
+  handle, no animation and no `close()`, as the source's persistent sheet has none. Content
+  is its children, `width: sheet.availableWidth`. What moves it is a
+  `DraggableScrollableSheet` with `expand: false` as its content: the surface is as high as
+  that sheet is at the moment. Such a sheet is reset when it is back at its initial size, as
+  the source's `Scaffold` resets it: it then follows a new `initialChildSize`, so a resting
+  size that is a share of a height that changes stays right.
+
+  ```qml
+  Page {
+      ListView {
+          anchors.fill: parent
+          model: 40
+          delegate: ListTile {
+              required property int index
+
+              width: ListView.view.width
+              title: qsTr("Row %1").arg(index + 1)
+          }
+      }
+
+      StandardBottomSheet {
+          anchors.fill: parent
+
+          DraggableScrollableSheet {
+              id: draggable
+
+              expand: false
+              initialChildSize: 0.1
+              minChildSize: 0.1
+              snap: true
+
+              Item {
+                  width: draggable.availableWidth
+                  height: draggable.availableHeight
+                  clip: true
+
+                  ListTile {
+                      width: parent.width
+                      title: qsTr("Pull up")
+                      onClicked: draggable.animateTo(1.0, Durations.medium2, Easings.standard)
+                  }
+              }
+          }
+      }
+  }
+  ```
+- **DraggableScrollableSheet:** a sheet at the bottom of its room that a finger drags between
+  sizes. It is the widget of that name in the framework's widgets library, which Material's
+  standard bottom sheet stands on
+  ([decision 0031](decisions/0031-parts-of-the-widgets-library.md)), and it draws nothing
+  itself. Sizes are shares of the room's height: `initialChildSize` (0.5), `minChildSize`
+  (0.25), `maxChildSize` (1.0). With `snap` the sheet goes on to a snap size when the finger
+  lifts, the nearer one after a rest and the next in the finger's direction otherwise:
+  the two ends and what `snapSizes` adds between them, in `snapAnimationDuration` milliseconds
+  or, at 0, at 1600 px/s at least. `expand` (true): the sheet fills its room, which is its
+  own box, and its child lies at the bottom of it; without it the sheet is only as high as
+  its child, a share of its parent's height (its `implicitHeight`). The source's
+  controller is the type itself: `size` and `pixels` say where the sheet is, `animateTo(size,
+  duration, easing)` and `jumpTo(size)` move it, without a snap after them, and end a drag
+  that is on its way: the finger moves nothing more until it has come down again;
+  `reset()` puts it back to `initialChildSize`, which it then follows again. A handler of
+  `sizeChanged()` finds the new `size`, while `pixels` and `availableHeight` are still those of
+  the size before; it may call `jumpTo()`, `reset()` and `animateTo()`. A release counts as a
+  fling within the limits of the source's scroll physics for `Theme.platform`: from 50 to 8000
+  px/s, on iOS from 100 to 8000 and on macOS from 100 to 64000. A sheet that was dragged and
+  finds itself on no snap size, after its room or its ends changed, snaps again. A finger or a
+  pen drags it, and so do two fingers on a touchpad where Qt tells their begin and end, which
+  is macOS; a pressed mouse and a mouse wheel do not, as in the source, so a page for a desktop
+  without such a touchpad gives it a button that calls `animateTo()`. A list inside that can
+  scroll keeps its own drags and its own scrolling.
+  Content is its children, `width: sheet.availableWidth; height: sheet.availableHeight`.
+
+  ```qml
+  DraggableScrollableSheet {
+      id: sheet
+
+      anchors.fill: parent
+      initialChildSize: 0.1
+      minChildSize: 0.1
+      snap: true
+
+      Rectangle {
+          width: sheet.availableWidth
+          height: sheet.availableHeight
+          color: Theme.colorScheme.surfaceContainerLow
+
+          TapHandler {
+              onTapped: sheet.animateTo(sheet.size < 1 ? 1 : 0.1, Durations.medium2, Easings.standard)
+          }
+      }
+  }
+  ```
+- **A dialog or a sheet made when it is opened:** what is written into a `Dialog` or a
+  `BottomSheet` is made with the page, as everywhere in QML; the source builds it when it
+  shows it. Qt's `Loader` makes it at the first opening, which spares a page with many of them:
+
+  ```qml
+  Loader {
+      id: rename
+
+      active: false
+      sourceComponent: Dialog {
+          title: qsTr("Rename")
+      }
+  }
+
+  TextButton {
+      text: qsTr("Rename")
+      onClicked: {
+          rename.active = true;
+          rename.item.open();
+      }
+  }
+  ```
+
+  `sourceComponent` has to be written: a dialog that is simply a child of the `Loader` is made
+  at once. The ids inside cannot be seen from outside; `rename.item` is null before the first
+  opening. It is kept after closing, with what was typed into it; `active: false` removes it.
+- **Menus:** `Menu`, `MenuItem` and `MenuSeparator` are the source's popup menu: a
+  surfaceContainer surface, radius 4, elevation 3, as wide as the widest shown entry
+  rounded up to steps of 56 (112 to 280), 8 from the window's edges. Entries are 48 high
+  with labelLarge and the theme's ink colors. It opens in 300 ms and closes in 100 + 200 ms,
+  and a click beside it closes it and reaches nothing below. `PopupMenuButton` (an
+  `IconButton` with `more_horiz` on Apple platforms, else `more_vert`) opens its entries
+  over its own box, or under it with `position: PopupMenuButton.Under`, aligned to the
+  nearer window edge. With `menuComponent: Menu { ... }` in place of children the menu is
+  made when it is first opened and kept from then on; `menu` is null before. Use it where a
+  page has many of these buttons, such as one in every row of a list. With `Theme.Material3Expressive`
+  a menu opens and closes by springs: see "Menu with Material 3 Expressive" above.
+- **SnackBar:** a short message at the bottom edge of the item it is declared in, fixed or
+  floating, with an optional action and close icon. `open()` and `close()` animate as
+  Material 3 does. It stays `duration` ms after entering unless `persist`, which defaults
+  to true when it has an action. It takes no focus and blocks nothing outside its box.
+  `paused` holds the time while it is true, and the rest runs on afterwards; `actionButton` is
+  the button of the action, for a name of the app's own. With
+  `Theme.Material3Expressive` it comes and goes by springs: see "SnackBar with Material 3
+  Expressive" above.
+- **SnackBarMessenger:** shows messages one after the other, as the original's
+  `ScaffoldMessenger` does. It is declared at the root of a page or a window and takes no place
+  there. `showSnackBar()` takes the properties of a `SnackBar` and returns a handle, a number;
+  `closed(handle, reason)` tells when that message has gone and why
+  (`SnackBarMessenger.Action`, `.Close`, `.Hide`, `.Remove`, `.Timeout`):
+
+  ```qml
+  SnackBarMessenger {
+      id: messenger
+
+      onActionPressed: handle => page.undo(handle)
+  }
+
+  // in a handler of the page
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar({ content: qsTr("Track removed"), actionLabel: qsTr("Undo") });
+  ```
+
+  `hideCurrentSnackBar()` lets the one that is shown leave, `removeCurrentSnackBar()` takes it
+  away at once, `clearSnackBars()` also drops the ones that wait, and `closeSnackBar(handle)`
+  ends one message, shown or waiting. Every message begins with the defaults of `SnackBar`.
+  `snackBar` is the bar itself, null before the first message.
+- **MaterialBanner:** a message with one action or a few that stays until it is answered, at the
+  top of a page. `text` wraps, `leading` is an item before it, and the children are the actions:
+  one stands beside the text, more below it, side by side or, where they do not fit, below each
+  other. The app gives the width and shows and hides it:
+
+  ```qml
+  MaterialBanner {
+      width: parent.width
+      visible: !page.dismissed
+      text: qsTr("The server cannot be reached.")
+
+      leading: Icon { name: "cloud_off" }
+
+      TextButton { text: qsTr("Dismiss"); onClicked: page.dismissed = true }
+      TextButton { text: qsTr("Try again"); onClicked: page.connect() }
+  }
+  ```
+
+  Without an `elevation` it ends in a line (`dividerColor`), with one in a shadow and 10 of room.
+- **RefreshIndicator:** pull to refresh. It lies over a list, takes no press, and brings a circle
+  while the list is pulled down at its start. Let go past two thirds of the way (a sixth of the
+  list's height) it asks for the refresh, and turns until the app calls `finish()`:
+
+  ```qml
+  RefreshIndicator {
+      id: indicator
+
+      anchors.fill: list
+      target: list
+      onRefresh: library.reload()
+  }
+
+  Connections {
+      target: library
+
+      function onReloaded() {
+          indicator.finish();
+      }
+  }
+  ```
+
+  `show()` does the same without a finger, `status` tells where it is, and `displacement`,
+  `edgeOffset`, `color`, `backgroundColor`, `strokeWidth` and `elevation` are the source's. The
+  circle's name for assistive technology is `semanticsLabel`.
+- **TabBarView:** the pages of a `TabBar`, its children, one for each tab. A finger swipes them
+  and the bar goes with it; a tab that is chosen brings its page in 300 ms:
+
+  ```qml
+  TabBarView {
+      bar: tabs
+      anchors { left: parent.left; right: parent.right; top: tabs.bottom; bottom: parent.bottom }
+
+      ArtistList { }
+      Loader {
+          active: TabPage.needed
+          asynchronous: true
+          sourceComponent: AlbumList { }
+      }
+  }
+  ```
+
+  The view gives the pages their size, place and `visible`; only what is seen is visible, never
+  more than two pages. `TabPage.needed` tells a page when to make what is costly in it: as it
+  comes into view, or before that, while nothing moves (`src/material3/tabs/tabpages.h`). It stays
+  true, so a page keeps its place in its list.
+- **Both with a scroller of the app's own:** by themselves they follow Qt's `Flickable`. An app
+  that scrolls with the related project qt-native-extras ([decision
+  0020](decisions/0020-gallery-scrolling-as-a-build-setting.md)) binds what its scrollers
+  tell; the style does not depend on it:
+
+  ```qml
+  ListView {
+      id: list
+
+      PlatformScroller {
+          id: scroller
+
+          target: list
+          pressThrough: true
+          stretchAtStart: indicator.allowsStretch
+      }
+  }
+
+  RefreshIndicator {
+      id: indicator
+
+      anchors.fill: list
+      target: list
+      dragDistance: scroller.dragDistance
+      dragging: scroller.dragging
+      scrolling: scroller.scrolling
+  }
+  ```
+
+  ```qml
+  PageScroller {
+      id: pages
+
+      anchors.fill: parent
+      target: view.flickable
+
+      TabBarView {
+          id: view
+
+          anchors.fill: parent
+          bar: tabs
+          dragging: pages.dragging
+          moving: pages.moving
+          onPagesTaken: pages.goTo(tabs.currentIndex, 0)
+      }
+  }
+  ```
+
+  Another scroller does the same: it sets the Flickable's `interactive` to false, writes its
+  `contentY` or `contentX`, and tells these values as the two files say.
+- **AppBar:** the bar at the top of a page, for `ApplicationWindow.header` or `Page.header`:
+  `toolbarHeight` high, 56 by default (with the window's top inset above it while `primary`;
+  the leading slot stays 56 wide and the title and actions stay in its vertical middle; what
+  reaches beyond the toolbar is cut, neither drawn nor taking taps, as the original's
+  `ClipRect`; a negative height is 0), a `title` in titleLarge (or `titleContent`), a
+  `leading` item and `actions` as
+  its children. With `canPop: true` (the app's route state) and no `leading` it shows a
+  `BackButton`, or a `CloseButton` with `fullscreenDialog: true`, and emits
+  `backRequested()`. The title is centered on iOS and macOS with fewer than two actions.
+  `scrolledUnder`, or a `scrollTarget` Flickable that is scrolled, tints the bar. Icon
+  buttons in it get the bar's icon colors unless they have their own.
+- **BottomAppBar:** the bar at the bottom of a page, for `ApplicationWindow.footer` or
+  `Page.footer`, or placed by the app: 80 high (`barHeight`), in `surfaceContainer`
+  (`color`), with whatever the app puts in. While `primary` the window's insets at the
+  bottom and the sides are added around that. The content's box is 12 and 16 further in
+  (`verticalContentPadding`, `horizontalContentPadding`); an item with
+  `anchors.fill: parent` fills it:
+
+  ```qml
+  footer: BottomAppBar {
+      RowLayout {
+          anchors.fill: parent
+
+          IconButton { icon.name: "menu"; text: qsTr("Menu") }
+          IconButton { icon.name: "search"; text: qsTr("Search") }
+      }
+  }
+  ```
+
+- **NavigationBar:** the bar of an app's main destinations at the bottom, for
+  `ApplicationWindow.footer` or `Page.footer`, a `TabBar` of `NavigationDestination`s: 80 high
+  (`barHeight`), in `surfaceContainer` (`backgroundColor`), every destination as wide as the
+  others with its icon (`icon.name`, `selectedIcon` while chosen) in the middle of a stadium
+  indicator (`indicatorColor`) and its label (`text`) below it. `currentIndex` is the chosen
+  one; a tap, Space, Return or Enter chooses, the arrow keys move the focus. The indicator
+  grows in from the middle in 500 ms. With Material 3 Expressive (origin of the springs:
+  Compose Material 3, `NavigationBar.kt`) it grows by the fast spatial spring, a little
+  beyond its width with the expressive scheme, and fades in and out by the default effects
+  spring, by which the colors of the icon and the label change too, where the original's
+  change at once; with `NavigationBar.OnlyShowSelected` the icon and the label move by the
+  spatial spring and the label fades by the effects spring. `labelBehavior` shows all labels
+  (`NavigationBar.AlwaysShow`), none (`NavigationBar.AlwaysHide`) or the chosen one's
+  (`NavigationBar.OnlyShowSelected`). Each destination has the label as its `tooltip`. While
+  `primary` the window's insets at the bottom and the sides are added around the bar, as with
+  `BottomAppBar`:
+
+  ```qml
+  footer: NavigationBar {
+      id: bar
+
+      NavigationDestination { text: qsTr("Songs"); icon.name: "library_music" }
+      NavigationDestination { text: qsTr("Search"); icon.name: "search" }
+      NavigationDestination { text: qsTr("Queue"); icon.name: "queue_music" }
+  }
+  ```
+
+- **Tooltip:** declared in the item it explains (its `target`), with a `message`. A mouse
+  shows it at once while it rests on the target and hides it 100 ms after it left
+  (`waitDuration`, `exitDuration`); a finger shows it by a long press of 500 ms that does
+  not click the button below, and it stays 1.5 s after the finger is lifted
+  (`showDuration`); `triggerMode: Tooltip.Tap` shows it by a tap, `Tooltip.Manual` only by
+  the mouse or `open()`. A press anywhere hides it (`enableTapToDismiss`), Escape hides
+  every tooltip when nothing with the focus takes the key, and a mouse shows one at a
+  time. It lies 24 below the target's center, above where there is no room, 10 from the
+  window's edges, takes no pointer, and fades in in 150 ms and out in 75 ms. The message
+  is the target's `Accessible.description` unless `excludeFromSemantics`. Qt's attached
+  `ToolTip` is not styled and stays Qt's. `IconButton`, `FloatingActionButton`,
+  `PopupMenuButton` ("Show menu"
+  by default), `BackButton` ("Back"), `CloseButton` ("Close"), `ButtonSegment`, `FilterChip` and
+  `NavigationDestination` (its label by default, 42 above it) have a `tooltip` property that
+  shows one. With
+  `Theme.Material3Expressive` it fades by a spring: see "Tooltip with Material 3 Expressive"
+  above.
+- Popups (dialogs, menus, snack bars, tooltips) take the theme of the item they are
+  declared in, see [Theme](using.md#theme).
+- Accessibility comes from Qt's templates: a button has the role of a button and its
+  `text` as its name (an `IconButton` draws no text: its `text`, or else its `tooltip`,
+  is the name, and a tooltip beside a text is the description), a
+  checkable `IconButton` is a button that is selected while checked, a segment of a
+  `SegmentedButton` a button that is selected while its segment is (and, except on iOS,
+  checked, since Qt tells the other platforms only that), named by its label or, without
+  one, its `tooltip`, a `FilterChip` a button that is selected while it is `checked`, told
+  in the same way, with its `tooltip` as description, or as name while it has no text (the
+  delete button of a chip that can be deleted is a button of its own inside it, named by
+  `deleteButtonTooltipMessage`, or "Delete" where that is empty), a
+  `TabButton` and a
+  `NavigationDestination` the role of a tab that is selected in the same way and can be
+  pressed, with "Tab 1 of 3" as the description, a `RadioButton` and a `RadioListTile`
+  the role of a radio button that is checked or not, also where the app's model chooses, the
+  header of an `ExpansionTile` a button whose description says "Expanded" or "Collapsed", any
+  other tile has the role
+  of a list item with its title as name (an `ItemDelegate` its `text`, selected while
+  `highlighted`), a progress indicator the role of a progress bar
+  with its value (an indeterminate one has none), a divider the role of a separator.
+  Apps can set `Accessible.name` and `Accessible.description` on these.
+  Dialogs are the exception: a dialog's name is its `title` and cannot be replaced, and
+  its content is read as a text of its own after the title (see
+  [Known differences](known-differences.md#known-differences-from-the-original)).
+
+### Controls that are not ported yet
+
+The style's `qmldir` names no fallback style, so the app chooses one at run time. Without
+a choice, a control this project has not ported is Qt's Basic one. An app that wants
+Qt's Material style for those sets it as the fallback:
+
+```cpp
+QQuickStyle::setStyle("Material3");
+QQuickStyle::setFallbackStyle("Material");
+```
+
+- Such controls take their colors from Qt's attached type `Material`
+  (`Material.theme`, `Material.accent`, ...), not from `Theme`. The app sets both until
+  the controls it uses are ported.
+- With a static Qt (iOS), the app's QML has to import `QtQuick.Controls.Material`
+  somewhere, so that the plugin of Qt's Material style is linked.
+
+### Components from another origin
+
+A component of Material 3 that Flutter's Material library does not have comes from
+Material's library for Android views, material-components-android, or, where that has none
+either, from the specification's own numbers
+([decision 0025](decisions/0025-parts-the-source-lacks.md)). It is tested against the
+numbers of its origin, which its files name with file and line; it has no picture of an
+original to be compared with, so a wrong reading of the origin shows only in those tests and
+in use. Its page in the gallery has no counterpart in the counter gallery, which lists it
+as not in the original.
+
+| Component | Origin |
+|---|---|
+| `SwipeableListItem`, `ListItemRevealLayout` | material-components-android (its `ListItemLayout`, `ListItemCardView` and `ListItemRevealLayout`), with AndroidX customview (`ViewDragHelper`) and numbers of the Android framework; versions in `cmake/SourcePin.cmake` |
+| `SideSheet` | material-components-android (its `SideSheetBehavior`, `SideSheetDialog` and their resources), with AndroidX customview (`ViewDragHelper`) and the fling velocities of the Android framework; the slops of the drag and the space between the actions from Flutter's framework and Material library; the layout inside the sheet from m3.material.io/components/side-sheets (read 2026-12-19); versions in `cmake/SourcePin.cmake` |
+
+#### Swipeable list item
+
+A row whose content is swiped sideways to reveal buttons
+(`src/material3/swipeablelistitem/SwipeableListItem.qml`). The app gives the content, any item
+(a `ListTile` here), and the buttons of each side in a `ListItemRevealLayout`; the row moves
+the content, lays out and scales the buttons, fades the content toward a full swipe and slides
+to the state at the release. The buttons are the style's own, an `IconButton` here. The sizes
+below, 64 wide, 2 at each side, are those of the original's catalog sample, not of the
+component. The layout gives each button its height and place: 4 from the row's top and
+bottom, as the original's icon buttons keep those insets (60 high in a row 68 high); a height
+an app gives is replaced. A button is drawn as wide and as high as the layout makes it, as the
+original's theme gives its buttons no insets at the sides: an `IconButton` of the default width
+where tap targets are padded (Android, iOS) is drawn 48 wide, not with the 40 wide container
+in the middle of its tap target that it has elsewhere. An `IconButton` takes the icon size 20
+of the original's icon buttons, unless the app gave it a size other than its default (24, and
+with Material 3 Expressive the size of its `sizeVariant`). Under Material 3 Expressive a button
+of the default size keeps these measures, and one with another `sizeVariant` or
+`iconButtonWidth` has those of that level: see "IconButton with Material 3 Expressive" above.
+
+```qml
+import QtQuick
+import QtQuick.Layouts
+import Material3
+
+ListView {
+    model: tracks
+    delegate: SwipeableListItem {
+        id: row
+
+        required property string title
+
+        width: ListView.view.width
+        onSwipeStateChanged: {
+            if (row.swipeState === SwipeableListItem.SwipePrimaryAction) {
+                playNext(row.title)
+                // never leave a row fully swiped: close it, or remove it from the model
+                row.setSwipeState(SwipeableListItem.Closed, null, true)
+            }
+        }
+
+        swipeableItem: ListTile { title: row.title; onClicked: play(row.title) }
+        // each button with a text: its name for assistive technology
+        // revealed by a swipe toward the end, to the right without LayoutMirroring
+        startRevealLayout: ListItemRevealLayout {
+            primaryActionSwipeMode: ListItemRevealLayout.Indirect
+
+            // the primary action: the first button of the start side
+            IconButton {
+                implicitWidth: 64
+                Layout.leftMargin: 2; Layout.rightMargin: 2
+                variant: IconButton.Filled; icon.name: "playlist_play"
+                text: qsTr("Play next")
+                onClicked: playNext(row.title)
+            }
+            IconButton {
+                implicitWidth: 64
+                Layout.leftMargin: 2; Layout.rightMargin: 2
+                variant: IconButton.FilledTonal; icon.name: "queue_music"
+                text: qsTr("Add to queue")
+                onClicked: addToQueue(row.title)
+            }
+        }
+        endRevealLayout: ListItemRevealLayout {
+            // the default: no full swipe on this side
+            primaryActionSwipeMode: ListItemRevealLayout.Disabled
+
+            IconButton {
+                implicitWidth: 64
+                Layout.leftMargin: 2; Layout.rightMargin: 2
+                variant: IconButton.FilledTonal; icon.name: "playlist_add"
+                text: qsTr("Add to playlist")
+                onClicked: addToPlaylist(row.title)
+            }
+        }
+    }
+}
+```
+
+- `primaryActionSwipeMode`: `Disabled` stops the content 16 past the buttons; `Indirect` stops
+  it at the buttons first, and a second swipe, or a slow one past the middle toward the full
+  width, is the primary action; `Direct` goes to the primary action with a fast swipe at once,
+  for a side with one button. The primary button is the first of the start side and the last
+  of the end side.
+- `swipeState` is `Closed`, `Dragging`, `Settling`, `Open` or `SwipePrimaryAction`;
+  `swipeStateChanged()` comes with each change, `activeRevealLayout` says which side is
+  revealed. A handler of `swipeStateChanged()` may call `setSwipeState()`, as the example does:
+  the call waits until every handler has been told of the change and runs right after it (of
+  several such calls in one handler round, the last one). A row that goes from `Open` on one
+  side to `Open` on the other tells no change of the state, only of `activeRevealLayout`.
+- A side that is gone while it is open closes the row at once, to `Closed`: its layout
+  removed, its last button hidden, or the other side's in its place after a change of
+  `LayoutMirroring`. After a slide, and when the row's width or the side's buttons change, an
+  open row rests at the side's width as it is then.
+- A side that is not revealed is invisible: its buttons are not drawn, take no press, and are
+  not in the Tab chain; Qt tells assistive technology that their elements are invisible, which
+  Qt's bridges for macOS and iOS leave out (other platforms are not tested). The app sets
+  nothing on its buttons for that. When a side closes while one of its buttons has the keyboard
+  focus, the focus goes to the content; opening a side moves no focus.
+- At the full swipe (`SwipePrimaryAction`) the content, faded out, is disabled: it takes no
+  press, is not in the Tab chain, and assistive technology finds it invisible.
+- The row clips what is in it: the content moved out of it is neither drawn nor pressed there,
+  as Android's views clip their children by default.
+- The content's container, `surface` while the row is not closed, moves with the content above
+  the buttons, as the original's card lies above its reveal layouts: a side is never narrower
+  than its buttons at their minimum of 6, and the part wider than the gap lies under the
+  container, also below a content that draws nothing. `containerItem` is that container, for
+  measuring and tests; the row has no `background`.
+- A slide moves the content by whole device pixels, as the original's drag helper does: the
+  side is gone in the frame the content arrives, not after the slide's last fractions of a
+  pixel. A drag follows the pointer unrounded.
+- The slides to `Closed` and to `SwipePrimaryAction` end, and the state is stable, in the
+  frame the content arrives on its last pixel, as the original's drag helper stops once it is
+  close enough. Such a slide has the drag helper's nominal time
+  T = min(600, (|dx| / dragRange + 1) * 256) ms, in whole milliseconds (dragRange: the sum over
+  the sides with a layout of its intrinsic width plus 16), along the quintic curve
+  1 - (1 - t / T)^5. The content is at the curve's place rounded to whole device pixels, and the
+  slide ends in the first frame in which that is the end's pixel: the way left,
+  |dx| * (1 - t / T)^5, is below half a device pixel, from t = T * (1 - (2 * dpr * |dx|)^(-1/5))
+  on. That is about 0.67 T for 136 at a device pixel ratio of 1 (272 of 403 ms), about 0.74 T
+  for 400 at 1 (443 of 600 ms) and about 0.74 T for 136 at 3. A tap then reaches the content of
+  a closed row. The slide to `Open` goes beyond the open position before it rests and keeps its
+  full 350 ms: the row is `Settling` until then.
+- `openOvershoot`, true by default, is the slide to `Open` along the original's curve
+  (LIL:130-132), which passes the open position by 9.2 % of the way. False slides to `Open`
+  over the same 350 ms with Material 3's legacy decelerate easing (Android's LinearOutSlowIn),
+  without passing the open position, and ends, `Open`, in the frame the content arrives on its
+  last pixel, as the slides to `Closed` do. The slides to `Closed` and to `SwipePrimaryAction`
+  stay as they are.
+- `setSwipeState(state, layout, animate)` goes to a state. It is also the way to reveal a side
+  from the keyboard or for an assistive tool: an action of the app calls it. The row has no
+  keys of its own, as the original has none.
+- A mouse swipes once it went more than 8 pixels sideways, the original's touch slop, and more
+  sideways than up or down by then: a click with a little jitter stays a click, and a mouse's
+  drag of a list stays the list's. A wheel or a touchpad's sideways scroll does not swipe: the
+  original has no such input, and nothing is ported for it.
+- A `Switch` or a `Slider` in the content keeps its sideways drag, with a finger and with a
+  mouse: it keeps the press before the row's distance is reached. A drag beside it swipes the
+  row.
+- A finger keeps the row only once it went 18 pixels sideways; a slanted move, or one that
+  turns up or down before that, is the list's, which then scrolls. From the start of the swipe
+  on, the row keeps the touch (`keepTouchGrab`). Inside a list scrolled by a scroller that
+  holds presses before it lets an item have them, the app marks the row so that its press goes
+  through at once (in the native toolkit qt-native-extras: `PlatformScroller.pressAtOnce`); the
+  style needs no type of a toolkit for it. A swipe that begins inside a page navigator's back
+  strip at the window's edge is the back swipe, not the row's.
+- A finger's press reaches the content after 100 ms, as an Android view inside a scrolling list
+  shows its press only after the tap timeout: until then the row holds it (and the touch's grab,
+  which a list can still take), then gives it to the window again, which delivers it as ever. A
+  lift before is a tap all the same, the press and the release at once; a swipe, a list's scroll
+  or a canceled touch before the 100 ms drops it, and the content never shows pressed. A finger
+  that goes more than 18 pixels before then in a direction the row does not take (more up or
+  down than sideways, or any way on a row that cannot be swiped) is handed on; one that goes at
+  least as much sideways stays held until it is more than 18 sideways, the row's swipe, or
+  turns, and taps nothing. Handed on, the press goes to the window again past the row's content,
+  which never shows pressed, so that the handlers behind and around the row have it and the
+  moves after it (a bottom sheet's drag, an app's DragHandler). The press given again is not
+  spontaneous (`QEvent::spontaneous()` is false) and carries the finger's press's timestamp, 100
+  ms old by then: an event filter of the window or of the application tells it from a finger's
+  press by that, and one that skips such events sees each press once (at a lift before the
+  timeout the release too is given again, not spontaneous). A press that is itself not
+  spontaneous, one that a scroller around held and gives again, is not held a second time. A
+  mouse's press reaches the content at once. A press on a `Slider` or on the switch of a
+  `Switch` or a `SwitchListTile` in the content reaches it at once too: such a control waits
+  with its pressed look itself and keeps its drag; a press on a `SwitchListTile`'s title waits.
+  A row inside a scroller that hands its press over at once (`pressAtOnce`) has the press at
+  once; only its content waits. A tooltip's long press on a control in the content counts from
+  the finger's press, as an Android view's long press counts from the real press: it shows 500
+  ms after it, takes the press, and the lift clicks nothing. `tapTimeout` sets the time a
+  finger's press is held, in milliseconds: its default of 100 is the original's tap timeout
+  (ViewConfiguration.java:132, TAP_TIMEOUT), and an app may lengthen it (in a scrolling list,
+  for example); the 100 ms above are then its value. The tooltip's long press counts from the
+  finger's press whatever it is.
+
+Known differences from the original:
+
+- **Slop:** a finger's swipe begins after the style's 18 pixels, the distance after which
+  `Switch` and `Slider` begin their drags and which agrees with the scrollers around the row,
+  not after the Android framework's touch slop of 8 dp, which only a mouse has here
+  (`swipearea.h`).
+- **Velocity:** the velocity at the release is Android's `VelocityTracker`'s, as the original's
+  drag helper reads it: the least-squares fit of degree 2 over the places along the row of the
+  last 100 ms of the drag (at most 20 events), by the events' own times, none when the pointer
+  stood still more than 40 ms before the lift. It is in logical pixels a second, the tracker's
+  in device pixels; Qt's own estimate is not used. Below 50 it counts as 0 and it is at most
+  8000 a second, the framework's fling limits. The library's threshold of 500 is device pixels
+  a second on Android, not scaled by the density; the port takes it at the density 3.0 of the
+  emulator it was compared with, 500 / 3, about 167 logical pixels a second (`swipemotion.h`,
+  decision 0025). On other densities the original's threshold in dp varies with the screen;
+  this one is fixed.
+  Where Qt Quick merges the moves of a frame (its touch compression), the tracker gets one
+  sample a frame, that of the last merged event; Android's tracker also adds the historical
+  samples of a batched event.
+- **Pressed delay:** the row holds a finger's press also outside a list, where the original's
+  view asks its parents whether one of them scrolls; rows are made for lists. The press is held
+  from the item, not only its pressed look as on Android, so the item's own handlers wait too;
+  it is given again only when the window had it as an event of its own, of one finger alone;
+  any other press reaches the content at once (`swipearea.h`). Pointer handlers behind the row
+  have the press only when it is given again, after the 100 ms or when the finger strays: a
+  sideways move that the row takes as its drag is the row's, where a handler with the same
+  distance (a side sheet's drag) would otherwise have competed for it. A `TapHandler` in the
+  content that had the finger's first press (one with a `margin` on a small item) may stay
+  pressed after the press is given again, as it does not take its grab back; Qt's own handlers
+  of the style (a tooltip's `PointHandler`) take it back.
+- **Pressed duration:** Android keeps a quickly tapped view pressed for 64 ms after the lift
+  (core/java/android/view/ViewConfiguration.java:75, PRESSED_STATE_DURATION; View.java:18135-18144,
+  18339-18341). Here the press and the release of a tap lifted before the 100 ms come at once: Qt
+  drops the finger's point at its lift, so nothing of it can reach the content later, and a
+  release held back would leave the content's press canceled by Qt's end of the touch. The
+  style's controls show a press and a release in one moment as the source's ink does: the ripple
+  starts and runs out whole (`tests/auto/ink/tst_shorttap.cpp`).
+- **Button edges:** the original floors each child, margin and gap to device pixels and leaves
+  the remainder between the last child and the content; here the boundaries are snapped
+  cumulatively so the strip always ends at the content. The layout is laid out at the
+  content's place on whole device pixels of its screen: each child's left edge is where the
+  original's sizes put it, rounded; each gap, and the room at each end, is its own size,
+  rounded, and grows only where the edge beside it does; the last child ends before the room
+  after it, at the content. No edge, gap or room goes back while the content moves on, up to
+  the open place and its overshoot nothing steps by more than a device pixel while the content
+  moves by one, and beyond it nothing steps by more than its rate toward the full swipe times
+  a device pixel, plus one. At rest, closed, open and fully swiped, with sizes in whole logical
+  pixels, the places are the original's (`swipemotion.h`). During a drag the strip lies on the
+  device-pixel grid only when the offset does: a drag follows the pointer unrounded, and the
+  strip ends at the content's place rounded, within half a device pixel of it. On a phone the
+  offset arrives in device pixels (thirds of a point at 3x), so the strip is on the grid there.
+- **Full swipe from the zone's end:** the original lays its children out by their share up to
+  E, the intrinsic width plus the overshoot of 16 (ListItemRevealLayout.java:326-341), and
+  beyond E (:129-132) lerps from the children's own widths with the progress
+  (revealed - intrinsic) / (full - intrinsic): the primary child toward the rest of the
+  content, the others toward 6 and their icons toward 1 - progress (:250-312). Its places jump
+  at E: with two buttons 64 wide, 2 at each side, on a row 430 wide, at 152 the primary button
+  goes from 71.5 to 83.2 wide and the other from 71.5 to 60.8, its icon's alpha from 255 to
+  241, while the content moves by a device pixel. Here every child goes linearly from its
+  width at E, as the share lays it out there (the last child to the content less the room
+  after it), to the original's full swipe, with the progress (revealed - E) / (full - E):
+  the primary child to the rest, the others to 6, their icons from 1 to 0; margins and
+  paddings stay as they are. The full swipe is the original's. In that example the primary
+  button grows by about 1.24 per unit the content moves (the original 1.20) and the other
+  shrinks by about 0.24 (the original 0.20) (`swipemotion.h`).
+- **No margins:** Qt's items have none, so the content's and the reveal layouts' own margins
+  of the original are 0. A button's `Layout.leftMargin` and `Layout.rightMargin` stand for the
+  margins of a child of the original's reveal layout (`ListItemRevealLayout.qml`).
+- **Hidden buttons:** which buttons count is said by their `visible` while their side is
+  revealed. A closed side is invisible, which makes its buttons invisible too, so a button that
+  an app hides or shows while its side is closed counts as it did until the side is revealed
+  again, and before a side was ever revealed all its buttons count
+  (`ListItemRevealLayout.qml`).
+- **Icons that fade** are those of `IconButton` children; the original fades the icons of
+  every `MaterialButton`.
+- **A drag that is taken away** (a popup, the window) is released here without a velocity,
+  this project's choice: the original's source says nothing of where the content goes then.
+- **Assistive technology:** the original makes each enabled, visible button with a content
+  description a custom action of the content, labelled with it. Qt Quick's `Accessible` has no
+  custom actions, only its fixed ones (press, toggle, increase, ...), so the buttons are
+  reachable only while their side is revealed, as buttons of their own. The specification
+  says: "Swipeable list items should include alternative ways to access hidden actions, such
+  as a more icon." (m3.material.io/components/lists, the guidelines tab, read 2026-12-19). An
+  app must offer the actions in another way too, a menu of the row for example.
+- Not ported yet: the card's shapes by its place in a group (single, first, middle, last;
+  16 when pressed, focused or checked), which the plain Material 3 theme of the original
+  gives; the content's container is square. Not ported: the card's checked and selected
+  color, secondaryContainer: the row is not checkable.
+
+#### Side sheet
+
+A surface at a side edge, 256 wide (`width`, at most 400), in one of the
+library's forms. The standard sheet (`modal: false`, the default) is an item of the page at
+the side edge of its parent, as high as the parent, in `surface` without elevation; it
+starts hidden. With `coplanar` the page shrinks beside it: the sheet gives the room it
+takes as `coplanarMargin`, frame by frame, and the body binds its margin at the sheet's side
+to it. `modal: true` shows it over the window, above a 32 % scrim, in
+`surfaceContainerLow` at the elevation 1 with the corners 16 on its inner side; a tap
+outside and Escape close it (`closePolicy`), it has the focus while it is open and gives
+it back when it closes. `detached` keeps it 16 from every side with all corners 16.
+`sheetEdge` is `SideSheet.EndEdge` (the default: right, and left in a mirrored layout),
+`StartEdge`, `LeftEdge` or `RightEdge`. `open()` and `close()` move it, `opened()` and
+`closed()` say when it got there, `sheetState` is `SideSheet.Hidden`, `Expanded`,
+`Dragging` or `Settling` and `progress` its share of the way. The modal sheet slides in
+and out in 275 ms along the emphasized curve, the standard one as Android's drag helper
+slides (512 ms for the whole way, along a quintic ease-out). It can be dragged toward its
+edge (`draggable`) and goes on to the nearer state, or away with a fast swipe. The scrim
+follows the sheet. `headline` gives it a header with the headline and a close button
+(`showBackButton` adds a back button that emits `backClicked()`), `actions` a bar of
+buttons at its bottom; the content is its children, `width: sheet.availableWidth`:
+
+```qml
+SideSheet {
+    id: filters
+
+    headline: qsTr("Filters")
+    modal: true
+    actions: [
+        FilledButton { text: qsTr("Apply"); onClicked: filters.close() }
+    ]
+
+    ColumnLayout {
+        width: filters.availableWidth
+
+        CheckboxListTile { Layout.fillWidth: true; title: qsTr("Downloaded") }
+    }
+}
+```
+
+With `modal: false` the sheet is an item at the edge of its parent, over what else is in
+the parent. A body that shrinks beside it lies in the same parent and binds its margin at
+the sheet's side to `coplanarMargin`, which grows and shrinks with the sheet frame by frame:
+
+```qml
+Item {
+    anchors.fill: parent
+
+    ListView {
+        anchors.fill: parent
+        anchors.rightMargin: details.coplanarMargin   // the sheet's side; mirrored layouts
+                                                      // mirror the anchors as well
+    }
+
+    SideSheet {
+        id: details
+
+        coplanar: true
+        headline: qsTr("Details")
+    }
+}
+```
+
+The component has no window size classes: the app decides from which window width it
+shows a standard sheet beside the body, when it shows a modal one instead, and whether it
+shows a sheet at all. `modal` may change while the sheet is shown (`modal: window.width <
+840`, say): the sheet stays where it is in the other kind, without a slide, and emits no
+`opened()` or `closed()` for it. A standard sheet takes every press, the wheel and the hover
+on its surface, so that nothing under it reacts; a modal one is `Settling` while it slides in
+and out.

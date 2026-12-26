@@ -64,8 +64,8 @@ import Material3
 // - moving: whether they move, under the finger or on to a whole page
 //
 // It lets go as pagesTaken() is emitted: an index was chosen while it still moved the pages.
-// README.md has the example for a scroller that is known. A mouse drags nothing, as in the source;
-// a trackpad does.
+// docs/components.md has the example for a scroller that is known. A mouse drags nothing, as in the
+// source; a trackpad does.
 //
 // Known deviations from the source: on the way to a chosen tab the page the pages go to hears a
 // finger and a mouse at once, and they go on; what is on the page they leave hears neither, and a

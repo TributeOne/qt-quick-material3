@@ -255,7 +255,7 @@ TestCase {
         compare(testCase.clicks, 2);
     }
 
-    // README.md, "A dialog or a sheet made when it is opened"
+    // docs/components.md, "A dialog or a sheet made when it is opened"
     function test_madeWhenOpened() {
         const loader = createTemporaryObject(loaderComponent, testCase) as Loader;
         loader.active = true;

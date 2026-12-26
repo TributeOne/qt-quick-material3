@@ -10,9 +10,10 @@
 //
 // No scene: a sheet that is dragged below its half and let go on the way back up. The
 // original opens it and the style closes it, on purpose, by the close rule of the library
-// it is ported from (material_ui 1.14.0: bottom_sheet.dart:330-338; README.md,
+// it is ported from (material_ui 1.14.0: bottom_sheet.dart:330-338; docs/components.md,
 // "BottomSheet": "whether the sheet closes is still the original's rule (700 px/s
-// downwards, or below its half)", and "Known differences from the original", BottomSheet).
+// downwards, or below its half)", and docs/known-differences.md, "Known differences from the
+// original", BottomSheet).
 // That is another end and not another course to the same end, so nothing of it can be
 // compared.
 

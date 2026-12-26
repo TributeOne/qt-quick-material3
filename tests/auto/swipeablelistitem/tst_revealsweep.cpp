@@ -44,9 +44,9 @@ static int wantedRatio()
 }
 
 // A layout alone, as the row sets it: its content 400 wide, Indirect unless another mode is
-// given, mirrored for the other side of the row. The app's buttons are those of the README's
-// example (implicitWidth 64, 2 at each side, its icons); the default ones have IconButton's own
-// size.
+// given, mirrored for the other side of the row. The app's buttons are those of the example in
+// docs/components.md (implicitWidth 64, 2 at each side, its icons); the default ones have
+// IconButton's own size.
 static QByteArray layoutQml(const QByteArray &platform, bool start, int count, bool appWidth,
                             int height = 68, const QByteArray &mode = "Indirect",
                             bool mirrored = false)
@@ -156,8 +156,8 @@ void tst_RevealSweep::sweep_data()
 // From 0 to the drag's end (the full swipe plus 16) in steps of a third, then back to 0. The
 // original has two measures, the share up to E = intrinsic + 16 and the full swipe's growth
 // beyond it (ListItemRevealLayout.java:129-132, 250-312), and its places jump between them;
-// here the growth starts from the places at E (README, "Full swipe from the zone's end"), so
-// every step is judged, that one too. At every step:
+// here the growth starts from the places at E (docs/components.md, "Full swipe from the zone's
+// end"), so every step is judged, that one too. At every step:
 // - every edge, of a slot and of a drawn background, is on a whole device pixel;
 // - drawn is the slot: the layout gives its buttons no insets;
 // - the icon's middle is the button's, within half a device pixel, where the icon is drawn

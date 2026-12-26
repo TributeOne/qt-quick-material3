@@ -201,7 +201,7 @@ TestCase {
     // and the letter spacing in 64ths of a pixel and cuts the rest off; at the 12 px of
     // bodySmall with its spacing 0.4 that makes "Supporting text" 87.406 wide against the
     // reference's 87.697 (0.150 from the advances, 0.141 from the spacing, 25/64 for 0.4)
-    // and "Error text" 52.656 against 52.844. Listed in README "Known differences".
+    // and "Error text" 52.656 against 52.844. Listed in docs/known-differences.md.
     function compareSupporting(part: Item, stage: Item, expected: var) {
         verify(part, "supporting");
         const line = part as Text;
@@ -211,7 +211,7 @@ TestCase {
         fuzzyCompare(actual.height, expected[3], testCase.placeTolerance, "supporting height");
         // The place of the glyphs is computed from the line in whole pixels, 16, where
         // the source takes 12 x 1.33 = 15.96: the baseline is lower by half the difference
-        // (src/material3/typography/textstyle.h, README "Known differences")
+        // (src/material3/typography/textstyle.h, docs/known-differences.md)
         const style = stage.Theme.textTheme.bodySmall;
         const shift = (style.pixelLineHeight - style.fontSize * style.lineHeight) / 2;
         fuzzyCompare(shift, 0.02, 1e-9, "shift of the baseline");

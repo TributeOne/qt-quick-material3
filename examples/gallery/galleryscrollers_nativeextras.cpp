@@ -120,8 +120,8 @@ void markPressAtOnce(QQuickItem *item)
 
 int attachTree(QQuickItem *item);
 
-// What an app writes in QML around a TabBarView (README.md), made here for one that is there
-// already: the pages turn with a PageScroller, which the view is told of. It lies between the
+// What an app writes in QML around a TabBarView (docs/components.md), made here for one that is
+// there already: the pages turn with a PageScroller, which the view is told of. It lies between the
 // view and its Flickable, whose anchors follow the new parent.
 void attachPages(TabPages *pages)
 {

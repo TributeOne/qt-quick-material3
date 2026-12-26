@@ -125,9 +125,9 @@ QList<qreal> SwipeMotion::childPlaces(const QList<qreal> &widths, const QList<qr
     // The original's progress is (revealed - intrinsic) / (fullWidth - intrinsic) from the
     // children's own widths (RL:255-261, 420-427), so at E its places jump from the share's to
     // those 16 further on that measure. Here the growth starts at E, from the places the share
-    // gives there (README, "Full swipe from the zone's end"): the progress from E to the full
-    // width. A content not wider than E is at the full swipe as soon as the growth starts, as
-    // the original's progress is 1 there.
+    // gives there (docs/components.md, "Full swipe from the zone's end"): the progress from E to
+    // the full width. A content not wider than E is at the full swipe as soon as the growth starts,
+    // as the original's progress is 1 there.
     const qreal progress = !beyond ? 0.0
             : fullWidth > zoneEnd
             ? std::clamp((revealed - zoneEnd) / (fullWidth - zoneEnd), 0.0, 1.0)

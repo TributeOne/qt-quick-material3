@@ -56,6 +56,11 @@ docs/decisions/          decision records: what was decided and why
 
 New top-level directories need a reason that none of the above covers.
 
+`README.md` is the front page and stays short; reference text goes to `docs/`: the
+components to `docs/components.md`, the known differences to `docs/known-differences.md`,
+the table of Material 3 Expressive to `docs/expressive.md`, the build instructions to
+`docs/building.md` and how an app uses the style to `docs/using.md`.
+
 ## Naming
 
 | Thing | Rule | Example |
@@ -499,14 +504,14 @@ The existing parts:
   `tools/compose_reference`
   ([decision 0033](docs/decisions/0033-compose-parts-against-the-running-original.md)), or
   "no difference" is recorded for it, with the reason. The record is the row of the
-  component's part in the table "Material 3 Expressive coverage" of `README.md`, whose
+  component's part in the table "Material 3 Expressive coverage" of `docs/expressive.md`, whose
   status is `ported`, `no difference` or `open`. A row that says `open` names what is still
   to do and why; a port is not done by it. A part that is no component is named below that
   table instead. The CTest entry `expressive/coverage`
   (`tools/expressive_coverage/check_coverage.py`) fails when a directory below
   `src/material3/` is in neither place, when either names one that does not exist, or when
   a status is none of the three; `expressive/coverageselftest` checks that check with
-  mistakes planted in copies of the README.
+  mistakes planted in copies of that file.
 
 ## Gallery
 

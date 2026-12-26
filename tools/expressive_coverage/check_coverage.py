@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-3-Clause
-"""Checks that the README's table of Material 3 Expressive names every part of the module.
+"""Checks that the table of Material 3 Expressive names every part of the module.
 
     check_coverage.py [--self-test]
 
 Needs nothing from outside the repository. The parts are the directories below
 src/material3/. The table is the one in the section "Material 3 Expressive coverage" of
-README.md: a row is a line whose first cell is one part's name in backticks and whose
+docs/expressive.md: a row is a line whose first cell is one part's name in backticks and whose
 second cell is its status, `ported`, `no difference` or `open` (docs/decisions/0032: every
 component has both levels, and none is left without an answer). The parts that are no
 components stand in the same section, in the paragraph that begins with "Not components:",
@@ -16,9 +16,9 @@ It fails when a directory below src/material3/ is neither in the table nor in th
 paragraph, when either names a directory that does not exist, when a part stands in both
 or twice, or when a status is none of the three.
 
---self-test checks the check: in copies of the README in a temporary directory it removes
+--self-test checks the check: in copies of that file in a temporary directory it removes
 a row, adds a row of a part that does not exist and writes a status that is none, and
-fails unless each is found and named, and unless the README as it is passes.
+fails unless each is found and named, and unless the file as it is passes.
 """
 
 import argparse
@@ -29,7 +29,7 @@ import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-README = ROOT / "README.md"
+DOCUMENT = ROOT / "docs" / "expressive.md"
 PARTS = ROOT / "src" / "material3"
 
 HEADING = "Material 3 Expressive coverage"
@@ -50,13 +50,13 @@ def part_names(parts_dir):
     )
 
 
-def section_lines(readme_text):
+def section_lines(text):
     """The lines of the section, without its heading, or None when there is no such section.
 
     The section ends before the next heading of its level or above; a fenced block is not
     looked into for headings.
     """
-    lines = readme_text.splitlines()
+    lines = text.splitlines()
     fenced = False
     start = None
     level = 0
@@ -100,11 +100,11 @@ def parse(lines):
     return rows, others
 
 
-def check(readme_text, parts):
+def check(text, parts):
     """The failures as texts; none when the section answers for every part."""
-    lines = section_lines(readme_text)
+    lines = section_lines(text)
     if lines is None:
-        return [f'README.md has no section "{HEADING}"']
+        return [f'docs/expressive.md has no section "{HEADING}"']
     rows, others = parse(lines)
     failures = []
 
@@ -146,13 +146,13 @@ def check(readme_text, parts):
     return failures
 
 
-def run(readme, parts_dir):
-    failures = check(readme.read_text(encoding="utf-8"), part_names(parts_dir))
+def run(document, parts_dir):
+    failures = check(document.read_text(encoding="utf-8"), part_names(parts_dir))
     if failures:
         print("\n".join(failures))
         print(f"\ncheck_coverage.py: {len(failures)} difference(s)")
         return 1
-    rows, others = parse(section_lines(readme.read_text(encoding="utf-8")))
+    rows, others = parse(section_lines(document.read_text(encoding="utf-8")))
     counts = ", ".join(
         f"{sum(1 for _, status in rows if status == word)} {word}" for word in STATUSES
     )
@@ -161,14 +161,14 @@ def run(readme, parts_dir):
 
 
 def self_test():
-    """Plants the three mistakes in copies of the README and expects each to be found."""
-    text = README.read_text(encoding="utf-8")
+    """Plants the three mistakes in copies of the file and expects each to be found."""
+    text = DOCUMENT.read_text(encoding="utf-8")
     parts = part_names(PARTS)
     problems = []
 
     failures = check(text, parts)
     if failures:
-        problems.append("the README as it is does not pass:\n  " + "\n  ".join(failures))
+        problems.append("docs/expressive.md as it is does not pass:\n  " + "\n  ".join(failures))
     lines = section_lines(text)
     rows, _ = parse(lines) if lines is not None else ([], [])
     if not rows:
@@ -231,7 +231,7 @@ def main():
         "--self-test", action="store_true", help="plant mistakes in copies and expect failures"
     )
     args = parser.parse_args()
-    return self_test() if args.self_test else run(README, PARTS)
+    return self_test() if args.self_test else run(DOCUMENT, PARTS)
 
 
 if __name__ == "__main__":

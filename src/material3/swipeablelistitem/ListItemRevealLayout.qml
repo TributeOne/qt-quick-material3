@@ -58,7 +58,7 @@ import Material3
 //
 // The children lie on whole device pixels of the layout's screen (SwipeMotion.childPlaces): a
 // written difference to the original, which floors each size on its own and leaves the
-// remainder before the content (README, "Swipeable list item").
+// remainder before the content (docs/components.md, "Swipeable list item").
 //
 // A child is drawn as wide and as high as the layout makes it: the layout sets the four
 // insets of a child that is a control to 0. The original's theme overlay gives its buttons

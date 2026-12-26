@@ -6,5 +6,10 @@
   "dot.height": {
     "mode": "normalized",
     "reason": "The dot's height at its end is the port's own, on purpose: 8.96, twice the radius 4.5, where Compose's dot is 9.96 high, twice its radius 6 less half the ring's stroke of 2. docs/known-differences.md, \"Known differences from the original\", Springs with Material 3 Expressive, RadioButton: \"Compose draws its dot smaller by half the ring's stroke; the radii are the original's.\"; and \"RadioButton with Material 3 Expressive\": \"the dot's radius goes between none and the original's 4.5 by the fast spatial spring\". The original of both sentences is Flutter's Material library, which the radio button is ported from; what this comparison is made against is Compose. Only the course in time is compared."
+  },
+  "dot.presence": {
+    "mode": "longer",
+    "untilMs": 352,
+    "reason": "The dot is seen for a shorter time in the original, which follows from a size that is the port's own on purpose: Compose draws its dot with its radius less half the ring's stroke, and only while that radius is above 0 (compose material3 1.5.0: RadioButton.kt:156-158: if (animatedDotRadius > 0.dp) { drawCircle(animatedColor, animatedDotRadius.toPx() - strokeWidth / 2, style = Fill) }), so nothing of it is seen while the radius on its way is below that half, 1 of 6; the port draws the whole radius of the library it is ported from. So the port's dot is there after the original's has gone, when it is no longer selected. docs/known-differences.md, \"Known differences from the original\", Springs with Material 3 Expressive, RadioButton: \"Compose draws its dot smaller by half the ring's stroke; the radii are the original's.\" The bound is not measured: it is the time the fast spatial spring of the standard scheme needs from one end to the other until it rests by the port's rule (src/material3/spring/springcontroller.h, \"Where it rests\": nearer to the end than 0.001 and slower than that in a second), 336 ms in steps of 8 ms, and two frames. What this comparison is made against is Compose; the original of the quoted sentences is Flutter's Material library, which the component is ported from."
   }
 }

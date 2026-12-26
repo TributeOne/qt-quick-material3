@@ -95,6 +95,35 @@ class DeviationTest(unittest.TestCase):
         self.assertEqual(jump.time_ms, (12 - result.alignment.candidate_zero) * 8)
         self.assertEqual(result.result("thumb", "x").verdict, "deviation")
 
+    def test_a_jump_says_both_steps_and_which_side_makes_the_larger_one(self):
+        xs = reference_course()
+        displaced = list(xs)
+        displaced[12] -= 3.0
+        # the candidate steps: the reference goes on smoothly
+        jump = compare_tracks(track(xs), track(displaced)).jumps[0]
+        self.assertEqual(jump.larger, "candidate")
+        self.assertAlmostEqual(jump.reference_step_lp, xs[12] - xs[11])
+        self.assertAlmostEqual(jump.candidate_step_lp, xs[12] - 3.0 - xs[11])
+        self.assertAlmostEqual(jump.reference_step, (xs[12] - xs[11]) / 20)
+        self.assertAlmostEqual(jump.candidate_step, (xs[12] - 3.0 - xs[11]) / 23,
+                               delta=0.02)
+        self.assertAlmostEqual(abs(jump.candidate_step - jump.reference_step), jump.value)
+        # the reference steps, the candidate goes on smoothly: the same finding, the other
+        # side's
+        jump = compare_tracks(track(displaced), track(xs)).jumps[0]
+        self.assertEqual(jump.larger, "reference")
+        self.assertAlmostEqual(jump.candidate_step_lp, xs[12] - xs[11])
+        self.assertAlmostEqual(jump.reference_step_lp, xs[12] - 3.0 - xs[11])
+        self.assertGreater(abs(jump.reference_step), abs(jump.candidate_step))
+
+    def test_the_steps_of_a_jump_are_those_of_its_largest_frame(self):
+        xs = reference_course()
+        shifted = xs[:15] + [x + 2.0 for x in xs[15:]]
+        jump = compare_tracks(track(xs), track(shifted)).jumps[0]
+        self.assertAlmostEqual(jump.candidate_step_lp, xs[15] + 2.0 - xs[14])
+        self.assertAlmostEqual(jump.reference_step_lp, xs[15] - xs[14])
+        self.assertEqual(jump.larger, "candidate")
+
     def test_a_step_to_another_path_is_one_jump(self):
         xs = reference_course()
         shifted = xs[:15] + [x + 2.0 for x in xs[15:]]
@@ -457,9 +486,10 @@ class PresenceTest(unittest.TestCase):
         self.assertFalse(x.absolute.passed)
         self.assertEqual((x.absolute.candidate_frame, x.absolute.reference_frame), (22, 20))
         self.assertAlmostEqual(x.absolute.value, abs(30.0 - xs[20]))
-        # into the frames 22 and 23 and out of them again
-        self.assertEqual([(jump.candidate_frame, jump.reference_frame) for jump in x.jumps],
-                         [(22, 20), (24, 20)])
+        # into the frames 22 and 23, a halt there and out of them again: each step is far
+        # from the one before it, so the three frames are one jump
+        self.assertEqual([(jump.candidate_frame, jump.last_candidate_frame,
+                           jump.reference_frame) for jump in x.jumps], [(22, 24, 20)])
         width = result.result("thumb", "width")
         self.assertAlmostEqual(width.absolute.value, 192.0)
         self.assertEqual(width.absolute.candidate_frame, 22)
@@ -492,6 +522,47 @@ class PresenceTest(unittest.TestCase):
                                 self.longer(192, **skipped), align=False)
         self.assertTrue(result.passed, result.absences)
 
+    def ramp(self, gone, source="qt"):
+        # 2 a frame, a tenth of the range both sides share: more than the jump limit
+        xs = [8.0 + 2 * index for index in range(FRAMES)]
+        return xs[:gone] + [None] * (FRAMES - gone)
+
+    def test_a_part_that_goes_on_evenly_in_the_frames_it_has_alone_has_no_jump(self):
+        # the reference loses the part on its way; the candidate's goes on as it went
+        normalized = {"thumb.x": {"mode": "normalized", "reason": "another end"}}
+        reference = track(self.ramp(11), source="compose")
+        result = compare_tracks(reference, track(self.ramp(15)),
+                                self.longer(1000, **normalized), align=False)
+        self.assertTrue(result.passed, [r.worst for r in result.results])
+        self.assertEqual(result.jumps, [])
+        self.assertEqual([(o.candidate_frame, o.last_candidate_frame) for o in result.outlasts],
+                         [(11, 14)])
+
+    def test_a_leap_in_a_frame_the_candidate_has_alone_is_a_jump_with_its_own_steps(self):
+        normalized = {"thumb.x": {"mode": "normalized", "reason": "another end"}}
+        leaping = self.ramp(15)
+        leaping[13] += 6.0
+        result = compare_tracks(track(self.ramp(11), source="compose"), track(leaping),
+                                self.longer(1000, **normalized), align=False)
+        self.assertFalse(result.passed)
+        jump = result.jumps[0]
+        self.assertEqual((jump.candidate_frame, jump.last_candidate_frame,
+                          jump.reference_frame), (13, 14, 10))
+        # the step into frame 13 is 8, where the one before it was 2, and the one out of it
+        # -4 after that 8: the larger difference, 12 of the range of 20
+        self.assertAlmostEqual(jump.value, 12.0 / 20)
+        self.assertAlmostEqual(jump.candidate_step_lp, -4.0)
+        self.assertEqual((jump.reference_step_lp, jump.larger), (0.0, "candidate"))
+
+    def test_the_first_frame_alone_is_judged_against_the_last_step_both_sides_have(self):
+        normalized = {"thumb.x": {"mode": "normalized", "reason": "another end"}}
+        halting = self.ramp(11)[:11] + [28.0] * 4 + [None] * (FRAMES - 15)
+        result = compare_tracks(track(self.ramp(11), source="compose"), track(halting),
+                                self.longer(1000, **normalized), align=False)
+        # it stops where the reference left it: a step of none after steps of 2
+        self.assertEqual([(jump.candidate_frame, jump.last_candidate_frame)
+                          for jump in result.jumps], [(11, 11)])
+
     def test_the_entry_is_checked(self):
         good = {"mode": "longer", "untilMs": 248, "reason": "r"}
         parsed = expectations({"thumb.presence": good})
@@ -501,7 +572,7 @@ class PresenceTest(unittest.TestCase):
         cases = (
             ({"knob.presence": good}, "no part 'knob'"),
             ({"thumb.presence": {"untilMs": 248, "reason": "r"}}, "mode"),
-            ({"thumb.presence": dict(good, mode="shorter")}, "mode"),
+            ({"thumb.presence": dict(good, mode="later")}, "mode"),
             ({"thumb.presence": dict(good, mode="skip")}, "mode"),
             ({"thumb.presence": {"mode": "longer", "reason": "r"}}, "untilMs"),
             ({"thumb.presence": dict(good, untilMs=-1)}, "untilMs"),
@@ -516,6 +587,477 @@ class PresenceTest(unittest.TestCase):
             with self.subTest(message=message, data=data):
                 with self.assertRaisesRegex(ValueError, rf"expectations\.json: .*{message}"):
                     expectations(data)
+
+
+class EarlierTest(unittest.TestCase):
+    """"<part>.presence" with mode "earlier": the candidate may show a part before the
+    reference does, at the start."""
+
+    LATE = 3  # frames of its motion in which the reference does not show the part yet
+
+    def reference(self, late=None, lead_in=3):
+        late = self.LATE if late is None else late
+        xs = reference_course()
+        return track([None] * (lead_in + 1 + late) + xs[1 + late:FRAMES - lead_in],
+                     source="compose")
+
+    def candidate(self):
+        return track([None] + reference_course()[1:])
+
+    def earlier(self, until_ms, **entries):
+        return expectations({"thumb.presence": {"mode": "earlier", "untilMs": until_ms,
+                                                "reason": "the original draws it later"},
+                             **entries})
+
+    def test_a_candidate_that_shows_the_part_earlier_within_the_bound_passes(self):
+        # the reference's motion begins 3 frames before its part is seen: the frames 1 to 3
+        # are the candidate's alone, the last of them 24 ms after time zero
+        result = compare_tracks(self.reference(), self.candidate(), self.earlier(24))
+        self.assertTrue(result.passed, (result.absences, [r.worst for r in result.results]))
+        self.assertEqual(result.absences, [])
+        self.assertEqual(
+            [(o.part, o.mode, o.candidate_frame, o.last_candidate_frame, o.reference_frame,
+              o.time_ms, o.last_time_ms, o.until_ms, o.frames) for o in result.outlasts],
+            [("thumb", "earlier", 1, 3, 7, 8, 24, 24, 3)])
+        # time zero of the reference is where its motion begins, not where its part appears
+        self.assertEqual((result.alignment.reference_start, result.alignment.candidate_start),
+                         (3, 0))
+        self.assertEqual(result.result("thumb", "x").verdict, "passed")
+
+    def test_beyond_the_bound_it_is_a_deviation_with_the_frame(self):
+        result = compare_tracks(self.reference(), self.candidate(), self.earlier(16))
+        self.assertFalse(result.passed)
+        self.assertEqual(
+            [(a.part, a.missing_on, a.candidate_frame, a.last_candidate_frame, a.time_ms)
+             for a in result.absences], [("thumb", "reference", 3, 3, 24)])
+        self.assertEqual([(o.candidate_frame, o.last_candidate_frame, o.frames)
+                          for o in result.outlasts], [(1, 2, 2)])
+
+    def test_without_the_entry_nothing_changes(self):
+        result = compare_tracks(self.reference(), self.candidate())
+        # the two sides are set on the frames their parts appear in, as ever
+        self.assertEqual((result.alignment.reference_start, result.alignment.candidate_start),
+                         (6, 0))
+        self.assertEqual(result.outlasts, [])
+        self.assertFalse(result.passed)
+
+    def test_two_sides_that_show_the_part_together_need_nothing_of_the_entry(self):
+        result = compare_tracks(self.reference(late=0), self.candidate(), self.earlier(24))
+        self.assertTrue(result.passed, [r.worst for r in result.results])
+        self.assertEqual(result.outlasts, [])
+        self.assertEqual((result.alignment.reference_start, result.alignment.candidate_start),
+                         (3, 0))
+
+    def test_the_wrong_direction_is_still_a_deviation(self):
+        # the candidate is the one that shows its part late
+        xs = reference_course()
+        late = track([None] * 4 + xs[4:])
+        result = compare_tracks(track([None] + xs[1:], source="compose"), late,
+                                self.earlier(1000), align=False)
+        self.assertFalse(result.passed)
+        self.assertEqual(
+            [(a.missing_on, a.candidate_frame, a.last_candidate_frame) for a in result.absences],
+            [("candidate", 1, 3)])
+        self.assertEqual(result.outlasts, [])
+
+    def test_a_part_the_reference_never_shows_is_a_deviation(self):
+        never = track([None] * FRAMES, source="compose")
+        result = compare_tracks(never, self.candidate(), self.earlier(24))
+        self.assertFalse(result.passed)
+        self.assertEqual([(a.missing_on, a.candidate_frame, a.last_candidate_frame)
+                          for a in result.absences if a.missing_on == "reference"][-1][2],
+                         FRAMES - 1)
+
+    def test_a_part_that_was_there_before_is_not_one_that_comes_earlier(self):
+        # the reference has the part, loses it and has it again: a gap, not a late start
+        xs = reference_course()
+        holed = track(xs[:8] + [None, None] + xs[10:], source="compose")
+        result = compare_tracks(holed, track(xs), self.earlier(1000))
+        self.assertEqual(
+            [(a.missing_on, a.candidate_frame, a.last_candidate_frame) for a in result.absences],
+            [("reference", 8, 9)])
+        self.assertEqual(result.outlasts, [])
+
+
+class ShorterTest(unittest.TestCase):
+    """"<part>.presence" with mode "shorter": the candidate may be without a part before
+    the reference is, at the end."""
+
+    GONE = 21  # the reference has the part in the frames before this one
+
+    def reference(self, gone=None):
+        xs = reference_course()
+        gone = self.GONE if gone is None else gone
+        return track(xs[:gone] + [None] * (FRAMES - gone), source="compose")
+
+    def candidate(self, gone):
+        xs = reference_course()
+        return track(xs[:gone] + [None] * (FRAMES - gone))
+
+    def shorter(self, until_ms):
+        return expectations({"thumb.presence": {"mode": "shorter", "untilMs": until_ms,
+                                                "reason": "it is gone when nothing is seen"}})
+
+    def test_a_candidate_that_is_gone_earlier_within_the_bound_passes(self):
+        # the frames 17 to 20 are the reference's alone; frame 20 is 160 ms after time zero
+        result = compare_tracks(self.reference(), self.candidate(17), self.shorter(160))
+        self.assertTrue(result.passed, result.absences)
+        self.assertEqual(
+            [(o.part, o.mode, o.candidate_frame, o.last_candidate_frame, o.reference_frame,
+              o.time_ms, o.last_time_ms, o.frames) for o in result.outlasts],
+            [("thumb", "shorter", 17, 20, 17, 136, 160, 4)])
+
+    def test_a_reference_that_has_the_part_beyond_the_bound_is_a_deviation_with_the_frame(self):
+        result = compare_tracks(self.reference(), self.candidate(17), self.shorter(144))
+        self.assertFalse(result.passed)
+        self.assertEqual(
+            [(a.part, a.missing_on, a.candidate_frame, a.last_candidate_frame, a.time_ms)
+             for a in result.absences], [("thumb", "candidate", 19, 20, 152)])
+        self.assertEqual([(o.candidate_frame, o.last_candidate_frame) for o in result.outlasts],
+                         [(17, 18)])
+        # a part that the reference never loses is found as well
+        result = compare_tracks(self.reference(FRAMES), self.candidate(17), self.shorter(160))
+        self.assertEqual([(a.candidate_frame, a.last_candidate_frame) for a in result.absences],
+                         [(21, FRAMES - 1)])
+
+    def test_a_candidate_that_is_gone_before_fromMs_is_an_absence(self):
+        # Without a lower bound nothing says how early the candidate may lose the part: one
+        # that drops it at frame 5 would pass as long as the reference is gone in time.
+        def entry(from_ms):
+            return expectations({"thumb.presence": {
+                "mode": "shorter", "fromMs": from_ms, "untilMs": 160,
+                "reason": "it is gone when nothing is seen"}})
+
+        # the candidate's first frame without the part, 17, is 136 ms after time zero
+        self.assertTrue(compare_tracks(self.reference(), self.candidate(17), entry(136)).passed)
+        early = compare_tracks(self.reference(), self.candidate(17), entry(144))
+        self.assertFalse(early.passed)
+        self.assertEqual(
+            [(a.missing_on, a.candidate_frame, a.last_candidate_frame) for a in early.absences],
+            [("candidate", 17, 20)])
+        self.assertEqual(early.outlasts, [])
+
+    def test_fromMs_is_for_the_mode_shorter_and_not_after_untilMs(self):
+        for value in ({"mode": "longer", "fromMs": 8, "untilMs": 160, "reason": "r"},
+                      {"mode": "shorter", "fromMs": 200, "untilMs": 160, "reason": "r"},
+                      {"mode": "shorter", "fromMs": -8, "untilMs": 160, "reason": "r"},
+                      {"mode": "shorter", "fromMs": True, "untilMs": 160, "reason": "r"}):
+            with self.assertRaises(ValueError, msg=value):
+                expectations({"thumb.presence": value})
+
+    def test_without_the_entry_the_absence_stays_a_deviation(self):
+        result = compare_tracks(self.reference(), self.candidate(17))
+        self.assertEqual(
+            [(a.missing_on, a.candidate_frame, a.last_candidate_frame) for a in result.absences],
+            [("candidate", 17, 20)])
+        self.assertEqual(result.outlasts, [])
+
+    def test_the_wrong_direction_is_still_a_deviation(self):
+        result = compare_tracks(self.reference(), self.candidate(25), self.shorter(1000))
+        self.assertFalse(result.passed)
+        self.assertEqual(
+            [(a.missing_on, a.candidate_frame, a.last_candidate_frame) for a in result.absences],
+            [("reference", 21, 24)])
+        self.assertEqual(result.outlasts, [])
+
+    def test_a_candidate_that_goes_and_comes_back_is_an_absence(self):
+        xs = reference_course()
+        back = track(xs[:17] + [None, None] + xs[19:21] + [None] * (FRAMES - 21))
+        result = compare_tracks(self.reference(), back, self.shorter(1000))
+        self.assertEqual(
+            [(a.missing_on, a.candidate_frame, a.last_candidate_frame) for a in result.absences],
+            [("candidate", 17, 18)])
+        self.assertEqual(result.outlasts, [])
+
+
+class TimeFrameTest(unittest.TestCase):
+    """A skipped quantity with "timeFrame": when it begins to change and from when on it
+    rests is still compared."""
+
+    ENTRY = {"mode": "skip", "timeFrame": True, "reason": "another drawing"}
+
+    def widths(self, curve=ease, lead_in=0, start=8.0, travel=12.0, pace=1.0):
+        return [start + travel * curve(min(1.0, max(0, index - lead_in) * pace / 20))
+                for index in range(FRAMES)]
+
+    def compare(self, reference_widths, candidate_widths, lead_ins=(3, 0), entry=None):
+        reference = track(reference_course(lead_in=lead_ins[0]), widths=reference_widths,
+                          source="compose")
+        candidate = track(reference_course(lead_in=lead_ins[1]), widths=candidate_widths)
+        return compare_tracks(reference, candidate,
+                              expectations({"thumb.width": entry or self.ENTRY}))
+
+    def test_another_course_in_the_same_time_passes(self):
+        # the reference's width swings past its end, the candidate's goes another way to
+        # another end, both from the first frame of the motion to about its 20th
+        result = self.compare(self.widths(overshoot, lead_in=3), self.widths(ease, travel=5.0))
+        self.assertTrue(result.passed, [r.worst for r in result.results])
+        width = result.result("thumb", "width")
+        self.assertEqual((width.mode, width.verdict), ("skip", "passed"))
+        self.assertIsNone(width.absolute)
+        frame = width.time_frame
+        self.assertEqual((frame.reference_first, frame.candidate_first), (4, 1))
+        self.assertEqual(frame.first_later, 0)
+        self.assertLessEqual(abs(frame.rest_later), 2)
+        self.assertEqual(frame.limit, 2)
+        self.assertIn("begins", width.worst)
+
+    def test_a_candidate_that_begins_later_than_the_limit_is_a_deviation(self):
+        result = self.compare(self.widths(lead_in=3), self.widths(lead_in=5))
+        self.assertFalse(result.passed)
+        width = result.result("thumb", "width")
+        self.assertEqual(width.verdict, "deviation")
+        frame = width.time_frame
+        self.assertEqual((frame.reference_first, frame.candidate_first, frame.first_later),
+                         (4, 6, 5))
+        self.assertRegex(width.worst, "begins 5 frames later")
+
+    def test_a_candidate_that_begins_earlier_than_the_limit_is_one_too(self):
+        result = self.compare(self.widths(lead_in=8), self.widths(lead_in=0))
+        self.assertEqual(result.result("thumb", "width").time_frame.first_later, -5)
+        self.assertEqual(result.result("thumb", "width").verdict, "deviation")
+
+    def test_a_candidate_that_rests_later_than_the_limit_is_a_deviation(self):
+        # at half the pace the candidate's width needs 20 frames more
+        result = self.compare(self.widths(lead_in=3), self.widths(pace=0.5))
+        width = result.result("thumb", "width")
+        self.assertEqual(width.verdict, "deviation")
+        self.assertEqual(width.time_frame.first_later, 0)
+        self.assertGreater(width.time_frame.rest_later, 2)
+        self.assertRegex(width.worst, "rests .* frames later")
+
+    def test_within_the_limit_passes_and_the_limit_is_the_lead_in_tolerance(self):
+        result = self.compare(self.widths(lead_in=3), self.widths(lead_in=2))
+        self.assertEqual(result.result("thumb", "width").verdict, "passed")
+        self.assertEqual(result.result("thumb", "width").time_frame.first_later, 2)
+        tight = dict({"thumb.width": self.ENTRY},
+                     tolerances={"leadIn": 1, "reason": "the test wants it"})
+        reference = track(reference_course(lead_in=3), widths=self.widths(lead_in=3),
+                          source="compose")
+        candidate = track(reference_course(), widths=self.widths(lead_in=2))
+        result = compare_tracks(reference, candidate, expectations(tight))
+        self.assertEqual(result.result("thumb", "width").verdict, "deviation")
+
+    def test_a_quantity_that_changes_on_one_side_only_is_a_deviation(self):
+        result = self.compare(self.widths(lead_in=3), [8.0] * FRAMES)
+        width = result.result("thumb", "width")
+        self.assertEqual(width.verdict, "deviation")
+        self.assertRegex(width.worst, "candidate never changes")
+        result = self.compare([8.0] * FRAMES, self.widths())
+        self.assertRegex(result.result("thumb", "width").worst, "reference never changes")
+        # and one that changes on neither has nothing to compare
+        result = self.compare([8.0] * FRAMES, [9.0] * FRAMES)
+        self.assertEqual(result.result("thumb", "width").verdict, "passed")
+
+    def test_without_the_word_a_skipped_quantity_is_not_looked_at(self):
+        result = self.compare(self.widths(lead_in=3), self.widths(lead_in=5),
+                              entry={"mode": "skip", "reason": "r"})
+        self.assertTrue(result.passed)
+        self.assertEqual(result.result("thumb", "width").verdict, "skipped")
+        self.assertIsNone(result.result("thumb", "width").time_frame)
+
+    def test_it_sets_time_zero_as_a_compared_quantity_does(self):
+        # the width changes long before the place does: the sides are set on the width,
+        # whose time is looked at, where a quantity that is only skipped sets nothing
+        result = self.compare(self.widths(lead_in=0), self.widths(lead_in=0), lead_ins=(6, 6))
+        self.assertEqual((result.alignment.reference_zero, result.alignment.candidate_zero),
+                         (0, 0))
+        result = self.compare(self.widths(lead_in=0), self.widths(lead_in=0), lead_ins=(6, 6),
+                              entry={"mode": "skip", "reason": "r"})
+        self.assertEqual((result.alignment.reference_zero, result.alignment.candidate_zero),
+                         (6, 6))
+
+    def test_a_part_of_which_nothing_else_is_compared_is_set_on_these_quantities(self):
+        # every quantity of the part is skipped and asked for its time: the lead-ins of
+        # the two sides are found all the same, and the times count from them
+        every = {f"thumb.{quantity}": self.ENTRY for quantity in ("x", "y", "width", "height")}
+        reference = track(reference_course(lead_in=3), widths=self.widths(lead_in=3),
+                          source="compose")
+        candidate = track(reference_course(), widths=self.widths(travel=5.0))
+        result = compare_tracks(reference, candidate, expectations(every))
+        self.assertTrue(result.passed, [r.worst for r in result.results])
+        self.assertEqual((result.alignment.reference_zero, result.alignment.candidate_zero),
+                         (3, 0))
+        self.assertEqual(result.result("thumb", "width").time_frame.first_later, 0)
+        # and a candidate that starts later after its trigger than the limit is found
+        late = track(reference_course(lead_in=6), widths=self.widths(lead_in=6))
+        result = compare_tracks(reference, late, expectations(every))
+        self.assertRegex(result.problems[0], "starts 3 frames .* later")
+
+    def test_the_entry_is_checked(self):
+        cases = (
+            ({"thumb.width": {"mode": "all", "timeFrame": True}}, "timeFrame"),
+            ({"thumb.width": {"mode": "normalized", "timeFrame": True, "reason": "r"}},
+             "timeFrame"),
+            ({"thumb.width": dict(self.ENTRY, timeFrame="yes")}, "timeFrame"),
+        )
+        for data, message in cases:
+            with self.subTest(data=data):
+                with self.assertRaisesRegex(ValueError, rf"expectations\.json: .*{message}"):
+                    expectations(data)
+        self.assertFalse(expectations(
+            {"thumb.width": dict(self.ENTRY, timeFrame=False)}).entry("thumb", "width").time_frame)
+
+
+class ClampedTest(unittest.TestCase):
+    """Mode "normalized-clamped": the reference's progress is kept between 0 and 1."""
+
+    ENTRY = {"thumb.x": {"mode": "normalized-clamped", "reason": "no overshoot on purpose"}}
+
+    def swinging(self):
+        return course(overshoot, FRAMES, 8.0, 20.0)
+
+    def kept(self, xs):
+        low, high = min(xs[0], xs[-1]), max(xs[0], xs[-1])
+        return [min(high, max(low, x)) for x in xs]
+
+    def test_a_candidate_that_stops_at_the_end_passes_where_the_reference_overshoots(self):
+        reference, candidate = self.swinging(), self.kept(self.swinging())
+        self.assertGreater(max(reference), reference[-1] + 1)
+        result = compare_tracks(track(reference, source="compose"), track(candidate),
+                                expectations(self.ENTRY))
+        self.assertTrue(result.passed, [r.worst for r in result.results])
+        x = result.result("thumb", "x")
+        self.assertEqual((x.mode, x.verdict), ("normalized-clamped", "passed"))
+        self.assertIsNone(x.absolute)
+        self.assertAlmostEqual(x.normalized.value, 0.0)
+        # in mode normalized the same pair fails: the reference's range holds its overshoot
+        plain = {"thumb.x": {"mode": "normalized", "reason": "r"}}
+        self.assertFalse(compare_tracks(track(reference, source="compose"), track(candidate),
+                                        expectations(plain)).passed)
+
+    def test_other_end_values_with_the_same_kept_course_pass(self):
+        reference = self.swinging()
+        candidate = [100.0 + 3 * (x - 8.0) for x in self.kept(reference)]
+        result = compare_tracks(track(reference, source="compose"), track(candidate),
+                                expectations(self.ENTRY))
+        self.assertTrue(result.passed, [r.worst for r in result.results])
+
+    def test_a_candidate_that_overshoots_is_a_deviation(self):
+        reference = self.swinging()
+        result = compare_tracks(track(reference, source="compose"), track(list(reference)),
+                                expectations(self.ENTRY))
+        self.assertFalse(result.passed)
+        x = result.result("thumb", "x")
+        self.assertFalse(x.normalized.passed)
+        self.assertGreater(x.normalized.value, 0.05)
+
+    def test_another_course_below_the_end_still_fails(self):
+        reference = self.swinging()
+        slow = self.kept(course(smooth, FRAMES, 8.0, 20.0))
+        result = compare_tracks(track(reference, source="compose"), track(slow),
+                                expectations(self.ENTRY))
+        self.assertFalse(result.result("thumb", "x").normalized.passed)
+
+    def test_a_displaced_frame_is_a_jump(self):
+        reference = self.swinging()
+        candidate = self.kept(reference)
+        candidate[5] += 4.0
+        result = compare_tracks(track(reference, source="compose"), track(candidate),
+                                expectations(self.ENTRY))
+        self.assertEqual([jump.candidate_frame for jump in result.jumps], [5])
+
+    def test_a_way_back_to_the_start_has_no_course_in_this_mode(self):
+        out_and_back = [8.0 + 20 * math.sin(math.pi * min(1.0, index / 20))
+                        for index in range(FRAMES)]
+        result = compare_tracks(track(out_and_back, source="compose"), track(out_and_back),
+                                expectations(self.ENTRY))
+        x = result.result("thumb", "x")
+        self.assertEqual(x.verdict, "deviation")
+        self.assertRegex(x.worst, "ends where it begins")
+
+    def test_the_mode_needs_a_reason(self):
+        with self.assertRaisesRegex(ValueError, "needs a non-empty reason"):
+            expectations({"thumb.x": {"mode": "normalized-clamped"}})
+
+
+def two_parts(first, second):
+    """One track of the parts of two tracks that are alike in everything else."""
+    return dataclasses.replace(first, parts={**first.parts, **second.parts},
+                               colors={**first.colors, **second.colors})
+
+
+class PartAlignmentTest(unittest.TestCase):
+    """A part whose motion begins clearly later than the scene's on the reference has a
+    time zero of its own on both sides."""
+
+    def scene(self, label_lead_in, lead_in=0, label=None, source="qt"):
+        # the check is gone with the scene's first motion; the label moves from then on,
+        # or `label_lead_in` frames later
+        check = track([20.0] * (lead_in + 1) + [None] * (FRAMES - lead_in - 1), name="check",
+                      source=source)
+        label = label or reference_course(lead_in=lead_in + label_lead_in)
+        return two_parts(check, track(label, name="label", source=source, color=(0, 255, 255)))
+
+    def compare(self, reference, candidate, data=None):
+        return compare_tracks(reference, candidate,
+                              parse_expectations(data, ("check", "label"), "expectations.json"))
+
+    def test_a_part_that_starts_later_on_the_reference_alone_is_set_on_its_own_motion(self):
+        result = self.compare(self.scene(3, lead_in=2, source="compose"), self.scene(0))
+        self.assertTrue(result.passed, [r.worst for r in result.results] + result.problems)
+        self.assertEqual((result.alignment.reference_start, result.alignment.candidate_start),
+                         (2, 0))
+        label = result.alignment.parts["label"]
+        self.assertTrue(label.own)
+        self.assertEqual((label.reference_zero, label.candidate_zero), (5, 0))
+        self.assertEqual((label.reference_start, label.candidate_start), (5, 0))
+        check = result.alignment.parts["check"]
+        self.assertFalse(check.own)
+        self.assertEqual((check.reference_start, check.candidate_start), (2, 0))
+        x = result.result("label", "x")
+        self.assertEqual((x.absolute.reference_frame - x.absolute.candidate_frame), 5)
+
+    def test_a_start_that_is_later_by_less_than_the_lead_in_limit_keeps_the_scene_s(self):
+        result = self.compare(self.scene(1, lead_in=2, source="compose"), self.scene(0))
+        label = result.alignment.parts["label"]
+        self.assertFalse(label.own)
+        self.assertEqual((label.reference_start, label.candidate_start),
+                         (result.alignment.reference_start, result.alignment.candidate_start))
+        self.assertFalse(result.passed)  # the two parts are a frame apart, which shows
+        # and the limit is the tolerance leadIn
+        loose = {"tolerances": {"leadIn": 4, "reason": "the test wants it"}}
+        result = self.compare(self.scene(3, lead_in=2, source="compose"), self.scene(0), loose)
+        self.assertFalse(result.alignment.parts["label"].own)
+
+    def test_a_part_of_the_candidate_that_starts_later_than_the_limit_is_a_deviation(self):
+        # after their triggers the reference's label starts in frame 6, the candidate's in 9
+        result = self.compare(self.scene(3, lead_in=2, source="compose"), self.scene(8))
+        self.assertFalse(result.passed)
+        self.assertEqual(len(result.problems), 1)
+        self.assertRegex(result.problems[0],
+                         "the candidate's part label starts 3 frames .* later")
+        # within the limit it is none
+        result = self.compare(self.scene(3, lead_in=2, source="compose"), self.scene(7))
+        self.assertEqual(result.problems, [])
+
+    def test_a_displaced_frame_of_such_a_part_is_a_jump_with_its_frames(self):
+        label = reference_course(lead_in=0)
+        label[12] += 3.0
+        result = self.compare(self.scene(3, lead_in=2, source="compose"),
+                              self.scene(0, label=label))
+        self.assertEqual([(jump.part, jump.candidate_frame, jump.reference_frame)
+                          for jump in result.jumps], [("label", 12, 17)])
+        self.assertEqual(result.jumps[0].time_ms, 12 * 8)
+
+    def test_a_part_that_never_moves_has_the_scene_s_time_zero(self):
+        resting = track([8.0] * FRAMES, name="rail", color=(0, 255, 255))
+        moving = reference_course(lead_in=3)
+        result = compare_tracks(two_parts(track(moving, source="compose"), resting),
+                                two_parts(track(reference_course()), resting))
+        self.assertTrue(result.passed)
+        self.assertFalse(result.alignment.parts["rail"].own)
+        self.assertEqual(result.result("rail", "x").absolute.reference_frame, 3)
+
+    def test_one_part_alone_is_the_scene(self):
+        result = compare_tracks(track(reference_course(lead_in=3)), track(reference_course()))
+        self.assertEqual(list(result.alignment.parts), ["thumb"])
+        self.assertFalse(result.alignment.parts["thumb"].own)
+
+    def test_without_alignment_no_part_has_a_time_zero(self):
+        result = compare_tracks(self.scene(3, lead_in=2, source="compose"), self.scene(0),
+                                align=False)
+        self.assertFalse(result.alignment.parts["label"].own)
 
 
 def still(a_track, value=True):

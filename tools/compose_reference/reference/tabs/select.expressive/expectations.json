@@ -1,0 +1,6 @@
+{
+  "indicator.width": {
+    "mode": "normalized",
+    "reason": "The indicator's width at its end is the width of the label above it, which each side's text renderer decides: 38.86 in the port and 37.69 in the original for the same word; at its start both are the least width, 24. A text is not what this comparison follows. docs/decisions/0033-compose-parts-against-the-running-original.md, Consequences: \"Robolectric draws with Android's graphics library, not on a device. Position, size and shape are compared; text and shadows are not what the tracks follow.\" The course from the one width to the other fits (the largest difference of the normalized course was 0.021 with the expressive scheme and 0.012 with the standard one when this was entered); only the course in time is compared."
+  }
+}

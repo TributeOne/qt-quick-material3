@@ -80,10 +80,18 @@ Inputs:
        "track.width": {"mode": "skip", "reason": "..."},
        "indicator.presence": {"mode": "longer", "untilMs": 248, "reason": "..."},
        "tolerances": {"absolute": 1.0, "reason": "..."}}
+    A quantity's mode is all (the default), normalized, normalized-clamped (the
+    reference's progress kept between 0 and 1, for a port that does not go beyond its end on
+    purpose) or skip; a skipped quantity with "timeFrame": true is still compared by when it
+    begins to change and from when on it rests.
+    "<part>.presence" has the modes longer, earlier (the candidate shows the part before
+    the reference does) and shorter (the candidate is without it before the reference is),
+    each bounded by untilMs after time zero.
     "<part>.presence" lets the candidate show a part for longer than the reference does, up
     to untilMs after time zero, in the frames that follow the reference's last one with the
     part. These frames are printed with their number and compared with the reference's last
-    values: the values in mode all, the steps in every mode but skip.
+    values: the values in mode all, and in every mode but skip the steps, each against
+    the candidate's own step before it.
     "tolerances" replaces defaults (absolute 0.5, normalized 0.02, jump 0.05, travel 1.0,
     leadIn 2) and needs its reason like every other entry; the reports print it.
 
@@ -103,6 +111,9 @@ What is done:
      trigger than the reference"), and its motion is compared all the same. The two sides
      are compared from there on, over the frames both have: the numbers of frames may
      differ. With --no-align the lead-ins are not known and not judged.
+     A part whose first motion on the reference lies `leadIn` frames or more after the
+     scene's has a lead-in of its own, on both sides: it is compared from its own first
+     motion, the reports print its lead-ins, and it is judged for a late start by itself.
   3. Comparing (m3series/compare.py), per part and quantity:
        absolute     the largest |candidate - reference| in logical pixels
        normalized   the largest difference of the progress, each side's value taken from its
@@ -258,6 +269,15 @@ def _check_json(check):
             "timeMs": check.time_ms}
 
 
+def _time_frame_json(frame):
+    if frame is None:
+        return None
+    return {"passed": frame.passed, "limit": frame.limit,
+            "reference": {"first": frame.reference_first, "rest": frame.reference_rest},
+            "candidate": {"first": frame.candidate_first, "rest": frame.candidate_rest},
+            "firstLater": frame.first_later, "restLater": frame.rest_later}
+
+
 def report_json(reference, candidate, comparison, expectations, info):
     """Everything of one comparison as a dict for report.json."""
     alignment = comparison.alignment
@@ -283,7 +303,15 @@ def report_json(reference, candidate, comparison, expectations, info):
             "reference": {"leadIn": alignment.reference_zero,
                           "firstFrame": alignment.reference_start},
             "candidate": {"leadIn": alignment.candidate_zero,
-                          "firstFrame": alignment.candidate_start}},
+                          "firstFrame": alignment.candidate_start},
+            "parts": {
+                part: {"own": placed.own, "shift": placed.shift, "compared": placed.length,
+                       "tail": placed.tail,
+                       "reference": {"leadIn": placed.reference_zero,
+                                     "firstFrame": placed.reference_start},
+                       "candidate": {"leadIn": placed.candidate_zero,
+                                     "firstFrame": placed.candidate_start}}
+                for part, placed in alignment.parts.items()}},
         "problems": list(comparison.problems),
         "still": comparison.still,
         "gesture": reference.extra.get("gesture"),
@@ -295,13 +323,17 @@ def report_json(reference, candidate, comparison, expectations, info):
              "normalizedMean": result.normalized_mean,
              "absolute": _check_json(result.absolute),
              "normalized": _check_json(result.normalized),
-             "jumpLimit": result.jump_limit, "jumps": len(result.jumps)}
+             "jumpLimit": result.jump_limit, "jumps": len(result.jumps),
+             "timeFrame": _time_frame_json(result.time_frame)}
             for result in comparison.results],
         "jumps": [
             {"part": jump.part, "quantity": jump.quantity,
              "candidateFrame": jump.candidate_frame, "referenceFrame": jump.reference_frame,
              "lastCandidateFrame": jump.last_candidate_frame, "timeMs": jump.time_ms,
-             "value": jump.value, "limit": jump.limit}
+             "value": jump.value, "limit": jump.limit,
+             "candidateStep": jump.candidate_step, "referenceStep": jump.reference_step,
+             "candidateStepLp": jump.candidate_step_lp,
+             "referenceStepLp": jump.reference_step_lp, "largerStep": jump.larger}
             for jump in comparison.jumps],
         "absences": [
             {"part": absence.part, "missingOn": absence.missing_on,
@@ -361,10 +393,48 @@ def gesture_line(reference):
             "the last one: " + ", ".join(json.dumps(point) for point in points))
 
 
+def part_alignment_lines(alignment):
+    """The lines of the reports about the parts that have a time zero of their own."""
+    lines = []
+    for part, placed in alignment.parts.items():
+        if not placed.own:
+            continue
+        lines.append(
+            f"Lead-in of the part {part}, its own: reference "
+            f"{_lead_in(placed.reference_zero)}, candidate {_lead_in(placed.candidate_zero)}; "
+            f"shift of the candidate {placed.shift:+d} "
+            f"frame{'' if abs(placed.shift) == 1 else 's'}; "
+            f"{_plural(placed.length, 'frame')} compared, from reference frame "
+            f"{placed.reference_start} and candidate frame {placed.candidate_start} on, "
+            f"{placed.tail} of them after the reference's last frame")
+    return lines
+
+
+# "may <...> up to N ms after time zero <...> on the reference"
+PRESENCE_WORDS = {"longer": ("last", "longer than"), "earlier": ("be there", "earlier than"),
+                  "shorter": ("be gone", "earlier than")}
+
+
 def outlast_line(outlast, aligned):
-    """What the reports say about frames in which the candidate alone has a part, as the
+    """What the reports say about frames in which one side alone has a part, as the
     expectations allow it."""
     origin = "time zero" if aligned else "frame 0"
+    if outlast.mode != "longer":
+        frames = (f"frames {outlast.candidate_frame} to {outlast.last_candidate_frame}, "
+                  f"{outlast.time_ms:g} to {outlast.last_time_ms:g} ms")
+        if outlast.last_candidate_frame == outlast.candidate_frame:
+            frames = f"frame {outlast.candidate_frame}, {outlast.time_ms:g} ms"
+        compared = ("this frame is" if outlast.frames == 1
+                    else f"these {outlast.frames} frames are")
+        if outlast.mode == "earlier":
+            return (f"{outlast.part}: on the candidate alone in its {frames} after {origin}, "
+                    f"inside the {outlast.until_ms:g} ms it may be there earlier than on the "
+                    f"reference, which has it from its frame {outlast.reference_frame} on; "
+                    f"{compared} not compared")
+        return (f"{outlast.part}: on the reference alone, beside the candidate's {frames} "
+                f"after {origin}, inside the {outlast.until_ms:g} ms it may be gone earlier "
+                f"than on the reference, from whose frame {outlast.reference_frame} on that "
+                f"is; {compared} not compared")
     if outlast.last_candidate_frame == outlast.candidate_frame:
         frames = f"frame {outlast.candidate_frame}, {outlast.time_ms:g} ms"
     else:
@@ -388,6 +458,15 @@ def frames_line(alignment, step_ms):
     """The line of the reports about the numbers of frames."""
     return (f"Frames: reference {alignment.reference_frames}, candidate "
             f"{alignment.candidate_frames}, {step_ms:g} ms apart")
+
+
+def jump_steps(jump):
+    """The two steps of a jump and whose is the larger one, as a text."""
+    larger = ("the two steps are equally large" if jump.larger == "neither"
+              else f"the {jump.larger}'s step is the larger one")
+    return (f"candidate {jump.candidate_step_lp:+.3f} lp ({jump.candidate_step:+.3f}), "
+            f"reference {jump.reference_step_lp:+.3f} lp ({jump.reference_step:+.3f}): "
+            f"{larger}")
 
 
 def jump_frames(jump):
@@ -422,6 +501,7 @@ def report_markdown(reference, candidate, comparison, expectations, info):
         f"{1 / reference.dpr:.3f} lp",
         f"- {alignment_line(comparison.alignment, comparison.tolerances)}",
         f"- {tail_line(comparison.alignment)}"]
+    lines += [f"- {line}" for line in part_alignment_lines(comparison.alignment)]
     if gesture_line(reference):
         lines.append(f"- {gesture_line(reference)}")
     if comparison.still:
@@ -438,14 +518,18 @@ def report_markdown(reference, candidate, comparison, expectations, info):
               "", "## Jumps", ""]
     if comparison.jumps:
         lines += [_row("Part", "Quantity", "Candidate frame", "Reference frame", "Time (ms)",
-                       "Step difference", "Limit", "Frames"),
-                  "|---|---|---|---|---|---|---|---|"]
+                       "Step difference", "Limit", "Frames", "The two steps"),
+                  "|---|---|---|---|---|---|---|---|---|"]
         for jump in comparison.jumps:
             lines.append(_row(jump.part, jump.quantity, jump.candidate_frame,
                               jump.reference_frame, f"{jump.time_ms:g}", f"{jump.value:.3f}",
-                              f"{jump.limit:.3f}", jump_frames(jump)))
+                              f"{jump.limit:.3f}", jump_frames(jump), jump_steps(jump)))
         lines += ["", "Time is counted from time zero. \"Frames\" are the candidate's frames "
-                  "of the jump; one displaced frame is a jump into it and out of it."]
+                  "of the jump; one displaced frame is a jump into it and out of it. \"The "
+                  "two steps\" are those into the frame of the largest difference, in logical "
+                  "pixels and, in brackets, as shares of each side's range: a jump is a "
+                  "difference of steps, and the step may be the reference's, which places on "
+                  "whole device pixels."]
     else:
         lines.append("None.")
     if expectations.presence:
@@ -458,8 +542,9 @@ def report_markdown(reference, candidate, comparison, expectations, info):
                              f"{entry.reason}")
             if not found:
                 lines.append(
-                    f"- {part}: may last up to {entry.until_ms:g} ms after "
-                    f"{'time zero' if aligned else 'frame 0'} longer than on the reference; it "
+                    f"- {part}: may {PRESENCE_WORDS[entry.mode][0]} up to {entry.until_ms:g} "
+                    f"ms after {'time zero' if aligned else 'frame 0'} "
+                    f"{PRESENCE_WORDS[entry.mode][1]} on the reference; it "
                     f"does not in this comparison. Reason of the expectation: {entry.reason}")
     if comparison.absences:
         lines += ["", "## Parts absent on one side", "",
@@ -733,10 +818,10 @@ def run_single(options):
     for jump in comparison.jumps:
         print(f"jump: {jump.part}.{jump.quantity} at candidate frame {jump.candidate_frame}, "
               f"reference frame {jump.reference_frame}, {jump.time_ms:g} ms: step differs by "
-              f"{jump.value:.3f} (limit {jump.limit:.3f})")
+              f"{jump.value:.3f} (limit {jump.limit:.3f}); {jump_steps(jump)}")
     for outlast in comparison.outlasts:
         print(f"presence: {outlast_line(outlast, comparison.alignment.aligned)}  "
-              f"[longer: {outlast.reason}]")
+              f"[{outlast.mode}: {outlast.reason}]")
     for absence in comparison.absences:
         print(f"absent: {absence.part} on the {absence.missing_on} side from candidate frame "
               f"{absence.candidate_frame} to {absence.last_candidate_frame}")

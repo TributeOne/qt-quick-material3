@@ -14,6 +14,7 @@ import unittest
 
 import compare_series
 from m3compare.png import read_png
+from m3series.compare import Alignment, Jump, Outlast, PartAlignment
 
 from .synthetic import course, ease, thumb_boxes, write_series
 
@@ -555,6 +556,56 @@ sys.exit({code!r})
 """
 
 PLACES = ("switch/on.expressive", "switch/on.standard", "sheet/open.standard")
+
+
+class ReportLinesTest(unittest.TestCase):
+    """What the reports say about a part one side has alone and about a part's own lead-in."""
+
+    def outlast(self, mode, reference_frame):
+        return Outlast("dot", reference_frame, 1, 3, 8, 24, 432, 3, "r", mode)
+
+    def test_a_part_the_candidate_shows_earlier(self):
+        line = compare_series.outlast_line(self.outlast("earlier", 7), True)
+        self.assertEqual(
+            line, "dot: on the candidate alone in its frames 1 to 3, 8 to 24 ms after time "
+            "zero, inside the 432 ms it may be there earlier than on the reference, which "
+            "has it from its frame 7 on; these 3 frames are not compared")
+
+    def test_a_part_the_candidate_loses_earlier(self):
+        line = compare_series.outlast_line(self.outlast("shorter", 12), True)
+        self.assertEqual(
+            line, "dot: on the reference alone, beside the candidate's frames 1 to 3, 8 to "
+            "24 ms after time zero, inside the 432 ms it may be gone earlier than on the "
+            "reference, from whose frame 12 on that is; these 3 frames are not compared")
+
+    def test_a_part_the_candidate_keeps_longer_reads_as_before(self):
+        line = compare_series.outlast_line(self.outlast("longer", 20), False)
+        self.assertEqual(
+            line, "dot: on the candidate alone in its frames 1 to 3, 8 to 24 ms after frame "
+            "0, inside the 432 ms it may last longer than on the reference; these 3 frames "
+            "are compared with the reference's last values, of its frame 20")
+
+    def test_a_jump_is_printed_with_both_steps_and_the_side_of_the_larger_one(self):
+        jump = Jump("label", "y", 18, 14, 14, 112, 0.09, 0.077, 0.03, -0.058, 0.41, -0.78,
+                    "reference")
+        self.assertEqual(
+            compare_series.jump_steps(jump),
+            "candidate +0.410 lp (+0.030), reference -0.780 lp (-0.058): the reference's "
+            "step is the larger one")
+        even = jump._replace(candidate_step=0.05, reference_step=-0.05, larger="neither")
+        self.assertIn("the two steps are equally large", compare_series.jump_steps(even))
+
+    def test_the_lead_ins_of_parts_with_a_time_zero_of_their_own(self):
+        scene = PartAlignment(False, 2, 0, 0, 2, 0, 80, 3)
+        own = PartAlignment(True, 5, 0, 1, 5, 1, 76, 2)
+        alignment = Alignment(True, 2, 0, 0, 80, 3, 2, 0, 84, 84, {"check": scene, "label": own})
+        self.assertEqual(
+            compare_series.part_alignment_lines(alignment),
+            ["Lead-in of the part label, its own: reference 5 frames, candidate 0 frames; "
+             "shift of the candidate +1 frame; 76 frames compared, from reference frame 5 and "
+             "candidate frame 1 on, 2 of them after the reference's last frame"])
+        alone = Alignment(True, 2, 0, 0, 80, 3, 2, 0, 84, 84, {"check": scene})
+        self.assertEqual(compare_series.part_alignment_lines(alone), [])
 
 
 class BatchTest(unittest.TestCase):

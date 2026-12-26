@@ -1,0 +1,14 @@
+{
+  "sheet.y": {
+    "mode": "normalized",
+    "reason": "The sheet's place at the lift is the port's own: after the same finger's way the port's sheet is 120 below open and the original's 128, since the two drags do not begin at the same place of that way, and from there the two go down together (measured, standard scheme, the height seen frame by frame: 120.0, 79.0, 50.3, 30.7, 17.7 in the original, 128.0, 83.8, 52.8, 31.8, 18.1 in the port). src/material3/gesture/pointervelocity.h, ReleaseVelocity: \"Known differences: the drag begins where Qt's handler begins it, after its drag threshold (VerticalDrag: 1 px with a mouse, 18 px with a finger) and, along one axis, once the way goes mostly along that axis, not after Compose's touch slop, so another event can be the first\" Only the course in time is compared."
+  },
+  "sheet.height": {
+    "mode": "normalized",
+    "reason": "The height that is seen of the sheet at the lift is the port's own: after the same finger's way the port's sheet is 120 below open and the original's 128, since the two drags do not begin at the same place of that way, and from there the two go down together (measured, standard scheme, the height seen frame by frame: 120.0, 79.0, 50.3, 30.7, 17.7 in the original, 128.0, 83.8, 52.8, 31.8, 18.1 in the port). src/material3/gesture/pointervelocity.h, ReleaseVelocity: \"Known differences: the drag begins where Qt's handler begins it, after its drag threshold (VerticalDrag: 1 px with a mouse, 18 px with a finger) and, along one axis, once the way goes mostly along that axis, not after Compose's touch slop, so another event can be the first\" Only the course in time is compared."
+  },
+  "sheet.width": {
+    "mode": "skip",
+    "reason": "A limit of measuring, not a difference of the port, the same as in bottom_sheet/close and bottom_sheet/release_down: while the sheet leaves at the bottom, its last frames show only a sliver of its rounded top, and the width of that sliver is the chord of the corner arc, which changes by several pixels with a tenth of a pixel of height (tools/compose_reference/README.md, Limits, \"A sliver is not a size\")."
+  }
+}

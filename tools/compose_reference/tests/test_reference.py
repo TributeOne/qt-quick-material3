@@ -56,7 +56,16 @@ class ReferenceTest(unittest.TestCase):
                 else:
                     expectations = parse_expectations(None, list(track.parts))
                 result = compare_tracks(track, track, expectations)
-                self.assertTrue(result.passed, [r.worst for r in result.results])
+                # A quantity whose reference is kept between its ends (normalized-clamped)
+                # is the one thing a track may fail against itself: where the original
+                # goes beyond its end, a candidate that did the same would deviate
+                beyond = [r for r in result.results
+                          if r.verdict == "deviation" and r.mode == "normalized-clamped"]
+                others = [r.worst for r in result.results
+                          if r.verdict == "deviation" and r not in beyond]
+                self.assertEqual(others, [])
+                self.assertEqual((result.absences, result.problems), ([], []))
+                self.assertEqual(result.passed, not beyond)
                 self.assertEqual((result.alignment.shift, result.alignment.tail), (0, 0))
 
     def test_nothing_else_lies_below_reference(self):

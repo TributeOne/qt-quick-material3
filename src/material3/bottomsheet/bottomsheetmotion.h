@@ -7,8 +7,18 @@
 // animation/curves.dart, animation/animations.dart, animation/animation_controller.dart,
 // widgets/routes.dart).
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
-// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
-// part of this project (BSD-3-Clause, see LICENSE).
+// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive, which the Material library does not have for its bottom sheet:
+// the velocity a drag hands the sheet's spring, from Material's library for Jetpack Compose,
+// Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/BottomSheet.kt, SheetDefaults.kt), and where its
+// fling settles by the direction alone, from Compose Foundation 1.12.0
+// (commonMain/androidx/compose/foundation/gestures/AnchoredDraggable.kt). Copyright 2026 The
+// Android Open Source Project. Copyright 2023 The Android Open Source Project. Copyright 2022
+// The Android Open Source Project. Used under the Apache License, Version 2.0, see
+// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
 
 #pragma once
 
@@ -74,6 +84,10 @@ public:
     static constexpr qreal scrollControlDisabledMaxHeightRatio = 9.0 / 16.0;
     // constraints (bottom_sheet_defaults_m3.g.dart:18, 43)
     static constexpr qreal maxWidth = 640.0;
+    // BottomSheetDefaults.BoundaryDampeningZone and VelocityThreshold, 125 dp and 125 dp a
+    // second (compose material3: SheetDefaults.kt:567, 559)
+    static constexpr qreal boundaryDampeningZone = 125.0;
+    static constexpr qreal velocityThreshold = 125.0;
 
     // _kModalBottomSheetCurve (bottom_sheet.dart:31): Easing.legacyDecelerate
     static constexpr Cubic curve = Easings::legacyDecelerate;
@@ -96,6 +110,23 @@ public:
     // animation/animation_controller.dart:652-666), in whole milliseconds
     Q_INVOKABLE static int forwardDuration(qreal progress);
     Q_INVOKABLE static int reverseDuration(qreal progress);
+
+    // With Material 3 Expressive (see BottomSheet.qml), from Compose Material 3. The velocity
+    // a drag hands the spring when it lets go, in pixels per second, downward positive, for
+    // a velocity of the pointer and the height of the sheet that is above the bottom edge:
+    // not faster than the system's fastest fling, and, downwards, less by the square of the
+    // share of the last boundaryDampeningZone that is still above the edge, so that the
+    // spring does not throw the sheet beyond it, but not below velocityThreshold for what was
+    // that fast (compose material3: BottomSheet.kt:220-248)
+    Q_INVOKABLE static qreal releaseVelocity(qreal velocity, qreal above);
+    // The same for a sheet that the source's rule closes or opens (closesOnRelease()). That
+    // rule and Compose's fling disagree where the pointer went the other way as fast as
+    // velocityThreshold, from which on Compose settles by the direction alone (compose
+    // foundation 1.12.0: gestures/AnchoredDraggable.kt:1483-1498): a sheet that closes below
+    // its half although it was thrown upwards, one that opens although it was let go
+    // downwards. The spring would first take the sheet away from where it goes, so nothing is
+    // handed over then.
+    Q_INVOKABLE static qreal handedVelocity(qreal velocity, qreal above, bool closes);
 };
 
 } // namespace Material3

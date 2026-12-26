@@ -33,7 +33,11 @@ double SpringController::velocity() const
 void SpringController::animateTo(double target)
 {
     // before stop(), which takes the simulation (see the header)
-    const double velocity = this->velocity();
+    animateTo(target, velocity());
+}
+
+void SpringController::animateTo(double target, double velocity)
+{
     stop(); // AC:827
     m_target = target;
     // the guard (see the header); written so that what is not a number is no spring either

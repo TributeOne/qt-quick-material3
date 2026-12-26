@@ -1,13 +1,22 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Derived from Flutter's Material library and the Flutter framework, see switchmotion.h.
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
-// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
-// part of this project (BSD-3-Clause, see LICENSE).
+// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: which spring moves the thumb, from Material's library for
+// Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/Switch.kt), see switchmotion.h. Copyright 2022 The
+// Android Open Source Project. Used under the Apache License, Version 2.0, see
+// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
+//
+// Short references: as in switchmotion.h.
 
 #include "switchmotion.h"
 
 #include "color/colormath.h"
 #include "motion/easings.h"
+#include "spring/springs.h"
 
 #include <algorithm>
 #include <cmath>
@@ -130,6 +139,7 @@ void SwitchMotion::setChecked(bool checked)
     emit inputsChanged();
     if (!m_ready) {
         m_position.setValue(m_checked ? 1.0 : 0.0);
+        restSprings();
     } else {
         // didUpdateWidget (switch.dart:728-754): the curve of a drag goes where that makes
         // no jump
@@ -246,6 +256,9 @@ void SwitchMotion::loseTap()
 
 void SwitchMotion::beginDrag()
 {
+    // a drag is a way too: the thumb of Material 3 Expressive has its springs' place and size
+    // while it is held
+    prepareSprings();
     m_pressTimer.stop();
     m_reaction.run(true);
     setPress(m_pressOnSwitch, false, true);
@@ -254,6 +267,13 @@ void SwitchMotion::beginDrag()
 
 void SwitchMotion::moveDrag(double pixels)
 {
+    // The finger takes the thumb where its spring has it, between the ends, and the colors
+    // where their controller has them: each goes by the way of the finger from there, so
+    // neither steps when a drag takes a thumb on its way
+    if (m_springs) {
+        const double held = std::clamp(m_springs->place.value(), 0.0, 1.0);
+        m_springs->place.setValue(std::clamp(held + pixels / trackLength, 0.0, 1.0));
+    }
     m_linear = true;
     m_position.setValue(m_position.value + pixels / trackLength);
     update();
@@ -261,7 +281,7 @@ void SwitchMotion::moveDrag(double pixels)
 
 bool SwitchMotion::endDrag()
 {
-    const bool changes = (curvedPosition() >= 0.5) != m_checked;
+    const bool changes = (shownPosition() >= 0.5) != m_checked;
     m_reaction.run(false);
     // The value changes after this, or not, when the control is in a group that keeps it
     if (changes)
@@ -277,7 +297,8 @@ void SwitchMotion::abortPress()
     m_pressTimer.stop();
     m_reaction.run(false);
     setPress(m_pressOnSwitch, false, true);
-    if (m_position.value != (m_checked ? 1.0 : 0.0))
+    if (m_position.value != (m_checked ? 1.0 : 0.0)
+        || (m_springs && m_springs->place.value() != (m_checked ? 1.0 : 0.0)))
         animateToValue();
     update();
 }
@@ -289,6 +310,7 @@ void SwitchMotion::settle()
     m_linear = false;
     m_pressTimer.stop();
     m_position.setValue(m_checked ? 1.0 : 0.0);
+    restSprings();
     m_reaction.setValue(0.0);
     m_hoverFade.setValue(m_hovered ? 1.0 : 0.0);
     m_focusFade.setValue(m_focused ? 1.0 : 0.0);
@@ -301,11 +323,51 @@ double SwitchMotion::curvedPosition() const
     return positionAt(m_position.value, m_position.usesReverseCurve(), m_linear);
 }
 
-// animateToValue (TG:189-206)
+double SwitchMotion::shownPosition() const
+{
+    return m_springs ? m_springs->place.value() : curvedPosition();
+}
+
+// The springs at the value of the moment, at rest
+void SwitchMotion::restSprings()
+{
+    if (!m_springs)
+        return;
+    m_springs->place.setValue(m_position.value);
+    m_springs->size.setValue(2.0 * (m_checked ? onRadius : offRadius));
+}
+
+// animateToValue (TG:189-206). With Material 3 Expressive the spring takes the thumb from
+// where it is shown (CS:188, 315); the controller runs beside it for the colors.
 void SwitchMotion::animateToValue()
 {
     m_dragSettles = false;
+    if (prepareSprings()) {
+        m_springs->place.animateTo(m_checked ? 1.0 : 0.0); // CS:299-305, 315
+        m_springs->size.animateTo(2.0 * (m_checked ? onRadius : offRadius)); // CS:286-291, 309
+    }
     m_position.run(m_checked);
+}
+
+// Asks the level of the theme: with Material 3 Expressive the springs are there, made from
+// what is shown, with the spring of the theme's scheme (CS:188); with Material 3 there is
+// none
+bool SwitchMotion::prepareSprings()
+{
+    const auto spring = Springs::expressiveSpring(this, Springs::FastSpatial);
+    if (!spring) {
+        m_springs.reset();
+        return false;
+    }
+    if (!m_springs) {
+        m_springs.reset(new ThumbSprings { SpringController(*spring, curvedPosition()),
+                                           SpringController(*spring, m_thumbSize.width()) });
+        m_springs->place.snapToEnd = true;
+        m_springs->size.snapToEnd = true;
+    }
+    m_springs->place.spring = *spring;
+    m_springs->size.spring = *spring;
+    return true;
 }
 
 void SwitchMotion::advance(double elapsed)
@@ -313,6 +375,10 @@ void SwitchMotion::advance(double elapsed)
     if (m_dragSettles)
         animateToValue();
     m_position.advance(elapsed);
+    if (m_springs) {
+        m_springs->place.advance(elapsed);
+        m_springs->size.advance(elapsed);
+    }
     m_reaction.advance(elapsed);
     m_hoverFade.advance(elapsed);
     m_focusFade.advance(elapsed);
@@ -330,7 +396,7 @@ void SwitchMotion::update()
     if (!m_complete)
         return;
 
-    const double position = curvedPosition();
+    const double position = shownPosition();
     const double reaction = reactionAt(m_reaction.value);
 
     // The radii at the ends follow the reaction while the thumb rests at an end, and stay
@@ -351,10 +417,38 @@ void SwitchMotion::update()
     const bool back = m_position.status == SwitchController::Reverse
             || m_position.status == SwitchController::Completed;
     // switch.dart:1607-1616
-    const QSizeF thumbSize = m_reaction.status == SwitchController::Completed
-            ? QSizeF(2.0 * pressedRadius, 2.0 * pressedRadius)
-            : thumbSizeAt(m_position.value, back, { 2.0 * m_offRadius, 2.0 * m_offRadius },
-                          { 2.0 * m_onRadius, 2.0 * m_onRadius });
+    const QSizeF offSize(2.0 * m_offRadius, 2.0 * m_offRadius);
+    const QSizeF onSize(2.0 * m_onRadius, 2.0 * m_onRadius);
+    QSizeF thumbSize;
+    if (m_reaction.status == SwitchController::Completed) {
+        thumbSize = QSizeF(2.0 * pressedRadius, 2.0 * pressedRadius);
+        // the size's spring is put on the pressed size, where it is on its way or not
+        // (CS:307-311)
+        if (m_springs) {
+            m_springs->size.setValue(thumbSize.width());
+            m_sizeHeld = true;
+        }
+    } else if (!m_springs) {
+        thumbSize = thumbSizeAt(m_position.value, back, offSize, onSize);
+    } else if (m_springs->size.isRunning() || (position != 0.0 && position != 1.0)) {
+        // on its way the size is its spring's (CS:286-309), and a thumb that is held between
+        // the ends keeps the one it has
+        thumbSize = QSizeF(m_springs->size.value(), m_springs->size.value());
+    } else {
+        thumbSize = position == 0.0 ? offSize : onSize;
+    }
+    if (m_springs && !m_springs->size.isRunning()) {
+        // the next way of the size begins with what is shown
+        m_springs->size.setValue(thumbSize.width());
+        // The press that held the size is over while the thumb is not at rest at an end:
+        // the size goes from the pressed one to that of the thumb's end (CS:286-291, 309)
+        if (m_sizeHeld && m_reaction.status != SwitchController::Completed
+            && (m_springs->place.isRunning() || (position != 0.0 && position != 1.0))) {
+            m_springs->size.animateTo(2.0 * (m_checked ? onRadius : offRadius));
+        }
+    }
+    if (m_reaction.status != SwitchController::Completed)
+        m_sizeHeld = false;
     if (m_shownPosition != position || m_thumbSize != thumbSize) {
         m_shownPosition = position;
         m_thumbSize = thumbSize;
@@ -422,8 +516,10 @@ void SwitchMotion::update()
         emit reactionChanged();
     }
 
-    const bool animating = m_position.running || m_reaction.running || m_hoverFade.running
-            || m_focusFade.running || m_dragSettles || m_pressTimer.isRunning();
+    const bool animating = m_position.running
+            || (m_springs && (m_springs->place.isRunning() || m_springs->size.isRunning()))
+            || m_reaction.running || m_hoverFade.running || m_focusFade.running || m_dragSettles
+            || m_pressTimer.isRunning();
     if (m_animating != animating) {
         m_animating = animating;
         emit animatingChanged();

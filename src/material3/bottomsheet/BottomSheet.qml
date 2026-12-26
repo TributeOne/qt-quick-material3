@@ -8,8 +8,19 @@
 // (https://github.com/flutter/flutter): the modal route around it (widgets/routes.dart)
 // and the vertical drag (gestures/monodrag.dart).
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
-// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
-// part of this project (BSD-3-Clause, see LICENSE).
+// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive, which the Material library does not have for its bottom sheet:
+// which springs of the motion scheme move the sheet and its scrim, and what the surface does
+// when the sheet rises beyond open, from Material's library for Jetpack Compose, Compose
+// Material 3 1.5.0 (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/BottomSheet.kt, ModalBottomSheet.kt, SheetDefaults.kt,
+// Scrim.kt), and what the anchors under that sheet do with a drag and with a sheet that is on
+// its anchor, from Compose Foundation 1.12.0
+// (commonMain/androidx/compose/foundation/gestures/AnchoredDraggable.kt). Copyright 2026 The
+// Android Open Source Project. Copyright 2024 The Android Open Source Project. Copyright 2023
+// The Android Open Source Project. Copyright 2022 The Android Open Source Project. Used under
+// the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt integration and all
+// changes are part of this project (BSD-3-Clause, see LICENSE).
 
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -99,6 +110,50 @@ import Material3
 // route ignores pointers while it runs backwards (flutter 3.47.9: widgets/routes.dart:
 // 2277-2281; DialogBarrier.qml, Dialog.qml), and it cannot be dragged
 // (bottom_sheet.dart:294, 311-313).
+//
+// Material 3 Expressive (docs/decisions/0032). The source's sheet has no form of that level;
+// Compose's moves by the springs of the motion scheme. Here, when the sheet's theme has that
+// level at the moment a way begins, with the numbers of Springs for Theme.motionScheme (the
+// references are compose material3: BS BottomSheet.kt, MB ModalBottomSheet.kt, SD
+// SheetDefaults.kt, SC Scrim.kt; FD is compose foundation 1.12.0:
+// gestures/AnchoredDraggable.kt):
+// - the sheet opens by the default spatial spring (show(), SD:289 with BS:135, 139): the share
+//   of it that is above the bottom edge is that spring's from where it is to 1, in the place
+//   of the 250 ms along legacyDecelerate. The expressive spring takes it a little beyond
+//   open; the surface then reaches down to the bottom edge, and the content rises with the
+//   sheet, as Compose scales its surface up and its content back (SD:758-782). opened()
+//   comes when the spring rests. Until then the sheet takes no drag, as Compose's takes none
+//   before it has settled where it is shown (BS:332 with SD:198-202): so the way up is not
+//   broken off, and the time of the opening, which Qt wants when it begins, is the spring's.
+// - it closes by the fast effects spring (hide(), SD:303 with BS:136, 140), which does not go
+//   beyond its end, in the place of the 200 ms; closed() comes when the spring rests.
+// - a sheet that a drag lets go is taken by the default spatial spring, up or down, with the
+//   velocity of the release (BS:137, 141, 208-216, 253), as
+//   BottomSheetMotion.handedVelocity() hands it over: none where the source's rule and
+//   Compose's fling disagree, and none of the spring at all for a sheet that is let go on its
+//   end, open and at rest, whatever the velocity (FD:1344-1346). Whether it closes stays the
+//   source's rule (700 px/s, or below the half), and so does the drag itself: the sheet is
+//   the pointer's, without a spring. The spring has the sheet from where the pointer left
+//   it. A pointer that takes a sheet on its way after a drag has it where it is, also
+//   beyond open: it goes no further up there and comes down from where it is, so nothing
+//   steps (Compose's first move puts such a sheet on its anchor at once, FD:1235).
+// - a sheet that a drag throws down is closed when it is below the edge and the scrim has
+//   gone, or when its spring rests, whichever comes first: what the spatial spring does
+//   below the edge nobody sees. Compose waits for the spring (BS:253-255).
+// - the scrim has the share of the default effects spring (MB:146-150), kept between 0 and 1
+//   (SC:76): to 1 when the sheet opens, to 0 when it closes. Compose's goes as soon as the
+//   sheet's target is hidden (MB:143-145), which a drag makes it before it lets go; here that
+//   is where the source's rule would close the sheet, below the half, and it comes back above
+//   it. With Material 3 the scrim follows the sheet.
+// - a way that changes on the way bends: the springs go on with the velocity they have. They
+//   rest on their ends themselves.
+// - a level that changes while the sheet is shown holds from the next way on: an opening, a
+//   closing, a drag. The scrim of a sheet that goes over to Material 3 stays its spring's
+//   until it rests on the share the route shows, so it does not step.
+// The springs are made when the sheet first moves with that level (SpringParts); a sheet of
+// Material 3 has none. Compose's sheet counts in pixels and has anchors of its own (56 dp and
+// 125 dp a second decide where a drag settles); here the number is the source's, the share
+// above the edge, so a spring rests when it is within a thousandth of the sheet's height.
 //
 // Keys and focus are those of the style's Dialog: the open sheet has the focus, Tab stays
 // in it, and the focus goes back to where it was when it closes.
@@ -201,11 +256,162 @@ T.Popup {
         // from aboutToHide() until the sheet is hidden or shown again
         property bool closing: false
 
-        readonly property real value: BottomSheetMotion.value(motion.progress, motion.split)
+        // Material 3 Expressive (see above). The springs of the sheet and of the scrim, null
+        // until the sheet first moves with that level,
+        property SpringMotion place: null
+        property SpringMotion scrim: null
+        // whether each has what it moves at the moment: the sheet's not while it is dragged,
+        property bool sprung: false
+        property bool scrimSprung: false
+        // from aboutToShow() until it is open: Compose's sheet takes no drag before it has
+        // settled where it is shown (BS:332 with SD:198-202),
+        property bool opening: false
+        // a drag let the sheet go so that it closes, with this velocity in shares a second,
+        property bool thrown: false
+        property real thrownVelocity: 0
+        // and the milliseconds after which the spring of an opening and of a closing rests,
+        // which the transitions take
+        property int enterTime: BottomSheetMotion.enterDuration
+        property int exitTime: 0
+
+        readonly property real value: motion.sprung ? motion.place.value : BottomSheetMotion.value(motion.progress, motion.split)
+
+        // The share of the barrier color's opacity that is shown: the scrim's spring, kept
+        // between 0 and 1 (SC:76), or the route's value along its curve
+        function barrierShare(): real {
+            return motion.scrimSprung ? Math.max(0, Math.min(1, motion.scrim.value)) : BottomSheetMotion.barrierShare(motion.progress);
+        }
+
+        function expressive(): bool {
+            return control.Theme.styleVariant === Theme.Material3Expressive;
+        }
+
+        function spring(role: int): springDescription {
+            return Springs.spring(control.Theme.motionScheme, role);
+        }
+
+        // The springs take the sheet and the scrim from where they are shown
+        function takeOver() {
+            if (motion.place === null) {
+                motion.place = SpringParts.motion.createObject(control) as SpringMotion;
+                motion.scrim = SpringParts.motion.createObject(control) as SpringMotion;
+            }
+            run.stop();
+            if (!motion.sprung) {
+                motion.place.value = motion.value;
+                motion.sprung = true;
+            }
+            if (!motion.scrimSprung) {
+                motion.scrim.value = motion.barrierShare();
+                motion.scrimSprung = true;
+            }
+        }
+
+        // The sheet is the controller's of Material 3, from where it is shown, between closed
+        // and open
+        function letGoOfSheet() {
+            if (!motion.sprung)
+                return;
+            const shown = Math.max(0, Math.min(1, motion.place.value));
+            motion.place.stop();
+            motion.split = 1;
+            motion.progress = shown;
+            motion.sprung = false;
+        }
+
+        // Material 3: nothing is a spring's
+        function letGo() {
+            if (motion.sprung) {
+                motion.letGoOfSheet();
+                // at an end no curve makes a jump: the one of a sheet that was not dragged
+                if (motion.progress === 0 || motion.progress === 1)
+                    motion.split = 0;
+            }
+            // The scrim is the route's again where that makes no step: at rest, on the share
+            // the route would show. Until then it stays its spring's and is aimed as before.
+            if (motion.scrimSprung && !motion.scrim.running && motion.scrim.value === BottomSheetMotion.barrierShare(motion.progress))
+                motion.scrimSprung = false;
+        }
+
+        // A drag takes the sheet. One of Material 3 Expressive that is on its way stops where
+        // it is, also beyond open
+        function grab() {
+            if (!motion.expressive())
+                motion.letGo();
+            if (motion.sprung) {
+                motion.place.stop();
+                motion.progress = Math.max(0, Math.min(1, motion.place.value));
+            }
+            // the route animation itself (bottom_sheet.dart:764-773)
+            motion.split = 1;
+        }
+
+        // The scrim to shown or to gone, unless it goes there already (MB:143-150)
+        function aimScrim(shown: bool) {
+            const target = shown ? 1 : 0;
+            if (motion.scrim.target === target)
+                return;
+            motion.scrim.spring = motion.spring(Springs.DefaultEffects);
+            motion.scrim.animateTo(target);
+        }
+
+        // aboutToShow(): show() (SD:289), the sheet by showMotionSpec (BS:135, 139)
+        function prepareShow() {
+            motion.closing = false;
+            motion.thrown = false;
+            if (!motion.expressive()) {
+                motion.letGo();
+                if (motion.scrimSprung)
+                    motion.aimScrim(true);
+                motion.opening = false;
+                motion.enterTime = BottomSheetMotion.enterDuration;
+                return;
+            }
+            motion.takeOver();
+            motion.opening = true;
+            motion.place.spring = motion.spring(Springs.DefaultSpatial);
+            motion.enterTime = Math.max(1, motion.place.restTime(motion.place.value, 1, motion.place.velocity));
+            motion.place.animateTo(1);
+            motion.aimScrim(true);
+        }
+
+        // aboutToHide(): hide() (SD:303), the sheet by hideMotionSpec (BS:136, 140), or what
+        // settles a sheet that a drag let go (BS:137, 141, 253)
+        function prepareHide() {
+            motion.closing = true;
+            motion.opening = false;
+            const thrown = motion.thrown;
+            motion.thrown = false;
+            if (!motion.expressive()) {
+                motion.letGo();
+                if (motion.scrimSprung)
+                    motion.aimScrim(false);
+                return;
+            }
+            motion.takeOver();
+            motion.aimScrim(false);
+            motion.place.spring = motion.spring(thrown ? Springs.DefaultSpatial : Springs.FastEffects);
+            const velocity = thrown ? motion.thrownVelocity : motion.place.velocity;
+            let time = motion.place.restTime(motion.place.value, 0, velocity);
+            if (thrown) {
+                // The spatial spring takes the sheet below the edge and back to it, which
+                // nobody sees: the way is over when the sheet is out and the scrim has gone,
+                // if that is before the spring rests. (Compose waits for the spring,
+                // BS:253-255.)
+                const out = motion.place.passTime(motion.place.value, 0, velocity);
+                const gone = motion.scrim.running ? motion.scrim.restTime(motion.scrim.value, 0, motion.scrim.velocity) : 0;
+                time = Math.min(time, Math.max(out, gone));
+            }
+            motion.exitTime = Math.max(1, time);
+            motion.place.animateTo(0, velocity);
+        }
 
         // A new sheet (the source pushes a new route): the controller runs forward from 0,
         // where closed() has left it; one that was closing has not come there yet
         function begin() {
+            // a spring has it (prepareShow)
+            if (motion.sprung)
+                return;
             run.from = motion.progress;
             run.to = 1;
             run.duration = BottomSheetMotion.forwardDuration(motion.progress);
@@ -215,6 +421,8 @@ T.Popup {
         // controller.forward() from where the progress is, after a drag that does not
         // close (bottom_sheet.dart:344, 806, 775-797)
         function forward() {
+            if (motion.scrimSprung)
+                motion.aimScrim(true);
             motion.split = motion.progress;
             run.stop();
             run.from = motion.progress;
@@ -243,7 +451,7 @@ T.Popup {
         // sheet: a Flickable that scrolls, or, without enableDrag, anything but the drag
         // handle
         function blockedAt(x: real, y: real): bool {
-            if (motion.closing)
+            if (motion.closing || motion.opening)
                 return true;
             if (!control.enableDrag)
                 return !surface.inHandle(x, y);
@@ -257,17 +465,53 @@ T.Popup {
             if (motion.closing || delta === 0 || control.height <= 0)
                 return;
             run.stop();
-            motion.progress = Math.max(0, Math.min(1, motion.progress - delta / control.height));
+            // the level changed while the sheet is held
+            if (motion.sprung && !motion.expressive())
+                motion.letGo();
+            if (motion.sprung) {
+                // The sheet of Material 3 Expressive, held where its spring left it: one that
+                // is beyond open goes no further up and comes down from where it is, so
+                // nothing steps. (Compose's first move puts it on its anchor, FD:1235.)
+                const shown = motion.place.value;
+                motion.place.value = Math.min(Math.max(1, shown), Math.max(0, shown - delta / control.height));
+                motion.progress = Math.max(0, Math.min(1, motion.place.value));
+            } else {
+                motion.progress = Math.max(0, Math.min(1, motion.progress - delta / control.height));
+            }
+            // the scrim of Material 3 Expressive goes where the sheet would close (MB:143-145)
+            if (motion.scrimSprung)
+                motion.aimScrim(!BottomSheetMotion.closesOnRelease(motion.progress, 0));
         }
 
         // bottom_sheet.dart:317-352, 799-823
         function ended(velocity: real) {
             if (motion.closing)
                 return;
-            if (BottomSheetMotion.closesOnRelease(motion.progress, velocity))
+            const closes = BottomSheetMotion.closesOnRelease(motion.progress, velocity);
+            if (!motion.expressive() || control.height <= 0) {
+                motion.letGo();
+                if (closes)
+                    control.close();
+                else
+                    motion.forward();
+                return;
+            }
+            // Material 3 Expressive: the default spatial spring takes the sheet from where
+            // the pointer left it, with the velocity of the release (BS:208-216, 220-253)
+            motion.takeOver();
+            const handed = -BottomSheetMotion.handedVelocity(velocity, motion.progress * control.height, closes) / control.height;
+            if (closes) {
+                motion.thrown = true;
+                motion.thrownVelocity = handed;
                 control.close();
-            else
-                motion.forward();
+                return;
+            }
+            motion.aimScrim(true);
+            // on its anchor it is not animated, whatever the velocity (FD:1344-1346)
+            if (motion.place.value === 1)
+                return;
+            motion.place.spring = motion.spring(Springs.DefaultSpatial);
+            motion.place.animateTo(1, handed);
         }
     }
 
@@ -289,6 +533,11 @@ T.Popup {
     focus: true
     closePolicy: control.isDismissible ? T.Popup.CloseOnEscape | T.Popup.CloseOnReleaseOutside : T.Popup.NoAutoClose
     padding: 0
+    // The surface reaches down to the bottom edge while the sheet of Material 3 Expressive is
+    // beyond open, by what it is beyond (SD:758-764). A press on that part of the surface is
+    // one on the sheet, not one beside it
+    // (tests/auto/bottomsheet/tst_bottomsheetspring.cpp).
+    bottomInset: motion.sprung ? -Math.max(0, motion.place.value - 1) * control.height : 0
     // kMinInteractiveDimension above the content with the drag handle
     // (bottom_sheet.dart:433-435)
     topPadding: control.showDragHandle ? Theme.minInteractiveDimension : 0
@@ -302,24 +551,35 @@ T.Popup {
         restoreMode: Binding.RestoreBindingOrValue
     }
 
-    onAboutToShow: motion.closing = false
-    onAboutToHide: motion.closing = true
-    onOpened: motion.closing = false
+    onAboutToShow: motion.prepareShow()
+    onAboutToHide: motion.prepareHide()
+    onOpened: {
+        motion.closing = false;
+        motion.opening = false;
+    }
     onClosed: {
         motion.closing = false;
         run.stop();
         motion.progress = 0;
         motion.split = 0;
+        if (motion.place !== null) {
+            motion.place.value = 0;
+            motion.scrim.value = 0;
+        }
+        motion.sprung = false;
+        motion.scrimSprung = false;
+        motion.opening = false;
     }
 
-    // The route's controller forward from 0 in 250 ms (bottom_sheet.dart:29, 1164-1168)
+    // The route's controller forward from 0 in 250 ms (bottom_sheet.dart:29, 1164-1168);
+    // with Material 3 Expressive the time of the sheet's spring
     enter: Transition {
         SequentialAnimation {
             ScriptAction {
                 script: motion.begin()
             }
             PauseAnimation {
-                duration: BottomSheetMotion.enterDuration
+                duration: motion.enterTime
             }
         }
     }
@@ -336,7 +596,8 @@ T.Popup {
                 target: motion
                 property: "progress"
                 to: 0
-                duration: BottomSheetMotion.reverseDuration(motion.progress)
+                // with Material 3 Expressive the time of the sheet's spring
+                duration: motion.sprung ? motion.exitTime : BottomSheetMotion.reverseDuration(motion.progress)
             }
         }
     }
@@ -357,8 +618,9 @@ T.Popup {
 
             handling: !motion.closing
             onPressed: (x, y) => surfaceDrag.blocked = drag.blockedAt(x, y)
-            // the route animation itself (bottom_sheet.dart:764-773)
-            onStarted: motion.split = 1
+            // the route animation itself (bottom_sheet.dart:764-773); a sheet that a spring
+            // has is the pointer's from where it is
+            onStarted: motion.grab()
             onMoved: delta => drag.moved(delta)
             onEnded: velocity => drag.ended(velocity)
         }
@@ -368,13 +630,13 @@ T.Popup {
         dialog: control
         barrierColor: control.barrierColor
         driven: true
-        share: BottomSheetMotion.barrierShare(motion.progress)
+        share: motion.scrimSprung ? Math.max(0, Math.min(1, motion.scrim.value)) : BottomSheetMotion.barrierShare(motion.progress)
     }
 
     T.Overlay.modeless: DialogBarrier {
         dialog: control
         barrierColor: control.barrierColor
         driven: true
-        share: BottomSheetMotion.barrierShare(motion.progress)
+        share: motion.scrimSprung ? Math.max(0, Math.min(1, motion.scrim.value)) : BottomSheetMotion.barrierShare(motion.progress)
     }
 }

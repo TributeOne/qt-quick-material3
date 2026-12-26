@@ -229,7 +229,8 @@ Item {
         y: root.containerY + layout.avatarY
         width: layout.contentSize
         height: layout.contentSize
-        opacity: motion.contentOpacity
+        // with Material 3 Expressive it fades with its slot (chipmotion.h)
+        opacity: motion.leadingOpacity
         layer.enabled: slot.opacity < 1 && root.scrimShown
 
         // The scrim and the check mark are made while they are drawn, which is until the

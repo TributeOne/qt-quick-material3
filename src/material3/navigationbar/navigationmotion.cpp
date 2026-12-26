@@ -2,12 +2,25 @@
 // Derived from Flutter's Material library and from the Flutter framework, see
 // navigationmotion.h.
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
-// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
-// part of this project (BSD-3-Clause, see LICENSE).
+// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: which springs move a destination, from Material's library for
+// Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/NavigationBar.kt), see navigationmotion.h. Copyright
+// 2021 The Android Open Source Project. Used under the Apache License, Version 2.0, see
+// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (BSD-3-Clause, see LICENSE).
+//
+// Short references: as in navigationmotion.h.
 
 #include "navigationmotion.h"
 
+#include "color/colormath.h"
+#include "spring/springs.h"
+
 #include <QtCore/QMetaObject>
+
+#include <algorithm>
 
 namespace Material3 {
 
@@ -61,7 +74,31 @@ void NavigationMotion::setSelected(bool selected)
         if (!m_ready) {
             m_selection.setValue(selected ? 1.0 : 0.0);
             m_fade.setValue(selected ? 1.0 : 0.0);
+            m_springs.reset();
         } else {
+            // animateFloatAsState of the two (CN:235-246), from what is shown
+            if (const auto scheme = Springs::expressiveScheme(this)) {
+                if (!m_springs) {
+                    // The width that is shown, between the source's two ends, also of an
+                    // indicator of the other level that is on its way; that one is whole
+                    // while it is drawn and has no opacity between
+                    const double size =
+                            std::clamp((indicatorScale() - 0.4) / (1.0 - 0.4), 0.0, 1.0);
+                    const double alpha = isIndicatorShown() ? 1.0 : 0.0;
+                    m_springs.reset(new ItemSprings { SpringController(SpringDescription(), size),
+                                                      SpringController(SpringDescription(),
+                                                                       alpha) });
+                    m_springs->size.snapToEnd = true;
+                    m_springs->alpha.snapToEnd = true;
+                }
+                // CN:245, 239
+                m_springs->size.spring = Springs::spring(*scheme, Springs::FastSpatial);
+                m_springs->alpha.spring = Springs::spring(*scheme, Springs::DefaultEffects);
+                m_springs->size.animateTo(selected ? 1.0 : 0.0);
+                m_springs->alpha.animateTo(selected ? 1.0 : 0.0);
+            } else {
+                m_springs.reset();
+            }
             const bool wasForward = isForwardOrCompleted();
             m_selection.run(selected);
             if (isForwardOrCompleted() != wasForward) {
@@ -94,11 +131,16 @@ bool NavigationMotion::isForwardOrCompleted() const
 // Drawn while the fade is above 0 and the scale is not 0 (see the header)
 bool NavigationMotion::isIndicatorShown() const
 {
+    if (m_springs)
+        return m_springs->alpha.value() > 0.0;
     return m_fade.value > 0.0 && m_selection.status != AnimationController::Dismissed;
 }
 
 qreal NavigationMotion::indicatorScale() const
 {
+    // the source's ends (navigation_bar.dart:866-870) by the progress Compose has (CN:556)
+    if (m_springs)
+        return 0.4 + (1.0 - 0.4) * std::max(0.0, m_springs->size.value());
     return m_selection.status == AnimationController::Dismissed
             ? 0.0
             : indicatorScaleAt(m_selection.value);
@@ -106,11 +148,42 @@ qreal NavigationMotion::indicatorScale() const
 
 qreal NavigationMotion::layoutValue() const
 {
+    if (m_springs && m_labelBehavior == OnlyShowSelected)
+        return std::max(0.0, m_springs->size.value()); // CN:556, 687
     return layoutValueAt(m_labelBehavior, m_selection.value, m_selection.usesReverseCurve());
+}
+
+qreal NavigationMotion::labelValue() const
+{
+    if (m_springs && m_labelBehavior == OnlyShowSelected)
+        return std::clamp(m_springs->alpha.value(), 0.0, 1.0); // CN:546
+    return layoutValue();
+}
+
+qreal NavigationMotion::indicatorOpacity() const
+{
+    return m_springs ? std::clamp(m_springs->alpha.value(), 0.0, 1.0) : 1.0; // CN:278
+}
+
+bool NavigationMotion::blends() const
+{
+    return m_springs && m_springs->alpha.isRunning();
+}
+
+// animateColorAsState (CN:190-193, 205-208), by the source's Color.lerp
+QColor NavigationMotion::blend(const QColor &unselected, const QColor &selected) const
+{
+    if (!m_springs)
+        return isForwardOrCompleted() ? selected : unselected;
+    return mixColors(unselected, selected, std::clamp(m_springs->alpha.value(), 0.0, 1.0));
 }
 
 void NavigationMotion::advance(double milliseconds)
 {
+    if (m_springs) {
+        m_springs->size.advance(milliseconds);
+        m_springs->alpha.advance(milliseconds);
+    }
     m_selection.advance(milliseconds);
     m_fade.advance(milliseconds);
     emit changed();
@@ -118,7 +191,8 @@ void NavigationMotion::advance(double milliseconds)
 
 bool NavigationMotion::isRunning() const
 {
-    return m_selection.running || m_fade.running;
+    return m_selection.running || m_fade.running
+            || (m_springs && (m_springs->size.isRunning() || m_springs->alpha.isRunning()));
 }
 
 } // namespace Material3

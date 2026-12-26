@@ -10,13 +10,21 @@
 // BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
 // part of this project (BSD-3-Clause, see LICENSE).
 //
+// With Material 3 Expressive, which the Material library does not have for its Switch: which
+// spring of the motion scheme moves the thumb, from Material's library for Jetpack Compose,
+// Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/Switch.kt). Copyright 2022 The Android Open Source
+// Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md.
+//
 // Short references: SD is generated/switch_defaults_m3.g.dart, TG flutter:
-// widgets/toggleable.dart.
+// widgets/toggleable.dart, CS compose material3: Switch.kt.
 
 #pragma once
 
 #include "color/colorscheme.h"
 #include "motion/animationcontroller.h"
+#include "spring/springcontroller.h"
 #include "switchinput.h"
 
 #include <QtQml/qqmlparserstatus.h>
@@ -25,6 +33,8 @@
 #include <QtGui/QColor>
 #include <QtCore/QObject>
 #include <QtCore/QSizeF>
+
+#include <memory>
 
 namespace Material3 {
 
@@ -49,6 +59,36 @@ using SwitchController = AnimationController;
 // worked off, a new value of checked is shown at once, also one that comes from
 // Component.onCompleted. settle() does the same for a switch that a list gives to another
 // row.
+//
+// Material 3 Expressive (docs/decisions/0032). The source's switch has no form of that level;
+// Compose's moves its thumb by the fast spatial spring of the motion scheme, the place and
+// the size by the same one (CS:188, 309, 315). Here, when the theme around the switch has
+// that level at the moment a way begins (Springs::expressiveScheme()):
+// - the place is that spring's, from where the thumb is to 0 or 1, with the numbers of
+//   Springs for Theme.motionScheme. It replaces the 300 ms along easeOutBack. Nothing keeps
+//   it between the ends, as nothing does in Compose (CS:325): the expressive spring goes
+//   beyond by a tenth of the way.
+// - the size goes from what the thumb has to that of the thumb at its end, 24 on and 16 off,
+//   by the same spring on its own (CS:286-309), also beyond it. It replaces the way over 34
+//   by 22. A thumb that a press or a drag held at 28 so goes to the size of its end while it
+//   moves. The sizes at the ends stay the source's, with the thumb of a press that is held,
+//   which grows to 28 in 100 ms; Compose's is 28 at once (CS:309, SnapSpec while pressed).
+// - a value that changes on the way bends the motion: the spring goes on with the velocity
+//   it has (springcontroller.h).
+// - both rest on their ends themselves (snapToEnd), which the radii of the ends and the next
+//   way read; the size, which counts pixels, some milliseconds after the place.
+// - the colors stay the source's, 300 ms along easeOut: Compose changes them at once
+//   (CS:109-112), so its motion scheme says nothing of them. The reaction, the fades of the
+//   hover and of the focus stay too.
+// - a drag stays the source's: the thumb follows the finger, between the ends, and the
+//   spring takes it from there, at rest, when the finger lets go; the source hands over no
+//   velocity, and Compose's switch has no drag (CS:136). A finger that takes the thumb on
+//   its way has it where it is shown, and the colors where they are: both go by the way of
+//   the finger from there, so they need not be at the same share during such a drag.
+// - a press that is held while the thumb is on its way makes it 28, as at rest, and puts
+//   the size's spring there (CS:307-311); when the press ends, the size goes on from 28.
+// Compose's thumb is placed and sized in whole pixels of the screen (CS:293, 325); here it is
+// where the spring is. With Material 3 nothing of this exists: no spring is made.
 class SwitchMotion : public QObject, public QQmlParserStatus
 {
     Q_OBJECT
@@ -171,6 +211,9 @@ public:
     // Shows the value of the moment at rest, without a press
     Q_INVOKABLE void settle();
 
+    // Whether a spring has the thumb (Material 3 Expressive, see above); for tests
+    bool usesSpring() const { return m_springs != nullptr; }
+
     void classBegin() override { }
     void componentComplete() override;
 
@@ -185,6 +228,10 @@ signals:
 
 private:
     double curvedPosition() const;
+    // Where the thumb is shown: the spring's place, or the curve's
+    double shownPosition() const;
+    void restSprings();
+    bool prepareSprings();
     void animateToValue();
     void setPress(bool onSwitch, bool down, bool lost);
     void advance(double elapsed);
@@ -204,6 +251,16 @@ private:
 
     qreal m_clock = 0.0;
     SwitchController m_position { toggleDuration };
+    // The place of the thumb and its size, the diameter, with Material 3 Expressive, made
+    // with the first way of that level and gone with the first way of the other (see above)
+    struct ThumbSprings
+    {
+        SpringController place;
+        SpringController size;
+    };
+    std::unique_ptr<ThumbSprings> m_springs;
+    // The press that is held has the size of the thumb, and its spring is on that size
+    bool m_sizeHeld = false;
     SwitchController m_reaction { reactionDuration };
     SwitchController m_hoverFade { fadeDuration };
     SwitchController m_focusFade { fadeDuration };

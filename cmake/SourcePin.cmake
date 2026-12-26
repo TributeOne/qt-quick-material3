@@ -47,6 +47,43 @@ set(MATERIAL3_PIN_ANDROIDX_CUSTOMVIEW_URL
 set(MATERIAL3_PIN_ANDROIDX_CUSTOMVIEW_SOURCES_SHA256
     "65f38717b13796fd8e9069cd95c5895c083c30c14204b00bccc586c0a35bc5db")
 
+# Material's library for Jetpack Compose, Compose Material 3: the origin of the parts of
+# Material 3 Expressive that material_ui does not have (docs/decisions/0032), first of all which
+# spring of a motion scheme moves which part of a component. The sources jar of the Android
+# artifact androidx.compose.material3:material3-android, from Google's Maven repository: it holds
+# the common sources and the Android ones. References name the library and the file below
+# commonMain/androidx/compose/material3/ of that jar ("compose material3: Switch.kt:188"; a file
+# of another source set with its path from the jar's root); a file with many of them says once,
+# at its top, which files its short references mean. The numbers of the springs do not come
+# from there: they are the Springs of material_ui above.
+set(MATERIAL3_PIN_COMPOSE_MATERIAL3_VERSION "1.5.0")
+set(MATERIAL3_PIN_COMPOSE_MATERIAL3_URL
+    "https://maven.google.com/androidx/compose/material3/material3-android/${MATERIAL3_PIN_COMPOSE_MATERIAL3_VERSION}/material3-android-${MATERIAL3_PIN_COMPOSE_MATERIAL3_VERSION}-sources.jar")
+set(MATERIAL3_PIN_COMPOSE_MATERIAL3_SOURCES_SHA256
+    "0766621e44a17f544d438458d8af5078cfa1b216492891da887ee3e6397c9e6d")
+
+# Compose Foundation, the version that Compose Material 3 above requires (its .module file):
+# the anchors its bottom sheet is dragged and settles on, what they do with a drag and with a
+# sheet that is on its anchor. References name it ("compose foundation 1.12.0:
+# gestures/AnchoredDraggable.kt:1346", below commonMain/androidx/compose/foundation/ of its
+# sources jar).
+set(MATERIAL3_PIN_COMPOSE_FOUNDATION_VERSION "1.12.0")
+set(MATERIAL3_PIN_COMPOSE_FOUNDATION_URL
+    "https://maven.google.com/androidx/compose/foundation/foundation-android/${MATERIAL3_PIN_COMPOSE_FOUNDATION_VERSION}/foundation-android-${MATERIAL3_PIN_COMPOSE_FOUNDATION_VERSION}-sources.jar")
+set(MATERIAL3_PIN_COMPOSE_FOUNDATION_SOURCES_SHA256
+    "5b58cea5db2583142e4b4b39dce10cbd75722bd06ab35161f06f987be90a53f1")
+
+# Compose Animation, the version that Compose Foundation above requires (its .module file;
+# Compose Material 3 does not require it itself): what its AnimatedVisibility does with a
+# size on its way, which the chips of Compose Material 3 show their icons in. References name
+# it ("compose animation 1.12.0: EnterExitTransition.kt:1376", below
+# commonMain/androidx/compose/animation/ of its sources jar).
+set(MATERIAL3_PIN_COMPOSE_ANIMATION_VERSION "1.12.0")
+set(MATERIAL3_PIN_COMPOSE_ANIMATION_URL
+    "https://maven.google.com/androidx/compose/animation/animation-android/${MATERIAL3_PIN_COMPOSE_ANIMATION_VERSION}/animation-android-${MATERIAL3_PIN_COMPOSE_ANIMATION_VERSION}-sources.jar")
+set(MATERIAL3_PIN_COMPOSE_ANIMATION_SOURCES_SHA256
+    "8b3d09dbc800a9f0bcc23ee5437dbde8a31e33d0b2d4521f73c03b1da378b494")
+
 # Skia, the graphics library the Flutter engine draws with when it makes the reference
 # images: the revision named in the DEPS file of the Flutter version above. The shadow of
 # an elevated surface is ported from it (src/material3/shadow/). References name its files
@@ -99,3 +136,10 @@ set(MATERIAL3_PIN_FLUTTER_ICON_FONT_SHA256
 # in the build needs it. Pass it on the command line; never write a path into the repo.
 set(MATERIAL3_SOURCE_DIR "" CACHE PATH
     "Directory of an unpacked material_ui at the pinned version (optional, for checking tools)")
+
+# Optional: the directory of the unpacked sources jar of Compose Material 3 at the pinned
+# version (the one that holds commonMain/), for tools that check what is ported from it against
+# the source. Nothing in the build needs it, and no tool reads it yet. Pass it on the command
+# line; never write a path into the repo.
+set(MATERIAL3_COMPOSE_SOURCE_DIR "" CACHE PATH
+    "Directory of the unpacked sources jar of Compose Material 3 at the pinned version (optional, for checking tools)")

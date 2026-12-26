@@ -5,6 +5,13 @@
 // Material 3 defaults (generated/navigation_bar_defaults_m3.g.dart) and the colors its
 // InkResponse takes from the theme (ink_well.dart, theme_data.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
+// THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: what of a destination fades and what changes its color on a
+// way (the indicator, the label, the colors of the icon and the label), from Material's
+// library for Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/NavigationBar.kt), see navigationmotion.h. Copyright
+// 2021 The Android Open Source Project. Used under the Apache License, Version 2.0, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
 
@@ -299,6 +306,8 @@ T.TabButton {
                 radius: Shapes.full // StadiumBorder (DEF:49)
                 color: inner.bar === null ? control.Theme.colorScheme.secondaryContainer : inner.bar.indicatorColor
                 visible: motion.indicatorShown
+                // 1; with Material 3 Expressive it fades (navigationmotion.h)
+                opacity: motion.indicatorOpacity
                 // The source's paints are antialiased (flutter 3.47.9:
                 // engine/src/flutter/lib/ui/painting.dart:1381-1387)
                 antialiasing: true
@@ -345,8 +354,9 @@ T.TabButton {
                 y: (iconBox.height - iconPart.height) / 2
                 size: 24 // DEF:35
                 name: motion.forwardOrCompleted && control.selectedIcon !== "" ? control.selectedIcon : control.icon.name
-                // DEF:36-40
-                color: !control.enabled ? Qt.rgba(control.Theme.colorScheme.onSurfaceVariant.r, control.Theme.colorScheme.onSurfaceVariant.g, control.Theme.colorScheme.onSurfaceVariant.b, 0.38) : motion.forwardOrCompleted ? control.Theme.colorScheme.onSecondaryContainer : control.Theme.colorScheme.onSurfaceVariant
+                // DEF:36-40; with Material 3 Expressive on its way between the two
+                // (navigationmotion.h)
+                color: !control.enabled ? Qt.rgba(control.Theme.colorScheme.onSurfaceVariant.r, control.Theme.colorScheme.onSurfaceVariant.g, control.Theme.colorScheme.onSurfaceVariant.b, 0.38) : motion.blends ? motion.blend(control.Theme.colorScheme.onSurfaceVariant, control.Theme.colorScheme.onSecondaryContainer) : motion.forwardOrCompleted ? control.Theme.colorScheme.onSecondaryContainer : control.Theme.colorScheme.onSurfaceVariant
             }
         }
 
@@ -360,7 +370,7 @@ T.TabButton {
             height: label.lineCount * label.lineHeight
             // in whole 255ths, as RenderAnimatedOpacity draws (flutter 3.47.9:
             // rendering/proxy_box.dart:1054, engine/src/flutter/lib/ui/painting.dart:505-507)
-            opacity: Math.round(motion.layoutValue * 255) / 255
+            opacity: Math.round(motion.labelValue * 255) / 255
             // the control has the name
             Accessible.ignored: true
             text: control.text
@@ -370,8 +380,8 @@ T.TabButton {
             // mirroring.
             horizontalAlignment: control.mirrored && !label.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
             font: control.font
-            // DEF:56-60
-            color: !control.enabled ? Qt.rgba(control.Theme.colorScheme.onSurfaceVariant.r, control.Theme.colorScheme.onSurfaceVariant.g, control.Theme.colorScheme.onSurfaceVariant.b, 0.38) : motion.forwardOrCompleted ? control.Theme.colorScheme.onSurface : control.Theme.colorScheme.onSurfaceVariant
+            // DEF:56-60; with Material 3 Expressive on its way between the two
+            color: !control.enabled ? Qt.rgba(control.Theme.colorScheme.onSurfaceVariant.r, control.Theme.colorScheme.onSurfaceVariant.g, control.Theme.colorScheme.onSurfaceVariant.b, 0.38) : motion.blends ? motion.blend(control.Theme.colorScheme.onSurfaceVariant, control.Theme.colorScheme.onSurface) : motion.forwardOrCompleted ? control.Theme.colorScheme.onSurface : control.Theme.colorScheme.onSurfaceVariant
             lineHeightMode: Text.FixedHeight
             // NB:527-533
             lineHeight: control.Theme.textTheme.labelMedium.clampTextScale(1.3).pixelLineHeight

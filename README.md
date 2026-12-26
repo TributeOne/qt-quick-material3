@@ -37,7 +37,7 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
-| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` have their Expressive form, ported from the original: see [Components](#components). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
+| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` have their Expressive form, ported from the original: see [Components](#components). `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar` and the modal `BottomSheet` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" under [Components](#components). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
 | Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
@@ -754,6 +754,14 @@ Column {
   `FilterChip.elevated`, and the properties for other colors, shapes and paddings of the
   label.
 
+  With Material 3 Expressive (origin of the springs: Compose Material 3, `Chip.kt`) the room
+  of the check mark or the avatar and the room of the delete icon open by the fast spatial
+  spring and close by the default effects spring, in the place of the 150 ms of the
+  original's drawers, and what is in them fades in by the slow effects spring and out by the
+  fast effects spring, which the original does not have. With the expressive scheme a chip
+  that is selected is a little wider than it will be for a moment. The check mark is still
+  drawn stroke by stroke, as the original draws it.
+
   `deletable: true` is the original's chip with `onDeleted`: it has a delete icon after its
   label (`deleteIcon`, an icon's name, "clear" by default), and the end of the chip is a
   button of its own. A tap there, at any height of the chip, tells `deleted()` and neither
@@ -819,6 +827,51 @@ Column {
   shows the way to the value of its new row unless the delegate calls its `settle()` in
   `ListView.onReused`; a `SwitchListTile` that is the delegate does that itself. Icons in the
   thumb are not ported.
+- **Motion by springs with Material 3 Expressive:** under `Theme.styleVariant:
+  Theme.Material3Expressive` a component moves by springs where Material 3 has a duration
+  and a curve. The original has the springs (`Springs`) and no component that uses them, so
+  which spring moves which part of a component comes from Material's library for Jetpack
+  Compose, Compose Material 3 (Apache License 2.0, the version in `cmake/SourcePin.cmake`),
+  the second origin of [decision 0032](docs/decisions/0032-material-3-expressive-as-a-second-level.md);
+  the numbers of a spring are the original's, those of `Springs` for `Theme.motionScheme`.
+  A spring has no duration: a spatial spring of the expressive scheme goes a little beyond
+  its end and comes back, a change on the way bends the motion without a stop, and what is
+  drawn rests on the end itself. The sizes, colors and places at the ends stay the
+  original's, and so does every motion that Compose does not move by its motion scheme. So
+  far `Switch` (and `SwitchListTile`), `FilterChip`, `NavigationBar` and the modal
+  `BottomSheet` move so; each says below what its springs are. The level and the scheme are
+  read when a way begins, so a change of either holds from the next way on. With
+  `Theme.Material3`, the default, every component is drawn and moves as before: no spring is
+  made, and nothing is asked of the theme while a component is made. What a component of
+  that level carries for the other one is small: a pointer that stays empty in the motion
+  object of a switch, a chip and a destination, some state in a `BottomSheet`, and two
+  bindings whose value never changes with Material 3, the opacity of a
+  `NavigationDestination`'s indicator (1) and the `bottomInset` of a `BottomSheet` (0).
+
+  No difference between the levels, because Compose moves it without its motion scheme or
+  not at all: the colors of a `Switch` (at once in Compose; the original's 300 ms stay), its
+  press, hover and focus reactions and its drag; the check mark's own strokes and fade in a
+  `FilterChip`, the fade of a disabled chip, the colors and the shadow of a chip (Compose's
+  elevation is a tween of its own); the icon of a `NavigationDestination`, which changes at
+  once, its ink and its tooltip, and everything of a destination whose label is always
+  shown or always hidden but the indicator and the colors; the drag of a `BottomSheet`
+  under the pointer and the rule by which a drag closes it. `StandardBottomSheet`,
+  `DraggableScrollableSheet` and `SideSheet` have no springs yet: see [Known differences
+  from the original](#known-differences-from-the-original).
+- **Switch with Material 3 Expressive** (origin of the springs: Compose Material 3,
+  `Switch.kt`): the thumb goes to the other side by the fast spatial spring, in the place
+  of the 300 ms along the original's curve, and its size goes from what it is to that of
+  its end by the same spring, in the place of the stretch over 34 by 22. With the
+  expressive scheme the thumb goes a tenth of its way beyond the end, and is that much
+  larger or smaller there, before it rests; with the standard scheme hardly at all. A
+  drag stays the pointer's, and the spring takes the thumb from where it is let go, its
+  size from the 28 of a thumb that is held.
+
+  ```qml
+  Switch {
+      Theme.styleVariant: Theme.Material3Expressive
+  }
+  ```
 - `Slider` is the source's slider in its look of 2023, the source's default, with Qt's
   properties. A `stepSize` makes it discrete, with tick marks where they have room and with
   `label`, a text for the value, above the thumb while it is dragged. `secondaryTrackValue` is
@@ -1072,7 +1125,16 @@ Column {
   of the window or, with `isScrollControlled`, the whole window. `showDragHandle`,
   `enableDrag` (drag down to close; a list inside that can scroll keeps its own drags),
   `isDismissible` (a tap on the scrim or Escape closes it), `useSafeArea`,
-  `backgroundColor`. Content is its children, `width: sheet.availableWidth`.
+  `backgroundColor`. Content is its children, `width: sheet.availableWidth`. With
+  Material 3 Expressive (origin of the springs: Compose Material 3, `BottomSheet.kt`,
+  `ModalBottomSheet.kt`, `SheetDefaults.kt`) it rises by the default spatial spring, a
+  little beyond open with the expressive scheme, where its surface reaches down to the edge,
+  and sinks by the fast effects spring; a sheet that a drag lets go is taken by the default
+  spatial spring with the velocity of the release, up or down, and one that is let go open
+  and at rest stays as it is; the scrim comes and goes by the default effects spring, and
+  goes already while a drag holds the sheet below its half. `opened()` and `closed()` come
+  when the spring rests, later than the 250 and 200 ms of Material 3, and the sheet takes no
+  drag before it is open.
 - **StandardBottomSheet:** the source's standard bottom sheet in its persistent form,
   `Scaffold.bottomSheet`: a surface at the bottom of the page while the page behind it stays
   usable. It is an item of the page and no popup: give it the room the sheet may take
@@ -1388,7 +1450,12 @@ Column {
   others with its icon (`icon.name`, `selectedIcon` while chosen) in the middle of a stadium
   indicator (`indicatorColor`) and its label (`text`) below it. `currentIndex` is the chosen
   one; a tap, Space, Return or Enter chooses, the arrow keys move the focus. The indicator
-  grows in from the middle in 500 ms. `labelBehavior` shows all labels
+  grows in from the middle in 500 ms. With Material 3 Expressive (origin of the springs:
+  Compose Material 3, `NavigationBar.kt`) it grows by the fast spatial spring, a little
+  beyond its width with the expressive scheme, and fades in and out by the default effects
+  spring, by which the colors of the icon and the label change too, where the original's
+  change at once; with `NavigationBar.OnlyShowSelected` the icon and the label move by the
+  spatial spring and the label fades by the effects spring. `labelBehavior` shows all labels
   (`NavigationBar.AlwaysShow`), none (`NavigationBar.AlwaysHide`) or the chosen one's
   (`NavigationBar.OnlyShowSelected`). Each destination has the label as its `tooltip`. While
   `primary` the window's insets at the bottom and the sides are added around the bar, as with
@@ -2213,6 +2280,48 @@ Each is stated where the code is, with its sources; the file is named here.
 - **The page below a dialog, a sheet or a menu** stays in what assistive technology is told;
   the source hides it (flutter 3.47.9: `widgets/modal_barrier.dart:264`). Qt has no way to leave
   it out: `modal` only stops input (6.11.3).
+- **Springs with Material 3 Expressive, against Compose Material 3,** from which only the
+  choice of a spring for a part comes: the numbers are the original's `Springs`, computed by
+  the original's simulation, which is done when the value is within 0.001 of its end and
+  slower than 0.001 a second, where Compose's springs end at a threshold of what is seen;
+  a way can therefore end some milliseconds earlier or later than Compose's. Compose places
+  and sizes in whole pixels of the screen, here the numbers are the spring's. A level or a
+  scheme that changes while something is on its way holds from the next way on.
+  - `Switch`: the colors, the reactions, the size of a pressed thumb (28, grown in 100 ms;
+    Compose's is 28 at once) and the drag are the original's; Compose's switch cannot be
+    dragged.
+  - `FilterChip`: Compose's selectable chip has no check mark of its own (an app gives it a
+    leading icon while it is selected), so the fade of the leading room is on the original's
+    check mark, which is still drawn in its 195 ms, and on the avatar. Compose has a second
+    form of its filter chip, which it marks as the Expressive one: its shape changes by the
+    fast spatial spring when it is pressed or selected, its two rooms open and close by that
+    spring, and what is in them fades in and out by the default effects spring. Its springs
+    carry a note in Compose's source that they are to be replaced, and its shapes are no
+    motion; here the springs are those of Compose's other filter chip, and the shapes are
+    not ported.
+  - `NavigationBar`: the indicator grows from 0.4 of its width, the original's least, where
+    Compose's grows from none; the colors go through the original's color arithmetic, where
+    Compose's go through the Oklab color space; the indicator fades, where the original's is
+    never translucent. The springs are those of Compose's `NavigationBar`. The bar that
+    Compose marks as the Expressive one is another component, `ShortNavigationBar`, with
+    other sizes and places and the default spatial spring for its indicator; it is not
+    ported.
+  - `BottomSheet`: the sheet's spring counts the share of the sheet above the edge, where
+    Compose's counts pixels, so it rests within a thousandth of the sheet's height; where a
+    drag settles is the original's rule (700 px/s, or below the half), where Compose has a
+    distance of 56 and a velocity of 125; the scrim of a dragged sheet goes below the half
+    for the same reason. Where that rule and Compose's fling disagree (a sheet below its
+    half that is thrown upwards closes here), the spring gets no velocity. A sheet takes no
+    drag while it opens, also one that is opened again while it closes, which Compose's
+    takes. A sheet that is thrown down is closed, and lets the pointer through, when it is
+    below the edge and its scrim has gone, where Compose waits until the spring has come to
+    rest below the edge. A pointer that takes a sheet which is beyond open for a moment has
+    it where it is, where Compose's first move puts it on its end. Compose's partially
+    expanded sheet and its predictive back are not ported.
+  - `StandardBottomSheet` and `DraggableScrollableSheet` move as with Material 3: the sheet
+    is the framework's widget with its own physics, and Compose's sheet of a scaffold
+    (springs for showing, hiding and settling) would replace those. `SideSheet` is from
+    Material's Android library, and Compose Material 3 has no side sheet.
 - **BottomSheet:** as wide as the room whatever its content; the velocity at the end of a
   drag is Qt's estimate; it closes where material_ui asks a `PopScope` first; no
   coupling with a `DraggableScrollableSheet` inside it, no shape, elevation or animation
@@ -2349,6 +2458,7 @@ gallery links the other project; the style and its tests never do.
 | `MATERIAL3_BUILD_COMPARE` | on when built on its own | Build the capture program of the image comparison in `tools/compare/capture`. Not when cross-compiling |
 | `MATERIAL3_BUILD_PIPELINES` | on when built on its own | Build the program that lists the ways of drawing Metal has to build pipelines for, in `tools/pipelines`. macOS only |
 | `MATERIAL3_SOURCE_DIR` | empty | An unpacked `material_ui` at the pinned version (the directory that holds its `pubspec.yaml`), for the tests that check values against the source. The build does not need it |
+| `MATERIAL3_COMPOSE_SOURCE_DIR` | empty | The unpacked sources jar of Compose Material 3 at the pinned version (the directory that holds `commonMain/`), the origin of what Material 3 Expressive has that the original lacks. No test reads it yet: what comes from there is checked by the tests of the components against numbers |
 | `MATERIAL3_DEVELOPMENT_TEAM` | empty | iOS: Apple Development team ID for signing the gallery |
 | `MATERIAL3_GALLERY_BUNDLE_ID` | `com.example.material3.gallery` | Bundle identifier of the gallery |
 | `MATERIAL3_GALLERY_NATIVEEXTRAS` | empty | The source directory of qt-native-extras: the gallery scrolls with its `PlatformScroller` (decision 0020) and moves its pages with its `PageNavigator` (decision 0021) |

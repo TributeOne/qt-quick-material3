@@ -84,6 +84,10 @@ public:
     // On its way to the end from now on, also when it is there already: the first advance()
     // finds that out, as the source's first tick does (AC:940-945)
     void animateTo(double target);
+    // The same with a velocity of its own, in units a second, in the place of the one it has:
+    // what a drag hands over when it lets go, as a caller of the source does that makes the
+    // SpringSimulation with the velocity of the release (carousel.dart:1574; AC:821-830)
+    void animateTo(double target, double velocity);
     // It stays where it is (AC:886-895)
     void stop();
     // There at once, and at rest

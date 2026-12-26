@@ -8,18 +8,29 @@
 // BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
 // part of this project (BSD-3-Clause, see LICENSE).
 //
+// With Material 3 Expressive, which the Material library does not have for its
+// NavigationBar: which springs of the motion scheme move a destination, from Material's
+// library for Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/NavigationBar.kt). Copyright 2021 The Android Open
+// Source Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md.
+//
 // Short references: NB is navigation_bar.dart, CV flutter: animation/curves.dart, PB
-// flutter: rendering/proxy_box.dart.
+// flutter: rendering/proxy_box.dart, CN compose material3: NavigationBar.kt.
 
 #pragma once
 
 #include "motion/animationcontroller.h"
 #include "motion/curves.h"
 #include "motion/motionclock.h"
+#include "spring/springcontroller.h"
 
 #include <QtQml/qqmlparserstatus.h>
 #include <QtQml/qqmlregistration.h>
+#include <QtGui/QColor>
 #include <QtCore/QObject>
+
+#include <memory>
 
 namespace Material3 {
 
@@ -55,6 +66,38 @@ namespace Material3 {
 // completed(): the objects made together with it have all had their componentComplete then, the
 // bar's among them, in which it chooses its destination, also when they are made over several
 // frames (an asynchronous Loader).
+//
+// Material 3 Expressive (docs/decisions/0032). The source's NavigationBar has no form of that
+// level; Compose's item has two numbers from 0, not selected, to 1, selected: the size's
+// progress, by the fast spatial spring of the motion scheme (CN:242-245), and the alpha's, by
+// its default effects spring (CN:236-239), and it moves the colors of the icon and of the
+// label by that effects spring too (CN:186-209). Here, when the theme around the destination
+// has that level at the moment a way begins (Springs::expressiveScheme()), with the numbers
+// of Springs for Theme.motionScheme:
+// - the indicator's width is scaled from 0.4 to 1, the source's two ends, by the size's
+//   progress, which is not below 0 (CN:556) and goes beyond 1 with the expressive spring: the
+//   indicator is wider than its 64 for a moment. It replaces the 500 ms along
+//   Curves.easeInOutCubicEmphasized. Compose's own indicator grows from no width (CN:562);
+//   the least width stays the source's.
+// - the indicator has the opacity of the alpha's progress, kept between 0 and 1 for the
+//   painter (CN:278), and is drawn while that is above 0. It replaces the 100 ms after which
+//   the source's indicator, which is never translucent, is no longer drawn.
+// - the layout's value of NavigationBar.OnlyShowSelected, by which the icon and the label
+//   move, is the size's progress, not below 0 and above 1 on its way (CN:556, 687); the
+//   label's opacity (labelValue) is the alpha's progress (CN:546).
+// - the colors of the icon and of the label go from the one of their state to the other by
+//   the alpha's progress (blends, blend()), where the source's change at once. The
+//   arithmetic is the source's Color.lerp; Compose's animateColorAsState goes through the
+//   Oklab color space.
+// - a choice that changes on the way bends the motion: each spring goes on with the velocity
+//   it has. They rest on the ends themselves (snapToEnd).
+// These are the springs of Compose's NavigationBar. The bar it marks as material3expressive
+// is another component, ShortNavigationBar, with a layout of its own and the default spatial
+// spring for its indicator (compose material3: NavigationItem.kt:1231-1236); it is not ported.
+// What stays the source's: forwardOrCompleted, by which the destination has its selected
+// icon, at once (in Compose the icon is the app's, by the item's state), and the sizes and
+// places at the ends. The source's two controllers run as with Material 3; the springs are
+// beside them. With Material 3 none is made.
 class NavigationMotion : public QObject, public QQmlParserStatus, private MotionClock::Client
 {
     Q_OBJECT
@@ -67,6 +110,9 @@ class NavigationMotion : public QObject, public QQmlParserStatus, private Motion
     Q_PROPERTY(bool indicatorShown READ isIndicatorShown NOTIFY changed FINAL)
     Q_PROPERTY(qreal indicatorScale READ indicatorScale NOTIFY changed FINAL)
     Q_PROPERTY(qreal layoutValue READ layoutValue NOTIFY changed FINAL)
+    Q_PROPERTY(qreal labelValue READ labelValue NOTIFY changed FINAL)
+    Q_PROPERTY(qreal indicatorOpacity READ indicatorOpacity NOTIFY changed FINAL)
+    Q_PROPERTY(bool blends READ blends NOTIFY changed FINAL)
     Q_PROPERTY(qreal indicatorWidth MEMBER indicatorWidth CONSTANT FINAL)
     Q_PROPERTY(qreal indicatorHeight MEMBER indicatorHeight CONSTANT FINAL)
     QML_ELEMENT
@@ -102,6 +148,18 @@ public:
     qreal indicatorScale() const;
     qreal layoutValue() const;
 
+    // The opacity of the label: the layout's value, and with Material 3 Expressive the
+    // alpha's progress where the layout's value moves
+    qreal labelValue() const;
+    // The opacity of the indicator: 1, and with Material 3 Expressive the alpha's progress
+    qreal indicatorOpacity() const;
+    // Whether the colors of the icon and of the label are on their way between those of
+    // their two states, and the color at that place then; never with Material 3
+    bool blends() const;
+    Q_INVOKABLE QColor blend(const QColor &unselected, const QColor &selected) const;
+    // Whether springs move the destination (Material 3 Expressive, see above); for tests
+    bool usesSprings() const { return m_springs != nullptr; }
+
     void classBegin() override { }
     void componentComplete() override;
     // The destination is made (see above)
@@ -122,6 +180,15 @@ private:
 
     AnimationController m_selection { selectionDuration };
     AnimationController m_fade { fadeDuration };
+
+    // The two numbers of Compose's item (CN:235-246), made with the first way of Material 3
+    // Expressive and gone with the first of Material 3
+    struct ItemSprings
+    {
+        SpringController size;
+        SpringController alpha;
+    };
+    std::unique_ptr<ItemSprings> m_springs;
 };
 
 } // namespace Material3

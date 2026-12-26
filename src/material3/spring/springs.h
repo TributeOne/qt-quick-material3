@@ -15,6 +15,8 @@
 #include <QtCore/QObject>
 #include <QtCore/qlogging.h>
 
+#include <optional>
+
 namespace Material3 {
 
 // The singleton Springs: the springs of Material 3 Expressive, which move its components in
@@ -131,6 +133,24 @@ public:
         }
         qWarning("Material3: Springs.spring(): %d is no role, DefaultSpatial is taken", int(role));
         return standard ? standardDefaultSpatial : expressiveDefaultSpatial;
+    }
+
+    // For the motion object of a component, and nothing an app uses: the motion scheme by
+    // which what belongs to the object moves, when its theme has Material 3 Expressive, and
+    // none with Material 3, where a component moves by its durations and curves. The theme
+    // is that of the nearest object around it that has one: the object itself, the objects it
+    // is a child of and the items those lie in (a control reads its Theme for its colors, so
+    // it has one). Nothing is made for the answer, and nothing is listened to: a motion
+    // object asks when a way begins, so a component of Material 3 pays nothing for the other
+    // level while it is made, and a level or a scheme that changes holds from the next way on.
+    static std::optional<Theme::MotionScheme> expressiveScheme(const QObject *object);
+    // The spring of a role under that scheme; none with Material 3
+    static std::optional<SpringDescription> expressiveSpring(const QObject *object, Role role)
+    {
+        const std::optional<Theme::MotionScheme> scheme = expressiveScheme(object);
+        if (!scheme)
+            return std::nullopt;
+        return spring(*scheme, role);
     }
 };
 

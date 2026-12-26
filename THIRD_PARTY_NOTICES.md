@@ -583,6 +583,57 @@ and the release velocity of both in `src/material3/gesture/pointervelocity.h` an
 Project". Distributed under the Apache License, Version 2.0 (the text above). AndroidX
 customview has no NOTICE file: its sources jar carries only the Apache License 2.0.
 
+## Material's library for Jetpack Compose (Compose Material 3)
+
+A part of Material 3 Expressive that the Material library of Flutter does not have is ported
+from Material's library for Jetpack Compose, Compose Material 3
+(androidx.compose.material3:material3, from Google's Maven repository,
+https://maven.google.com), at the version written down in `cmake/SourcePin.cmake`
+([decision 0032](docs/decisions/0032-material-3-expressive-as-a-second-level.md)). So far that
+is which spring of a motion scheme moves which part of a component, what such a part moves
+between and where it is kept in range, re-implemented in C++ and QML; the numbers of the
+springs are those of the Material library of Flutter. The following files are derived from it
+and carry a header saying so, with the copyright lines of the library's files they come from,
+below `commonMain/androidx/compose/material3/` of its sources jar:
+
+- `src/material3/switch/switchmotion.h`, `src/material3/switch/switchmotion.cpp`: the thumb of
+  a switch, from `Switch.kt`, "Copyright 2022 The Android Open Source Project"
+- `src/material3/chip/chipmotion.h`, `src/material3/chip/chipmotion.cpp`: the slots of a
+  chip, from `Chip.kt`, "Copyright 2022 The Android Open Source Project"
+- `src/material3/navigationbar/navigationmotion.h`,
+  `src/material3/navigationbar/navigationmotion.cpp`,
+  `src/material3/navigationbar/NavigationDestination.qml`: a destination of a navigation bar,
+  from `NavigationBar.kt`, "Copyright 2021 The Android Open Source Project"
+- `src/material3/bottomsheet/BottomSheet.qml`: the modal bottom sheet and its scrim, from
+  `BottomSheet.kt` and `Scrim.kt`, "Copyright 2026 The Android Open Source Project",
+  `ModalBottomSheet.kt`, "Copyright 2024 The Android Open Source Project", and
+  `SheetDefaults.kt`, "Copyright 2023 The Android Open Source Project"
+- `src/material3/bottomsheet/bottomsheetmotion.h`,
+  `src/material3/bottomsheet/bottomsheetmotion.cpp`: the velocity a drag hands the sheet's
+  spring, from `BottomSheet.kt`, "Copyright 2026 The Android Open Source Project", and
+  `SheetDefaults.kt`, "Copyright 2023 The Android Open Source Project"
+
+What the bottom sheet of that library inherits from Compose Foundation
+(androidx.compose.foundation:foundation, from the same repository), at the version the library
+requires, written down in `cmake/SourcePin.cmake`: what the anchors of a sheet do with a drag,
+with a sheet that is let go on its anchor and with a fling, re-implemented in
+`src/material3/bottomsheet/BottomSheet.qml`, `src/material3/bottomsheet/bottomsheetmotion.h`
+and `src/material3/bottomsheet/bottomsheetmotion.cpp`.
+`commonMain/androidx/compose/foundation/gestures/AnchoredDraggable.kt`: "Copyright 2022 The
+Android Open Source Project".
+
+What the chips of that library inherit from Compose Animation
+(androidx.compose.animation:animation, from the same repository), at the version that Compose
+Foundation requires (Compose Material 3 does not require it itself), written down in
+`cmake/SourcePin.cmake`: how its `AnimatedVisibility` keeps a size on its way in range,
+re-implemented in `src/material3/chip/chipmotion.h` and `src/material3/chip/chipmotion.cpp`.
+`commonMain/androidx/compose/animation/EnterExitTransition.kt`: "Copyright 2020 The Android
+Open Source Project".
+
+All three are distributed under the Apache License, Version 2.0 (the text above). None has a
+NOTICE file: the sources jar and the Android archive of each carry only the Apache License
+2.0, as `META-INF/androidx/compose/<library>/<library>/LICENSE.txt`.
+
 ## Android framework (`frameworks/base`)
 
 What the library inherits from the Android framework

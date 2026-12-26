@@ -2,10 +2,20 @@
 // Derived from Flutter's Material library (the package material_ui 1.14.0) and the Flutter
 // framework, see bottomsheetmotion.h.
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
-// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
-// part of this project (BSD-3-Clause, see LICENSE).
+// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: the velocity a drag hands the sheet's spring, from Material's
+// library for Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/BottomSheet.kt, SheetDefaults.kt), and from Compose
+// Foundation 1.12.0 (commonMain/androidx/compose/foundation/gestures/AnchoredDraggable.kt),
+// see bottomsheetmotion.h. Copyright 2026 The Android Open Source Project. Copyright 2023 The
+// Android Open Source Project. Copyright 2022 The Android Open Source Project. Used under the
+// Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes
+// are part of this project (BSD-3-Clause, see LICENSE).
 
 #include "bottomsheetmotion.h"
+
+#include "gesture/pointervelocity.h"
 
 #include <QtCore/QtGlobal>
 
@@ -57,6 +67,33 @@ int BottomSheetMotion::forwardDuration(qreal progress)
 int BottomSheetMotion::reverseDuration(qreal progress)
 {
     return qRound(exitDuration * qBound(0.0, progress, 1.0));
+}
+
+qreal BottomSheetMotion::releaseVelocity(qreal velocity, qreal above)
+{
+    // viewConfiguration.maximumFlingVelocity (compose material3: BottomSheet.kt:222-224), the
+    // Android framework's, which the part gesture has
+    qreal safe = qBound(-PointerVelocity::maxFlingVelocity, velocity,
+                        PointerVelocity::maxFlingVelocity);
+    // BottomSheet.kt:226-248
+    if (safe > 0.0) {
+        const qreal distanceToFloor = qMax(0.0, above);
+        if (distanceToFloor < boundaryDampeningZone) {
+            const qreal factor = distanceToFloor / boundaryDampeningZone;
+            safe *= factor * factor;
+            if (velocity >= velocityThreshold)
+                safe = qMax(safe, velocityThreshold);
+        }
+    }
+    return safe;
+}
+
+qreal BottomSheetMotion::handedVelocity(qreal velocity, qreal above, bool closes)
+{
+    const bool away = closes ? velocity < 0.0 : velocity > 0.0;
+    if (away && qAbs(velocity) >= velocityThreshold)
+        return 0.0;
+    return releaseVelocity(velocity, above);
 }
 
 } // namespace Material3

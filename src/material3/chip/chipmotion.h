@@ -9,17 +9,32 @@
 // BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
 // part of this project (BSD-3-Clause, see LICENSE).
 //
-// Short references: C is chip.dart, CV flutter: animation/curves.dart.
+// With Material 3 Expressive, which the Material library does not have for its chips: which
+// springs of the motion scheme move the slots of a chip and what is in them, from Material's
+// library for Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/Chip.kt), with what its AnimatedVisibility does with
+// a size on its way (Compose Animation 1.12.0, commonMain/androidx/compose/animation/
+// EnterExitTransition.kt). Copyright 2022 The Android Open Source Project. Copyright 2020 The
+// Android Open Source Project. Used under the Apache License, Version 2.0, see
+// THIRD_PARTY_NOTICES.md.
+//
+// Short references: C is chip.dart, CV flutter: animation/curves.dart, CC compose material3:
+// Chip.kt, EE compose animation 1.12.0: EnterExitTransition.kt.
 
 #pragma once
 
 #include "motion/animationcontroller.h"
+#include "theme/theme.h"
 #include "motion/easings.h"
 #include "motion/motionclock.h"
+#include "spring/springcontroller.h"
 
 #include <QtQml/qqmlparserstatus.h>
 #include <QtQml/qqmlregistration.h>
 #include <QtCore/QObject>
+
+#include <memory>
 
 namespace Material3 {
 
@@ -58,6 +73,42 @@ namespace Material3 {
 // Time comes from the clock of all small motions (motion/motionclock.h): a chip at rest has
 // none. What is set while the chip is made is shown at once, without a way to it: initState
 // (C:1017, 1024, 1030, 1036).
+//
+// Material 3 Expressive (docs/decisions/0032). The source's chips have no form of that level;
+// Compose's selectable chip shows its leading content (the avatar or the leading icon, which
+// an app makes the check mark of a chip that is selected) and its trailing icon each in an
+// AnimatedVisibility (CC:3453-3498) with the springs of the motion scheme (CC:3280-3283):
+// the slot grows from no width by the fast spatial spring and shrinks by the default effects
+// spring, and what is in it fades in by the slow effects spring and out by the fast effects
+// spring. Here, when the theme around the chip has that level at the moment a way begins
+// (Springs::expressiveScheme()), with the numbers of Springs for Theme.motionScheme:
+// - the width of the avatar's slot is the fast spatial spring's to 1 and the default effects
+//   spring's to 0, open while the chip has an avatar or is selected, as in both origins. It
+//   replaces the drawer's 150 ms. The expressive spring opens the slot by a tenth more than
+//   its width before it rests, as Compose's does, which keeps the size only in what the row
+//   has room for (EE:1376). A width below 0 would be 0, there by the same line and here for
+//   the layout; no way of these springs gives one, since the springs that close a slot do not
+//   go beyond their end.
+// - what is in that slot, the avatar, the scrim and the check mark, has the opacity of the
+//   slow effects spring to 1 and of the fast effects spring to 0, kept between 0 and 1 for
+//   the painter. The source has no such fade.
+// - the delete icon's slot and the delete icon the same; the springs replace the drawer's
+//   150 ms and the fade of the AnimatedSwitcher. The icon is there until its slot is closed
+//   and it has faded.
+// - a change on the way bends the motion: each spring goes on with the velocity it has, and
+//   takes the spring of its new direction.
+// - they rest on the ends themselves (snapToEnd).
+// Compose has a second selectable chip, the one of the filter chip it marks as
+// material3expressive (CC:727, 3289-3347): its shape goes to another when it is pressed or
+// selected, both ways of a slot are the fast spatial spring's and both fades the default
+// effects spring's, each with the note that the tokens are to be replaced (CC:3311, 3339).
+// The springs here are those of the chip without that note (CC:3234-3285), and the shapes
+// are not ported.
+// What stays the source's: the check mark's own 195 ms, its strokes on the way in and its
+// fade on the way out, with the scrim over an avatar (Compose's leading icon is whole at
+// once, so its motion scheme says nothing of them), and the enable fade of 75 ms (Compose
+// changes the colors of a disabled chip at once). The source's four controllers run as with
+// Material 3; the springs are beside them. With Material 3 none is made.
 class ChipMotion : public QObject, public QQmlParserStatus, private MotionClock::Client
 {
     Q_OBJECT
@@ -75,6 +126,7 @@ class ChipMotion : public QObject, public QQmlParserStatus, private MotionClock:
     Q_PROPERTY(bool deleteIconShown READ isDeleteIconShown NOTIFY changed FINAL)
     Q_PROPERTY(qreal deleteIconOpacity READ deleteIconOpacity NOTIFY changed FINAL)
     Q_PROPERTY(qreal contentOpacity READ contentOpacity NOTIFY changed FINAL)
+    Q_PROPERTY(qreal leadingOpacity READ leadingOpacity NOTIFY changed FINAL)
     Q_PROPERTY(bool moving READ isMoving NOTIFY changed FINAL)
     QML_ELEMENT
 
@@ -133,6 +185,11 @@ public:
     qreal contentOpacity() const;
     // Whether a controller is on its way
     bool isMoving() const { return isRunning(); }
+    // The opacity of what is in the avatar's slot: that of the content, and with Material 3
+    // Expressive times the fade of the slot
+    qreal leadingOpacity() const;
+    // Whether springs move the slots (Material 3 Expressive, see above); for tests
+    bool usesSprings() const { return m_springs != nullptr; }
 
     void classBegin() override { }
     void componentComplete() override;
@@ -142,6 +199,27 @@ signals:
     void changed();
 
 private:
+    // The springs of Material 3 Expressive: the width of a slot and the fade of what is in it
+    struct Slot
+    {
+        Slot(double width, double fade);
+        // On its way to open or to closed, unless it goes there already
+        void run(Theme::MotionScheme scheme, bool open);
+        void advance(double milliseconds);
+        bool isRunning() const { return width.isRunning() || fade.isRunning(); }
+
+        SpringController width;
+        SpringController fade;
+    };
+    struct SlotSprings
+    {
+        Slot avatar;
+        Slot deleteIcon;
+    };
+
+    // Asks the level of the theme and makes the springs, or lets go of them; true with
+    // Material 3 Expressive. Before the controllers are told of a change.
+    bool prepareSprings(Theme::MotionScheme *scheme);
     void changeInput();
     void advance(double milliseconds) override;
     bool isRunning() const override;
@@ -157,6 +235,8 @@ private:
     AnimationController m_deleteDrawer { drawerDuration };
     AnimationController m_deleteFade { drawerDuration };
     AnimationController m_enable { disableDuration };
+    // Made with the first way of Material 3 Expressive, gone with the first of Material 3
+    std::unique_ptr<SlotSprings> m_springs;
 };
 
 } // namespace Material3

@@ -19,7 +19,7 @@ set(material3_header_names "")
 
 # material3_add_part([SOURCES ...] [QML_FILES ...] [QML_SINGLETONS ...] [RESOURCES ...]
 #                    [QML_DEPENDENCIES ...] [PUBLIC_LIBRARIES ...] [PRIVATE_LIBRARIES ...]
-#                    [OBJECT_LIBRARIES ...] [SHADERS ...])
+#                    [OBJECT_LIBRARIES ...] [SHADERS ...] [NO_FP_CONTRACT_SOURCES ...])
 # Called once from a part's part.cmake; file names are relative to the part's directory.
 # SOURCES: C++ files; their QML_ELEMENT types become types of the module.
 # QML_FILES: QML types, named after their files. QML_SINGLETONS: the same, as singletons.
@@ -30,8 +30,12 @@ set(material3_header_names "")
 # part of the module's library and whose headers the module's code may include.
 # SHADERS: shader sources in Vulkan-style GLSL (.vert, .frag), compiled when the module is
 # built and found at run time as qrc:/qt/qml/Material3/<part>/<file>.qsb.
+# NO_FP_CONTRACT_SOURCES: those of SOURCES in which no multiplication and addition may become
+# one fused operation, for arithmetic that has to round as the source's does: compiled with
+# -ffp-contract=off by GCC and Clang, whatever the flags of the build say before it. Another
+# compiler gets nothing from here; such a file also says so itself (a pragma).
 function(material3_add_part)
-    cmake_parse_arguments(PARSE_ARGV 0 arg "" "" "SOURCES;QML_FILES;QML_SINGLETONS;RESOURCES;QML_DEPENDENCIES;PUBLIC_LIBRARIES;PRIVATE_LIBRARIES;OBJECT_LIBRARIES;SHADERS")
+    cmake_parse_arguments(PARSE_ARGV 0 arg "" "" "SOURCES;QML_FILES;QML_SINGLETONS;RESOURCES;QML_DEPENDENCIES;PUBLIC_LIBRARIES;PRIVATE_LIBRARIES;OBJECT_LIBRARIES;SHADERS;NO_FP_CONTRACT_SOURCES")
     if(arg_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "material3_add_part: unknown arguments: ${arg_UNPARSED_ARGUMENTS}")
     endif()
@@ -44,6 +48,16 @@ function(material3_add_part)
             _material3_claim_name(material3_header_names "${file}" "${part}")
         endif()
         list(APPEND material3_sources "${part}/${file}")
+    endforeach()
+
+    foreach(file IN LISTS arg_NO_FP_CONTRACT_SOURCES)
+        if(NOT file IN_LIST arg_SOURCES)
+            message(FATAL_ERROR "material3_add_part: NO_FP_CONTRACT_SOURCES names '${file}', "
+                "which is not among the SOURCES of the part '${part}'")
+        endif()
+        # after the options of the target on the command line, so it wins over them
+        set_source_files_properties("${part}/${file}" PROPERTIES COMPILE_OPTIONS
+            "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-ffp-contract=off>")
     endforeach()
 
     foreach(file IN LISTS arg_QML_FILES arg_QML_SINGLETONS)

@@ -1,6 +1,7 @@
 # 0025. A part the source lacks comes from Material's Android library or its specification, with its origin named
 
-Status: accepted (2026-12-19)
+Status: accepted (2026-12-19); superseded for Material 3 Expressive by
+[0032](0032-material-3-expressive-as-a-second-level.md)
 
 Adds to [0001](0001-port-from-flutter-pinned.md) and
 [0015](0015-extra-types-named-after-the-original.md). Both stay in force for every part the

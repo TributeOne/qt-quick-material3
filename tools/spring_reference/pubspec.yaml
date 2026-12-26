@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: BSD-3-Clause
+name: spring_reference
+description: Prints what the original's spring simulation gives, as test data.
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+  # MATERIAL3_PIN_FLUTTER_VERSION in cmake/SourcePin.cmake
+  flutter: 3.47.9
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+  # Exactly the version the port follows (MATERIAL3_PIN_MATERIAL_UI_VERSION in
+  # cmake/SourcePin.cmake). No caret.
+  material_ui: 1.14.0

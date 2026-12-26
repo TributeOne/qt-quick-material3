@@ -1,6 +1,7 @@
 # 0001. Port from Flutter's Material library, at a pinned version
 
-Status: accepted (2026-12-11)
+Status: accepted (2026-12-11); superseded for Material 3 Expressive by
+[0032](0032-material-3-expressive-as-a-second-level.md)
 
 ## Context
 

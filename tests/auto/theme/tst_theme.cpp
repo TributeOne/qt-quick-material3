@@ -25,6 +25,8 @@ private slots:
     void systemChangesItsScheme();
     void selectionControlsChangeNothingElse();
     void selectionLookChangesNothingElse();
+    void styleVariantChangesNothingElse();
+    void motionSchemeChangesNothingElse();
     void textScale();
     void textScaleRefusesValues_data();
     void textScaleRefusesValues();
@@ -211,6 +213,66 @@ void tst_Theme::selectionLookChangesNothingElse()
     QCOMPARE(controlsSpy.count(), 0);
     QCOMPARE(colorSchemeSpy.count(), 0);
     QCOMPARE(textThemeSpy.count(), 0);
+    QCOMPARE(platformSpy.count(), 0);
+}
+
+// The style variant is no input of the colors, the text styles, the density, the platform or
+// the motion scheme: default Material3, set, reset (theme_data.dart:201-215)
+void tst_Theme::styleVariantChangesNothingElse()
+{
+    QObject object;
+    Theme *theme = Theme::qmlAttachedProperties(&object);
+    QCOMPARE(theme->styleVariant(), Theme::Material3);
+    QSignalSpy variantSpy(theme, &Theme::styleVariantChanged);
+    QSignalSpy motionSpy(theme, &Theme::motionSchemeChanged);
+    QSignalSpy colorSchemeSpy(theme, &Theme::colorSchemeChanged);
+    QSignalSpy textThemeSpy(theme, &Theme::textThemeChanged);
+    QSignalSpy densitySpy(theme, &Theme::visualDensityChanged);
+    QSignalSpy platformSpy(theme, &Theme::platformChanged);
+
+    theme->setStyleVariant(Theme::Material3Expressive);
+    theme->setStyleVariant(Theme::Material3Expressive);
+    QCOMPARE(theme->styleVariant(), Theme::Material3Expressive);
+    QCOMPARE(variantSpy.count(), 1);
+    theme->resetStyleVariant();
+    QCOMPARE(theme->styleVariant(), Theme::Material3);
+    QCOMPARE(variantSpy.count(), 2);
+    // set to the default: its own from then on, and no change
+    theme->setStyleVariant(Theme::Material3);
+    QCOMPARE(variantSpy.count(), 2);
+
+    QCOMPARE(motionSpy.count(), 0);
+    QCOMPARE(colorSchemeSpy.count(), 0);
+    QCOMPARE(textThemeSpy.count(), 0);
+    QCOMPARE(densitySpy.count(), 0);
+    QCOMPARE(platformSpy.count(), 0);
+}
+
+// The motion scheme is no input of anything else either: default ExpressiveMotion, set, reset
+void tst_Theme::motionSchemeChangesNothingElse()
+{
+    QObject object;
+    Theme *theme = Theme::qmlAttachedProperties(&object);
+    QCOMPARE(theme->motionScheme(), Theme::ExpressiveMotion);
+    QSignalSpy motionSpy(theme, &Theme::motionSchemeChanged);
+    QSignalSpy variantSpy(theme, &Theme::styleVariantChanged);
+    QSignalSpy colorSchemeSpy(theme, &Theme::colorSchemeChanged);
+    QSignalSpy textThemeSpy(theme, &Theme::textThemeChanged);
+    QSignalSpy densitySpy(theme, &Theme::visualDensityChanged);
+    QSignalSpy platformSpy(theme, &Theme::platformChanged);
+
+    theme->setMotionScheme(Theme::StandardMotion);
+    theme->setMotionScheme(Theme::StandardMotion);
+    QCOMPARE(theme->motionScheme(), Theme::StandardMotion);
+    QCOMPARE(motionSpy.count(), 1);
+    theme->resetMotionScheme();
+    QCOMPARE(theme->motionScheme(), Theme::ExpressiveMotion);
+    QCOMPARE(motionSpy.count(), 2);
+
+    QCOMPARE(variantSpy.count(), 0);
+    QCOMPARE(colorSchemeSpy.count(), 0);
+    QCOMPARE(textThemeSpy.count(), 0);
+    QCOMPARE(densitySpy.count(), 0);
     QCOMPARE(platformSpy.count(), 0);
 }
 

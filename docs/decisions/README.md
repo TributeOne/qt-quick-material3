@@ -6,7 +6,7 @@ before changing it.
 
 | No. | Decision |
 |---|---|
-| [0001](0001-port-from-flutter-pinned.md) | Port from Flutter's Material library, at a pinned version |
+| [0001](0001-port-from-flutter-pinned.md) | Port from Flutter's Material library, at a pinned version | (superseded for Material 3 Expressive by 0032)
 | [0002](0002-name-and-terminology.md) | Name and terminology |
 | [0003](0003-controls-style-on-templates.md) | A Qt Quick Controls style on the templates, selected at run time, plus extra types |
 | [0004](0004-license-bsd-3-clause.md) | License: BSD 3-Clause, with third-party parts under their own terms |
@@ -30,13 +30,14 @@ before changing it.
 | [0022](0022-a-tool-may-make-a-menu-native.md) | A tool from outside may show a menu of this style as a native menu |
 | [0023](0023-material-selection-parts-on-every-platform.md) | The selection parts of text are the Material ones on every platform | (superseded for iOS and macOS by 0024)
 | [0024](0024-cupertino-selection-parts-on-ios-and-macos.md) | The selection parts of text on iOS and macOS are the source's Cupertino ones |
-| [0025](0025-parts-the-source-lacks.md) | A part the source lacks comes from Material's Android library or its specification, with its origin named |
+| [0025](0025-parts-the-source-lacks.md) | A part the source lacks comes from Material's Android library or its specification, with its origin named | (superseded for Material 3 Expressive by 0032)
 | [0026](0026-text-scale.md) | The text scale is a Theme input that scales the text theme |
 | [0027](0027-writable-density-and-tap-target-size.md) | The visual density and the tap target size can be set on Theme |
 | [0028](0028-popups-hear-every-input-change.md) | A popup's Theme hears of every input change of its source, without a signal |
 | [0029](0029-native-tracking.md) | Native tracking is an opt-in Theme input for Apple's system font |
 | [0030](0030-native-line-height.md) | Native line height is an opt-in Theme input for Apple's system font |
 | [0031](0031-parts-of-the-widgets-library.md) | A part of the framework's widgets library may enter when a Material part of the source needs it |
+| [0032](0032-material-3-expressive-as-a-second-level.md) | Material 3 Expressive is a second level, switched on by the theme |
 
 ## Adding a record
 

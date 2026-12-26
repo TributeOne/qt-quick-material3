@@ -6,6 +6,7 @@
 #include "motion/durations.h"
 #include "motion/easings.h"
 #include "shape/shapes.h"
+#include "spring/springs.h"
 #include "state/statelayers.h"
 
 #include <QtCore/QJsonArray>
@@ -29,6 +30,12 @@ static QJsonObject properties(const QObject &object)
             for (qreal number : value.value<QList<qreal>>())
                 numbers.append(number);
             result.insert(QLatin1StringView(property.name()), numbers);
+        } else if (value.metaType() == QMetaType::fromType<Material3::SpringDescription>()) {
+            const auto spring = value.value<Material3::SpringDescription>();
+            result.insert(QLatin1StringView(property.name()),
+                          QJsonObject { { QStringLiteral("mass"), spring.mass() },
+                                        { QStringLiteral("stiffness"), spring.stiffness() },
+                                        { QStringLiteral("damping"), spring.damping() } });
         } else {
             result.insert(QLatin1StringView(property.name()), QJsonValue::fromVariant(value));
         }
@@ -41,6 +48,7 @@ int main()
     const QJsonObject all {
         { QStringLiteral("Durations"), properties(Material3::Durations()) },
         { QStringLiteral("Easings"), properties(Material3::Easings()) },
+        { QStringLiteral("Springs"), properties(Material3::Springs()) },
         { QStringLiteral("Shapes"), properties(Material3::Shapes()) },
         { QStringLiteral("Elevations"), properties(Material3::Elevations()) },
         { QStringLiteral("StateLayers"), properties(Material3::StateLayers()) },

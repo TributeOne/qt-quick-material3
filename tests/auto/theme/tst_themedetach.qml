@@ -12,12 +12,12 @@ TestCase {
     id: testCase
 
     // Every change signal of Theme, each of them watched on the row
-    readonly property list<string> changeSignals: ["brightnessChanged", "platformChanged", "fontFamilyChanged", "colorSchemeSeedChanged", "textScaleChanged", "nativeTrackingChanged", "nativeLineHeightChanged", "selectionControlsChanged", "selectionLookChanged", "selectionShareChanged", "selectionMenuChanged", "selectionLoupeChanged", "darkChanged", "colorSchemeChanged", "textThemeChanged", "visualDensityChanged", "tapTargetSizeChanged"]
+    readonly property list<string> changeSignals: ["brightnessChanged", "platformChanged", "fontFamilyChanged", "colorSchemeSeedChanged", "textScaleChanged", "nativeTrackingChanged", "nativeLineHeightChanged", "selectionControlsChanged", "selectionLookChanged", "selectionShareChanged", "selectionMenuChanged", "selectionLoupeChanged", "styleVariantChanged", "motionSchemeChanged", "darkChanged", "colorSchemeChanged", "textThemeChanged", "visualDensityChanged", "tapTargetSizeChanged"]
 
     // A row that reads every value of its Theme in one binding and counts how often it runs
     component ThemedRow: Item {
         property int evaluations: 0
-        readonly property string read: note([Theme.brightness, Theme.platform, Theme.fontFamily, Theme.colorSchemeSeed, Theme.textScale, Theme.nativeTracking, Theme.nativeLineHeight, Theme.selectionControls, Theme.selectionLook, Theme.selectionShare, Theme.dark, Theme.colorScheme.primary, Theme.textTheme.bodyLarge.lineHeight, Theme.textTheme.bodyLarge.letterSpacing, Theme.visualDensity.vertical, Theme.tapTargetSize].join("|"))
+        readonly property string read: note([Theme.brightness, Theme.platform, Theme.fontFamily, Theme.colorSchemeSeed, Theme.textScale, Theme.nativeTracking, Theme.nativeLineHeight, Theme.selectionControls, Theme.selectionLook, Theme.selectionShare, Theme.styleVariant, Theme.motionScheme, Theme.dark, Theme.colorScheme.primary, Theme.textTheme.bodyLarge.lineHeight, Theme.textTheme.bodyLarge.letterSpacing, Theme.visualDensity.vertical, Theme.tapTargetSize].join("|"))
 
         function note(text: string): string {
             evaluations += 1;
@@ -40,6 +40,8 @@ TestCase {
         Theme.selectionControls: Theme.StyleControls
         Theme.selectionLook: Theme.MaterialLook
         Theme.selectionShare: true
+        Theme.styleVariant: Theme.Material3Expressive
+        Theme.motionScheme: Theme.StandardMotion
         Theme.visualDensity: "comfortable"
         Theme.tapTargetSize: Theme.ShrinkWrap
 
@@ -116,6 +118,8 @@ TestCase {
         compare(row.read, before);
         compare(row.Theme.textScale, 1.3);
         compare(row.Theme.nativeLineHeight, true);
+        compare(row.Theme.styleVariant, Theme.Material3Expressive);
+        compare(row.Theme.motionScheme, Theme.StandardMotion);
         compare(row.Theme.dark, true);
     }
 
@@ -156,6 +160,10 @@ TestCase {
         verify(heard(spies).indexOf("textScaleChanged x1") >= 0);
         verify(heard(spies).indexOf("nativeLineHeightChanged x1") >= 0);
         verify(heard(spies).indexOf("textThemeChanged x1") >= 0);
+        compare(row.Theme.styleVariant, Theme.Material3);
+        compare(row.Theme.motionScheme, Theme.ExpressiveMotion);
+        verify(heard(spies).indexOf("styleVariantChanged x1") >= 0);
+        verify(heard(spies).indexOf("motionSchemeChanged x1") >= 0);
         verify(row.evaluations > evaluations);
     }
 

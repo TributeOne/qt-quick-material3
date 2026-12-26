@@ -1,6 +1,6 @@
 # token_reference
 
-Checks the token singletons of the module (`Durations`, `Easings`, `Shapes`,
+Checks the token singletons of the module (`Durations`, `Easings`, `Springs`, `Shapes`,
 `Elevations`, `StateLayers`) against the source they are ported from. Python 3, standard
 library only. The source is an unpacked `material_ui` at the version in
 `cmake/SourcePin.cmake`; below, `<source>` is the directory that holds its `pubspec.yaml`.
@@ -8,7 +8,7 @@ library only. The source is an unpacked `material_ui` at the version in
 | File | What |
 |---|---|
 | `check_tokens.py` | Compares what the library exposes with the source |
-| `dump_tokens.cpp` | The program `Material3TokenDump`: prints the five singletons as JSON, read through their properties. Built with the tests |
+| `dump_tokens.cpp` | The program `Material3TokenDump`: prints the six singletons as JSON, read through their properties. Built with the tests |
 | `cubic_reference.py` | Prints the expected values of the curve test |
 | `CMakeLists.txt` | Builds the program and adds the CTest entry `tokens/source`; included by `tests/auto` |
 
@@ -34,6 +34,10 @@ python3 tools/token_reference/check_tokens.py \
   `Easing` in `lib/src/generated/motion_defaults_m3.g.dart` is read from that file and
   compared by name and value, in both directions. A curve here is the list a QML
   animation takes, the source's four numbers followed by the end point 1, 1.
+- `Springs`: every constant of the source's class `Springs` in
+  `lib/src/generated/motion_defaults_m3e.g.dart` is read from that file and compared by name
+  and by its mass, stiffness and damping, in both directions. The damping is the damping
+  coefficient in the source and here, not the damping ratio of the Material token.
 - `Shapes`, `Elevations`, `StateLayers`: the source has no class for them, it writes
   the numbers out in each component's defaults. Every value has one line of the source in
   the table `CITATIONS` of the script; the number on that line is compared. A value

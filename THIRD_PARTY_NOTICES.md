@@ -26,6 +26,9 @@ carry a header saying so:
   its engine)
 - `src/material3/shape/shapes.h`, `src/material3/elevation/elevations.h`,
   `src/material3/state/statelayers.h`
+- `src/material3/spring/springs.h`; `src/material3/spring/springsimulation.h`,
+  `src/material3/spring/springsimulation.cpp`, `src/material3/spring/springcontroller.h`,
+  `src/material3/spring/springcontroller.cpp` (from the framework)
 - `src/material3/icons/icondata.h`, `src/material3/icons/icondata.cpp`,
   `src/material3/icons/icontable.cpp` (generated from its `icons.dart`),
   `src/material3/icons/Icon.qml`

@@ -14,9 +14,16 @@ messages, issues and pull requests.
 ## Scope
 
 - A component (a control, a token set, an extra type) enters the repo when a real app
-  needs it. Nothing in advance; the one exception is written down in
-  [decision 0025](docs/decisions/0025-parts-the-source-lacks.md).
-- Material 3, not Material 3 Expressive.
+  needs it. Nothing in advance; the exceptions are written down in
+  [decision 0025](docs/decisions/0025-parts-the-source-lacks.md) and
+  [decision 0032](docs/decisions/0032-material-3-expressive-as-a-second-level.md).
+- Material 3, and Material 3 Expressive as a second level of every component, which
+  `Theme.styleVariant` switches on. The default is Material 3, and with it a component is
+  what it is without the second level. An Expressive part comes from the source where the
+  source has it, otherwise from Material's library for Jetpack Compose, with its origin named
+  as decision 0025 names one, and moves to the source once the pin brings it; a third-party
+  package is no origin. All of Expressive is in scope
+  ([decision 0032](docs/decisions/0032-material-3-expressive-as-a-second-level.md)).
 - A port, not a design: looks and behavior come from the source at the pinned version
   ([decision 0001](docs/decisions/0001-port-from-flutter-pinned.md)), not from the
   Material specification and not from taste. A component of Material 3 that the source does
@@ -208,6 +215,7 @@ material3_add_part(
     PRIVATE_LIBRARIES Qt6::Svg                 # what the part's code links (also PUBLIC_LIBRARIES)
     OBJECT_LIBRARIES SomeCopiedCode            # object libraries from third_party/, see below
     SHADERS corner.frag                        # found at qrc:/qt/qml/Material3/shapes/corner.frag.qsb
+    NO_FP_CONTRACT_SOURCES shapeborder.cpp     # of SOURCES: no fused multiply-add (below)
 )
 ```
 
@@ -242,6 +250,14 @@ material3_add_part(
   module's library: a `ShaderEffect` of the part names one as
   `"qrc:/qt/qml/Material3/<part>/<file>.qsb"`. Qt's ShaderTools module is needed for
   building only (its tool `qsb`); nothing links it.
+- `NO_FP_CONTRACT_SOURCES` names the C++ files of the part whose arithmetic has to round as
+  the source's does, operation by operation: GCC and Clang compile them with
+  `-ffp-contract=off`, so that a multiplication and an addition are not made one fused
+  operation, which rounds once and can give another number (and, for a spring, another
+  solution: `src/material3/spring/springsimulation.cpp`). Such a file also carries the
+  pragmas that say the same, above its first include, for a build that does not go through
+  this CMake and for MSVC. The arithmetic lies in the `.cpp`, not in a header that other
+  files include.
 
 The existing parts:
 
@@ -254,6 +270,7 @@ The existing parts:
 | `typography` | The value types of `Theme.textTheme`, the singleton `TextLeading` |
 | `density` | The value type of `Theme.visualDensity` |
 | `motion` | The singletons `Durations` and `Easings`; for C++ code, the framework's curves that several parts evaluate (`curves.h`: `ThreePointCubic`, `Curves::easeInOutCubicEmphasized`). Not for apps: `AnimationController`, the source's controller on the clock of a control, and `MotionClock`, the one animation that moves the toggles, the expansion tiles and the colors of the list tiles, and whether somebody sees a change that would move (`itemseen.h`) |
+| `spring` | The singleton `Springs`, the springs of Material 3 Expressive, with the value type `springDescription` and `Springs.spring(scheme, role)`, the spring of a role under a motion scheme; for C++ code, the framework's `SpringDescription` and `SpringSimulation`, where a spring is at a time (`springsimulation.h`). Not for apps: `SpringController` (`springcontroller.h`), a value that a spring moves to an end that may change on its way, without bounds, which the motion object that owns it advances on the clock of the part `motion` |
 | `gesture` | Not for apps: `DragFilter`, a press that may become a tap or a sideways drag as the source's recognizers see it, an event filter on a control, and `PressTimer`, its press timeout; `Switch`, `Slider` and `SwipeableListItem` use them; `PointerVelocity`, the port of Android's velocity tracker that gives a drag's velocity at its release, with the drag helper's fling clamp, and `ReleaseVelocity`, which feeds it from the events of an item's window for the pointer handlers of `SideSheet`; `NoPointer`, the `containmentMask` of an item that the pointer does not find; `VerticalDrag`, the drag up and down that moves a sheet (the two handlers with the slops of their devices, the press that may become a drag, and whether a press lies on a Flickable that scrolls), for `BottomSheet` and `DraggableScrollableSheet`, with `TouchpadPan` (`touchpadpan.h`), two fingers on a touchpad as such a drag, from Qt's wheel events with a scroll phase |
 | `shape` | The singleton `Shapes` |
 | `elevation` | The singleton `Elevations` |
@@ -356,8 +373,8 @@ The existing parts:
   and all read an unpacked `material_ui` named by the cache variable `MATERIAL3_SOURCE_DIR`
   (`-DMATERIAL3_SOURCE_DIR=<directory>`):
   - `tokens/source` (`tools/token_reference`) compares the token singletons with the
-    source. When the variable is empty, its script exits with the code 77, which is the
-    test's `SKIP_RETURN_CODE`.
+    source, `Springs` among them. When the variable is empty, its script exits with the
+    code 77, which is the test's `SKIP_RETURN_CODE`.
   - `icons/table` (`src/material3/icons/part.cmake`) checks that the table of icon names
     is what `tools/icons/gen_icons.py` writes. When the variable is empty, the test
     prints a line that starts with `Skipped:`, which is its `SKIP_REGULAR_EXPRESSION`.

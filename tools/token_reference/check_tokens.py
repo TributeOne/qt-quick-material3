@@ -6,11 +6,14 @@
 
 <material_ui directory> is an unpacked material_ui at the version pinned in
 cmake/SourcePin.cmake (the directory that holds its pubspec.yaml). --dump names the
-program built from dump_tokens.cpp, which prints the five singletons as JSON.
+program built from dump_tokens.cpp, which prints the six singletons as JSON.
 
   Durations, Easings   every constant of the source's classes Durations and Easing
                        (lib/src/generated/motion_defaults_m3.g.dart) is compared by name
                        and value, in both directions.
+  Springs              the same with every constant of the source's class Springs
+                       (lib/src/generated/motion_defaults_m3e.g.dart): mass, stiffness and
+                       damping, which is the damping coefficient there and here.
   Shapes, Elevations,  the source has no class for them. Every value has one line of the
   StateLayers          source in CITATIONS below; the number on that line is compared, and
                        a value without a citation is an error.
@@ -30,9 +33,14 @@ SKIPPED = 77
 
 MOTION_FILE = "lib/src/generated/motion_defaults_m3.g.dart"
 
+SPRINGS_FILE = "lib/src/generated/motion_defaults_m3e.g.dart"
+
 DURATION = re.compile(r"static const Duration (\w+) = Duration\(milliseconds: (\d+)\);")
 CUBIC = re.compile(r"static const Curve (\w+) = Cubic\(([^)]*)\);")
 CLASS = re.compile(r"^abstract final class (\w+) \{")
+# a constant of the source's Springs, which the source writes over several lines
+SPRING = re.compile(r"static const SpringDescription (\w+) = SpringDescription\(\s*"
+                    r"mass: ([\d.]+),\s*stiffness: ([\d.]+),\s*damping: ([\d.]+),?\s*\);")
 
 NUMBER = r"(\d+(?:\.\d+)?)"
 
@@ -114,6 +122,19 @@ def parse_motion(source_dir):
     return durations, curves
 
 
+def parse_springs(source_dir):
+    """The constants of the source's Springs: {name: {mass, stiffness, damping}}."""
+    text = (source_dir / SPRINGS_FILE).read_text(encoding="utf-8")
+    start = re.search(r"^abstract final class Springs \{", text, re.MULTILINE)
+    if not start:
+        return {}
+    # to the end of the class, the first closing brace at the start of a line
+    end = text.find("\n}", start.end())
+    return {match.group(1): {"mass": float(match.group(2)), "stiffness": float(match.group(3)),
+                             "damping": float(match.group(4))}
+            for match in SPRING.finditer(text, start.end(), end if end >= 0 else len(text))}
+
+
 def pinned_version():
     pin = Path(__file__).resolve().parents[2] / "cmake" / "SourcePin.cmake"
     match = re.search(r'set\(MATERIAL3_PIN_MATERIAL_UI_VERSION "([^"]+)"\)',
@@ -178,10 +199,11 @@ def main():
         print("No source directory (MATERIAL3_SOURCE_DIR is empty): nothing checked.")
         return SKIPPED
     source_dir = Path(arguments.source)
-    if not (source_dir / MOTION_FILE).is_file():
-        print(f"error: {source_dir} is not an unpacked material_ui: no {MOTION_FILE}",
-              file=sys.stderr)
-        return 2
+    for file in (MOTION_FILE, SPRINGS_FILE):
+        if not (source_dir / file).is_file():
+            print(f"error: {source_dir} is not an unpacked material_ui: no {file}",
+                  file=sys.stderr)
+            return 2
     if source_version(source_dir) != pinned_version():
         print(f"error: {source_dir} is material_ui {source_version(source_dir)}, the pinned "
               f"version is {pinned_version()} (cmake/SourcePin.cmake)", file=sys.stderr)
@@ -190,6 +212,7 @@ def main():
     dump = json.loads(subprocess.run([arguments.dump], check=True, capture_output=True,
                                      text=True).stdout)
     durations, curves = parse_motion(source_dir)
+    springs = parse_springs(source_dir)
 
     differences = []
     compare_class("Durations", "Durations", dump.get("Durations", {}), durations, differences)
@@ -197,6 +220,7 @@ def main():
     # end point 1, 1
     compare_class("Easings", "Easing", dump.get("Easings", {}),
                   {name: cubic + [1.0, 1.0] for name, cubic in curves.items()}, differences)
+    compare_class("Springs", "Springs", dump.get("Springs", {}), springs, differences)
     compare_citations(dump, source_dir, differences)
 
     if differences:
@@ -204,8 +228,8 @@ def main():
         for difference in differences:
             print("  " + difference)
         return 1
-    print(f"Equal: {len(durations)} durations, {len(curves)} curves, {len(CITATIONS)} cited "
-          f"values.")
+    print(f"Equal: {len(durations)} durations, {len(curves)} curves, {len(springs)} springs, "
+          f"{len(CITATIONS)} cited values.")
     return 0
 
 

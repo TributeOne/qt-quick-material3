@@ -3,8 +3,9 @@
 // https://github.com/flutter/packages): the properties below are the arguments of the same
 // names of its ThemeData (theme_data.dart), colorScheme, textTheme, visualDensity and
 // tapTargetSize are what its ThemeData makes of them, TapTargetSize is its
-// MaterialTapTargetSize, Platform is the framework's TargetPlatform, and textScale is the
-// factor of a linear TextScaler (flutter 3.47.9: painting/text_scaler.dart).
+// MaterialTapTargetSize, StyleVariant its enumeration of that name, Platform is the
+// framework's TargetPlatform, and textScale is the factor of a linear TextScaler
+// (flutter 3.47.9: painting/text_scaler.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
@@ -74,6 +75,10 @@ class Theme : public QQuickAttachedPropertyPropagator
                RESET resetSelectionMenu NOTIFY selectionMenuChanged FINAL)
     Q_PROPERTY(QObject *selectionLoupe READ selectionLoupe WRITE setSelectionLoupe
                RESET resetSelectionLoupe NOTIFY selectionLoupeChanged FINAL)
+    Q_PROPERTY(StyleVariant styleVariant READ styleVariant WRITE setStyleVariant
+               RESET resetStyleVariant NOTIFY styleVariantChanged FINAL)
+    Q_PROPERTY(MotionScheme motionScheme READ motionScheme WRITE setMotionScheme
+               RESET resetMotionScheme NOTIFY motionSchemeChanged FINAL)
     Q_PROPERTY(bool dark READ isDark NOTIFY darkChanged FINAL)
     Q_PROPERTY(Material3::ColorScheme colorScheme READ colorScheme NOTIFY colorSchemeChanged
                FINAL)
@@ -138,6 +143,34 @@ public:
                       // still follows the platform
     };
     Q_ENUM(SelectionLook)
+
+    // The enumerators of StyleVariant, in its order (theme_data.dart:201-215): which level of
+    // Material 3 the components have (decision 0032). The source has the variant per kind of
+    // component: a property of each component theme (icon_button_theme.dart:77,
+    // elevated_button_theme.dart:78, filled_button_theme.dart:78, outlined_button_theme.dart:78,
+    // text_button_theme.dart:78, floating_action_button_theme.dart:180), found from a
+    // component upwards through the themes of its kind (style_variant_lookup.dart:27-49). Here
+    // it is one input of Theme for every kind: Theme is inherited through the item tree and
+    // can be set on any item, so a variant set on an item holds for what lies below it, as a
+    // component theme around a part of the source's tree does for its kind.
+    enum StyleVariant {
+        Material3, // what the components were before the level existed
+        Material3Expressive, // Material 3 Expressive, which the source marks as under
+                             // development: a component may change as the source adds to it
+                             // (theme_data.dart:205-209)
+    };
+    Q_ENUM(StyleVariant)
+
+    // Which of the two sets of springs moves the components of Material3Expressive: the
+    // schemes of the singleton Springs (spring/springs.h). Not from the source, which has
+    // both sets (motion_defaults_m3e.g.dart:12-15) and nothing that chooses between
+    // them; the choice as a property of the theme is that of Material's library for Jetpack
+    // Compose (decision 0032).
+    enum MotionScheme {
+        StandardMotion, // eases into place with little bounce
+        ExpressiveMotion, // overshoots and bounces into place
+    };
+    Q_ENUM(MotionScheme)
 
     // The smallest width and height of what takes taps when tapTargetSize is Padded:
     // kMinInteractiveDimension (constants.dart:27)
@@ -262,6 +295,19 @@ public:
     void setSelectionLoupe(QObject *selectionLoupe);
     void resetSelectionLoupe();
 
+    // Default: Material3. A component reads it and has the defaults of that level; with
+    // Material3 nothing is otherwise than without the property.
+    StyleVariant styleVariant() const { return m_inputs.styleVariant; }
+    void setStyleVariant(StyleVariant styleVariant);
+    void resetStyleVariant();
+
+    // Default: ExpressiveMotion. Only with Material3Expressive: the components of Material3
+    // move by durations and curves. A component takes its springs with
+    // Springs::spring(motionScheme(), role).
+    MotionScheme motionScheme() const { return m_inputs.motionScheme; }
+    void setMotionScheme(MotionScheme motionScheme);
+    void resetMotionScheme();
+
     // The brightness in effect: System resolved against the system's color scheme
     bool isDark() const { return m_dark; }
 
@@ -316,6 +362,8 @@ signals:
     void selectionShareChanged();
     void selectionMenuChanged();
     void selectionLoupeChanged();
+    void styleVariantChanged();
+    void motionSchemeChanged();
     void darkChanged();
     void colorSchemeChanged();
     void textThemeChanged();
@@ -350,6 +398,8 @@ private:
         SelectionControls selectionControls = PlatformControls;
         SelectionLook selectionLook = PlatformLook;
         bool selectionShare = false;
+        StyleVariant styleVariant = Material3;
+        MotionScheme motionScheme = ExpressiveMotion;
         // null again when the tool is destroyed, without a signal
         QPointer<QObject> selectionMenu;
         QPointer<QObject> selectionLoupe;
@@ -374,6 +424,8 @@ private:
         TapTargetSizeInput = 0x800,
         NativeTrackingInput = 0x1000,
         NativeLineHeightInput = 0x2000,
+        StyleVariantInput = 0x4000,
+        MotionSchemeInput = 0x8000,
     };
 
     // the property is named like the constant, which a member function cannot be

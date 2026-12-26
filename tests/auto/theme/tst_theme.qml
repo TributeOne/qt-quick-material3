@@ -323,6 +323,61 @@ TestCase {
         compare(Theme.MaterialLook, 1);
     }
 
+    // Which level of Material 3 the components have: Material 3 unless set, inherited as
+    // selectionLook is, also by a popup from its parent item, and reset to the parent's
+    function test_styleVariantInherited() {
+        const tree = createTree();
+        compare(tree.grandchild.Theme.styleVariant, Theme.Material3);
+        tree.Theme.styleVariant = Theme.Material3Expressive;
+        compare(tree.grandchild.Theme.styleVariant, Theme.Material3Expressive);
+        tree.child.Theme.styleVariant = Theme.Material3;
+        compare(tree.grandchild.Theme.styleVariant, Theme.Material3);
+        compare(tree.Theme.styleVariant, Theme.Material3Expressive);
+        tree.child.Theme.styleVariant = undefined;
+        compare(tree.grandchild.Theme.styleVariant, Theme.Material3Expressive);
+        tree.Theme.styleVariant = undefined;
+        compare(tree.grandchild.Theme.styleVariant, Theme.Material3);
+
+        const window = createTemporaryObject(windowComponent, testCase) as PopupWindow;
+        verify(window);
+        compare(window.popupContent.Theme.styleVariant, Theme.Material3);
+        window.Theme.styleVariant = Theme.Material3Expressive;
+        compare(window.popupContent.Theme.styleVariant, Theme.Material3Expressive);
+        window.pane.Theme.styleVariant = Theme.Material3;
+        compare(window.popupContent.Theme.styleVariant, Theme.Material3);
+        window.popup.Theme.styleVariant = Theme.Material3Expressive;
+        compare(window.popupContent.Theme.styleVariant, Theme.Material3Expressive);
+        // the enumerators of StyleVariant, in its order (theme_data.dart:201-215)
+        compare(Theme.Material3, 0);
+        compare(Theme.Material3Expressive, 1);
+    }
+
+    // Which of the two sets of springs moves the components of Material 3 Expressive: the
+    // expressive one unless set, inherited and reset in the same way
+    function test_motionSchemeInherited() {
+        const tree = createTree();
+        compare(tree.grandchild.Theme.motionScheme, Theme.ExpressiveMotion);
+        tree.Theme.motionScheme = Theme.StandardMotion;
+        compare(tree.grandchild.Theme.motionScheme, Theme.StandardMotion);
+        tree.child.Theme.motionScheme = Theme.ExpressiveMotion;
+        compare(tree.grandchild.Theme.motionScheme, Theme.ExpressiveMotion);
+        compare(tree.Theme.motionScheme, Theme.StandardMotion);
+        tree.child.Theme.motionScheme = undefined;
+        compare(tree.grandchild.Theme.motionScheme, Theme.StandardMotion);
+        // it does not depend on the style variant
+        compare(tree.grandchild.Theme.styleVariant, Theme.Material3);
+
+        const window = createTemporaryObject(windowComponent, testCase) as PopupWindow;
+        verify(window);
+        compare(window.popupContent.Theme.motionScheme, Theme.ExpressiveMotion);
+        window.Theme.motionScheme = Theme.StandardMotion;
+        compare(window.popupContent.Theme.motionScheme, Theme.StandardMotion);
+        window.pane.Theme.motionScheme = Theme.ExpressiveMotion;
+        compare(window.popupContent.Theme.motionScheme, Theme.ExpressiveMotion);
+        compare(Theme.StandardMotion, 0);
+        compare(Theme.ExpressiveMotion, 1);
+    }
+
     // Whether the toolbar of a selection offers Share: off unless set, inherited as
     // selectionControls is, also by a popup from its parent item, and reset to the parent's
     function test_selectionShareInherited() {
@@ -442,8 +497,7 @@ TestCase {
         compare(window.popup.Theme.nativeTracking, true);
         compare(window.popupContent.Theme.nativeTracking, true);
         const apple = Qt.platform.os === "osx" || Qt.platform.os === "ios";
-        compare(window.popupContent.Theme.textTheme.bodyLarge.nativeTracking,
-                window.Theme.textTheme.bodyLarge.nativeTracking);
+        compare(window.popupContent.Theme.textTheme.bodyLarge.nativeTracking, window.Theme.textTheme.bodyLarge.nativeTracking);
         compare(window.popupContent.Theme.textTheme.bodyLarge.letterSpacing, 0.5);
 
         window.pane.Theme.nativeTracking = false;

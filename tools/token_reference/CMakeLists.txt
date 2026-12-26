@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
-# The check of the token singletons (Durations, Easings, Shapes, Elevations, StateLayers)
-# against the source. Included by tests/auto, so it is built and run with the tests only.
+# The check of the token singletons (Durations, Easings, Springs, Shapes, Elevations,
+# StateLayers) against the source. Included by tests/auto, so it is built and run with the
+# tests only.
 #
 #   Material3TokenDump   prints the singletons as JSON
 #   tokens/source        the CTest entry: check_tokens.py compares that with the source in

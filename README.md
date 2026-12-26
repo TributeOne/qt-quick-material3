@@ -2,8 +2,11 @@
 
 Material 3 for Qt Quick: a Qt Quick Controls style, built on `QtQuick.Templates`, plus the
 extra types Material 3 needs beyond Qt's controls. It is a port of the Material library of
-Flutter, value by value, and is checked against images of the original. Material 3, not
-Material 3 Expressive.
+Flutter, value by value, and is checked against images of the original. Material 3 is the
+default; Material 3 Expressive is a second level that a theme switches on
+(`Theme.styleVariant`), built component by component: so far it has its switch and its
+springs, and no component looks or moves otherwise with it yet
+([decision 0032](docs/decisions/0032-material-3-expressive-as-a-second-level.md)).
 
 An app selects the style when it starts and keeps writing ordinary Qt Quick Controls:
 
@@ -30,10 +33,11 @@ Early: the scaffold, the foundation and the first components. Nothing is stable 
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
 | Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `FilterChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`: extra types named like the original's widgets, see [Components](#components) |
-| `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
+| `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale, `TextLeading` for the place of the glyphs in their lines |
-| Tokens (singletons) | `Durations`, `Easings`, `Shapes`, `Elevations`, `StateLayers` |
+| Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
+| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). No component has an Expressive form yet: with `Theme.Material3Expressive` everything is drawn and moved as with `Theme.Material3` |
 | Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
@@ -130,6 +134,8 @@ What an app sets:
 | `Theme.selectionMenu` | A tool from outside that shows the system's edit menu for a selection of `Theme.StyleControls` on iOS, where the original shows it, in a field that can be edited, and the system's context menu on macOS, for every text, at the pointer of a secondary click (the rectangle is empty there); `null` (the default): the style's toolbar. The style calls it by name: it reads `supported` before every opening and calls `show(item, rect, actions, text)` with the editor, the selection's box in its coordinates, the actions (`"cut"`, `"copy"`, `"paste"`, `"select"`, `"selectAll"`, `"lookUp"`, `"share"`) in their order, Look Up for a selection that is not empty as in the original's system menu, Select for the cursor in a text that is not empty and not hidden on iOS, which selects the word that ends or starts at the cursor, as UIKit's (the original's system menu has none; a tool that has no such entry may leave it out), and the selected text, and `hide()` when the toolbar would go; a `show()` that returns `false` leaves it to the style's toolbar. The tool says the choice with its signal `triggered(action, text)` (for `"paste"` a text that is not empty is pasted instead of the clipboard's) and a close by the system with `closed()`. Inherited like `Theme.selectionControls`; decision 0024 |
 | `Theme.selectionLoupe` | A tool from outside that shows the system's loupe for a selection of `Theme.StyleControls` on iOS; `null` (the default): the style's magnifier. The style calls it by name, where its magnifier would show: it reads `supported`, then calls `begin(item, point, caretRect, tracksCaret)` with the editor (a `false` leaves it to the style's magnifier), `move(point, caretRect, tracksCaret)` with every move of the finger, `tracksCaret` always true and the caret the snapped one, never empty, so that it stays on the caret's line, and `end()`, the finger and the caret (the caret of iOS: the line and 2 more) in the editor's coordinates. Inherited like `Theme.selectionControls`; decision 0024 |
 | `Theme.selectionShare` | Whether the toolbar of `Theme.StyleControls` offers Share, on Android and iOS, where the original does. Default `false`. Qt has no way to share a text: the control (`TextField`, `MultilineTextField`, `SelectableText`) emits its signal `shareRequested(text)` with the selected text, and an app that shares it (with a share sheet of the platform's, through code of its own) sets this to `true`; the toolbar stays. The original always offers it there. Inherited like `Theme.selectionControls` |
+| `Theme.styleVariant` | Which level of Material 3 the components have: `Theme.Material3` (the default) or `Theme.Material3Expressive`, the original's `StyleVariant`. The original has the variant per kind of component, on each component theme; here it is one input of `Theme`, set on a window or on any item for what lies below it. With `Theme.Material3` every component is what it is without the property. Material 3 Expressive is built component by component (decision 0032), and the original marks it as under development: a component may change with a later version |
+| `Theme.motionScheme` | Which of the two sets of springs moves the components of `Theme.Material3Expressive`: `Theme.ExpressiveMotion` (the default: they overshoot and bounce into place) or `Theme.StandardMotion` (they ease into place with little bounce). No effect with `Theme.Material3`, whose components move by durations and curves. Not a property of the original, which has both sets and nothing that chooses between them. See `Springs` under [Singletons](#singletons) |
 
 What follows from that, read-only:
 
@@ -385,6 +391,7 @@ Label {
 | Singleton | What |
 |---|---|
 | `Durations` | The durations of Material 3 in milliseconds, `short1` to `extralong4`, as the `duration` of an animation takes them |
+| `Springs` | The springs of Material 3 Expressive, each a value with `mass`, `stiffness` and `damping` (the damping coefficient): `standardDefaultSpatial`, `standardFastSpatial`, `standardSlowSpatial`, `standardDefaultEffects`, `standardFastEffects`, `standardSlowEffects`, and the same six beginning with `expressive`. Spatial springs move a position, a size, a rotation or a corner radius, effects springs a color or an opacity, which must not overshoot. `Springs.spring(scheme, role)` gives the spring of a role (`Springs.DefaultSpatial`, `Springs.FastSpatial`, `Springs.SlowSpatial`, `Springs.DefaultEffects`, `Springs.FastEffects`, `Springs.SlowEffects`) under a motion scheme: `Springs.spring(Theme.motionScheme, Springs.FastSpatial)`. They are the numbers of the original's spring simulation and not values for Qt Quick's `SpringAnimation`, whose `spring` and `damping` are other quantities (useful from 0 to 5 and from 0 to 1) |
 | `Easings` | The easing curves: `standard`, `standardAccelerate`, `standardDecelerate`, `emphasizedAccelerate`, `emphasizedDecelerate`, `linear`, `legacy`, `legacyAccelerate`, `legacyDecelerate`, each a list for `easing.bezierCurve` |
 | `Shapes` | The corner radii of the shape scale: `none`, `extraSmall`, `small`, `medium`, `large`, `extraLarge`, `full`, and `extraSmallTop`, `extraLargeTop`, `largeStart`, `largeEnd` for shapes that round two corners |
 | `Elevations` | The elevation levels, `level0` to `level5` |
@@ -2172,8 +2179,8 @@ ctest --test-dir build-macos -R 'icons/table|icons/drawings|tokens/source' --out
   by the environment variable `MATERIAL3_SOURCE_ICON_FONT` when the test runs, and the
   Python package Pillow; without either it is skipped too. See
   [tools/icons/README.md](tools/icons/README.md).
-- `tokens/source`: the values of `Durations`, `Easings`, `Shapes`, `Elevations` and
-  `StateLayers` are those on the cited lines of the source (`tools/token_reference`).
+- `tokens/source`: the values of `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`
+  and `StateLayers` are those on the cited lines of the source (`tools/token_reference`).
 
 ## Repository layout
 
@@ -2182,7 +2189,7 @@ ctest --test-dir build-macos -R 'icons/table|icons/drawings|tokens/source' --out
 | `src/material3` | The QML module `Material3`, made of parts: one directory each (`theme`, `controls`, ...) |
 | `tests/auto` | The automated tests, one directory per part |
 | `examples/gallery` | The gallery app: one page per subject in `pages/` |
-| `tools` | Tools that compare this port with the original: reference data (`color_reference`, `token_reference`, `icons`), reference images (`golden`), the image comparison (`compare`) and the counter gallery built from the original (`gallery_reference`) |
+| `tools` | Tools that compare this port with the original: reference data (`color_reference`, `token_reference`, `spring_reference`, `icons`), reference images (`golden`), the image comparison (`compare`) and the counter gallery built from the original (`gallery_reference`) |
 | `cmake/SourcePin.cmake` | The versions of the sources this project is ported from |
 | `third_party` | Copies of other projects' code, each with its license: the color library |
 | `docs/decisions` | Why things are the way they are |

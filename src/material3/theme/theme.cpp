@@ -142,7 +142,8 @@ bool Theme::Inputs::operator==(const Inputs &other) const
     return resolvesAs(other) && selectionControls == other.selectionControls
             && selectionLook == other.selectionLook
             && selectionShare == other.selectionShare && selectionMenu == other.selectionMenu
-            && selectionLoupe == other.selectionLoupe;
+            && selectionLoupe == other.selectionLoupe && styleVariant == other.styleVariant
+            && motionScheme == other.motionScheme;
 }
 
 bool Theme::Inputs::resolvesAs(const Inputs &other) const
@@ -281,6 +282,30 @@ void Theme::setTextScale(qreal textScale)
 void Theme::resetTextScale()
 {
     resetInput(TextScaleInput);
+}
+
+void Theme::setStyleVariant(StyleVariant styleVariant)
+{
+    Inputs inputs = m_inputs;
+    inputs.styleVariant = styleVariant;
+    setExplicit(StyleVariantInput, inputs);
+}
+
+void Theme::resetStyleVariant()
+{
+    resetInput(StyleVariantInput);
+}
+
+void Theme::setMotionScheme(MotionScheme motionScheme)
+{
+    Inputs inputs = m_inputs;
+    inputs.motionScheme = motionScheme;
+    setExplicit(MotionSchemeInput, inputs);
+}
+
+void Theme::resetMotionScheme()
+{
+    resetInput(MotionSchemeInput);
 }
 
 void Theme::setNativeTracking(bool nativeTracking)
@@ -597,6 +622,10 @@ Theme::Inputs Theme::inheritedInputs(const Theme *parent) const
         inputs.selectionMenu = m_inputs.selectionMenu;
     if (m_explicit & SelectionLoupeInput)
         inputs.selectionLoupe = m_inputs.selectionLoupe;
+    if (m_explicit & StyleVariantInput)
+        inputs.styleVariant = m_inputs.styleVariant;
+    if (m_explicit & MotionSchemeInput)
+        inputs.motionScheme = m_inputs.motionScheme;
     return inputs;
 }
 
@@ -625,7 +654,8 @@ void Theme::setInputs(const Inputs &inputs)
     const Inputs old = std::exchange(m_inputs, inputs);
 
     // first everything derived, so that a binding that runs on any of the signals below
-    // reads values that fit together; the ones of the selection derive nothing
+    // reads values that fit together; the ones of the selection, the style variant and the
+    // motion scheme derive nothing
     if (!old.resolvesAs(m_inputs))
         resolve();
 
@@ -653,6 +683,10 @@ void Theme::setInputs(const Inputs &inputs)
         emit selectionMenuChanged();
     if (old.selectionLoupe != m_inputs.selectionLoupe)
         emit selectionLoupeChanged();
+    if (old.styleVariant != m_inputs.styleVariant)
+        emit styleVariantChanged();
+    if (old.motionScheme != m_inputs.motionScheme)
+        emit motionSchemeChanged();
 
     // the popups that follow this object (setSource()); a copy, as a follower can change its
     // source while it takes the change

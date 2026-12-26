@@ -69,13 +69,14 @@ private fun Sheet(hide: Boolean) {
 // The gestures on the open sheet, which is 248 high (the content and 48 for the drag
 // handle) and has its top at 152: between open and hidden lie 248.
 //
-// Every one begins at (120, 200) with a stroke of 32 upwards in two frames. An open sheet
-// goes no higher, on both sides; the stroke is there for the distances a finger has to go
-// before a drag begins, which are not the same: the original's is the touch slop of the
-// platform (8 dp), and the first move is counted less that distance; the port's is 18,
-// and the drag begins where the finger is then (the port's README, "BottomSheet"). After
-// the stroke both sides are dragging, and both have the sheet where it was, so from the
-// turn at y = 168 on the sheet is down by exactly as much as the finger is below 168.
+// Every one but the short fling begins at (120, 200) with a stroke of 32 upwards in two
+// frames. An open sheet goes no higher, on both sides; the stroke is there for the
+// distances a finger has to go before a drag begins, which are not the same: the
+// original's is the touch slop of the platform (8 dp), and the first move is counted less
+// that distance; the port's is 18, and the drag begins where the finger is then (the
+// port's README, "BottomSheet"). After the stroke both sides are dragging, and both have
+// the sheet where it was, so from the turn at y = 168 on the sheet is down by exactly as
+// much as the finger is below 168.
 //
 // No two moves that follow each other go the same distance while the sheet follows the
 // finger. The original would leave out every second one of them: a move is not handed on
@@ -147,34 +148,63 @@ private val releaseDown =
 private val swipeUp =
     gesture(*turn, Triple(48, 120, 152), Triple(64, 120, 136), Triple(80, 120, 120))
 
-// Down by 176 and back up by 24, and let go on the way up, 152 below open: below the half
-// with the finger going up. The steps are 40, 56, 50 and then 16, 10, 4, -2, -8, -14: the
-// last seven points lie on a parabola, which the original's tracker fits exactly.
-// Here the two sides do not do the same, and the port says so (README.md, "Known
-// differences from the original", BottomSheet: "Where that rule and Compose's fling
-// disagree (a sheet below its half that is thrown upwards closes here), the spring gets no
-// velocity"):
-// - the original has 1062 a second upwards ((-14 - 6 / 2) / 0.016 s) against 125, and goes
-//   where the finger was going: it opens, its spring with that velocity. (Upwards nothing
-//   is taken from the velocity, BottomSheet.kt: only a velocity downwards is dampened.)
-// - the port has 612 upwards (0.7 * 14 / 0.016 s), which is not faster than 700 downwards,
-//   and 96 of 248 above the edge against 124: by the rule of the library it is ported from
-//   it closes. Its spring is handed no velocity, since the finger's points away from where
-//   the sheet goes and is 125 or more (bottomsheetmotion.h, handedVelocity).
-// What the comparison shows of this pair is that difference, and nothing to enter.
-private val swipeUpBelowHalf =
+// Down by 76 and back up by 42, and let go on the way up, 34 below open: above the half
+// with the finger going up. The steps are 28 and then 26, 16, 6, -4, -14, -24: the last
+// seven points lie on a parabola, which the original's tracker fits exactly. The sheet is
+// never more than 76 below open, against the half at 124. The original has 1812 a second
+// upwards ((-24 - 10 / 2) / 0.016 s) against 125 and goes where the finger was going:
+// open. The port has no velocity downwards against its 700, and 214 of 248 above the edge
+// against 124: open. Both hand their spring the velocity upwards (upwards nothing is taken
+// from it, BottomSheet.kt: only a velocity downwards is dampened), and the sheet ends on
+// its end, not beyond it.
+private val swipeUpAboveHalf =
     gesture(
         *turn,
-        Triple(48, 120, 208),
-        Triple(64, 120, 264),
-        Triple(80, 120, 314),
-        Triple(96, 120, 330),
-        Triple(112, 120, 340),
-        Triple(128, 120, 344),
-        Triple(144, 120, 342),
-        Triple(160, 120, 334),
-        Triple(176, 120, 320),
+        Triple(48, 120, 196),
+        Triple(64, 120, 222),
+        Triple(80, 120, 238),
+        Triple(96, 120, 244),
+        Triple(112, 120, 240),
+        Triple(128, 120, 226),
+        Triple(144, 120, 202),
     )
+
+// A short fling downwards, 64 ms in all, without the stroke upwards first: down by 144,
+// faster and faster (24, 32, 40, 48: a parabola), and let go on the way. The first move,
+// 24 down, is farther than the distance a finger has to go before a drag begins on either
+// side (8 dp in the original, 18 in the port), so both sides begin their drag with the
+// same event, the move at 16 ms. That is what this gesture is for: the original gives its
+// velocity tracker the touch-down, the move that begins the drag and the moves after it,
+// and none of the moves before the drag began (compose foundation 1.12.0,
+// gestures/Draggable.kt:1107-1109 and 1132-1150, with
+// ComposeFoundationFlags.isDraggableVelocityTrackerFixEnabled false), which shows only in a
+// fling shorter than the 100 ms the tracker looks back. The original has about 3250 a
+// second ((48 + 8 / 2) / 0.016 s) against 125, the port against its 700: both hide the
+// sheet by the velocity. When the finger is lifted the sheet is 128 below open in the
+// original, as measured in its first picture (of the first move's 24 it follows 8), and
+// 120 in the port (its drag begins where the finger is then): the two series begin 8
+// apart.
+private val flingDownShort =
+    gesture(
+        Triple(0, 120, 200),
+        Triple(16, 120, 224),
+        Triple(32, 120, 256),
+        Triple(48, 120, 296),
+        Triple(64, 120, 344),
+    )
+
+// No scene: an open sheet that is dragged below its half and let go on the way back up.
+// There the two sides do not go to the same end, on purpose. The original opens it: a
+// finger going up at 125 dp a second or faster sends the sheet where it was going. The
+// port closes it, by the close rule of the library it is ported from, which it keeps:
+// only a fling downwards above 700 a second decides by itself, and otherwise a sheet with
+// less than its half above the edge closes (material_ui 1.14.0: bottom_sheet.dart:330-338;
+// README.md, "BottomSheet": "whether the sheet closes is still the original's rule (700
+// px/s downwards, or below its half)", and "Known differences from the original",
+// BottomSheet: "Where that rule and Compose's fling disagree (a sheet below its half that
+// is thrown upwards closes here), the spring gets no velocity"). That is another end, not
+// another course to the same end: the port's sheet leaves while the original's stays, and
+// nothing of the two series can be compared.
 
 val bottomSheetScenes =
     listOf(
@@ -186,11 +216,13 @@ val bottomSheetScenes =
         bottomSheetScene("release_up", gesture = releaseUp) { Sheet(hide = false) },
         // The open sheet is thrown down: it goes on down and is hidden.
         bottomSheetScene("release_down", gesture = releaseDown) { Sheet(hide = false) },
-        // The open sheet is dragged down past its half and let go on the way back up, still
-        // below the half: the original opens it, the port closes it.
-        bottomSheetScene("swipe_up_below_half", gesture = swipeUpBelowHalf) {
+        // The open sheet is dragged down by less than its half and let go on the way back
+        // up: it goes on up and is open.
+        bottomSheetScene("swipe_up_above_half", gesture = swipeUpAboveHalf) {
             Sheet(hide = false)
         },
+        // The open sheet is thrown down by a fling of 64 ms: it goes on down and is hidden.
+        bottomSheetScene("fling_down_short", gesture = flingDownShort) { Sheet(hide = false) },
         // A swipe upwards on the open sheet moves nothing.
         bottomSheetScene("swipe_up_rest", gesture = swipeUp, still = true) {
             Sheet(hide = false)

@@ -22,6 +22,7 @@ fun pinned(variable: String): String =
 val composeMaterial3 = pinned("MATERIAL3_PIN_COMPOSE_MATERIAL3_VERSION")
 val composeFoundation = pinned("MATERIAL3_PIN_COMPOSE_FOUNDATION_VERSION")
 val composeAnimation = pinned("MATERIAL3_PIN_COMPOSE_ANIMATION_VERSION")
+val composeUi = pinned("MATERIAL3_PIN_COMPOSE_UI_VERSION")
 
 android {
     namespace = "com.example.composereference"
@@ -54,6 +55,7 @@ android {
                 it.systemProperty("composeReference.version.material3", composeMaterial3)
                 it.systemProperty("composeReference.version.foundation", composeFoundation)
                 it.systemProperty("composeReference.version.animation", composeAnimation)
+                it.systemProperty("composeReference.version.ui", composeUi)
                 it.maxParallelForks = 1
                 // Names every series as it is played, and says why one failed.
                 it.testLogging {
@@ -84,9 +86,12 @@ dependencies {
     testImplementation("androidx.compose.animation:animation") {
         version { strictly(composeAnimation) }
     }
-    // The test library is released with Compose Foundation, under the same version.
-    testImplementation("androidx.compose.ui:ui-test-junit4:$composeFoundation")
-    debugImplementation("androidx.compose.ui:ui-test-manifest:$composeFoundation")
+    testImplementation("androidx.compose.ui:ui") {
+        version { strictly(composeUi) }
+    }
+    // The test library is a part of Compose UI and has its version.
+    testImplementation("androidx.compose.ui:ui-test-junit4:$composeUi")
+    debugImplementation("androidx.compose.ui:ui-test-manifest:$composeUi")
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("junit:junit:4.13.2")
 }

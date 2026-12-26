@@ -28,12 +28,12 @@ without an emulator.
 
 ## Versions
 
-Compose Material 3, Compose Foundation and Compose Animation are the versions of
+Compose Material 3, Compose Foundation, Compose Animation and Compose UI are the versions of
 `cmake/SourcePin.cmake` (`MATERIAL3_PIN_COMPOSE_MATERIAL3_VERSION`,
-`MATERIAL3_PIN_COMPOSE_FOUNDATION_VERSION`, `MATERIAL3_PIN_COMPOSE_ANIMATION_VERSION`).
-`build.gradle.kts` reads them from that file, requires exactly them, and stops when one is
-missing. Compose's test library has the version of Compose Foundation. Every series names
-the versions it was made with.
+`MATERIAL3_PIN_COMPOSE_FOUNDATION_VERSION`, `MATERIAL3_PIN_COMPOSE_ANIMATION_VERSION`,
+`MATERIAL3_PIN_COMPOSE_UI_VERSION`). `build.gradle.kts` reads them from that file, requires
+exactly them, and stops when one is missing. Compose's test library is a part of Compose UI
+and has its version. Every series names the versions it was made with.
 
 The versions of the build's own tools (the Android Gradle plugin, the Compose compiler
 plugin, Robolectric, `compileSdk`, Gradle) are written in the build files and in
@@ -96,7 +96,8 @@ for example `switch/on.expressive/`. `series.json`:
   "versions": {
     "composeMaterial3": "...",
     "composeFoundation": "...",
-    "composeAnimation": "..."
+    "composeAnimation": "...",
+    "composeUi": "..."
   }
 }
 ```

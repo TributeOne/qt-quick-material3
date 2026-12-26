@@ -1,0 +1,20 @@
+{
+  "scene": "bottom_sheet/fling_down_short",
+  "motionScheme": "standard",
+  "source": "compose",
+  "stepMs": 16,
+  "frames": 47,
+  "dpr": 3,
+  "size": [240, 400],
+  "parts": {
+    "sheet": {
+      "color": "#FF00FF",
+      "x": [120.0, 120.0, 120.0, 120.0, 120.0, 120.0, 120.0, 120.0, 120.0, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "y": [339.99, 339.99, 360.49, 374.83, 384.67, 391.17, 395.33, 397.83, 399.33, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "width": [240.0, 240.0, 240.0, 240.0, 240.0, 235.92, 225.44, 213.34, 200.04, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "height": [120.02, 120.02, 79.02, 50.33, 30.67, 17.67, 9.33, 4.33, 1.33, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    }
+  },
+  "gesture": {"points": [[0, 120, 200], [16, 120, 224], [32, 120, 256], [48, 120, 296], [64, 120, 344]]},
+  "versions": {"composeMaterial3": "1.5.0", "composeFoundation": "1.12.0", "composeAnimation": "1.12.0", "composeUi": "1.12.0"}
+}

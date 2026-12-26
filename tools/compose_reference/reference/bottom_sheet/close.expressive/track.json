@@ -15,5 +15,5 @@
       "height": [248.02, 248.02, 248.02, 248.02, 226.02, 183.68, 140.0, 102.67, 73.0, 51.0, 35.0, 23.67, 16.0, 10.67, 7.0, 4.67, 3.0, 2.0, 1.33, 0.67, 0.67, 0.33, 0.33, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
     }
   },
-  "versions": {"composeMaterial3": "1.5.0", "composeFoundation": "1.12.0", "composeAnimation": "1.12.0"}
+  "versions": {"composeMaterial3": "1.5.0", "composeFoundation": "1.12.0", "composeAnimation": "1.12.0", "composeUi": "1.12.0"}
 }

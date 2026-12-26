@@ -4,4 +4,15 @@ package com.example.composereference.scenes
 import com.example.composereference.Scene
 
 // Every scene of the tool. A new file of scenes adds its list here.
-val scenes: List<Scene> = switchScenes + bottomSheetScenes + navigationBarScenes + filterChipScenes
+val scenes: List<Scene> =
+    switchScenes +
+        bottomSheetScenes +
+        navigationBarScenes +
+        filterChipScenes +
+        checkboxScenes +
+        radioScenes +
+        tabsScenes +
+        textFieldScenes +
+        menuScenes +
+        snackBarScenes +
+        segmentedButtonScenes

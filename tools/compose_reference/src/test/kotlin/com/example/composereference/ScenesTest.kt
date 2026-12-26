@@ -189,6 +189,7 @@ class ScenesTest(private val sceneId: String, private val schemeId: String) {
                 "composeMaterial3" to version("material3"),
                 "composeFoundation" to version("foundation"),
                 "composeAnimation" to version("animation"),
+                "composeUi" to version("ui"),
             )
 
         // What build.gradle.kts read from cmake/SourcePin.cmake.

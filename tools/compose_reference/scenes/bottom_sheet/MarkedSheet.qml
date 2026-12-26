@@ -7,6 +7,14 @@
 // the scrim are the style's own. The sheet is as high as its content and its handle
 // (isScrollControlled), as the original's is: without it the style's sheet ends at 9/16 of
 // the box, which is the rule of the library it is ported from and not the original's here.
+//
+// No scene: a sheet that is dragged below its half and let go on the way back up. The
+// original opens it and the style closes it, on purpose, by the close rule of the library
+// it is ported from (material_ui 1.14.0: bottom_sheet.dart:330-338; README.md,
+// "BottomSheet": "whether the sheet closes is still the original's rule (700 px/s
+// downwards, or below its half)", and "Known differences from the original", BottomSheet).
+// That is another end and not another course to the same end, so nothing of it can be
+// compared.
 
 import QtQuick
 import Material3

@@ -1,0 +1,18 @@
+{
+  "surface.x": {
+    "mode": "normalized",
+    "reason": "The surface's places at its ends are the port's own, on purpose: it grows from nothing at its upper left corner, so its middle goes from that corner to 72, where Compose's menu is scaled from 0.8 about that corner and its middle goes from 60.8 to 72. README.md, \"Menu with Material 3 Expressive\": \"the time by which the original's surface grows from its corner and its entries come is the fast spatial spring's, in the place of the 300 ms\" and \"Compose scales its menu from 0.8; here the original's growth has that spring, kept within the menu's size, so nothing is seen beyond it.\"; \"Known differences from the original\", Springs with Material 3 Expressive: \"`Menu`, `SnackBar`, `Tooltip`: not scaled (see above).\" The original of these sentences is Flutter's Material library, whose geometry the menu keeps; what this comparison is made against is Compose. Only the course in time is compared."
+  },
+  "surface.y": {
+    "mode": "normalized",
+    "reason": "The surface's places at its ends are the port's own, on purpose: it grows from nothing at its upper left corner, so its middle goes from that corner to 128, where Compose's menu is scaled from 0.8 about that corner and its middle goes from 112 to 128. README.md, \"Menu with Material 3 Expressive\": \"the time by which the original's surface grows from its corner and its entries come is the fast spatial spring's, in the place of the 300 ms\" and \"Compose scales its menu from 0.8; here the original's growth has that spring, kept within the menu's size, so nothing is seen beyond it.\"; \"Known differences from the original\", Springs with Material 3 Expressive: \"`Menu`, `SnackBar`, `Tooltip`: not scaled (see above).\" The original of these sentences is Flutter's Material library, whose geometry the menu keeps; what this comparison is made against is Compose. Only the course in time is compared."
+  },
+  "surface.width": {
+    "mode": "normalized",
+    "reason": "The surface's sizes at its ends are the port's own, on purpose: its width goes between nothing and 112, where Compose's menu is scaled between 0.8 of its width, 89.6, and 112. README.md, \"Menu with Material 3 Expressive\": \"the time by which the original's surface grows from its corner and its entries come is the fast spatial spring's, in the place of the 300 ms\" and \"Compose scales its menu from 0.8; here the original's growth has that spring, kept within the menu's size, so nothing is seen beyond it.\"; \"Known differences from the original\", Springs with Material 3 Expressive: \"`Menu`, `SnackBar`, `Tooltip`: not scaled (see above).\" The original of these sentences is Flutter's Material library, whose geometry the menu keeps; what this comparison is made against is Compose. Only the course in time is compared."
+  },
+  "surface.height": {
+    "mode": "normalized",
+    "reason": "The surface's sizes at its ends are the port's own, on purpose: its height goes between nothing and 160, where Compose's menu is scaled between 0.8 of its height, 128, and 160. README.md, \"Menu with Material 3 Expressive\": \"the time by which the original's surface grows from its corner and its entries come is the fast spatial spring's, in the place of the 300 ms\" and \"Compose scales its menu from 0.8; here the original's growth has that spring, kept within the menu's size, so nothing is seen beyond it.\"; \"Known differences from the original\", Springs with Material 3 Expressive: \"`Menu`, `SnackBar`, `Tooltip`: not scaled (see above).\" The original of these sentences is Flutter's Material library, whose geometry the menu keeps; what this comparison is made against is Compose. Only the course in time is compared."
+  }
+}

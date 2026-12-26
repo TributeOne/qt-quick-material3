@@ -1,0 +1,19 @@
+{
+  "scene": "bottom_sheet/close",
+  "motionScheme": "standard",
+  "source": "compose",
+  "stepMs": 8,
+  "frames": 84,
+  "dpr": 3,
+  "size": [240, 400],
+  "parts": {
+    "sheet": {
+      "color": "#FF00FF",
+      "x": [120.0, 120.0, 120.0, 120.0, 120.0, 120.0, 120.0, 120.0, 120.0, 120.0, 120.0, 120.0, 120.0, 119.99, 119.99, 119.99, 119.99, 119.99, 120.0, 120.0, 120.0, 120.0, 120.0, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "y": [275.99, 275.99, 275.99, 275.99, 286.99, 308.16, 330.0, 348.67, 363.5, 374.5, 382.5, 388.17, 392.0, 394.67, 396.5, 397.67, 398.5, 399.0, 399.33, 399.67, 399.67, 399.83, 399.83, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "width": [240.0, 240.0, 240.0, 240.0, 240.0, 240.0, 240.0, 240.0, 240.0, 240.0, 240.0, 239.27, 234.42, 227.71, 220.63, 214.39, 208.49, 203.93, 200.04, 194.71, 194.71, 189.94, 189.94, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "height": [248.02, 248.02, 248.02, 248.02, 226.02, 183.68, 140.0, 102.67, 73.0, 51.0, 35.0, 23.67, 16.0, 10.67, 7.0, 4.67, 3.0, 2.0, 1.33, 0.67, 0.67, 0.33, 0.33, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    }
+  },
+  "versions": {"composeMaterial3": "1.5.0", "composeFoundation": "1.12.0", "composeAnimation": "1.12.0"}
+}

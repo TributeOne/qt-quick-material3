@@ -708,6 +708,22 @@ The two files are used only by the image comparison: the reference images are se
 (`tools/golden/README.md`, "Font"). They are not compiled into the library, and the
 library ships no text font.
 
+## Gradle wrapper (starts the comparison with Compose Material 3, not part of the library)
+
+`tools/compose_reference/gradlew` and `tools/compose_reference/gradle/wrapper/gradle-wrapper.jar`
+are the unchanged files that Gradle 9.6.0 writes with its task `wrapper`
+(https://gradle.org); `gradle/wrapper/gradle-wrapper.properties` beside the jar names the
+distribution they download and its SHA-256. The script carries the notice "Copyright © 2015
+the original authors." and the license identifier `Apache-2.0`. The SHA-256 of the jar is
+`497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7`, the one Gradle publishes
+for the wrapper of this version. Both are distributed under the Apache License, Version 2.0,
+whose text is reproduced in this file under "Material's Android library
+(`material-components-android`)".
+
+The two files only start the tool `tools/compose_reference`
+([decision 0033](docs/decisions/0033-compose-parts-against-the-running-original.md)). They
+are not compiled into the library, and nothing in its build or its tests needs them.
+
 ## Qt
 
 This project builds against Qt 6 (https://www.qt.io), which is not included in this

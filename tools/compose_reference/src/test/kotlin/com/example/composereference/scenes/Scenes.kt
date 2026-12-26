@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package com.example.composereference.scenes
+
+import com.example.composereference.Scene
+
+// Every scene of the tool. A new file of scenes adds its list here.
+val scenes: List<Scene> = switchScenes + bottomSheetScenes

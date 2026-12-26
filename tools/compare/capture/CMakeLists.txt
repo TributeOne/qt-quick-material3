@@ -95,9 +95,20 @@ if(NOT MATERIAL3_CAPTURE_PLAIN)
     list(APPEND material3_capture_lint_paths -I "${MATERIAL3_QML_IMPORT_PATH}")
     list(APPEND material3_capture_lint_depends Material3 Material3plugin)
 endif()
+# qmllint takes the directory it is run in as an import path, before those it is given
+# (Qt 6.11, "qmllint": "The current directory, as well as the import paths for Qt's
+# built-in types, are used as import paths by default"). Run in the build directory, it
+# would lint against whatever module lies there: a folder Material3Compare left from an
+# older layout of the output gave every scene a stale Scene type. So it runs in a directory
+# of its own, which is made empty whenever the build is configured and in which the build
+# writes nothing.
+set(material3_capture_lint_directory "${CMAKE_CURRENT_BINARY_DIR}/scenes_qmllint")
+file(REMOVE_RECURSE "${material3_capture_lint_directory}")
+file(MAKE_DIRECTORY "${material3_capture_lint_directory}")
 add_custom_target(material3_capture_scenes_qmllint
     COMMAND Qt6::qmllint ${material3_capture_lint_paths} ${material3_capture_lint_files}
     DEPENDS ${material3_capture_lint_depends}
+    WORKING_DIRECTORY "${material3_capture_lint_directory}"
     COMMENT "Running qmllint on the scenes of the comparison"
     VERBATIM
 )

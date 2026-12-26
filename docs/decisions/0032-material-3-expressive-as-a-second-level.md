@@ -1,6 +1,7 @@
 # 0032. Material 3 Expressive is a second level, switched on by the theme
 
-Status: accepted (2026-12-26)
+Status: accepted (2026-12-26); its checks of a part from Compose are added to by
+[0033](0033-compose-parts-against-the-running-original.md)
 
 Supersedes, in the one point that Material 3 Expressive is excluded,
 [0001](0001-port-from-flutter-pinned.md) ("Material 3 Expressive is not part of it") and

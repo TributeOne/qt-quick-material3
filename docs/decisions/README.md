@@ -38,6 +38,7 @@ before changing it.
 | [0030](0030-native-line-height.md) | Native line height is an opt-in Theme input for Apple's system font |
 | [0031](0031-parts-of-the-widgets-library.md) | A part of the framework's widgets library may enter when a Material part of the source needs it |
 | [0032](0032-material-3-expressive-as-a-second-level.md) | Material 3 Expressive is a second level, switched on by the theme |
+| [0033](0033-compose-parts-against-the-running-original.md) | A part from Compose is compared with the running original, step by step |
 
 ## Adding a record
 

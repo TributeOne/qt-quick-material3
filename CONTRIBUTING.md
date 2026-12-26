@@ -463,6 +463,14 @@ The existing parts:
 - Looks ported from the source are tested by comparison with images of the original, with
   numbers, not by eye.
 - Test code is not part of the shipped library.
+- A part whose motion is ported from Material's library for Jetpack Compose gets its scenes
+  in `tools/compose_reference` with the part: the trigger that starts the motion, played by
+  the original and by the style with a stopped clock, and the original's track checked in
+  ([decision 0033](docs/decisions/0033-compose-parts-against-the-running-original.md),
+  [its README](tools/compose_reference/README.md)). A difference from the original that is
+  deliberate is entered in the scene's `expectations.json` with its reason, never by a wider
+  tolerance. The comparison is run by hand, as the image comparison is; `ctest` does not
+  need it.
 - A change is done when the tests and qmllint pass on the desktop and the gallery builds
   for iOS and starts in the simulator with the style in use.
 

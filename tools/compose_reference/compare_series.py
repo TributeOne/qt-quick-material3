@@ -122,12 +122,15 @@ What is done:
   3. Comparing (m3series/compare.py), per part and quantity:
        absolute     the largest |candidate - reference| in logical pixels
        normalized   the largest difference of the progress, each side's value taken from its
-                    first compared value on as a share of its own range (highest - lowest);
-                    only for a quantity whose reference has a range above `travel`
+                    first compared value on as a share of its own way (last compared value
+                    - first), or, where the reference's way is not above `travel` (it goes
+                    out and comes back), of its own range (highest - lowest); only for a
+                    quantity whose reference has a range above `travel`
        jumps        the frames in which the candidate's step of progress differs from the
                     reference's by more than the limit: what a sudden jump on one side is
      Every limit is its tolerance plus the floor of one device pixel of the reference
-     (1 / dpr logical pixels, as a share of the reference's range for normalized and jumps),
+     (1 / dpr logical pixels, as a share of the reference's way or range, as the progress,
+     for normalized and jumps),
      since the original places parts on whole device pixels. The limits used are printed.
      A part that one side has in a frame and the other has not is reported with its frames.
      A reference whose header says "still": true is of a scene that is expected to stand
@@ -330,6 +333,8 @@ def report_json(reference, candidate, comparison, expectations, info):
              "reason": result.reason, "verdict": result.verdict, "worst": result.worst,
              "message": result.message, "referenceRange": result.reference_range,
              "candidateRange": result.candidate_range,
+             "courseBy": result.course_by, "referenceWay": result.reference_way,
+             "candidateWay": result.candidate_way,
              "normalizedMean": result.normalized_mean,
              "absolute": _check_json(result.absolute),
              "normalized": _check_json(result.normalized),
@@ -536,8 +541,9 @@ def report_markdown(reference, candidate, comparison, expectations, info):
     for result in comparison.results:
         lines.append(_row(result.part, result.quantity, result.mode, result.verdict,
                           result.worst, result.reason))
-    lines += ["", "lp: logical pixels. Normalized numbers and jumps are shares of the range.",
-              "", "## Jumps", ""]
+    lines += ["", "lp: logical pixels. Normalized numbers and jumps are shares of the "
+              "quantity's way, from its first compared value to its last, or of its range "
+              "where the reference ends where it began.", "", "## Jumps", ""]
     if comparison.jumps:
         lines += [_row("Part", "Quantity", "Candidate frame", "Reference frame", "Time (ms)",
                        "Step difference", "Limit", "Frames", "The two steps"),
@@ -549,9 +555,9 @@ def report_markdown(reference, candidate, comparison, expectations, info):
         lines += ["", "Time is counted from time zero. \"Frames\" are the candidate's frames "
                   "of the jump; one displaced frame is a jump into it and out of it. \"The "
                   "two steps\" are those into the frame of the largest difference, in logical "
-                  "pixels and, in brackets, as shares of each side's range: a jump is a "
-                  "difference of steps, and the step may be the reference's, which places on "
-                  "whole device pixels."]
+                  "pixels and, in brackets, as shares of each side's way or range: a jump "
+                  "is a difference of steps, and the step may be the reference's, which "
+                  "places on whole device pixels."]
     else:
         lines.append("None.")
     if expectations.presence:

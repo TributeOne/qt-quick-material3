@@ -178,7 +178,9 @@ class DeviationTest(unittest.TestCase):
             track(course(ease, FRAMES, 8.0, 20.0)), track(course(ease, FRAMES, 28.0, -20.0)),
             expectations({"thumb.x": {"mode": "normalized", "reason": "r"}}))
         self.assertFalse(result.passed)
-        self.assertAlmostEqual(result.result("thumb", "x").normalized.value, 2.0)
+        x = result.result("thumb", "x")
+        self.assertIsNone(x.normalized)
+        self.assertRegex(x.worst, "runs the other way")
 
     def test_a_quantity_that_goes_out_and_back_has_a_course_and_shows_a_displaced_frame(self):
         xs = reference_course()
@@ -310,7 +312,7 @@ class AlignmentTest(unittest.TestCase):
         displaced[12] -= 3.0
         result = compare_tracks(track(xs), track(displaced))
         self.assertEqual(result.alignment.shift, 0)
-        # beyond the end it stretches the candidate's range, and with it all of its progress
+        # nor does a frame displaced beyond the end
         for lead_in in (0, 1, 3):
             beyond = course(ease, 30, 8.0, 20.0, lead_in=lead_in)
             beyond[12 + lead_in] += 3.0
@@ -922,7 +924,8 @@ class ClampedTest(unittest.TestCase):
         self.assertEqual((x.mode, x.verdict), ("normalized-clamped", "passed"))
         self.assertIsNone(x.absolute)
         self.assertAlmostEqual(x.normalized.value, 0.0)
-        # in mode normalized the same pair fails: the reference's range holds its overshoot
+        # in mode normalized the same pair fails: the reference goes beyond its end, by a
+        # share of its way that the candidate does not go
         plain = {"thumb.x": {"mode": "normalized", "reason": "r"}}
         self.assertFalse(compare_tracks(track(reference, source="compose"), track(candidate),
                                         expectations(plain)).passed)
@@ -1297,16 +1300,31 @@ class TailTest(unittest.TestCase):
     def test_a_displacement_in_the_tail_is_found(self):
         reference = track(reference_course(lead_in=3), source="compose")
         xs = reference_course(lead_in=0)
-        xs[FRAMES - 1] -= 15.0
+        xs[FRAMES - 2] -= 15.0
         result = compare_tracks(reference, track(xs))
         self.assertFalse(result.passed)
         x = result.result("thumb", "x")
         self.assertFalse(x.absolute.passed)
         self.assertAlmostEqual(x.absolute.value, 15.0)
-        # the reference has no frame 42: it is shown at its last one
+        # the reference has no frame 41: it is shown at its last one
+        self.assertEqual((x.absolute.candidate_frame, x.absolute.reference_frame),
+                         (FRAMES - 2, FRAMES - 1))
+        self.assertEqual([jump.candidate_frame for jump in result.jumps], [FRAMES - 2])
+
+    def test_a_displacement_in_the_last_frame_of_all_is_found_and_bends_the_progress(self):
+        # the candidate's last compared value sets its way, 5 where the reference's is 20,
+        # so every step of its progress is four times the reference's
+        reference = track(reference_course(lead_in=3), source="compose")
+        xs = reference_course(lead_in=0)
+        xs[FRAMES - 1] -= 15.0
+        result = compare_tracks(reference, track(xs))
+        x = result.result("thumb", "x")
+        self.assertAlmostEqual(x.absolute.value, 15.0)
         self.assertEqual((x.absolute.candidate_frame, x.absolute.reference_frame),
                          (FRAMES - 1, FRAMES - 1))
-        self.assertEqual([jump.candidate_frame for jump in result.jumps], [FRAMES - 1])
+        self.assertAlmostEqual(x.candidate_way, 5.0)
+        self.assertIn(FRAMES - 1, [jump.last_candidate_frame for jump in result.jumps])
+        self.assertGreater(len(result.jumps), 1)
 
     def test_a_jump_long_after_the_reference_s_last_frame_is_found(self):
         reference = track(reference_course(lead_in=3), source="compose")
@@ -1337,6 +1355,168 @@ class TailTest(unittest.TestCase):
                 result = compare_tracks(track(xs[:frames]), track(xs))
                 self.assertEqual(result.alignment.tail, FRAMES - frames if rests else 0)
                 self.assertEqual(result.passed, rests)
+
+
+def swing(t):
+    """A spring-like course from 0 to 1 that goes beyond 1 once, slowly enough to be sampled."""
+    return 1 - math.exp(-5 * t) * math.cos(8 * t)
+
+
+def beyond(values, factor):
+    """`values` with what lies beyond their last value, seen from the first, times `factor`."""
+    first, last = values[0], values[-1]
+    sign = 1 if last > first else -1
+    return [last + factor * (value - last) if sign * (value - last) > 0 else value
+            for value in values]
+
+
+class WayTest(unittest.TestCase):
+    """The progress of a quantity that travels is a share of its way, from its first compared
+    value to its last, and not of its range: what a side goes beyond its end stands at the
+    peak alone."""
+
+    NORMALIZED = {"thumb.x": {"mode": "normalized", "reason": "other ends on purpose"}}
+
+    def test_the_limits_and_the_steps_are_shares_of_the_reference_s_way(self):
+        xs = course(overshoot, FRAMES, 8.0, 20.0)
+        self.assertGreater(max(xs) - min(xs), 22.0)
+        x = compare_tracks(track(xs), track(xs)).result("thumb", "x")
+        self.assertEqual(x.course_by, "way")
+        self.assertAlmostEqual(x.reference_way, xs[-1] - xs[0])
+        self.assertAlmostEqual(x.candidate_way, xs[-1] - xs[0])
+        self.assertLess(x.reference_way, x.reference_range - 2.0)
+        self.assertAlmostEqual(x.normalized.limit, 0.02 + (1 / 3) / x.reference_way)
+        self.assertAlmostEqual(x.jump_limit, 0.05 + (1 / 3) / x.reference_way)
+        displaced = list(xs)
+        displaced[12] -= 3.0
+        result = compare_tracks(track(xs), track(displaced))
+        self.assertEqual([jump.candidate_frame for jump in result.jumps], [12])
+        self.assertAlmostEqual(result.jumps[0].value, 3.0 / x.reference_way)
+        self.assertAlmostEqual(result.result("thumb", "x").normalized.value,
+                               3.0 / x.reference_way)
+
+    def test_a_way_down_is_one_too(self):
+        down = course(overshoot, FRAMES, 28.0, -20.0)
+        result = compare_tracks(track(down), track([x + 3.0 for x in down]),
+                                expectations(self.NORMALIZED))
+        self.assertTrue(result.passed)
+        x = result.result("thumb", "x")
+        self.assertAlmostEqual(x.reference_way, down[-1] - down[0])
+        self.assertLess(x.reference_way, -19.0)
+        self.assertAlmostEqual(x.normalized.limit, 0.02 + (1 / 3) / -x.reference_way)
+
+    def test_two_sides_that_go_beyond_their_ends_by_other_shares_differ_at_the_peak_alone(self):
+        # The same spring on both sides, the candidate's 10.6 % beyond its end and the
+        # reference's 9.4 %, of a way of 39 device pixels (3.67), which the reference
+        # shows as whole device pixels cut toward its end: 3, or 7.7 %
+        shares = [swing(index / 20) for index in range(FRAMES)]
+        top = max(shares) - 1
+        peak = shares.index(max(shares))
+
+        def beyond_by(share):
+            return [value if value <= 1 else 1 + (value - 1) * share / top for value in shares]
+
+        candidate = [70.0 + 11.0 * value for value in beyond_by(0.106)]
+        reference = [(211 + math.trunc(-39 * (1 - value))) / 3 for value in beyond_by(0.094)]
+        self.assertAlmostEqual((max(reference) - reference[-1]) * 3, 3.0)
+        result = compare_tracks(track(reference, source="compose"), track(candidate),
+                                expectations(self.NORMALIZED), align=False)
+        x = result.result("thumb", "x")
+        self.assertTrue(result.passed, x.worst)
+        self.assertEqual(x.jumps, ())
+        self.assertAlmostEqual(x.normalized.limit, 0.02 + 1 / 39)
+        self.assertAlmostEqual(x.normalized.value, 0.106 - 3 / 39, places=3)  # 0.029
+        self.assertEqual(x.normalized.candidate_frame, peak)
+        # As shares of the ranges, which hold what each side goes beyond its end, the one
+        # course is rescaled against the other and differs before and after the peak
+        range_r, range_c = max(reference) - min(reference), max(candidate) - min(candidate)
+        by_range = [abs((theirs - candidate[0]) / range_c - (ours - reference[0]) / range_r)
+                    for ours, theirs in zip(reference, candidate)]
+        self.assertGreater(max(by_range), 0.02 + (1 / 3) / range_r)
+        self.assertNotEqual(by_range.index(max(by_range)), peak)
+
+    def test_a_candidate_that_stops_at_its_end_deviates_at_the_reference_s_peak(self):
+        reference = course(overshoot, FRAMES, 8.0, 20.0)
+        peak = reference.index(max(reference))
+        for candidate in (beyond(reference, 0.0),
+                          [100.0 + 3 * (x - 8.0) for x in beyond(reference, 0.0)]):
+            result = compare_tracks(track(reference, source="compose"), track(candidate),
+                                    expectations(self.NORMALIZED))
+            x = result.result("thumb", "x")
+            self.assertEqual(x.verdict, "deviation")
+            self.assertFalse(x.normalized.passed)
+            self.assertEqual(x.normalized.candidate_frame, peak)
+            self.assertAlmostEqual(x.normalized.value, (max(reference) - reference[-1])
+                                   / (reference[-1] - reference[0]))
+
+    def test_a_candidate_that_goes_twice_as_far_beyond_its_end_deviates_at_the_peak(self):
+        reference = course(overshoot, FRAMES, 8.0, 20.0)
+        peak = reference.index(max(reference))
+        for candidate in (beyond(reference, 2.0),
+                          [100.0 + 3 * (x - 8.0) for x in beyond(reference, 2.0)]):
+            result = compare_tracks(track(reference, source="compose"), track(candidate),
+                                    expectations(self.NORMALIZED))
+            x = result.result("thumb", "x")
+            self.assertEqual(x.verdict, "deviation")
+            self.assertFalse(x.normalized.passed)
+            self.assertEqual(x.normalized.candidate_frame, peak)
+            self.assertAlmostEqual(x.normalized.value, (max(reference) - reference[-1])
+                                   / (reference[-1] - reference[0]))
+
+    def test_a_candidate_without_a_way_is_a_deviation_where_the_reference_has_one(self):
+        reference = course(ease, FRAMES, 8.0, 20.0)
+        back = [8.0 + 20 * math.sin(math.pi * min(1.0, index / 20)) for index in range(FRAMES)]
+        result = compare_tracks(track(reference, source="compose"), track(back),
+                                expectations(self.NORMALIZED))
+        x = result.result("thumb", "x")
+        self.assertEqual(x.verdict, "deviation")
+        self.assertIsNone(x.normalized)
+        self.assertRegex(x.worst, "the candidate ends where it begins")
+        # one that does not move at all says so, as before
+        result = compare_tracks(track(reference, source="compose"), track([8.0] * FRAMES),
+                                expectations(self.NORMALIZED))
+        x = result.result("thumb", "x")
+        self.assertEqual(x.verdict, "deviation")
+        self.assertRegex(x.worst, "the candidate does not move")
+        # in mode all the values themselves say it, with a number
+        x = compare_tracks(track(reference, source="compose"), track(back)).result("thumb", "x")
+        self.assertEqual(x.verdict, "deviation")
+        self.assertIsNone(x.normalized)
+        self.assertIn("absolute", x.worst)
+        self.assertRegex(x.message, "the candidate ends where it begins")
+
+    def test_a_candidate_that_runs_the_other_way_is_a_deviation_in_every_mode(self):
+        reference = course(overshoot, FRAMES, 8.0, 20.0)
+        other = course(overshoot, FRAMES, 28.0, -20.0)
+        for data in (None, self.NORMALIZED):
+            result = compare_tracks(track(reference, source="compose"), track(other),
+                                    expectations(data))
+            x = result.result("thumb", "x")
+            self.assertEqual(x.verdict, "deviation")
+            self.assertRegex(x.worst, "runs the other way")
+
+    def test_a_quantity_whose_reference_goes_out_and_comes_back_is_a_share_of_its_range(self):
+        out = [8.0 + 6.0 * math.sin(math.pi * min(1.0, index / 20)) for index in range(FRAMES)]
+        # the candidate ends a part of a pixel from where it began: no way either
+        candidate = [x + 0.3 * min(1.0, index / 20) for index, x in enumerate(out)]
+        result = compare_tracks(track(out, source="compose"), track(candidate),
+                                expectations(self.NORMALIZED))
+        x = result.result("thumb", "x")
+        self.assertEqual((x.course_by, x.verdict), ("range", "passed"))
+        self.assertAlmostEqual(x.normalized.limit, 0.02 + (1 / 3) / 6.0)
+        # a candidate that travels where the reference comes back has another course
+        gone = [8.0 + 6.0 * math.sin(math.pi / 2 * min(1.0, index / 20))
+                for index in range(FRAMES)]
+        result = compare_tracks(track(out, source="compose"), track(gone),
+                                expectations(self.NORMALIZED))
+        self.assertFalse(result.result("thumb", "x").normalized.passed)
+        # and one displaced frame is a jump, as a share of the range
+        displaced = list(out)
+        displaced[7] -= 2.0
+        result = compare_tracks(track(out, source="compose"), track(displaced),
+                                expectations(self.NORMALIZED))
+        self.assertEqual([jump.candidate_frame for jump in result.jumps], [7])
+        self.assertAlmostEqual(result.jumps[0].value, 2.0 / 6)
 
 
 class QuantisationTest(unittest.TestCase):

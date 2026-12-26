@@ -169,6 +169,40 @@ class ReferenceTest(unittest.TestCase):
                 self.assertEqual(result.passed, not beyond)
                 self.assertEqual((result.alignment.shift, result.alignment.tail), (0, 0))
 
+    def test_what_the_original_goes_beyond_its_end_is_asked_of_the_candidate(self):
+        # the label of a segment that is selected goes 3 device pixels beyond its end
+        # (7.7 % of its way of 39); the knob of a switch goes beyond its end as well
+        for place, part in (("segmented_button/select.expressive", "label"),
+                            ("switch/on.expressive", "thumb")):
+            directory = os.path.join(REFERENCE, *place.split("/"))
+            track = load_track(os.path.join(directory, "track.json"))
+            path = os.path.join(directory, "expectations.json")
+            stated = (load_expectations(path, list(track.parts)) if os.path.exists(path)
+                      else parse_expectations(None, list(track.parts)))
+            stated = dataclasses.replace(stated, shifts={})
+            xs = track.parts[part]["x"]
+            values = [x for x in xs if x is not None]
+            first, last = values[0], values[-1]
+            sign = 1 if last > first else -1
+            top = max(sign * (x - last) for x in values)
+            self.assertGreater(top / abs(last - first), 0.05, place)
+            self.assertEqual(compare_tracks(track, track, stated).result(part, "x").verdict,
+                             "passed")
+            for factor in (0.0, 2.0):
+                with self.subTest(place=place, factor=factor):
+                    moved = [x if x is None or sign * (x - last) <= 0
+                             else last + factor * (x - last) for x in xs]
+                    parts = dict(track.parts)
+                    parts[part] = dict(parts[part], x=moved)
+                    candidate = dataclasses.replace(track, source="qt", parts=parts)
+                    x = compare_tracks(track, candidate, stated).result(part, "x")
+                    self.assertEqual(x.verdict, "deviation")
+                    self.assertFalse(x.normalized.passed)
+                    self.assertAlmostEqual(x.normalized.value, top / abs(last - first))
+                    # at the peak
+                    self.assertAlmostEqual(
+                        sign * (xs[x.normalized.reference_frame] - last), top)
+
     def test_nothing_else_lies_below_reference(self):
         for _, directory in places():
             self.assertLessEqual(set(os.listdir(directory)), {"track.json", "expectations.json"})

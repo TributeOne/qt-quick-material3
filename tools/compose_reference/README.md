@@ -361,7 +361,7 @@ says so, per part and quantity:
 |---|---|
 | `all` (the default) | The values themselves, the normalized course and jumps |
 | `normalized` | The normalized course and jumps only: for a part that keeps another end position or size than the original |
-| `normalized-clamped` | As `normalized`, with the progress as a share of the way from the first value to the last and the original's kept between 0 and 1: for a quantity that the port keeps between its ends on purpose where the original goes beyond its end and comes back. A port that goes beyond its own end deviates, and so does one that runs the other way, from the original's end to its begin |
+| `normalized-clamped` | As `normalized`, with the original's progress kept between 0 and 1: for a quantity that the port keeps between its ends on purpose where the original goes beyond its end and comes back. A port that goes beyond its own end deviates. An original that ends where it begins has no such course, which deviates in this mode |
 | `skip` | Nothing; with `"timeFrame": true` the time the quantity takes (below) |
 
 A skipped quantity may still be asked for its time: `{"mode": "skip", "timeFrame": true,
@@ -486,7 +486,9 @@ lost it may go on at that pace up to the bound: no more is known of it. Under `e
 the part is coming: over these frames and the two after them the port does not turn back
 by more than `absolute` plus the floor once it has gone one way by more than that, the
 sum of its steps is not more than its range over the frames both sides have plus that
-slack, and no step differs from its next one by more than `jump` of that range plus the
+slack, and no step differs from its next one by more than `jump` of what its progress is
+a share of (its way over those frames, or its range:
+[Reading the report](#reading-the-report)) plus the
 floor. What the part looks like when it is gone after the bound is not judged. Everything else stays an absence: a part that
 goes with the original and comes back, a gap of the original in the middle of its motion,
 an original that shows a part for longer.
@@ -496,9 +498,10 @@ out unseen. An entry for a part or quantity that does not exist makes the file i
 pair is not compared (exit code 2 for one pair, `failed` in a run of all). `tolerances`
 replaces defaults for that scene and scheme and needs its reason too, since a limit that is
 wide enough switches a check off: `absolute` (0.5, logical pixels), `normalized` (0.02) and
-`jump` (0.05) as shares of the quantity's range, `travel` (1.0) the range in logical pixels
-below which a quantity has no course, `leadIn` (2) the number of frames the port may start
-later after the trigger than the original.
+`jump` (0.05) as shares of the quantity's way (of its range where the original goes out and
+comes back), `travel` (1.0) the range in logical pixels below which a quantity has no
+course, and the way up to which it counts as going out and coming back, `leadIn` (2) the
+number of frames the port may start later after the trigger than the original.
 
 A checked-in track is compared with itself by the tests, without a stated shift. It may
 fail that in two ways only: by the normalized check of a `normalized-clamped` quantity
@@ -521,17 +524,28 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   limit used, and the frame of both sides it was found in:
   - `absolute`: the largest difference of the two values, in logical pixels.
   - `normalized`: the largest difference of the progress. The progress of a value is how far
-    it is from the first compared value, as a share of the quantity's range (highest minus
-    lowest) on its own side. So two sides that end elsewhere still compare by how they get
-    there, and a quantity that goes out and comes back has a course too.
+    it is from the first compared value, as a share of the quantity's way, from its first
+    compared value to its last, on its own side: 0 at the begin, 1 at the end, and more
+    than 1 where the quantity goes beyond its end. So two sides that end elsewhere still
+    compare by how they get there, and what one side goes further beyond its end than the
+    other is a difference at that peak and nowhere else: it is compared like every other
+    value, against the same limit. That holds wherever the original's way is more than
+    `travel`. A quantity whose original goes out and comes back (a way of not more than
+    `travel`, a range above it) has a course too: its progress is a share of its range
+    (highest minus lowest) on its own side.
+    Where the original has a way, the port has to have one, the same way round: one whose
+    way is not more than `travel` is "the candidate ends where it begins" (or "does not
+    move"), a deviation in the modes `normalized` and `normalized-clamped`, and in mode
+    `all` left to the values themselves; one that goes from the original's end to its
+    begin is "the candidate runs the other way", in every mode.
 - **Jumps.** The frames in which the candidate's step of progress differs from the
   original's by more than the limit, with the frame numbers of both sides and the time
   since the first motion. This is what the comparison is for: a fault of the port shows as a
   sudden jump the original does not have. One displaced frame is one jump, at that frame.
   A jump is a difference of two steps and does not say whose step it is: the row gives both
   steps into the frame of the largest difference, in logical pixels and as shares of each
-  side's range, and names the side with the larger one. The original places on whole
-  device pixels, so a step can be its own while the port runs smoothly; such a jump is
+  side's way (or range, as the progress), and names the side with the larger one. The
+  original places on whole device pixels, so a step can be its own while the port runs smoothly; such a jump is
   reported all the same, and its numbers say that it is not the port's.
 - **Parts absent on one side**, with their frames.
 - **Presence**, when the expectations have an entry for one: the frames in which the port
@@ -554,6 +568,10 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
 `report.json` beside each `report.md` has every number, the two tracks included.
 
 ### Limits
+
+- An overshoot on one side only that is smaller than the limit itself is not found: the
+  0.30 of `switch/off.standard` against a limit of about half a logical pixel. A part that
+  creeps on after it should rest counts like a displaced last frame: it sets the way.
 
 - A part the port shows for longer (`longer`) is judged in the frames it has alone by its
   own course: it may not go back and may not go faster than its last step beside the
@@ -603,9 +621,10 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   [Expectations](#expectations)).
 - **Quantisation floor.** The original places parts on whole device pixels, so its numbers
   move in steps of a third of a logical pixel. One such step is added to every limit: to
-  `absolute` as it is, to `normalized` and `jump` as a share of the original's range. A
-  quantity with a small range has wide limits for that reason (4 logical pixels: 0.10
-  instead of 0.02), and what happens below that step cannot be told.
+  `absolute` as it is, to `normalized` and `jump` as a share of what the progress is a share
+  of: the original's way, or its range where it goes out and comes back. A quantity with a
+  small way has wide limits for that reason (4 logical pixels: 0.10 instead of 0.02), and
+  what happens below that step cannot be told.
 - **The ends are checked, the middle is compared.** The compared frames have to reach the
   original's last moving frame: a port that starts so late or ends so early that they do
   not is a deviation, however well the few frames fit. Frames of the port after the
@@ -613,9 +632,9 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   an original that rests in its last three frames; a scene that is still moving at its end
   cannot judge them and reports that: record a longer `durationMs`. Frames of the original
   after the port's last one are not compared with anything once its motion has ended.
-- **`normalized` is loose on a large range.** In that mode the limits are shares of the
-  range, so a displacement of one frame by several logical pixels passes where the range is
-  large (2 logical pixels on a range of 100). The mode is only for quantities whose end
+- **`normalized` is loose on a long way.** In that mode the limits are shares of the
+  way, so a displacement of one frame by several logical pixels passes where the way is
+  long (2 logical pixels on a way of 100). The mode is only for quantities whose end
   values differ on purpose; everything else stays `all`, where the values themselves are
   compared.
 - **A still quantity in mode `normalized`.** Where the original keeps a quantity still, the
@@ -624,10 +643,17 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   their first motions lie a part of a frame apart, the port is sampled a little earlier or
   later than the original throughout, which shows as a small absolute difference where the
   motion is fast.
-- **A frame displaced beyond the range.** The progress is a share of the range, and one
-  frame that lies outside of where the quantity otherwise moves stretches the range of its
-  side. The jump is reported at the right frame, but the normalized number of that quantity
-  is then inflated over the whole course.
+- **A frame displaced beyond the range.** The progress of a quantity that goes out and
+  comes back is a share of its range, and one frame that lies outside of where the
+  quantity otherwise moves stretches the range of its side. The jump is reported at the
+  right frame, but the normalized number of that quantity is then inflated over the whole
+  course. A quantity that travels has that only in its first or last compared frame, which
+  set its way.
+- **A short way with a wide swing.** Whether the progress is a share of the way or of the
+  range is decided by the original's way alone: above `travel` (1 logical pixel) it is the
+  way. A quantity that swings far and ends a little more than that from where it began has
+  a progress of many times 1 on its swing, so a port that ends a part of a pixel elsewhere
+  differs widely there, and one whose own way is not more than `travel` has no course.
 - **The velocity of a release is each side's own estimate.** The original fits a parabola
   to the moves of the last 100 ms; Qt takes 0.7 of the last move's distance over the time
   between the last two events (Qt 6.11.3, `QMutableEventPoint::setTimestamp`). A gesture

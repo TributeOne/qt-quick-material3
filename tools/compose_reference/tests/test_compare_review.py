@@ -258,14 +258,16 @@ class ClampedDirectionTest(unittest.TestCase):
         self.assertRegex(x.worst, r"the candidate runs the other way: -19\.9\d lp from its "
                          r"first value to its last, the reference \+19\.9\d lp")
 
-    def test_the_plain_normalized_mode_finds_it_by_its_number(self):
+    def test_the_plain_normalized_mode_says_the_same(self):
         reference = reference_course()
         mirrored = [36.0 - x for x in reference]
         result = compare_tracks(track(reference, source="compose"), track(mirrored),
                                 expectations({"thumb.x": NORMALIZED}))
         x = result.result("thumb", "x")
         self.assertEqual(x.verdict, "deviation")
-        self.assertAlmostEqual(x.normalized.value, 2.0)
+        self.assertIsNone(x.normalized)
+        self.assertRegex(x.worst, r"the candidate runs the other way: -20\.00 lp from its "
+                         r"first value to its last, the reference \+20\.00 lp")
 
 
 class TimeFrameTravelTest(unittest.TestCase):

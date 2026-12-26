@@ -31,8 +31,9 @@ own number of frames between the trigger and the first frame of the animation.
      only when its misfit is less than half of the misfit without a shift. It is the mean and
      not the largest difference, and it has to be that much better, because one displaced
      frame, which is what this comparison is there to find, makes the largest difference
-     smaller one frame off, and a frame displaced beyond the range bends the whole progress
-     of its side; neither may move the candidate.
+     smaller one frame off, and a frame displaced beyond the range of a quantity that goes
+     out and comes back bends the whole progress of its side; neither may move the
+     candidate.
 The comparison runs from there on, step by step, over the frames both sides have. With
 align=False frame i is compared with frame i.
 
@@ -119,22 +120,40 @@ lead-ins are found and judged as ever, and the candidate is not moved by a frame
 side that starts faster than the other would otherwise cause.
 
 Per part and quantity (x, y, width, height), over the compared frames in which both sides
-have the part, v being the values and range the highest value minus the lowest:
+have the part, v being the values, range the highest value minus the lowest, and way the
+last value minus the first, with its sign:
 
   absolute     the largest |candidate - reference|, against `absolute` + 1 / dpr.
   normalized   only when the reference's range is above `travel` (a quantity that does not
-               move has no course): progress = (v - first v) / range on each side by itself,
-               so a quantity that goes out and comes back has a course as well; the largest
-               |candidate's progress - reference's progress|, against
-               `normalized` + (1 / dpr) / reference's range. It tells whether the course in
-               time is the same when the port keeps other end positions or sizes on purpose.
+               move has no course). Where the reference travels, |its way| above `travel`:
+               progress = (v - first v) / way on each side by its own way, 0 at the begin,
+               1 at the end and beyond 1 where the quantity goes beyond its end. What one
+               side goes further beyond its end than the other is so a difference at that
+               peak alone, a value as every other, against the same limit. Where the
+               reference goes out and comes back (|way| not above `travel`):
+               progress = (v - first v) / range on each side by its own range, so that
+               such a quantity has a course as well. Either way: the largest
+               |candidate's progress - reference's progress|, against `normalized` +
+               (1 / dpr) / what the reference's progress is a share of, |its way| or its
+               range. It tells whether the course in time is the same when the port keeps
+               other end positions or sizes on purpose.
+               Where the reference travels, the candidate has to, the same way round. A
+               candidate whose own |way| is not above `travel` has no course: "the
+               candidate ends where it begins" ("does not move" when its range is not
+               above `travel` either), a deviation in the modes normalized and
+               normalized-clamped; in mode all it is a note, and the absolute comparison
+               says it with a number. A candidate whose way has the other sign would fit
+               by its own way, so it is "the candidate runs the other way", a deviation in
+               every mode. Where the reference goes out and comes back, a candidate whose
+               range is not above `travel` "does not move", in the same modes.
+               QuantityResult.course_by says "way" or "range", and has both ways.
   jumps        with the same progress: step = progress of a frame - progress of the frame
                before it. A frame is a jump when |candidate's step - reference's step| is
-               above `jump` + (1 / dpr) / reference's range. Jumps in frames that follow
+               above `jump` + the same share of 1 / dpr. Jumps in frames that follow
                each other are one jump, reported with its first frame: one displaced frame
                gives one jump at that frame (into it and out of it). A jump is a difference
                of two steps and says nothing about whose step it is: the Jump has both
-               steps into the frame of the largest difference, as shares of the range and
+               steps into the frame of the largest difference, as steps of progress and
                in logical pixels, and which side's is the larger one. A reference on whole
                device pixels steps where the candidate runs smoothly; that is a jump all
                the same, and its numbers show that it is the reference's.
@@ -199,9 +218,9 @@ In the frames the candidate has alone it is compared with the reference held at 
 of its last frame with the part, each quantity in its mode: in mode all the values
 themselves (absolute), in mode normalized no values; and in both the steps, by the
 candidate's own course, since the reference has none there: a frame there is a jump when
-the candidate's step of progress, a share of its range over the frames both sides have,
-differs from its own step before by more than the jump limit, the step before the first of
-these frames being the last one both sides have. A part that goes on as it went has no
+the candidate's step of progress, a share of what its progress is a share of over the
+frames both sides have, differs from its own step before by more than the jump limit, the
+step before the first of these frames being the last one both sides have. A part that goes on as it went has no
 jump; one that leaps, or halts at once, has. The number of these frames is in the Outlast.
 `untilMs` and `reason` are needed in every mode; the runs of all three modes are in
 Comparison.outlasts, each with its mode.
@@ -231,8 +250,10 @@ Under "earlier" the part is coming, and nothing is known of its pace before:
   - The sum of its steps in these frames, with the step into the first frame both sides
     have, is not more than its range over the frames both sides have, plus that slack.
   - No step of these frames, the one into the first frame both sides have included,
-    differs from the candidate's next step by more than `jump` of that range + 1 / dpr
-    logical pixels: no jump is looked for there otherwise.
+    differs from the candidate's next step by more than `jump` of what its progress is a
+    share of (its way over the frames both sides have, or its range; its range also
+    where it has no course) + 1 / dpr logical pixels: no jump is looked for there
+    otherwise.
 Each is a deviation of the quantity. What a part looks like in the frame after the bound,
 where it is gone, is not judged.
 
@@ -243,18 +264,13 @@ Modes, from the expectations:
                is no course to show it.
   normalized-clamped
                for a quantity that the port keeps between its ends on purpose where the
-               original goes beyond its end and comes back: the progress is the share of the
-               way from the first value to the last, (v - first v) / (last v - first v), on
-               each side by itself, and the reference's is kept between 0 and 1. The largest
-               difference and the jumps are found as in mode normalized, the floor being a
-               share of the reference's way. A candidate that goes beyond its own end is
-               beyond 1 and deviates; so does another course between the ends. A reference
-               that ends where it begins (a way of not more than `travel`) has no such
-               course, which is a deviation in this mode. Each progress is a share of its
-               side's own way, so a candidate that goes from its end to its begin would fit:
-               the two ways have to have the same sign, or it is "the candidate runs the
-               other way". (Mode normalized needs no such rule: its progress is a share of
-               the range, which has no sign, and the other way differs by up to 2.)
+               original goes beyond its end and comes back: as mode normalized, with the
+               reference's progress kept between 0 and 1. A candidate that goes beyond its
+               own end is beyond 1 and deviates; so does another course between the ends. A
+               reference that ends where it begins (a way of not more than `travel`) has no
+               course between its ends, which is a deviation in this mode, and so is a
+               candidate that ends where it begins or runs the other way, as in mode
+               normalized.
   skip         not compared; does not set time zero either. With "timeFrame": true the
                time it takes is still compared: the first frame in which the quantity
                differs from its frame 0, and the first frame from which on it no longer
@@ -324,9 +340,11 @@ class Tolerances:
     """Limits; a deviation equal to its limit is inside. The floor 1 / dpr comes on top."""
 
     absolute: float = 0.5  # logical pixels
-    normalized: float = 0.02  # share of the range
-    jump: float = 0.05  # share of the range, per step
-    travel: float = 1.0  # logical pixels; a quantity with a smaller range has no course
+    normalized: float = 0.02  # share of the way (of the range: the module docstring)
+    jump: float = 0.05  # the same share, per step
+    # logical pixels; a quantity with a smaller range has no course, and one with a
+    # smaller way has a course by its range
+    travel: float = 1.0
     lead_in: float = 2  # frames the candidate may start later than the reference ("leadIn")
 
 
@@ -534,11 +552,11 @@ class Jump(NamedTuple):
     candidate_frame: int
     last_candidate_frame: int  # of the last frame of the jump
     time_ms: float  # of the first frame, since time zero
-    value: float  # the largest |candidate's step - reference's step|, in shares of the range
+    value: float  # the largest |candidate's step - reference's step|, as steps of progress
     limit: float
     # The two steps into the frame with that largest difference, as shares of each side's
-    # range and in logical pixels, and whose share is the larger one: "candidate",
-    # "reference" or "neither". A step of the reference is no fault of the candidate.
+    # way (or range, as the progress) and in logical pixels, and whose share is the larger
+    # one: "candidate", "reference" or "neither". A step of the reference is no fault of the candidate.
     candidate_step: float = 0.0
     reference_step: float = 0.0
     candidate_step_lp: float = 0.0
@@ -656,6 +674,10 @@ class QuantityResult:
     worst: str = ""  # the finding that is worst against its limit, as a text
     severity: float = 0.0  # that finding's number / its limit; infinite without a number
     time_frame: Optional[TimeFrame] = None  # of a skipped quantity with "timeFrame"
+    # What the progress is a share of: "way" or "range"; "": no course
+    course_by: str = ""
+    reference_way: Optional[float] = None  # last compared value - first, with its sign
+    candidate_way: Optional[float] = None
 
 
 @dataclass(frozen=True)
@@ -832,7 +854,8 @@ def _alone_problem(theirs, context, alone, after, span, slack, leap, frames):
     `alone` are these frames, `context` the frames both sides have right after them, which
     say where the candidate goes on (`after`), `span` the
     candidate's range over the frames both sides have, `slack` what a value may be off in
-    logical pixels, `leap` what a step may differ from the next one in logical pixels.
+    logical pixels, `leap` what a step may differ from the next one in logical pixels (the
+    jump limit, of what the candidate's progress is a share of).
     The frames of `alone` and `context` follow each other without a gap.
     """
     order = sorted(alone + context)
@@ -913,8 +936,8 @@ def _largest(differences):
 
 def _solo_steps(theirs, alone, span):
     """{index: (step, step before it)} of the candidate in the frames it has alone, as
-    shares of `span`. There the reference is held and has no course to compare with, so a
-    step is judged by the candidate's own course: against its step before, which for the
+    shares of `span`, what its progress is a share of. There the reference is held and has
+    no course to compare with, so a step is judged by the candidate's own course: against its step before, which for the
     first of these frames is the last step both sides have (none before the first value)."""
     def step(index):
         if index < 1 or theirs[index] is None or theirs[index - 1] is None:
@@ -985,6 +1008,65 @@ def _compare_quantity(part, quantity, ours, theirs, expectation, tolerances, flo
     jumps = []
     problem = ""
     note = ""
+    # What the progress is a share of, on each side by its own: the way from the first
+    # compared value to the last where the reference has one, the range where it goes out
+    # and comes back. None: no course
+    last = both[-1]
+    way_r, way_c = ours[last] - ours[first], theirs[last] - theirs[first]
+    travels = abs(way_r) > tolerances.travel
+    clamped = expectation.mode == CLAMPED
+    span_r = span_c = None
+    if clamped and not travels:
+        problem = (f"the reference ends where it begins (a way of {abs(way_r):.2f} lp, "
+                   f"not more than {tolerances.travel:g}): no course between its ends")
+    elif range_r <= tolerances.travel:
+        note = (f"no course: the reference's range is {range_r:.2f} lp, "
+                f"not more than {tolerances.travel:g}")
+        if expectation.mode == "normalized" and reach_c > tolerances.travel:
+            problem = (f"the candidate moves (range {reach_c:.2f} lp), the reference does not "
+                       f"({range_r:.2f} lp)")
+    elif (range_c if not travels else abs(way_c)) <= tolerances.travel:
+        if range_c <= tolerances.travel and not clamped:
+            problem = (f"the candidate does not move (range {range_c:.2f} lp), "
+                       f"the reference does ({range_r:.2f} lp)")
+        else:
+            problem = (f"the candidate ends where it begins (a way of {abs(way_c):.2f} lp), "
+                       f"the reference does not ({abs(way_r):.2f} lp)")
+        if expectation.mode == "all":
+            # the absolute comparison says it with a number; no course can be compared
+            note, problem = problem, ""
+    elif travels and (way_c > 0) != (way_r > 0):
+        # each progress is a share of its own way, so the two would fit all the same
+        problem = (f"the candidate runs the other way: {way_c:+.2f} lp from its first "
+                   f"value to its last, the reference {way_r:+.2f} lp")
+    elif travels:
+        span_r, span_c = way_r, way_c
+    else:
+        span_r, span_c = range_r, range_c
+    if span_r is not None:
+        share = floor / abs(span_r)
+        progress_r = {index: (ours[index] - ours[first]) / span_r for index in both}
+        if clamped:
+            # what the reference does beyond its end is not asked of the candidate, whose
+            # own progress is not kept
+            progress_r = {index: min(1.0, max(0.0, value))
+                          for index, value in progress_r.items()}
+        progress_c = {index: (theirs[index] - theirs[first]) / span_c for index in both}
+        differences = [(index, progress_c[index] - progress_r[index]) for index in both]
+        value, index = _largest(differences)
+        mean = sum(abs(difference) for _, difference in differences) / len(differences)
+        normalized = frames.check(value, tolerances.normalized + share, index)
+        checks.append(("normalized", "", normalized))
+        jump_limit = tolerances.jump + share
+        steps = {index: ((progress_c[index] - progress_c[index - 1])
+                         - (progress_r[index] - progress_r[index - 1]))
+                 for index in both if index - 1 in progress_r}
+        solo = _solo_steps(theirs, alone, span_c)
+        steps.update({index: step - before for index, (step, before) in solo.items()})
+        for start, end in _runs([index for index in sorted(steps)
+                                 if abs(steps[index]) > jump_limit + _EPSILON]):
+            jumps.append(_jump(part, quantity, frames, hold, start, end, steps,
+                               jump_limit, (progress_r, progress_c), (ours, theirs), solo))
     # In frames the candidate has alone it keeps its direction and does not go further
     # than it goes in the frames both sides have
     slack = tolerances.absolute + floor
@@ -998,76 +1080,10 @@ def _compare_quantity(part, quantity, ours, theirs, expectation, tolerances, flo
             if index not in both:
                 break
             after.append(index)
+        # a step there is judged as a share of what the progress is a share of
+        scale = abs(span_c) if span_c is not None else range_c
         lonely = _alone_problem(theirs, after, early, True, range_c, slack,
-                                tolerances.jump * range_c + floor, frames)
-    if expectation.mode == CLAMPED:
-        # The progress is a share of the way from the first value to the last, and the
-        # reference's is kept between 0 and 1: what it does beyond its end is not asked of
-        # the candidate, whose own progress is not kept
-        last = both[-1]
-        way_r, way_c = ours[last] - ours[first], theirs[last] - theirs[first]
-        if abs(way_r) <= tolerances.travel:
-            problem = (f"the reference ends where it begins (a way of {abs(way_r):.2f} lp, "
-                       f"not more than {tolerances.travel:g}): no course between its ends")
-        elif abs(way_c) <= tolerances.travel:
-            problem = (f"the candidate ends where it begins (a way of {abs(way_c):.2f} lp), "
-                       f"the reference does not ({abs(way_r):.2f} lp)")
-        elif (way_c > 0) != (way_r > 0):
-            # each progress is a share of its own way, so the two would fit all the same
-            problem = (f"the candidate runs the other way: {way_c:+.2f} lp from its first "
-                       f"value to its last, the reference {way_r:+.2f} lp")
-        else:
-            share = floor / abs(way_r)
-            progress_r = {index: min(1.0, max(0.0, (ours[index] - ours[first]) / way_r))
-                          for index in both}
-            progress_c = {index: (theirs[index] - theirs[first]) / way_c for index in both}
-            differences = [(index, progress_c[index] - progress_r[index]) for index in both]
-            value, index = _largest(differences)
-            mean = sum(abs(difference) for _, difference in differences) / len(differences)
-            normalized = frames.check(value, tolerances.normalized + share, index)
-            checks.append(("normalized", "", normalized))
-            jump_limit = tolerances.jump + share
-            steps = {index: ((progress_c[index] - progress_c[index - 1])
-                             - (progress_r[index] - progress_r[index - 1]))
-                     for index in both if index - 1 in progress_r}
-            solo = _solo_steps(theirs, alone, way_c)
-            steps.update({index: step - before for index, (step, before) in solo.items()})
-            for start, end in _runs([index for index in sorted(steps)
-                                     if abs(steps[index]) > jump_limit + _EPSILON]):
-                jumps.append(_jump(part, quantity, frames, hold, start, end, steps,
-                                   jump_limit, (progress_r, progress_c), (ours, theirs), solo))
-    elif range_r > tolerances.travel:
-        if range_c <= tolerances.travel:
-            problem = (f"the candidate does not move (range {range_c:.2f} lp), "
-                       f"the reference does ({range_r:.2f} lp)")
-            if expectation.mode == "all":
-                # the absolute comparison says it with a number; no course can be compared
-                note, problem = problem, ""
-        else:
-            share = floor / range_r
-            progress_r = {index: (ours[index] - ours[first]) / range_r for index in both}
-            progress_c = {index: (theirs[index] - theirs[first]) / range_c for index in both}
-            differences = [(index, progress_c[index] - progress_r[index]) for index in both]
-            value, index = _largest(differences)
-            mean = sum(abs(difference) for _, difference in differences) / len(differences)
-            normalized = frames.check(value, tolerances.normalized + share, index)
-            checks.append(("normalized", "", normalized))
-            jump_limit = tolerances.jump + share
-            steps = {index: ((progress_c[index] - progress_c[index - 1])
-                             - (progress_r[index] - progress_r[index - 1]))
-                     for index in both if index - 1 in progress_r}
-            solo = _solo_steps(theirs, alone, range_c)
-            steps.update({index: step - before for index, (step, before) in solo.items()})
-            for start, end in _runs([index for index in sorted(steps)
-                                     if abs(steps[index]) > jump_limit + _EPSILON]):
-                jumps.append(_jump(part, quantity, frames, hold, start, end, steps,
-                                   jump_limit, (progress_r, progress_c), (ours, theirs), solo))
-    else:
-        note = (f"no course: the reference's range is {range_r:.2f} lp, "
-                f"not more than {tolerances.travel:g}")
-        if expectation.mode == "normalized" and reach_c > tolerances.travel:
-            problem = (f"the candidate moves (range {reach_c:.2f} lp), the reference does not "
-                       f"({range_r:.2f} lp)")
+                                tolerances.jump * scale + floor, frames)
 
     problem = problem or lonely
     passed = not problem and not jumps and all(check.passed for _, _, check in checks)
@@ -1087,7 +1103,9 @@ def _compare_quantity(part, quantity, ours, theirs, expectation, tolerances, flo
     return QuantityResult(
         verdict="passed" if passed else "deviation", absolute=absolute, normalized=normalized,
         normalized_mean=mean, jump_limit=jump_limit, jumps=tuple(jumps),
-        reference_range=range_r, candidate_range=range_c, message=problem or note,
+        reference_range=range_r, candidate_range=range_c,
+        course_by="" if span_r is None else "way" if travels else "range",
+        reference_way=way_r, candidate_way=way_c, message=problem or note,
         worst=worst, severity=severity, **base)
 
 

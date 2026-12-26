@@ -346,8 +346,11 @@ T.Popup {
             if (!motion.expressive())
                 motion.letGo();
             if (motion.sprung) {
-                motion.place.stop();
-                motion.progress = Math.max(0, Math.min(1, motion.place.value));
+                // Between closed and open (FD:1235): a sheet can be a hair beyond open when
+                // it becomes the pointer's, since the pause that ends its opening for Qt can
+                // be over a picture before the spring rests
+                motion.place.value = Math.max(0, Math.min(1, motion.place.value));
+                motion.progress = motion.place.value;
             }
             // the route animation itself (bottom_sheet.dart:764-773)
             motion.split = 1;

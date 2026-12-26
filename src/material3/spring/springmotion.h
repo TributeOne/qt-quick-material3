@@ -37,7 +37,10 @@ namespace Material3 {
 // - stopAtEnd: a way is over where the number first is at its end or beyond it, on the end
 //   itself and finished, so that it never goes beyond: for what its origin keeps in a range
 //   that ends there (a sheet that settles on an anchor). It holds for the ways that begin
-//   after it is set. False unless it is set.
+//   after it is set: a way keeps what it began with. Never beyond holds whatever snapToEnd
+//   is: a spring that is done in the step that carries it to its end or beyond is on the end
+//   too; one that is done short of it, which only a spring without snapToEnd is, rests
+//   there, within the tolerance of its end. False unless it is set.
 // - running, and finished(): the number rests because a way came to its end by itself. It
 //   comes after the other signals of that tick, and only if the number still rests then: a
 //   handler that sent it on its way again gets finished() for that way. A way that ends at
@@ -114,7 +117,8 @@ private:
 
     SpringController m_controller { SpringDescription() };
     bool m_stopAtEnd = false;
-    // the way of the moment began below its end
+    // the way of the moment stops at its end (stopAtEnd when it began), and it began below it
+    bool m_stopsAtEnd = false;
     bool m_fromBelow = false;
 };
 

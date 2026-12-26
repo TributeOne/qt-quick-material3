@@ -136,7 +136,31 @@ void ReleaseVelocity::setTracker(Tracker tracker)
     if (m_tracker == tracker)
         return;
     m_tracker = tracker;
+    // the press that is followed was fed to the other one
+    m_device = nullptr;
+    m_dragging = false;
+    setVelocity(0.0, 0.0);
     emit trackerChanged();
+}
+
+// sendDragStart() and the sendDragEvent() after it (compose foundation 1.12.0:
+// gestures/Draggable.kt:970-971): the press, then the event with which the drag began
+void ReleaseVelocity::startDrag()
+{
+    if (m_tracker != Compose || !m_device || m_dragging)
+        return;
+    m_dragging = true;
+    m_composeX.press(m_down.time, m_down.position.x());
+    m_composeY.press(m_down.time, m_down.position.y());
+    if (m_moved) {
+        m_composeX.move(m_latest.time, m_latest.position.x());
+        m_composeY.move(m_latest.time, m_latest.position.y());
+    }
+}
+
+void ReleaseVelocity::reset()
+{
+    setVelocity(0.0, 0.0);
 }
 
 void ReleaseVelocity::watchWindow()
@@ -215,10 +239,15 @@ bool ReleaseVelocity::eventFilter(QObject *watched, QEvent *event)
             m_pointId = point.id();
             m_mouse = mouse;
             const qint64 time = qint64(point.timestamp());
-            m_trackerX.press(time, point.position().x());
-            m_trackerY.press(time, point.position().y());
-            m_composeX.press(time, point.position().x());
-            m_composeY.press(time, point.position().y());
+            if (m_tracker == Compose) {
+                // held until the drag begins (startDrag())
+                m_down = { time, point.position() };
+                m_moved = false;
+                m_dragging = false;
+            } else {
+                m_trackerX.press(time, point.position().x());
+                m_trackerY.press(time, point.position().y());
+            }
             setVelocity(0.0, 0.0);
             break;
         }
@@ -239,15 +268,25 @@ bool ReleaseVelocity::eventFilter(QObject *watched, QEvent *event)
     const qint64 time = qint64(point->timestamp());
     if (point->state() == QEventPoint::Released) {
         m_device = nullptr;
-        if (m_tracker == Compose)
+        if (m_tracker != Compose)
+            setVelocity(m_trackerX.release(time), m_trackerY.release(time));
+        else if (m_dragging)
             setVelocity(m_composeX.release(time), m_composeY.release(time));
         else
-            setVelocity(m_trackerX.release(time), m_trackerY.release(time));
+            setVelocity(0.0, 0.0);
+        m_dragging = false;
     } else if (point->state() == QEventPoint::Updated) {
-        m_trackerX.move(time, point->position().x());
-        m_trackerY.move(time, point->position().y());
-        m_composeX.move(time, point->position().x());
-        m_composeY.move(time, point->position().y());
+        if (m_tracker != Compose) {
+            m_trackerX.move(time, point->position().x());
+            m_trackerY.move(time, point->position().y());
+        } else if (m_dragging) {
+            m_composeX.move(time, point->position().x());
+            m_composeY.move(time, point->position().y());
+        } else {
+            // before the drag: only the last one is kept, which begins it if it does
+            m_latest = { time, point->position() };
+            m_moved = true;
+        }
     }
     return QObject::eventFilter(watched, event);
 }

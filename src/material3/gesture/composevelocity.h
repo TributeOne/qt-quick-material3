@@ -20,7 +20,8 @@
 namespace Material3 {
 
 // The velocity of a drag at its release as Jetpack Compose takes it, and nothing an app uses:
-// the tracker its drags feed with every event of a press and ask at the lift, which is its own
+// the tracker its drags feed and ask at the lift (with what, and from when on, see
+// ReleaseVelocity, pointervelocity.h, which feeds this one), which is its own
 // (Lsq2VelocityTracker, PV:66-122, with VelocityTracker1D, VT:141-338) unless an app turns on
 // Android's (isFrameworkVelocityTrackerEnabled, off by default). What a component of Material 3
 // Expressive hands a spring when a drag lets go comes from here, since which spring takes a
@@ -32,8 +33,11 @@ namespace Material3 {
 //   slope of two;
 // - two samples at one time both count (VT:226-229), where Android's keeps the later one;
 // - it computes in single precision, by the QR decomposition of its polyFitLeastSquares
-//   (VT:383-475), and so does this, operation by operation: the velocity is the float Compose
-//   has, also where the fit is poor.
+//   (VT:383-475), and so does this, operation by operation: for the same samples the
+//   velocity is the float Compose has, also where the fit is poor. The samples are not the
+//   same on a device: Compose fits physical pixels at the times of Android's events, and is
+//   fed the samples the system batched between two events too (PV:102-105), which Qt does
+//   not hand on.
 // The rest is the same idea:
 // - a press forgets what came before and is the first sample (PV:90-92, 101-106); a move adds
 //   one (VT:226-229). The last 20 are kept (HistorySize, VT:31).

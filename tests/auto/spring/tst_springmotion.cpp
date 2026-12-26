@@ -46,6 +46,8 @@ private slots:
     void mayGoInItsOwnTick();
     void stopsWhereItReachesItsEnd_data();
     void stopsWhereItReachesItsEnd();
+    void stopAtEndIsOfTheWayItBeganWith();
+    void stopAtEndNeverBeyondWithoutSnapping();
     void passTimeIsWhereItIsFirstThere_data();
     void passTimeIsWhereItIsFirstThere();
     void schemeThroughWhatIsAround_data();
@@ -468,6 +470,70 @@ void tst_SpringMotion::stopsWhereItReachesItsEnd()
     QCOMPARE(motion.value(), to);
     QVERIFY(!motion.isMoving());
     QCOMPARE(finished.size(), 2);
+}
+
+// stopAtEnd holds for the ways that begin after it is set: a way that is on its way keeps
+// what it began with
+void tst_SpringMotion::stopAtEndIsOfTheWayItBeganWith()
+{
+    SteppedScene stepped(scene);
+    const SpringDescription spring = Springs::expressiveDefaultSpatial;
+    const int there = SpringMotion::passTime(spring, 0.6, 1.0, 3.0);
+    const SpringSimulation simulation(spring, 0.6, 1.0, 3.0, true);
+    QVERIFY(simulation.x((there + 20) / 1000.0) > 1.0);
+
+    // set on the way: this way still goes beyond
+    SpringMotion free;
+    free.setSpring(spring);
+    free.setValue(0.6);
+    free.animateTo(1.0, 3.0);
+    stepped.step(0);
+    stepped.step(20);
+    free.setStopAtEnd(true);
+    stepped.step(there);
+    QVERIFY(free.isMoving());
+    QCOMPARE(free.value(), simulation.x((there + 20) / 1000.0));
+    QVERIFY(free.value() > 1.0);
+
+    // taken away on the way: this way still stops
+    SpringMotion held;
+    held.setSpring(spring);
+    held.setStopAtEnd(true);
+    held.setValue(0.6);
+    held.animateTo(1.0, 3.0);
+    stepped.step(0);
+    stepped.step(20);
+    held.setStopAtEnd(false);
+    stepped.step(there);
+    QVERIFY(!held.isMoving());
+    QCOMPARE(held.value(), 1.0);
+}
+
+// Never beyond the end, also when the spring is done in the step that carries it there and
+// its end is not snapped to: a simulation that is done lies within the tolerance of its end,
+// on either side
+void tst_SpringMotion::stopAtEndNeverBeyondWithoutSnapping()
+{
+    SteppedScene stepped(scene);
+    const SpringDescription spring = Springs::expressiveDefaultSpatial;
+    const SpringSimulation simulation(spring, 0.6, 1.0, 3.0);
+    // a time at which the simulation is done and beyond its end
+    int time = SpringMotion::restTime(spring, 0.6, 1.0, 3.0);
+    while (time < 5000 && !(simulation.isDone(time / 1000.0) && simulation.x(time / 1000.0) > 1.0))
+        ++time;
+    QVERIFY2(time < 5000, "no such time");
+    SpringMotion motion;
+    motion.setSnapToEnd(false);
+    motion.setStopAtEnd(true);
+    motion.setSpring(spring);
+    motion.setValue(0.6);
+    QSignalSpy finished(&motion, &SpringMotion::finished);
+    motion.animateTo(1.0, 3.0);
+    stepped.step(0);
+    stepped.step(time);
+    QVERIFY(!motion.isMoving());
+    QCOMPARE(motion.value(), 1.0);
+    QCOMPARE(finished.size(), 1);
 }
 
 void tst_SpringMotion::passTimeIsWhereItIsFirstThere_data()

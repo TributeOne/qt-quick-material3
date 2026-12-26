@@ -77,8 +77,9 @@ Item {
     // gesture/composevelocity.h)
     property bool watching: false
     property alias tracker: releaseVelocity.tracker
-    // The tracker's velocity of the last release, in pixels a second, downward positive; it is
-    // there when ended() comes
+    // The tracker's velocity of the last release of a mouse, a finger or a pen, in pixels a
+    // second, downward positive; it is there when ended() comes. 0 after two fingers on a
+    // touchpad, whose velocity ended() tells.
     readonly property alias trackedVelocity: releaseVelocity.y
     // Whether presses are looked at at all
     property bool handling: true
@@ -119,6 +120,8 @@ Item {
         if (handler.active) {
             state.dragged = true;
             state.lastY = handler.centroid.scenePosition.y;
+            // Compose's tracker is fed from here on (gesture/pointervelocity.h)
+            releaseVelocity.startDrag();
             root.started();
         } else {
             root.ended(root.tracked ? releaseVelocity.y : handler.centroid.velocity.y);
@@ -160,7 +163,12 @@ Item {
         blocked: root.blocked
         onPressed: (x, y) => root.pressed(x, y)
         onReleased: root.released()
-        onStarted: root.started()
+        // no press that the tracker follows: the velocity of a release before is none of
+        // this pan
+        onStarted: {
+            releaseVelocity.reset();
+            root.started();
+        }
         onMoved: delta => root.moved(delta)
         onEnded: velocity => root.ended(velocity)
     }

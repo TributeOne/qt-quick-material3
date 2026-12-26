@@ -53,6 +53,7 @@ private slots:
     void upwardFlickBelowTheHalfOnlySinks();
     void gesturesOfTheComparison_data();
     void gesturesOfTheComparison();
+    void grabAHairBeyondOpenDoesNotStepWithTheFirstMove();
     void settleAfterADragStopsAtItsEnd_data();
     void settleAfterADragStopsAtItsEnd();
     void pressOnTheSurfaceBeyondOpenIsInside();
@@ -839,6 +840,43 @@ void tst_BottomSheetSpring::gesturesOfTheComparison()
             QCOMPARE(top(), 152.0);
             QCOMPARE(surfaceOf(sheet)->height(), 248.0);
         }
+    }
+}
+
+// A sheet can be a hair beyond open when it becomes the pointer's: the pause that ends its
+// opening for Qt can be over a picture before the spring rests. The pointer takes it at
+// open, and its first move moves the sheet by what it moves, and not at all upwards.
+void tst_BottomSheetSpring::grabAHairBeyondOpenDoesNotStepWithTheFirstMove()
+{
+    for (int direction : { -1, 1 }) {
+        SteppedScene scene(::scene(expressive));
+        QVERIFY(scene.isValid());
+        QObject *sheet = sheetOf(scene);
+        openFully(scene);
+        SpringMotion *spring = springOf(sheet, 0);
+        QVERIFY(spring);
+        // the state, forced: 2 beyond open, at rest
+        spring->setValue(1.01);
+        scene.step(16);
+        QCOMPARE(topOf(sheet), 438.0);
+        QWindow *window = scene.root()->window();
+        QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, QPoint(180, 500));
+        // the move that begins the drag: the sheet is taken at open
+        QTest::mouseMove(window, QPoint(180, 500 + 2 * direction), 16);
+        scene.step(0);
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QCOMPARE(topOf(sheet), 440.0);
+        QCOMPARE(surfaceOf(sheet)->height(), 200.0);
+        // the first move that counts
+        QTest::mouseMove(window, QPoint(180, 500 + 6 * direction), 16);
+        QCOMPARE(topOf(sheet), direction > 0 ? 444.0 : 440.0);
+        QTest::mouseMove(window, QPoint(180, 500 + 10 * direction), 16);
+        QCOMPARE(topOf(sheet), direction > 0 ? 448.0 : 440.0);
+        QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier,
+                            QPoint(180, 500 + 10 * direction), 16);
+        scene.step(0);
+        scene.step(2000);
+        QCOMPARE(topOf(sheet), 440.0);
     }
 }
 

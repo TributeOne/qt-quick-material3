@@ -85,6 +85,7 @@ void SpringMotion::animateTo(qreal target, qreal velocity)
     const double targetBefore = m_controller.target();
     const bool running = m_controller.isRunning();
     m_controller.animateTo(target, velocity);
+    m_stopsAtEnd = m_stopAtEnd;
     m_fromBelow = m_controller.value() < target;
     if (m_controller.isRunning())
         MotionClock::run(this);
@@ -118,7 +119,9 @@ void SpringMotion::advance(double milliseconds)
     const double before = m_controller.value();
     m_controller.advance(milliseconds);
     // there, or carried beyond by this step: on the end, at rest (stopAtEnd)
-    if (m_stopAtEnd && m_controller.isRunning()
+    // also when the spring is done with this step: without snapToEnd it then lies within
+    // the tolerance of its end, on either side
+    if (m_stopsAtEnd
         && (m_fromBelow ? m_controller.value() >= m_controller.target()
                         : m_controller.value() <= m_controller.target())) {
         m_controller.setValue(m_controller.target());

@@ -122,7 +122,22 @@ private:
 // tracker chooses whose velocity it is: ReleaseVelocity.Android, PointerVelocity, unless it is
 // set otherwise, or ReleaseVelocity.Compose, ComposeVelocity (composevelocity.h), the tracker of
 // Jetpack Compose's own drags, for what a component of Material 3 Expressive hands a spring.
-// Both follow every press; which one is asked is decided at the release.
+// Only the one that is chosen is fed. One that is chosen while a press is followed leaves that
+// press: its release has no velocity.
+//
+// Android's is fed every event of the press, as ViewDragHelper feeds it. Compose's is fed as
+// Compose's drag feeds it (compose foundation 1.12.0: gestures/Draggable.kt, with the flags of
+// that version, ComposeFoundationFlags.kt:184, 220): nothing until the drag begins; then the
+// press, at its own time, and the event with which the drag began (Draggable.kt:970-971,
+// 1102-1110, 1132-1150), and every move after it (Draggable.kt:1095). What the pointer did
+// between the press and the begin of the drag never reaches it. The one who drags tells the
+// begin with startDrag(), in the handler of the event that began it; a press that is lifted
+// without it has no velocity. Known differences: the drag begins where Qt's handler begins
+// it, after its drag threshold (VerticalDrag: 1 px with a mouse, 18 px with a finger) and,
+// along one axis, once the way goes mostly along that axis, not after Compose's touch slop,
+// so another event can be the first; and Compose
+// leaves out a move at which the pointer is at the same place of the dragged thing as
+// before (Draggable.kt:1092-1095), which is not known here.
 class ReleaseVelocity : public QObject
 {
     Q_OBJECT
@@ -145,6 +160,12 @@ public:
     qreal y() const { return m_y; }
     Tracker tracker() const { return m_tracker; }
     void setTracker(Tracker tracker);
+
+    // The drag of the press that is followed begins, with the event that is being handled:
+    // Compose's tracker is fed from here on (see above). Nothing for Android's.
+    Q_INVOKABLE void startDrag();
+    // No velocity: what moves now is no press that is followed (two fingers on a touchpad)
+    Q_INVOKABLE void reset();
 
 signals:
     void itemChanged();
@@ -171,6 +192,17 @@ private:
     PointerVelocity m_trackerY;
     ComposeVelocity m_composeX;
     ComposeVelocity m_composeY;
+    // For Compose's tracker: the press and the last event of the press that is followed,
+    // until its drag begins, and whether it has begun
+    struct Event
+    {
+        qint64 time = 0;
+        QPointF position;
+    };
+    Event m_down;
+    Event m_latest;
+    bool m_moved = false;
+    bool m_dragging = false;
     qreal m_x = 0.0;
     qreal m_y = 0.0;
 };

@@ -14,9 +14,10 @@
 // when the sheet rises beyond open, from Material's library for Jetpack Compose, Compose
 // Material 3 1.5.0 (https://developer.android.com/jetpack/androidx/releases/compose-material3,
 // commonMain/androidx/compose/material3/BottomSheet.kt, ModalBottomSheet.kt, SheetDefaults.kt,
-// Scrim.kt), and what the anchors under that sheet do with a drag and with a sheet that is on
-// its anchor, from Compose Foundation 1.12.0
-// (commonMain/androidx/compose/foundation/gestures/AnchoredDraggable.kt). Copyright 2026 The
+// Scrim.kt), and what the anchors under that sheet do with a drag, with a sheet that is on
+// its anchor and with the settling of one that was let go, from Compose Foundation 1.12.0
+// (commonMain/androidx/compose/foundation/gestures/AnchoredDraggable.kt,
+// gestures/snapping/SnapFlingBehavior.kt). Copyright 2026 The
 // Android Open Source Project. Copyright 2024 The Android Open Source Project. Copyright 2023
 // The Android Open Source Project. Copyright 2022 The Android Open Source Project. Used under
 // the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt integration and all
@@ -116,7 +117,7 @@ import Material3
 // level at the moment a way begins, with the numbers of Springs for Theme.motionScheme (the
 // references are compose material3: BS BottomSheet.kt, MB ModalBottomSheet.kt, SD
 // SheetDefaults.kt, SC Scrim.kt; FD is compose foundation 1.12.0:
-// gestures/AnchoredDraggable.kt):
+// gestures/AnchoredDraggable.kt, SF the same library's gestures/snapping/SnapFlingBehavior.kt):
 // - the sheet opens by the default spatial spring (show(), SD:289 with BS:135, 139): the share
 //   of it that is above the bottom edge is that spring's from where it is to 1, in the place
 //   of the 250 ms along legacyDecelerate. The expressive spring takes it a little beyond
@@ -128,18 +129,21 @@ import Material3
 // - it closes by the fast effects spring (hide(), SD:303 with BS:136, 140), which does not go
 //   beyond its end, in the place of the 200 ms; closed() comes when the spring rests.
 // - a sheet that a drag lets go is taken by the default spatial spring, up or down, with the
-//   velocity of the release (BS:137, 141, 208-216, 253), as
+//   velocity of the release (BS:137, 141, 208-216, 253). That velocity is the one of
+//   Compose's own tracker, a fit over the last events of the press
+//   (gesture/composevelocity.h), not Qt's estimate, which the sheet of Material 3 keeps;
 //   BottomSheetMotion.handedVelocity() hands it over: none where the source's rule and
 //   Compose's fling disagree, and none of the spring at all for a sheet that is let go on its
 //   end, open and at rest, whatever the velocity (FD:1344-1346). Whether it closes stays the
-//   source's rule (700 px/s, or below the half), and so does the drag itself: the sheet is
-//   the pointer's, without a spring. The spring has the sheet from where the pointer left
-//   it. A pointer that takes a sheet on its way after a drag has it where it is, also
-//   beyond open: it goes no further up there and comes down from where it is, so nothing
-//   steps (Compose's first move puts such a sheet on its anchor at once, FD:1235).
-// - a sheet that a drag throws down is closed when it is below the edge and the scrim has
-//   gone, or when its spring rests, whichever comes first: what the spatial spring does
-//   below the edge nobody sees. Compose waits for the spring (BS:253-255).
+//   source's rule (700 px/s, or below the half), decided with the tracker's velocity, and
+//   so does the drag itself: the sheet is the pointer's, between closed and open (FD:1235),
+//   without a spring. The spring has the sheet from where the pointer left it.
+// - what settles a sheet that was let go is over where the sheet reaches its end, on the end
+//   itself: Compose's settle is a scroll that the anchors keep in range (FD:465-468), and it
+//   ends when it comes to the anchor (SF:354-366). So a sheet that a drag let go never goes
+//   beyond open, with either scheme; only one that opens does.
+// - a sheet that a drag throws down is closed when it has reached the edge and the scrim has
+//   gone. Compose dismisses its sheet at the edge (BS:253-255), and its scrim with it.
 // - the scrim has the share of the default effects spring (MB:146-150), kept between 0 and 1
 //   (SC:76): to 1 when the sheet opens, to 0 when it closes. Compose's goes as soon as the
 //   sheet's target is hidden (MB:143-145), which a drag makes it before it lets go; here that
@@ -263,6 +267,9 @@ T.Popup {
         // whether each has what it moves at the moment: the sheet's not while it is dragged,
         property bool sprung: false
         property bool scrimSprung: false
+        // whether Compose's tracker follows the presses on the sheet, for the velocity a
+        // spring is handed: from the showing of a sheet of that level on,
+        property bool watching: false
         // from aboutToShow() until it is open: Compose's sheet takes no drag before it has
         // settled where it is shown (BS:332 with SD:198-202),
         property bool opening: false
@@ -334,7 +341,7 @@ T.Popup {
         }
 
         // A drag takes the sheet. One of Material 3 Expressive that is on its way stops where
-        // it is, also beyond open
+        // it is
         function grab() {
             if (!motion.expressive())
                 motion.letGo();
@@ -364,11 +371,15 @@ T.Popup {
                 if (motion.scrimSprung)
                     motion.aimScrim(true);
                 motion.opening = false;
+                motion.watching = false;
                 motion.enterTime = BottomSheetMotion.enterDuration;
                 return;
             }
             motion.takeOver();
             motion.opening = true;
+            motion.watching = true;
+            // a sheet that opens goes beyond open and comes back
+            motion.place.stopAtEnd = false;
             motion.place.spring = motion.spring(Springs.DefaultSpatial);
             motion.enterTime = Math.max(1, motion.place.restTime(motion.place.value, 1, motion.place.velocity));
             motion.place.animateTo(1);
@@ -392,15 +403,17 @@ T.Popup {
             motion.aimScrim(false);
             motion.place.spring = motion.spring(thrown ? Springs.DefaultSpatial : Springs.FastEffects);
             const velocity = thrown ? motion.thrownVelocity : motion.place.velocity;
+            // what settles a sheet that was let go is over at the edge (SF:354-366); hide()
+            // is a spring that does not go beyond its end
+            motion.place.stopAtEnd = thrown;
             let time = motion.place.restTime(motion.place.value, 0, velocity);
             if (thrown) {
-                // The spatial spring takes the sheet below the edge and back to it, which
-                // nobody sees: the way is over when the sheet is out and the scrim has gone,
-                // if that is before the spring rests. (Compose waits for the spring,
-                // BS:253-255.)
+                // The sheet is closed when it has reached the edge, where its way is over,
+                // and the scrim has gone. (Compose dismisses its sheet at the edge,
+                // BS:253-255, and its scrim with it, on its way or not.)
                 const out = motion.place.passTime(motion.place.value, 0, velocity);
                 const gone = motion.scrim.running ? motion.scrim.restTime(motion.scrim.value, 0, motion.scrim.velocity) : 0;
-                time = Math.min(time, Math.max(out, gone));
+                time = Math.max(out, gone);
             }
             motion.exitTime = Math.max(1, time);
             motion.place.animateTo(0, velocity);
@@ -469,12 +482,10 @@ T.Popup {
             if (motion.sprung && !motion.expressive())
                 motion.letGo();
             if (motion.sprung) {
-                // The sheet of Material 3 Expressive, held where its spring left it: one that
-                // is beyond open goes no further up and comes down from where it is, so
-                // nothing steps. (Compose's first move puts it on its anchor, FD:1235.)
-                const shown = motion.place.value;
-                motion.place.value = Math.min(Math.max(1, shown), Math.max(0, shown - delta / control.height));
-                motion.progress = Math.max(0, Math.min(1, motion.place.value));
+                // the sheet of Material 3 Expressive, held where its spring left it, between
+                // closed and open (FD:1235)
+                motion.place.value = Math.max(0, Math.min(1, motion.place.value - delta / control.height));
+                motion.progress = motion.place.value;
             } else {
                 motion.progress = Math.max(0, Math.min(1, motion.progress - delta / control.height));
             }
@@ -487,8 +498,9 @@ T.Popup {
         function ended(velocity: real) {
             if (motion.closing)
                 return;
-            const closes = BottomSheetMotion.closesOnRelease(motion.progress, velocity);
             if (!motion.expressive() || control.height <= 0) {
+                // Material 3: the source's rule with Qt's estimate of the velocity
+                const closes = BottomSheetMotion.closesOnRelease(motion.progress, velocity);
                 motion.letGo();
                 if (closes)
                     control.close();
@@ -497,9 +509,17 @@ T.Popup {
                 return;
             }
             // Material 3 Expressive: the default spatial spring takes the sheet from where
-            // the pointer left it, with the velocity of the release (BS:208-216, 220-253)
+            // the pointer left it, with the velocity of the release (BS:208-216, 220-253) as
+            // Compose's tracker has it (gesture/composevelocity.h), which the source's rule
+            // decides by too. A sheet whose level changed while it is shown was not watched:
+            // it has Qt's estimate once.
+            const tracked = motion.watching ? surfaceDrag.trackedVelocity : velocity;
+            const closes = BottomSheetMotion.closesOnRelease(motion.progress, tracked);
             motion.takeOver();
-            const handed = -BottomSheetMotion.handedVelocity(velocity, motion.progress * control.height, closes) / control.height;
+            const handed = -BottomSheetMotion.handedVelocity(tracked, motion.progress * control.height, closes) / control.height;
+            // What settles a sheet that was let go is over where the sheet reaches its end,
+            // and does not go beyond it (SF:354-366 with FD:465-468)
+            motion.place.stopAtEnd = true;
             if (closes) {
                 motion.thrown = true;
                 motion.thrownVelocity = handed;
@@ -534,7 +554,7 @@ T.Popup {
     closePolicy: control.isDismissible ? T.Popup.CloseOnEscape | T.Popup.CloseOnReleaseOutside : T.Popup.NoAutoClose
     padding: 0
     // The surface reaches down to the bottom edge while the sheet of Material 3 Expressive is
-    // beyond open, by what it is beyond (SD:758-764). A press on that part of the surface is
+    // beyond open, which it is only on its way open, by what it is beyond (SD:758-764). A press on that part of the surface is
     // one on the sheet, not one beside it
     // (tests/auto/bottomsheet/tst_bottomsheetspring.cpp).
     bottomInset: motion.sprung ? -Math.max(0, motion.place.value - 1) * control.height : 0
@@ -617,6 +637,9 @@ T.Popup {
             id: surfaceDrag
 
             handling: !motion.closing
+            // with Material 3 Expressive the release has the velocity of Compose's tracker
+            watching: motion.watching
+            tracker: ReleaseVelocity.Compose
             onPressed: (x, y) => surfaceDrag.blocked = drag.blockedAt(x, y)
             // the route animation itself (bottom_sheet.dart:764-773); a sheet that a spring
             // has is the pointer's from where it is

@@ -71,6 +71,15 @@ Item {
     // Whether the velocity of a finger's release is the tracker's, from the times of the
     // events (ReleaseVelocity), and not Qt's estimate
     property bool tracked: false
+    // Whether the tracker follows the presses also while tracked is not set, for one who asks
+    // trackedVelocity only at some releases; and which tracker it is: Android's
+    // (ReleaseVelocity.Android) or Jetpack Compose's own (ReleaseVelocity.Compose,
+    // gesture/composevelocity.h)
+    property bool watching: false
+    property alias tracker: releaseVelocity.tracker
+    // The tracker's velocity of the last release, in pixels a second, downward positive; it is
+    // there when ended() comes
+    readonly property alias trackedVelocity: releaseVelocity.y
     // Whether presses are looked at at all
     property bool handling: true
     // The press is on a part that does not drag; set in onPressed
@@ -141,7 +150,7 @@ Item {
     ReleaseVelocity {
         id: releaseVelocity
 
-        item: root.tracked ? root : null
+        item: root.tracked || root.watching ? root : null
     }
 
     TouchpadPan {

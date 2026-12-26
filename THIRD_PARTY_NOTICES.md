@@ -645,9 +645,20 @@ What the bottom sheet of that library inherits from Compose Foundation
 requires, written down in `cmake/SourcePin.cmake`: what the anchors of a sheet do with a drag,
 with a sheet that is let go on its anchor and with a fling, re-implemented in
 `src/material3/bottomsheet/BottomSheet.qml`, `src/material3/bottomsheet/bottomsheetmotion.h`
-and `src/material3/bottomsheet/bottomsheetmotion.cpp`.
-`commonMain/androidx/compose/foundation/gestures/AnchoredDraggable.kt`: "Copyright 2022 The
-Android Open Source Project".
+and `src/material3/bottomsheet/bottomsheetmotion.cpp`, and where the settling of a sheet that
+was let go ends, re-implemented in `src/material3/bottomsheet/BottomSheet.qml`.
+`commonMain/androidx/compose/foundation/gestures/AnchoredDraggable.kt` and
+`commonMain/androidx/compose/foundation/gestures/snapping/SnapFlingBehavior.kt`: "Copyright
+2022 The Android Open Source Project".
+
+What the drags of that library inherit from Compose UI (androidx.compose.ui:ui, from the same
+repository), at the version the library requires, written down in `cmake/SourcePin.cmake`: its
+velocity tracker for a pointer, the strategy Lsq2, re-implemented in
+`src/material3/gesture/composevelocity.h` and `src/material3/gesture/composevelocity.cpp`.
+`commonMain/androidx/compose/ui/input/pointer/util/VelocityTracker.kt`: "Copyright 2019 The
+Android Open Source Project";
+`commonMain/androidx/compose/ui/input/pointer/util/PlatformVelocityTracker.kt`: "Copyright
+2025 The Android Open Source Project".
 
 What the tab row of that library inherits from Compose Foundation, at the same version: what
 a scroll by an animation begins with and where its scroll state keeps it in range,
@@ -665,7 +676,7 @@ re-implemented in `src/material3/chip/chipmotion.h` and `src/material3/chip/chip
 `commonMain/androidx/compose/animation/EnterExitTransition.kt`: "Copyright 2020 The Android
 Open Source Project".
 
-All three are distributed under the Apache License, Version 2.0 (the text above). None has a
+All four are distributed under the Apache License, Version 2.0 (the text above). None has a
 NOTICE file: the sources jar and the Android archive of each carry only the Apache License
 2.0, as `META-INF/androidx/compose/<library>/<library>/LICENSE.txt`.
 

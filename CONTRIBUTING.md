@@ -271,7 +271,7 @@ The existing parts:
 | `density` | The value type of `Theme.visualDensity` |
 | `motion` | The singletons `Durations` and `Easings`; for C++ code, the framework's curves that several parts evaluate (`curves.h`: `ThreePointCubic`, `Curves::easeInOutCubicEmphasized`). Not for apps: `AnimationController`, the source's controller on the clock of a control, and `MotionClock`, the one animation that moves the toggles, the expansion tiles and the colors of the list tiles, and whether somebody sees a change that would move (`itemseen.h`) |
 | `spring` | The singleton `Springs`, the springs of Material 3 Expressive, with the value type `springDescription` and `Springs.spring(scheme, role)`, the spring of a role under a motion scheme; for C++ code, the framework's `SpringDescription` and `SpringSimulation`, where a spring is at a time (`springsimulation.h`). Not for apps, and what a component of Material 3 Expressive moves by: `SpringController` (`springcontroller.h`), a value that a spring moves to an end that may change on its way, without bounds, which the motion object that owns it makes with its first way of that level and advances on its clock; `Springs::expressiveScheme()` and `expressiveSpring()` (`springs.h`), which tell such an object the motion scheme of the theme around it when that has Material 3 Expressive, asked when a way begins and never made; `SpringMotion` (`springmotion.h`), such a value on the clock of the part `motion` for a part written in QML, and `SpringParts`, the component of it, of which a component makes one when it first moves with that level |
-| `gesture` | Not for apps: `DragFilter`, a press that may become a tap or a sideways drag as the source's recognizers see it, an event filter on a control, and `PressTimer`, its press timeout; `Switch`, `Slider` and `SwipeableListItem` use them; `PointerVelocity`, the port of Android's velocity tracker that gives a drag's velocity at its release, with the drag helper's fling clamp, and `ReleaseVelocity`, which feeds it from the events of an item's window for the pointer handlers of `SideSheet`; `NoPointer`, the `containmentMask` of an item that the pointer does not find; `VerticalDrag`, the drag up and down that moves a sheet (the two handlers with the slops of their devices, the press that may become a drag, and whether a press lies on a Flickable that scrolls), for `BottomSheet` and `DraggableScrollableSheet`, with `TouchpadPan` (`touchpadpan.h`), two fingers on a touchpad as such a drag, from Qt's wheel events with a scroll phase |
+| `gesture` | Not for apps: `DragFilter`, a press that may become a tap or a sideways drag as the source's recognizers see it, an event filter on a control, and `PressTimer`, its press timeout; `Switch`, `Slider` and `SwipeableListItem` use them; `PointerVelocity`, the port of Android's velocity tracker that gives a drag's velocity at its release, with the drag helper's fling clamp, and `ReleaseVelocity`, which feeds it from the events of an item's window for the pointer handlers of `SideSheet`; `ComposeVelocity` (`composevelocity.h`), the port of Jetpack Compose's own velocity tracker, which gives the velocity a component of Material 3 Expressive hands a spring when a drag lets go, and which `ReleaseVelocity` gives when its `tracker` is `ReleaseVelocity.Compose`; `NoPointer`, the `containmentMask` of an item that the pointer does not find; `VerticalDrag`, the drag up and down that moves a sheet (the two handlers with the slops of their devices, the press that may become a drag, and whether a press lies on a Flickable that scrolls), for `BottomSheet` and `DraggableScrollableSheet`, with `TouchpadPan` (`touchpadpan.h`), two fingers on a touchpad as such a drag, from Qt's wheel events with a scroll phase |
 | `shape` | The singleton `Shapes` |
 | `elevation` | The singleton `Elevations` |
 | `state` | The singleton `StateLayers` |
@@ -352,6 +352,8 @@ The existing parts:
   is written with that library's name and its version, pinned there too: Compose Foundation
   at the version Compose Material 3 requires, `compose foundation 1.12.0:
   gestures/AnchoredDraggable.kt:1346`, below `commonMain/androidx/compose/foundation/` of its
+  sources jar, Compose UI at the version Compose Material 3 requires, `compose ui 1.12.0:
+  input/pointer/util/VelocityTracker.kt:274`, below `commonMain/androidx/compose/ui/` of its
   sources jar, and Compose Animation at the version that Foundation requires, `compose
   animation 1.12.0: EnterExitTransition.kt:1376`, below
   `commonMain/androidx/compose/animation/` of its sources jar. A file names the library and
@@ -460,6 +462,13 @@ The existing parts:
 - qmllint: `cmake --build build-macos --target all_qmllint` runs it over the module
   (`Material3_qmllint`), the gallery (`Material3GalleryQml_qmllint`) and the Qt Quick tests
   (`Material3QuickTests_qmllint`). It prints nothing but the commands when all is well.
+- qmllint finds a module in a folder below the directory it is run in before the ones on its
+  import paths (Qt 6.11.3). A lint target runs in its build directory, so a build folder that
+  has kept a module's folder from an older layout there lints against that old module, with
+  `missing-property` warnings for everything the module has gained since
+  (`build-macos/tools/compare/capture/Material3Compare` beside the current
+  `qml/Material3Compare`). Configuring again does not remove such a folder: delete it, or
+  start with a new build folder.
 - Looks ported from the source are tested by comparison with images of the original, with
   numbers, not by eye.
 - Test code is not part of the shipped library.

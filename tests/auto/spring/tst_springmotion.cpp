@@ -44,6 +44,8 @@ private slots:
     void noFinishedForWhatIsStoppedOrWritten();
     void mayGoInItsOwnTick_data();
     void mayGoInItsOwnTick();
+    void stopsWhereItReachesItsEnd_data();
+    void stopsWhereItReachesItsEnd();
     void passTimeIsWhereItIsFirstThere_data();
     void passTimeIsWhereItIsFirstThere();
     void schemeThroughWhatIsAround_data();
@@ -408,6 +410,64 @@ void tst_SpringMotion::mayGoInItsOwnTick()
     QVERIFY(told > 0);
     stepped.step(16);
     stepped.step(16);
+}
+
+void tst_SpringMotion::stopsWhereItReachesItsEnd_data()
+{
+    QTest::addColumn<SpringDescription>("spring");
+    QTest::addColumn<double>("from");
+    QTest::addColumn<double>("to");
+    QTest::addColumn<double>("velocity");
+    QTest::newRow("up, thrown") << Springs::expressiveDefaultSpatial << 0.6 << 1.0 << 3.0;
+    QTest::newRow("up, against the throw") << Springs::expressiveDefaultSpatial << 0.6 << 1.0
+                                           << -1.0;
+    QTest::newRow("down") << Springs::standardDefaultSpatial << 0.4 << 0.0 << -0.5;
+    QTest::newRow("no way beyond") << Springs::standardFastEffects << 1.0 << 0.0 << 0.0;
+}
+
+// stopAtEnd: the way is over where the number first is at its end, on the end itself, with
+// finished(), and never beyond it
+void tst_SpringMotion::stopsWhereItReachesItsEnd()
+{
+    QFETCH(SpringDescription, spring);
+    QFETCH(double, from);
+    QFETCH(double, to);
+    QFETCH(double, velocity);
+    SteppedScene stepped(scene);
+    SpringMotion motion;
+    QVERIFY(!motion.property("stopAtEnd").toBool());
+    QVERIFY(motion.setProperty("stopAtEnd", true));
+    QSignalSpy finished(&motion, &SpringMotion::finished);
+    motion.setSpring(spring);
+    motion.setValue(from);
+    motion.animateTo(to, velocity);
+    const SpringSimulation simulation(spring, from, to, velocity, true);
+    const int there = SpringMotion::passTime(spring, from, to, velocity);
+    const double side = from < to ? 1.0 : -1.0;
+    stepped.step(0);
+    for (int elapsed = 1; elapsed < there; ++elapsed) {
+        stepped.step(1);
+        QCOMPARE(motion.value(), simulation.x(elapsed / 1000.0));
+        QVERIFY(side * (motion.value() - to) < 0.0);
+    }
+    QCOMPARE(finished.size(), 0);
+    stepped.step(1);
+    QCOMPARE(motion.value(), to);
+    QVERIFY(!motion.isMoving());
+    QCOMPARE(motion.velocity(), 0.0);
+    QCOMPARE(finished.size(), 1);
+    stepped.step(200);
+    QCOMPARE(motion.value(), to);
+    QCOMPARE(finished.size(), 1);
+
+    // a step that carries it beyond ends on the end too
+    motion.setValue(from);
+    motion.animateTo(to, velocity);
+    stepped.step(0);
+    stepped.step(there + 40);
+    QCOMPARE(motion.value(), to);
+    QVERIFY(!motion.isMoving());
+    QCOMPARE(finished.size(), 2);
 }
 
 void tst_SpringMotion::passTimeIsWhereItIsFirstThere_data()

@@ -73,6 +73,17 @@ set(MATERIAL3_PIN_COMPOSE_FOUNDATION_URL
 set(MATERIAL3_PIN_COMPOSE_FOUNDATION_SOURCES_SHA256
     "5b58cea5db2583142e4b4b39dce10cbd75722bd06ab35161f06f987be90a53f1")
 
+# Compose UI, the version that Compose Material 3 above requires (its .module file): the
+# tracker that gives a drag of Compose its velocity at the release, which a component of
+# Material 3 Expressive hands a spring. References name it ("compose ui 1.12.0:
+# input/pointer/util/VelocityTracker.kt:274", below commonMain/androidx/compose/ui/ of its
+# sources jar).
+set(MATERIAL3_PIN_COMPOSE_UI_VERSION "1.12.0")
+set(MATERIAL3_PIN_COMPOSE_UI_URL
+    "https://maven.google.com/androidx/compose/ui/ui-android/${MATERIAL3_PIN_COMPOSE_UI_VERSION}/ui-android-${MATERIAL3_PIN_COMPOSE_UI_VERSION}-sources.jar")
+set(MATERIAL3_PIN_COMPOSE_UI_SOURCES_SHA256
+    "f54c3721df3a0b066cc3c010db0e8d5ba4d57894fe7c4c9bbf71505d982e31be")
+
 # Compose Animation, the version that Compose Foundation above requires (its .module file;
 # Compose Material 3 does not require it itself): what its AnimatedVisibility does with a
 # size on its way, which the chips of Compose Material 3 show their icons in. References name

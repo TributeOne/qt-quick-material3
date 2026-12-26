@@ -21,6 +21,8 @@
 
 #pragma once
 
+#include "composevelocity.h"
+
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
 #include <QtQml/qqmlregistration.h>
@@ -116,15 +118,24 @@ private:
 // nor is a second finger pressed while the first is followed. The velocity is 0 from a press
 // until the followed release, at a release that is not followed (the place decides) and after a
 // press that was canceled, as ViewDragHelper releases a canceled drag (VDH:1367-1371).
+//
+// tracker chooses whose velocity it is: ReleaseVelocity.Android, PointerVelocity, unless it is
+// set otherwise, or ReleaseVelocity.Compose, ComposeVelocity (composevelocity.h), the tracker of
+// Jetpack Compose's own drags, for what a component of Material 3 Expressive hands a spring.
+// Both follow every press; which one is asked is decided at the release.
 class ReleaseVelocity : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QQuickItem *item READ item WRITE setItem NOTIFY itemChanged FINAL)
     Q_PROPERTY(qreal x READ x NOTIFY velocityChanged FINAL)
     Q_PROPERTY(qreal y READ y NOTIFY velocityChanged FINAL)
+    Q_PROPERTY(Tracker tracker READ tracker WRITE setTracker NOTIFY trackerChanged FINAL)
     QML_ELEMENT
 
 public:
+    enum Tracker { Android, Compose };
+    Q_ENUM(Tracker)
+
     explicit ReleaseVelocity(QObject *parent = nullptr);
     ~ReleaseVelocity() override;
 
@@ -132,9 +143,12 @@ public:
     void setItem(QQuickItem *item);
     qreal x() const { return m_x; }
     qreal y() const { return m_y; }
+    Tracker tracker() const { return m_tracker; }
+    void setTracker(Tracker tracker);
 
 signals:
     void itemChanged();
+    void trackerChanged();
     void velocityChanged();
 
 protected:
@@ -152,8 +166,11 @@ private:
     const QPointingDevice *m_device = nullptr;
     int m_pointId = -1;
     bool m_mouse = false;
+    Tracker m_tracker = Android;
     PointerVelocity m_trackerX;
     PointerVelocity m_trackerY;
+    ComposeVelocity m_composeX;
+    ComposeVelocity m_composeY;
     qreal m_x = 0.0;
     qreal m_y = 0.0;
 };

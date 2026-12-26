@@ -2,6 +2,7 @@
 #include "../ink/steppedscene.h"
 
 #include "bottomsheet/bottomsheetmotion.h"
+#include "gesture/composevelocity.h"
 #include "spring/springmotion.h"
 #include "spring/springs.h"
 #include "spring/springsimulation.h"
@@ -12,6 +13,7 @@
 #include <algorithm>
 
 using Material3::BottomSheetMotion;
+using Material3::ComposeVelocity;
 using Material3::SpringDescription;
 using Material3::SpringMotion;
 using Material3::Springs;
@@ -49,7 +51,10 @@ private slots:
     void sheetOnItsWayUpIsNotThePointers();
     void upwardFlickAtRestStartsNothing();
     void upwardFlickBelowTheHalfOnlySinks();
-    void grabBeyondOpenKeepsThePlace();
+    void gesturesOfTheComparison_data();
+    void gesturesOfTheComparison();
+    void settleAfterADragStopsAtItsEnd_data();
+    void settleAfterADragStopsAtItsEnd();
     void pressOnTheSurfaceBeyondOpenIsInside();
     void heightChangesDuringASpring();
     void destroyedDuringASpring();
@@ -132,6 +137,40 @@ static QObject *dragOf(QObject *sheet)
     }
     return nullptr;
 }
+
+// A mouse that drags, and Compose's tracker fed with the same places at the same times: the
+// velocity the sheet of Material 3 Expressive has to take at the release
+struct Pointer
+{
+    explicit Pointer(QWindow *window) : window(window) { }
+    void press(int at)
+    {
+        QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, QPoint(x, at));
+        tracker.press(0, at);
+        time = 0;
+        y = at;
+    }
+    void move(int to, int delay)
+    {
+        QTest::mouseMove(window, QPoint(x, to), delay);
+        time += delay;
+        tracker.move(time, to);
+        y = to;
+    }
+    // the velocity of the lift, in pixels a second, downward positive
+    double release(int delay)
+    {
+        QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, QPoint(x, y), delay);
+        time += delay;
+        return tracker.release(time);
+    }
+
+    QWindow *window;
+    int x = 180;
+    ComposeVelocity tracker;
+    qint64 time = 0;
+    int y = 0;
+};
 
 static qreal scrimRed(qreal share)
 {
@@ -369,12 +408,12 @@ void tst_BottomSheetSpring::dragFollowsThePointerAndTheSpringTakesItsVelocity()
     QVERIFY(scene.isValid());
     QObject *sheet = sheetOf(scene);
     openFully(scene);
-    QWindow *window = scene.root()->window();
-    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, QPoint(180, 500));
+    Pointer pointer(scene.root()->window());
+    pointer.press(500);
     // the move that starts the drag is not counted
-    QTest::mouseMove(window, QPoint(180, 502), 100);
+    pointer.move(502, 20);
     for (int y = 504; y <= 542; y += 2) {
-        QTest::mouseMove(window, QPoint(180, y), 100);
+        pointer.move(y, 20);
         QCOMPARE(topOf(sheet), 440.0 + (y - 502));
     }
     scene.step(0);
@@ -384,27 +423,26 @@ void tst_BottomSheetSpring::dragFollowsThePointerAndTheSpringTakesItsVelocity()
     SpringMotion *spring = springOf(sheet, 0);
     QVERIFY(spring);
     QVERIFY(!spring->property("running").toBool());
-    QObject *drag = dragOf(sheet);
-    QVERIFY(drag);
-    const QSignalSpy released(drag, SIGNAL(ended(double)));
 
-    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, QPoint(180, 542), 100);
+    // 2 every 20 ms: 100 a second, as Compose's tracker has it
+    const double tracked = pointer.release(20);
+    QVERIFY2(qAbs(tracked - 100.0) < 0.1, qPrintable(QString::number(tracked, 'g', 10)));
     QVERIFY(spring->property("running").toBool());
     QCOMPARE(spring->value(), 0.8);
     QCOMPARE(spring->target(), 1.0);
     QCOMPARE(spring->spring(), Springs::expressiveDefaultSpatial);
-    // downwards at the release: the share above the edge was shrinking. What the drag told,
-    // as BottomSheetMotion hands it over, in shares of the sheet's height
-    QCOMPARE(released.size(), 1);
-    const qreal pointer = released.first().first().toDouble();
-    QVERIFY2(pointer > 5.0 && pointer < 125.0, qPrintable(QString::number(pointer)));
+    // downwards at the release, the share above the edge was shrinking: what the tracker
+    // told, as BottomSheetMotion hands it over, in shares of the sheet's height
     const qreal velocity = spring->velocity();
-    QCOMPARE(velocity, -BottomSheetMotion::handedVelocity(pointer, 160.0, false) / 200.0);
-    QCOMPARE(velocity, -pointer / 200.0);
+    QCOMPARE(velocity, -BottomSheetMotion::handedVelocity(tracked, 160.0, false) / 200.0);
+    QCOMPARE(velocity, -tracked / 200.0);
     const SpringSimulation rise(Springs::expressiveDefaultSpatial, 0.8, 1.0, velocity, true);
+    const int there = SpringMotion::passTime(Springs::expressiveDefaultSpatial, 0.8, 1.0,
+                                             velocity);
+    QVERIFY2(there > 100 && there < 400, qPrintable(QString::number(there)));
     scene.step(0);
     int elapsed = 0;
-    for (int step : { 8, 17, 25, 50, 100 }) {
+    for (int step : { 8, 17, 25, 50 }) {
         scene.step(step);
         elapsed += step;
         TOP_IS(sheet, rise.x(elapsed / 1000.0));
@@ -424,40 +462,33 @@ void tst_BottomSheetSpring::closesByTheSpatialSpringAfterADrag()
     QObject *sheet = sheetOf(scene);
     openFully(scene);
     const QSignalSpy closed(sheet, SIGNAL(closed()));
-    QWindow *window = scene.root()->window();
-    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, QPoint(180, 500));
+    Pointer pointer(scene.root()->window());
+    pointer.press(500);
     for (int moved = 2; moved <= 122; moved += 2)
-        QTest::mouseMove(window, QPoint(180, 500 + moved), 100);
+        pointer.move(500 + moved, 20);
     scene.step(0);
     SKIP_IF_ACTIVATION_LOST(scene);
     QCOMPARE(topOf(sheet), 560.0);
-    QObject *drag = dragOf(sheet);
-    QVERIFY(drag);
-    const QSignalSpy released(drag, SIGNAL(ended(double)));
-    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, QPoint(180, 622), 100);
+    const double tracked = pointer.release(20);
+    QVERIFY2(qAbs(tracked - 100.0) < 0.1, qPrintable(QString::number(tracked, 'g', 10)));
     SpringMotion *spring = springOf(sheet, 0);
     SpringMotion *scrim = springOf(sheet, 1);
     QVERIFY(spring && scrim);
     QCOMPARE(spring->target(), 0.0);
     QCOMPARE(spring->spring(), Springs::expressiveDefaultSpatial);
-    QCOMPARE(released.size(), 1);
-    const qreal pointer = released.first().first().toDouble();
-    QVERIFY2(pointer > 5.0 && pointer < 125.0, qPrintable(QString::number(pointer)));
     const qreal velocity = spring->velocity();
     // 80 above the edge, in the last 125: less by the square of the share
-    QCOMPARE(velocity, -BottomSheetMotion::handedVelocity(pointer, 80.0, true) / 200.0);
-    QCOMPARE(velocity, -pointer * (80.0 / 125.0) * (80.0 / 125.0) / 200.0);
+    QCOMPARE(velocity, -BottomSheetMotion::handedVelocity(tracked, 80.0, true) / 200.0);
+    QCOMPARE(velocity, -tracked * (80.0 / 125.0) * (80.0 / 125.0) / 200.0);
     const SpringSimulation sink(Springs::expressiveDefaultSpatial, 0.4, 0.0, velocity, true);
-    // The way is over when the sheet is below the edge and the scrim has gone, or when the
-    // spring rests, whichever comes first: what the spring does below the edge nobody sees
-    const int rest = SpringMotion::restTime(Springs::expressiveDefaultSpatial, 0.4, 0.0, velocity);
+    // The settle ends where the sheet reaches the edge (compose foundation 1.12.0:
+    // gestures/snapping/SnapFlingBehavior.kt:354-366), and the sheet is closed then, or when
+    // the scrim has gone if that is later
     const int out = SpringMotion::passTime(Springs::expressiveDefaultSpatial, 0.4, 0.0, velocity);
     const int faded = SpringMotion::restTime(Springs::expressiveDefaultEffects, scrim->value(),
                                              0.0, scrim->velocity());
-    QVERIFY2(out > 50 && out < faded && faded < rest,
-             qPrintable(QStringLiteral("%1 %2 %3").arg(out).arg(faded).arg(rest)));
+    QVERIFY2(out > 50 && out < faded, qPrintable(QStringLiteral("%1 %2").arg(out).arg(faded)));
     QVERIFY(sink.x(out / 1000.0) <= 0.0 && sink.x((out - 1) / 1000.0) > 0.0);
-    const int over = std::min(rest, std::max(out, faded));
     scene.step(0);
     int elapsed = 0;
     for (int step : { 8, 17, 25, 50 }) {
@@ -465,7 +496,12 @@ void tst_BottomSheetSpring::closesByTheSpatialSpringAfterADrag()
         elapsed += step;
         TOP_IS(sheet, sink.x(elapsed / 1000.0));
     }
-    scene.step(over - elapsed - 1);
+    scene.step(out - elapsed);
+    // at the edge it stays: nothing of the spring below it
+    QCOMPARE(spring->value(), 0.0);
+    QVERIFY(!spring->property("running").toBool());
+    scene.step(faded - out - 1);
+    QCOMPARE(spring->value(), 0.0);
     QCOMPARE(closed.size(), 0);
     scene.step(1);
     QCOMPARE(closed.size(), 1);
@@ -668,61 +704,206 @@ void tst_BottomSheetSpring::upwardFlickBelowTheHalfOnlySinks()
     }
 }
 
-// A pointer that takes a sheet which is beyond open for a moment has it where it is: nothing
-// steps when the drag begins, and the way down counts from there. (Compose's first move
-// puts the sheet on its anchor at once, compose foundation 1.12.0:
-// gestures/AnchoredDraggable.kt:1235.) Upwards it does not go further.
-void tst_BottomSheetSpring::grabBeyondOpenKeepsThePlace()
+using Gesture = QList<QPoint>;
+
+void tst_BottomSheetSpring::gesturesOfTheComparison_data()
 {
-    SteppedScene scene(::scene(expressive));
+    QTest::addColumn<Gesture>("gesture");
+    // of Compose's tracker, in pixels a second (tst_composevelocity.cpp)
+    QTest::addColumn<float>("tracked");
+    // of the sheet's 248 above the edge at the lift
+    QTest::addColumn<qreal>("above");
+    QTest::addColumn<bool>("closes");
+    // what the spring is handed, in pixels a second, downward positive
+    QTest::addColumn<qreal>("handed");
+    // the time and the place of every point: the gestures of
+    // tools/compose_reference/reference/bottom_sheet/<scene>.<scheme>/track.json
+    QTest::newRow("release_up")
+            << Gesture { { 0, 200 },  { 16, 184 }, { 32, 168 },  { 48, 188 },  { 64, 201 },
+                         { 80, 209 }, { 96, 213 }, { 112, 215 }, { 128, 216 }, { 288, 216 } }
+            << 0.0f << 200.0 << false << 0.0;
+    // 108 above the edge, in the last 125: the square of 108 / 125 of the velocity
+    // (BottomSheet.kt:236-238), 1586 a second
+    QTest::newRow("release_down")
+            << Gesture { { 0, 200 },  { 16, 184 }, { 32, 168 },  { 48, 176 },  { 64, 188 },
+                         { 80, 204 }, { 96, 224 }, { 112, 248 }, { 128, 276 }, { 144, 308 } }
+            << 2125.02051f << 108.0 << true
+            << qreal(2125.02051f) * (108.0 / 125.0) * (108.0 / 125.0);
+    QTest::newRow("swipe_up_rest") << Gesture { { 0, 200 },  { 16, 184 }, { 32, 168 },
+                                                { 48, 152 }, { 64, 136 }, { 80, 120 } }
+                                   << -1000.00549f << 248.0 << false << qreal(-1000.00549f);
+    // 96 above the edge and upwards at 1062 a second. The source's rule closes the sheet:
+    // only a velocity downwards above 700 decides by itself, and below the half the sheet
+    // closes (bottom_sheet.dart:330-338). Compose opens it, its fling goes by the direction.
+    // The two disagree, so the spring is handed nothing.
+    QTest::newRow("swipe_up_below_half")
+            << Gesture { { 0, 200 },   { 16, 184 },  { 32, 168 },  { 48, 208 },
+                         { 64, 264 },  { 80, 314 },  { 96, 330 },  { 112, 340 },
+                         { 128, 344 }, { 144, 342 }, { 160, 334 }, { 176, 320 } }
+            << -1062.47229f << 96.0 << true << 0.0;
+}
+
+// The gestures of the comparison with the running original, in its scene: 240 by 400, a sheet
+// of 248 with its drag handle, whose top is at 152 when it is open. The finger first goes up,
+// where the open sheet does not follow, and the sheet follows it from its turn at 168 on. At
+// the lift the spring takes the sheet with the velocity of Compose's tracker (compose ui
+// 1.12.0: input/pointer/util/VelocityTracker.kt:239-283), not with Qt's estimate.
+void tst_BottomSheetSpring::gesturesOfTheComparison()
+{
+    QFETCH(Gesture, gesture);
+    QFETCH(float, tracked);
+    QFETCH(qreal, above);
+    QFETCH(bool, closes);
+    QFETCH(qreal, handed);
+    SteppedScene scene(
+            "Item { id: root; width: 240; height: 400\n"
+            "function openSheet() { sheet.open() }\n"
+            "BottomSheet { id: sheet; objectName: \"sheet\"; isScrollControlled: true\n"
+            "showDragHandle: true\n"
+            "Theme.platform: Theme.MacOS; Theme.brightness: Theme.Light\n"
+            "Theme.styleVariant: Theme.Material3Expressive\n"
+            "Item { width: 240; implicitHeight: 200 } } }");
+    QVERIFY(scene.isValid());
+    QObject *sheet = sheetOf(scene);
+    openFully(scene);
+    const auto top = [sheet] { return surfaceOf(sheet)->mapToScene(QPointF(0, 0)).y(); };
+    QCOMPARE(top(), 152.0);
+    SpringMotion *spring = springOf(sheet, 0);
+    QVERIFY(spring);
+    QObject *drag = dragOf(sheet);
+    QVERIFY(drag);
+    const QSignalSpy released(drag, SIGNAL(ended(double)));
+    Pointer pointer(scene.root()->window());
+    pointer.x = 120;
+    pointer.press(gesture.first().y());
+    for (qsizetype i = 1; i < gesture.size(); ++i)
+        pointer.move(gesture.at(i).y(), gesture.at(i).x() - gesture.at(i - 1).x());
+    scene.step(0);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(top(), 400.0 - above);
+    // the lift has the time of the last point
+    QTest::mouseRelease(pointer.window, Qt::LeftButton, Qt::NoModifier,
+                        QPoint(120, gesture.last().y()), 0);
+    const double fitted = pointer.tracker.release(pointer.time);
+    QVERIFY2(float(fitted) == tracked, qPrintable(QString::number(fitted, 'g', 10)));
+    QCOMPARE(released.size(), 1);
+    QCOMPARE(BottomSheetMotion::closesOnRelease(above / 248.0, fitted), closes);
+    QCOMPARE(BottomSheetMotion::handedVelocity(fitted, above, closes), handed);
+
+    if (above == 248.0) {
+        // let go on its end: nothing moves, whatever the velocity
+        QVERIFY(!spring->property("running").toBool());
+        for (int i = 0; i < 40; ++i) {
+            scene.step(8);
+            QCOMPARE(top(), 152.0);
+        }
+        return;
+    }
+    const qreal share = above / 248.0;
+    const qreal velocity = -handed / 248.0;
+    QCOMPARE(spring->target(), closes ? 0.0 : 1.0);
+    QCOMPARE(spring->value(), share);
+    QCOMPARE(spring->velocity(), velocity);
+    const qreal end = closes ? 0.0 : 1.0;
+    const SpringSimulation settle(Springs::expressiveDefaultSpatial, share, end, velocity, true);
+    const int there = SpringMotion::passTime(Springs::expressiveDefaultSpatial, share, end,
+                                             velocity);
+    scene.step(0);
+    int elapsed = 0;
+    qreal last = top();
+    for (; elapsed + 8 < there; elapsed += 8) {
+        scene.step(8);
+        const qreal expected = 400.0 - 248.0 * settle.x((elapsed + 8) / 1000.0);
+        QVERIFY2(qAbs(top() - expected) < computedTolerance,
+                 qPrintable(QStringLiteral("%1, expected %2 at %3 ms")
+                                    .arg(top(), 0, 'g', 10)
+                                    .arg(expected, 0, 'g', 10)
+                                    .arg(elapsed + 8)));
+        // towards its end only, and never beyond open
+        QVERIFY(closes ? top() >= last : top() <= last);
+        QVERIFY(top() >= 152.0);
+        if (elapsed == 0 && tracked > 2000.0f) {
+            // thrown down: some 12 in the first 8 ms, as the original, where Qt's estimate
+            // of the same release gave 8.7
+            QVERIFY2(top() - last > 11.5 && top() - last < 13.0,
+                     qPrintable(QString::number(top() - last, 'g', 10)));
+        }
+        last = top();
+    }
+    scene.step(there - elapsed);
+    QVERIFY(!spring->property("running").toBool());
+    QCOMPARE(spring->value(), end);
+    if (!closes) {
+        for (int i = 0; i < 40; ++i) {
+            scene.step(8);
+            QCOMPARE(top(), 152.0);
+            QCOMPARE(surfaceOf(sheet)->height(), 248.0);
+        }
+    }
+}
+
+void tst_BottomSheetSpring::settleAfterADragStopsAtItsEnd_data()
+{
+    QTest::addColumn<QByteArray>("theme");
+    QTest::addColumn<SpringDescription>("spatial");
+    QTest::newRow("expressive") << expressive << Springs::expressiveDefaultSpatial;
+    QTest::newRow("standard") << expressiveStandard << Springs::standardDefaultSpatial;
+}
+
+// What settles a sheet that a drag let go ends where the sheet reaches its end: Compose's
+// settle is a scroll that the anchors keep in range, and it is over when it comes there
+// (compose foundation 1.12.0: gestures/snapping/SnapFlingBehavior.kt:354-366 with
+// gestures/AnchoredDraggable.kt:465-468). Only a sheet that opens goes beyond open.
+void tst_BottomSheetSpring::settleAfterADragStopsAtItsEnd()
+{
+    QFETCH(QByteArray, theme);
+    QFETCH(SpringDescription, spatial);
+    SteppedScene scene(::scene(theme));
     QVERIFY(scene.isValid());
     QObject *sheet = sheetOf(scene);
     openFully(scene);
     SpringMotion *spring = springOf(sheet, 0);
     QVERIFY(spring);
-    QWindow *window = scene.root()->window();
-    // thrown upwards from a little below open
-    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, QPoint(180, 500));
-    for (int moved = 2; moved <= 42; moved += 2)
-        QTest::mouseMove(window, QPoint(180, 500 + moved), 100);
-    for (int y = 532; y >= 522; y -= 10)
-        QTest::mouseMove(window, QPoint(180, y), 10);
-    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, QPoint(180, 522), 10);
+    const QSignalSpy finished(spring, SIGNAL(finished()));
+    Pointer pointer(scene.root()->window());
+    // down by 60, then thrown upwards from 50 below open
+    pointer.press(500);
+    for (int moved = 2; moved <= 62; moved += 4)
+        pointer.move(500 + moved, 8);
+    for (int y = 558; y >= 552; y -= 2)
+        pointer.move(y, 8);
     scene.step(0);
     SKIP_IF_ACTIVATION_LOST(scene);
-    QVERIFY(spring->velocity() > 1.0);
-    int steps = 0;
-    while (spring->velocity() > 0.0 && steps < 1000) {
-        scene.step(1);
-        ++steps;
-    }
-    // at its highest, some pixels beyond open
-    const qreal beyond = (spring->value() - 1.0) * 200.0;
-    QVERIFY2(beyond > 3.0, qPrintable(QString::number(beyond)));
-    const qreal top = topOf(sheet);
-    QVERIFY(qAbs(top - (440.0 - beyond)) < computedTolerance);
-
-    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, QPoint(180, 500));
-    QCOMPARE(topOf(sheet), top);
-    // the move that starts the drag
-    QTest::mouseMove(window, QPoint(180, 502), 100);
-    QCOMPARE(topOf(sheet), top);
-    QVERIFY(!spring->property("running").toBool());
-    scene.step(50);
-    QCOMPARE(topOf(sheet), top);
-    QVERIFY(qAbs(surfaceOf(sheet)->height() - (200.0 + beyond)) < computedTolerance);
-    // upwards it stays, downwards it follows from where it is
-    QTest::mouseMove(window, QPoint(180, 498), 100);
-    QCOMPARE(topOf(sheet), top);
-    QTest::mouseMove(window, QPoint(180, 500), 100);
-    QVERIFY(qAbs(topOf(sheet) - (top + 2.0)) < computedTolerance);
-    QTest::mouseMove(window, QPoint(180, 520), 100);
-    QVERIFY(qAbs(topOf(sheet) - (top + 22.0)) < computedTolerance);
-    QCOMPARE(surfaceOf(sheet)->height(), 200.0);
-    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, QPoint(180, 520), 100);
+    QCOMPARE(topOf(sheet), 490.0);
+    const double tracked = pointer.release(8);
+    QVERIFY2(tracked < -150.0, qPrintable(QString::number(tracked, 'g', 10)));
+    QCOMPARE(spring->target(), 1.0);
+    const qreal velocity = -BottomSheetMotion::handedVelocity(tracked, 150.0, false) / 200.0;
+    QCOMPARE(spring->velocity(), velocity);
+    const SpringSimulation rise(spatial, 0.75, 1.0, velocity, true);
+    const int there = SpringMotion::passTime(spatial, 0.75, 1.0, velocity);
+    const int rest = SpringMotion::restTime(spatial, 0.75, 1.0, velocity);
+    // the spring alone would go beyond open and come back
+    QVERIFY2(there > 30 && there < rest, qPrintable(QStringLiteral("%1 %2").arg(there).arg(rest)));
+    QVERIFY(rise.x((there + 20) / 1000.0) > 1.0);
     scene.step(0);
-    scene.step(2000);
+    for (int elapsed = 1; elapsed < there; ++elapsed) {
+        scene.step(1);
+        TOP_IS(sheet, rise.x(elapsed / 1000.0));
+        QVERIFY(topOf(sheet) > 440.0);
+    }
+    QCOMPARE(finished.size(), 0);
+    scene.step(1);
+    // there, on the end itself, and at rest
     QCOMPARE(topOf(sheet), 440.0);
+    QCOMPARE(spring->value(), 1.0);
+    QVERIFY(!spring->property("running").toBool());
+    QCOMPARE(finished.size(), 1);
+    for (int i = 0; i < 100; ++i) {
+        scene.step(4);
+        QCOMPARE(topOf(sheet), 440.0);
+        QCOMPARE(surfaceOf(sheet)->height(), 200.0);
+    }
 }
 
 // While the sheet is beyond open its surface reaches down to the bottom edge; a tap there is
@@ -732,25 +913,12 @@ void tst_BottomSheetSpring::pressOnTheSurfaceBeyondOpenIsInside()
     SteppedScene scene(::scene(expressive));
     QVERIFY(scene.isValid());
     QObject *sheet = sheetOf(scene);
-    openFully(scene);
-    SpringMotion *spring = springOf(sheet, 0);
-    QVERIFY(spring);
-    QWindow *window = scene.root()->window();
-    // thrown upwards from a little below open, as in grabBeyondOpenKeepsThePlace()
-    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, QPoint(180, 500));
-    for (int moved = 2; moved <= 42; moved += 2)
-        QTest::mouseMove(window, QPoint(180, 500 + moved), 100);
-    for (int y = 532; y >= 522; y -= 10)
-        QTest::mouseMove(window, QPoint(180, y), 10);
-    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, QPoint(180, 522), 10);
+    call(scene, "openSheet");
     scene.step(0);
-    int steps = 0;
-    while (spring->velocity() > 0.0 && steps < 1000) {
-        scene.step(1);
-        ++steps;
-    }
-    QVERIFY2(topOf(sheet) < 437.0, qPrintable(QString::number(topOf(sheet))));
-    QVERIFY(sheet->property("opened").toBool());
+    // 268 ms: the expressive spring of an opening is at its highest, 3 beyond open
+    scene.step(268);
+    QVERIFY2(topOf(sheet) < 437.5, qPrintable(QString::number(topOf(sheet))));
+    QWindow *window = scene.root()->window();
     // in the last pixels above the edge, below where the sheet's own height ends
     QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, QPoint(180, 639));
     scene.step(0);

@@ -1282,8 +1282,12 @@ Column {
   `ModalBottomSheet.kt`, `SheetDefaults.kt`) it rises by the default spatial spring, a
   little beyond open with the expressive scheme, where its surface reaches down to the edge,
   and sinks by the fast effects spring; a sheet that a drag lets go is taken by the default
-  spatial spring with the velocity of the release, up or down, and one that is let go open
-  and at rest stays as it is; the scrim comes and goes by the default effects spring, and
+  spatial spring with the velocity of the release, up or down, as far as its end and not
+  beyond it, and one that is let go open and at rest stays as it is. The velocity of the
+  release is that of Compose's own tracker, a fit over the last events of the press, and
+  whether the sheet closes is still the original's rule (700 px/s downwards, or below its
+  half), decided with that velocity; the sheet of Material 3 keeps Qt's estimate. The scrim
+  comes and goes by the default effects spring, and
   goes already while a drag holds the sheet below its half. `opened()` and `closed()` come
   when the spring rests, later than the 250 and 200 ms of Material 3, and the sheet takes no
   drag before it is open.
@@ -2470,11 +2474,12 @@ Each is stated where the code is, with its sources; the file is named here.
     for the same reason. Where that rule and Compose's fling disagree (a sheet below its
     half that is thrown upwards closes here), the spring gets no velocity. A sheet takes no
     drag while it opens, also one that is opened again while it closes, which Compose's
-    takes. A sheet that is thrown down is closed, and lets the pointer through, when it is
-    below the edge and its scrim has gone, where Compose waits until the spring has come to
-    rest below the edge. A pointer that takes a sheet which is beyond open for a moment has
-    it where it is, where Compose's first move puts it on its end. Compose's partially
-    expanded sheet and its predictive back are not ported.
+    takes. A sheet that is thrown down is closed, and lets the pointer through, when it has
+    reached the edge and its scrim has gone, where Compose dismisses the sheet at the edge
+    and the scrim with it. A sheet whose level changes to Material 3 Expressive while it is
+    shown has Qt's estimate of the velocity at its next release, and the tracker's from its
+    next showing on. Compose's partially expanded sheet and its predictive back are not
+    ported.
   - `StandardBottomSheet` and `DraggableScrollableSheet` move as with Material 3: the sheet
     is the framework's widget with its own physics, and Compose's sheet of a scaffold
     (springs for showing, hiding and settling) would replace those. `SideSheet` is from
@@ -2495,7 +2500,7 @@ Each is stated where the code is, with its sources; the file is named here.
     field with the focus that is emptied has its hint back at once, where the original's
     fades in within its 20 ms.
 - **BottomSheet:** as wide as the room whatever its content; the velocity at the end of a
-  drag is Qt's estimate; it closes where material_ui asks a `PopScope` first; no
+  drag is Qt's estimate (with Material 3 Expressive that of Compose's tracker); it closes where material_ui asks a `PopScope` first; no
   coupling with a `DraggableScrollableSheet` inside it, no shape, elevation or animation
   style (`BottomSheet.qml`).
 - **StandardBottomSheet:** as wide as the room whatever its content; the page gives it its

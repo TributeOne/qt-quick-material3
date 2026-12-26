@@ -34,6 +34,10 @@ namespace Material3 {
 // - snapToEnd: the value is the end itself once it rests (springcontroller.h, "Where it
 //   rests"); true unless it is set otherwise, since what is drawn in QML reads the end (a
 //   whole pixel, an opacity of 0).
+// - stopAtEnd: a way is over where the number first is at its end or beyond it, on the end
+//   itself and finished, so that it never goes beyond: for what its origin keeps in a range
+//   that ends there (a sheet that settles on an anchor). It holds for the ways that begin
+//   after it is set. False unless it is set.
 // - running, and finished(): the number rests because a way came to its end by itself. It
 //   comes after the other signals of that tick, and only if the number still rests then: a
 //   handler that sent it on its way again gets finished() for that way. A way that ends at
@@ -56,6 +60,7 @@ class SpringMotion : public QObject, private MotionClock::Client
     Q_PROPERTY(qreal velocity READ velocity NOTIFY valueChanged FINAL)
     Q_PROPERTY(bool running READ isMoving NOTIFY runningChanged FINAL)
     Q_PROPERTY(bool snapToEnd READ snapToEnd WRITE setSnapToEnd NOTIFY snapToEndChanged FINAL)
+    Q_PROPERTY(bool stopAtEnd READ stopAtEnd WRITE setStopAtEnd NOTIFY stopAtEndChanged FINAL)
     QML_ELEMENT
 
 public:
@@ -82,6 +87,8 @@ public:
     bool isMoving() const { return m_controller.isRunning(); }
     bool snapToEnd() const { return m_controller.snapToEnd; }
     void setSnapToEnd(bool snapToEnd);
+    bool stopAtEnd() const { return m_stopAtEnd; }
+    void setStopAtEnd(bool stopAtEnd);
 
     Q_INVOKABLE void animateTo(qreal target);
     Q_INVOKABLE void animateTo(qreal target, qreal velocity);
@@ -96,6 +103,7 @@ signals:
     void targetChanged();
     void runningChanged();
     void snapToEndChanged();
+    void stopAtEndChanged();
     void finished();
 
 private:
@@ -105,6 +113,9 @@ private:
     bool tell(double value, double target, bool running);
 
     SpringController m_controller { SpringDescription() };
+    bool m_stopAtEnd = false;
+    // the way of the moment began below its end
+    bool m_fromBelow = false;
 };
 
 } // namespace Material3

@@ -66,6 +66,14 @@ void SpringMotion::setSnapToEnd(bool snapToEnd)
     emit snapToEndChanged();
 }
 
+void SpringMotion::setStopAtEnd(bool stopAtEnd)
+{
+    if (m_stopAtEnd == stopAtEnd)
+        return;
+    m_stopAtEnd = stopAtEnd;
+    emit stopAtEndChanged();
+}
+
 void SpringMotion::animateTo(qreal target)
 {
     animateTo(target, m_controller.velocity());
@@ -77,6 +85,7 @@ void SpringMotion::animateTo(qreal target, qreal velocity)
     const double targetBefore = m_controller.target();
     const bool running = m_controller.isRunning();
     m_controller.animateTo(target, velocity);
+    m_fromBelow = m_controller.value() < target;
     if (m_controller.isRunning())
         MotionClock::run(this);
     // a way that the guard ended at once is over (see the header)
@@ -108,6 +117,12 @@ void SpringMotion::advance(double milliseconds)
         return;
     const double before = m_controller.value();
     m_controller.advance(milliseconds);
+    // there, or carried beyond by this step: on the end, at rest (stopAtEnd)
+    if (m_stopAtEnd && m_controller.isRunning()
+        && (m_fromBelow ? m_controller.value() >= m_controller.target()
+                        : m_controller.value() <= m_controller.target())) {
+        m_controller.setValue(m_controller.target());
+    }
     // what was told may have sent it on its way again, or have destroyed it
     if (tell(before, m_controller.target(), true) && !m_controller.isRunning())
         emit finished();

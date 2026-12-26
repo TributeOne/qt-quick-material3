@@ -131,6 +131,14 @@ void ReleaseVelocity::setItem(QQuickItem *item)
     emit itemChanged();
 }
 
+void ReleaseVelocity::setTracker(Tracker tracker)
+{
+    if (m_tracker == tracker)
+        return;
+    m_tracker = tracker;
+    emit trackerChanged();
+}
+
 void ReleaseVelocity::watchWindow()
 {
     QQuickWindow *window = m_item ? m_item->window() : nullptr;
@@ -209,6 +217,8 @@ bool ReleaseVelocity::eventFilter(QObject *watched, QEvent *event)
             const qint64 time = qint64(point.timestamp());
             m_trackerX.press(time, point.position().x());
             m_trackerY.press(time, point.position().y());
+            m_composeX.press(time, point.position().x());
+            m_composeY.press(time, point.position().y());
             setVelocity(0.0, 0.0);
             break;
         }
@@ -229,10 +239,15 @@ bool ReleaseVelocity::eventFilter(QObject *watched, QEvent *event)
     const qint64 time = qint64(point->timestamp());
     if (point->state() == QEventPoint::Released) {
         m_device = nullptr;
-        setVelocity(m_trackerX.release(time), m_trackerY.release(time));
+        if (m_tracker == Compose)
+            setVelocity(m_composeX.release(time), m_composeY.release(time));
+        else
+            setVelocity(m_trackerX.release(time), m_trackerY.release(time));
     } else if (point->state() == QEventPoint::Updated) {
         m_trackerX.move(time, point->position().x());
         m_trackerY.move(time, point->position().y());
+        m_composeX.move(time, point->position().x());
+        m_composeY.move(time, point->position().y());
     }
     return QObject::eventFilter(watched, event);
 }

@@ -27,6 +27,9 @@
 // picture per step of the track's clock, and series.json, and at the end
 // <out>/captures.series.json. The platform is android and the theme light
 // unless given: the original of a series is Material's library for Android.
+// A track with a "gesture" has a finger put down and moved through its points
+// before the first picture and lifted as the trigger; one with "still": true
+// may show no motion (README.md of tools/compare, "Series").
 //
 // Exit codes: 0 everything captured or not implemented, 1 a capture failed or
 // was skipped (a scene that needs the clipboard while it cannot be put back),
@@ -164,6 +167,10 @@ int main(int argc, char *argv[])
     // one animation driver installed below also drives the Animator types,
     // and a grab renders exactly one frame of the state the scene is in.
     qputenv("QSG_RENDER_LOOP", "basic");
+    // Qt Quick keeps the moves of a touch back until the next frame and hands
+    // on only the last one of them. A gesture's points are one event each:
+    // every move reaches the scene when the program sends it.
+    qputenv("QML_NO_TOUCH_COMPRESSION", "1");
 
     // As given: the application takes Qt's own options out of its list.
     QStringList givenArguments;

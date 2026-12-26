@@ -5,6 +5,7 @@
 
 #include <QtCore/QJsonObject>
 #include <QtCore/QList>
+#include <QtCore/QPointF>
 #include <QtCore/QRegularExpression>
 #include <QtCore/QSize>
 #include <QtCore/QString>
@@ -32,6 +33,14 @@ struct Index
 // read or is not a schema 1 index.
 bool readIndex(const QString &path, Index *index, QString *error);
 
+// One point of a track's gesture: where the finger is at a time of the
+// gesture's own, in milliseconds from the touch-down on.
+struct GesturePoint
+{
+    int timeMs = 0;
+    QPointF position; // logical pixels of the scene
+};
+
 // The header of one track.json: a scene's motion under a motion scheme as the
 // original plays it, in pictures a fixed step of its clock apart.
 struct TrackEntry
@@ -42,6 +51,13 @@ struct TrackEntry
     int stepMs = 0;
     int frames = 0; // with the one before the trigger
     QJsonObject parts; // name -> { "color": "#RRGGBB" }, the color a part is drawn in
+    // "gesture": the way of one finger that the original played before its first
+    // picture, the touch-down first. Lifting it at the last point is the
+    // trigger. Empty for a track whose trigger is a change of state.
+    QList<GesturePoint> gesture;
+    QJsonObject gestureHeader; // "gesture" as the track has it, for series.json
+    // "still": the scene is expected to stand still after its trigger
+    bool still = false;
 };
 
 // The tracks below a directory, <component>/<scene>.<scheme>/track.json, in

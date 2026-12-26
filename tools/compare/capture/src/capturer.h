@@ -54,7 +54,9 @@ public:
 
     // The motion of a scene as a series: a picture of the scene at rest, then
     // the scene's trigger, then a picture after every step of the track's
-    // clock, under Material 3 Expressive with the track's motion scheme. The
+    // clock, under Material 3 Expressive with the track's motion scheme. A
+    // track with a gesture has the finger put down and moved first, the first
+    // picture taken with the finger down, and the lift as its trigger. The
     // series of an earlier run goes when the capture starts: a capture that
     // fails leaves none.
     CaptureOutcome captureSeries(const TrackEntry &track);
@@ -89,7 +91,8 @@ private:
     QString run(const SceneEntry &scene, const QString &state, const QString &file, Shot *shot);
     QString write(const SceneEntry &scene, const QString &state, const Shot &shot) const;
     QString runSeries(const TrackEntry &track, const QString &file, Series *series);
-    QString trigger(Stage *stage);
+    void drag(Stage *stage, const TrackEntry &track);
+    QString trigger(Stage *stage, const TrackEntry &track);
     QString writeSeries(const TrackEntry &track, const Series &series) const;
     QString seriesDir(const TrackEntry &track) const;
 

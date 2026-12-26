@@ -117,6 +117,8 @@ struct TrackSpec
     int dpr = 2; // 0 leaves it out of the file
     QString directory;
     QJsonArray size { 240, 120 };
+    QJsonValue gesture { QJsonValue::Undefined }; // left out of the file unless set
+    QJsonValue still { QJsonValue::Undefined };
 };
 
 struct SeriesRun
@@ -268,6 +270,9 @@ private slots:
     void seriesSettledBeforeTheTrigger();
     void seriesNotImplemented();
     void seriesFailures();
+    void seriesGesture_data();
+    void seriesGesture();
+    void seriesStill();
     void seriesFocusTakenAway();
     void seriesOnly();
     void seriesThatCannotStart();
@@ -1403,6 +1408,10 @@ SeriesRun tst_Capture::series(const QList<TrackSpec> &tracks, const QStringList 
         };
         if (track.dpr != 0)
             header.insert("dpr"_L1, track.dpr);
+        if (!track.gesture.isUndefined())
+            header.insert("gesture"_L1, track.gesture);
+        if (!track.still.isUndefined())
+            header.insert("still"_L1, track.still);
         file.write(QJsonDocument(header).toJson());
     }
     QProcess process;
@@ -1618,6 +1627,156 @@ void tst_Capture::seriesFailures()
     QCOMPARE(run.status(slide, u"standard"_s), u"captured"_s);
 }
 
+void tst_Capture::seriesGesture_data()
+{
+    series_data();
+}
+
+// A track with a gesture: the finger goes down at its first point and through
+// the others before the first picture, each event at the time of its point
+// and the animation time moving by the time between them, in steps of the
+// track's clock at most; the first picture has the finger down at the last
+// point, and the lift there is the trigger. selftest/series_drag draws what it
+// saw of that.
+void tst_Capture::seriesGesture()
+{
+    QFETCH(QStringList, arguments);
+    const QString id = u"selftest/series_drag"_s;
+    const QString scheme = u"standard"_s;
+    const QJsonObject gesture { { "points"_L1,
+                                  QJsonArray { QJsonArray { 0, 40, 20 }, QJsonArray { 16, 40, 30 },
+                                               QJsonArray { 32, 40, 46 },
+                                               QJsonArray { 112, 44, 70 } } } };
+    TrackSpec track { id, scheme, 15, 4 };
+    track.gesture = gesture;
+    const SeriesRun run = series({ track }, arguments);
+    QVERIFY2(run.exitCode == 0, qPrintable(run.output));
+    // The series says what was played.
+    QCOMPARE(run.header(id, scheme)["gesture"_L1].toObject(), gesture);
+    QVERIFY(!run.header(id, scheme).contains("still"_L1));
+
+    const QColor orange(0xff, 0x99, 0x00);
+    const QColor red(0xcc, 0x00, 0x00);
+    const QColor green(0x00, 0xaa, 0x00);
+    const QColor purple(0xaa, 0x00, 0xaa);
+    const QColor darkBlue(0x00, 0x00, 0xaa);
+    // Pictures are at the ratio 2: a place of the scene is twice as far in.
+    const auto at = [](const QImage &picture, int x, int y) {
+        return picture.pixelColor(2 * x, 2 * y);
+    };
+    const auto count = [](const QImage &picture, const QColor &color) {
+        int pixels = 0;
+        for (int y = 0; y < picture.height(); ++y) {
+            for (int x = 0; x < picture.width(); ++x)
+                pixels += picture.pixelColor(x, y) == color;
+        }
+        return pixels;
+    };
+    // The length of a line at the height y of the scene, in device pixels
+    const auto line = [](const QImage &picture, int y, const QColor &color) {
+        int length = 0;
+        while (length < picture.width() && picture.pixelColor(length, 2 * y + 1) == color)
+            ++length;
+        return length;
+    };
+
+    const QImage first = run.frame(id, scheme, 0);
+    QCOMPARE(first.size(), QSize(480, 240));
+    // Down at the first point, and reported at every other one: a mark of
+    // 4 x 4 each, 8 x 8 device pixels, and none anywhere else. The mark of
+    // the last point lies under the bar, which is where the finger is: it is
+    // still down in the first picture.
+    QCOMPARE(at(first, 40, 20), orange);
+    QCOMPARE(count(first, orange), 64);
+    QCOMPARE(at(first, 40, 30), red);
+    QCOMPARE(at(first, 40, 46), red);
+    QCOMPARE(count(first, red), 2 * 64);
+    QCOMPARE(at(first, 44, 70), blue);
+    QCOMPARE(at(first, 34, 60), blue);
+    QCOMPARE(at(first, 53, 79), blue);
+    QCOMPARE(count(first, blue), 40 * 40);
+    // 96 ms of animation time passed between the first move, with which the
+    // scene's drag began, and the first picture: 48 long, at the ratio 2.
+    QCOMPARE(line(first, 116, green), 96);
+    // They passed in steps of the track's 15 ms at most, as frames pass while
+    // a finger rests: 15 and 1 up to the second move, five times 15 and 5 up
+    // to the third. 2 long each.
+    QCOMPARE(line(first, 108, darkBlue), 8 * 4);
+    // Not lifted yet
+    QCOMPARE(line(first, 112, purple), 0);
+
+    for (int frame = 1; frame < 4; ++frame) {
+        const QImage picture = run.frame(id, scheme, frame);
+        // The lift set the bar off: 5 to the right with every step of 15 ms
+        // (looked at below the mark that the bar leaves behind)
+        QCOMPARE(at(picture, 34 + 5 * frame, 76), blue);
+        QCOMPARE(at(picture, 33 + 5 * frame, 76), white);
+        QCOMPARE(count(picture, blue), 40 * 40);
+        // The lift came at the time of the last point: no time passed for
+        // the scene between the last move and the lift,
+        QCOMPARE(line(picture, 116, green), 96);
+        // and the events had the times of their points: Qt's velocity of the
+        // touch at the lift is 0.7 of the last move's 24 over the 80 ms
+        // before it, 210 a second (Qt 6.11.3: gui/kernel/qeventpoint.cpp,
+        // QMutableEventPoint::setTimestamp), drawn 21 long.
+        QCOMPARE(line(picture, 112, purple), 42);
+    }
+}
+
+// A track that says its scene stands still does not fail for showing no
+// motion, with a gesture or without one; without that word it does. A
+// gesture has to reach the scene all the same: a finger that nothing takes
+// would leave every scene at rest.
+void tst_Capture::seriesStill()
+{
+    const QString id = u"selftest/series_still"_s;
+    const QString touched = u"selftest/series_touched"_s;
+    const QJsonObject gesture { { "points"_L1,
+                                  QJsonArray { QJsonArray { 0, 40, 20 },
+                                               QJsonArray { 16, 40, 30 } } } };
+    TrackSpec still { id, u"standard"_s };
+    still.still = true;
+    TrackSpec swiped { touched, u"standard"_s };
+    swiped.still = true;
+    swiped.gesture = gesture;
+    // on a scene that takes no touch
+    TrackSpec missed { id, u"expressive"_s };
+    missed.still = true;
+    missed.gesture = gesture;
+    SeriesRun run = series({ still, swiped, missed }, { u"-platform"_s, u"offscreen"_s });
+    QCOMPARE(run.exitCode, 1);
+    for (const QString &scene : { id, touched }) {
+        QVERIFY2(run.status(scene, u"standard"_s) == u"captured"_s, qPrintable(run.output));
+        QCOMPARE(run.header(scene, u"standard"_s)["still"_L1], true);
+        QCOMPARE(run.header(scene, u"standard"_s)["frames"_L1], 3);
+        QCOMPARE(run.frame(scene, u"standard"_s, 2), run.frame(scene, u"standard"_s, 0));
+    }
+    QVERIFY(!run.header(id, u"standard"_s).contains("gesture"_L1));
+    QCOMPARE(run.header(touched, u"standard"_s)["gesture"_L1].toObject(), gesture);
+    QCOMPARE(run.status(id, u"expressive"_s), u"failed"_s);
+    QVERIFY2(run.capture(id, u"expressive"_s)["message"_L1].toString().contains(
+                     "nothing in the scene took the touch of the gesture"_L1),
+             qPrintable(run.output));
+    QVERIFY(QDir(run.dir(id, u"expressive"_s)).isEmpty());
+
+    // "still": false is a scene that has to move, and so is one whose
+    // gesture ends in nothing.
+    still.still = false;
+    swiped.still = QJsonValue(QJsonValue::Undefined);
+    run = series({ still, swiped }, { u"-platform"_s, u"offscreen"_s });
+    QCOMPARE(run.exitCode, 1);
+    QCOMPARE(run.status(id, u"standard"_s), u"failed"_s);
+    QVERIFY2(run.capture(id, u"standard"_s)["message"_L1].toString().contains(
+                     "no picture differs from the first. Its motion has to begin when "
+                     "\"triggered\" turns true"_L1),
+             qPrintable(run.output));
+    QCOMPARE(run.status(touched, u"standard"_s), u"failed"_s);
+    QVERIFY2(run.capture(touched, u"standard"_s)["message"_L1].toString().contains(
+                     "no picture differs from the first. Its motion has to begin when the "
+                     "finger of the gesture is lifted"_L1),
+             qPrintable(run.output));
+}
+
 // A series during which another window took the focus is taken again, and
 // fails when that happens every time.
 void tst_Capture::seriesFocusTakenAway()
@@ -1708,6 +1867,32 @@ void tst_Capture::seriesThatCannotStart()
     track = good;
     track.parts = { { "bar"_L1, QJsonObject { { "color"_L1, u"blue-ish"_s } } } };
     QVERIFY(refused({ track }, {}, u"\"parts\""_s));
+    // A gesture that is none: no points, a single one, a first one that is
+    // not the touch-down at 0, a time that does not go on or is no whole
+    // millisecond, a point that is no [ms, x, y] or lies outside the scene,
+    // which ends before its width and its height, as on the original's side.
+    const auto points = [](const QJsonArray &points) {
+        return QJsonObject { { "points"_L1, points } };
+    };
+    const QJsonArray down { 0, 40, 20 };
+    for (const QJsonValue &gesture :
+         { QJsonValue(u"swipe"_s), QJsonValue(QJsonObject()), QJsonValue(points({})),
+           QJsonValue(points({ down })),
+           QJsonValue(points({ QJsonArray { 16, 40, 20 }, QJsonArray { 32, 40, 30 } })),
+           QJsonValue(points({ down, QJsonArray { 16, 40, 30 }, QJsonArray { 16, 40, 40 } })),
+           QJsonValue(points({ down, QJsonArray { 16.5, 40, 30 } })),
+           QJsonValue(points({ down, QJsonArray { 16, 40 } })),
+           QJsonValue(points({ down, QJsonArray { 16, u"40"_s, 30 } })),
+           QJsonValue(points({ down, QJsonArray { 16, 40, 120 } })),
+           QJsonValue(points({ down, QJsonArray { 16, 240, 30 } })),
+           QJsonValue(points({ down, QJsonArray { 16, -1, 30 } })) }) {
+        track = good;
+        track.gesture = gesture;
+        QVERIFY(refused({ track }, {}, u"\"gesture\""_s));
+    }
+    track = good;
+    track.still = u"yes"_s;
+    QVERIFY(refused({ track }, {}, u"\"still\""_s));
     // A track that lies in the directory of another scene.
     track = good;
     track.directory = u"selftest/rect.standard"_s;

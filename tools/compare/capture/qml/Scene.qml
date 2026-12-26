@@ -58,7 +58,14 @@
 //               it to true, once, and the scene's motion begins with that
 //               change: a value bound to it flips, as in
 //                 checked: scene.triggered
-//               A scene whose pictures all equal the first fails.
+//               A scene whose pictures all equal the first fails, unless its
+//               track says "still": true. A scene whose track has a gesture
+//               is not triggered this way: the program puts a finger down
+//               on it after the settle time, moves it through the gesture's
+//               points, takes the first picture with the finger down and
+//               lifts it; the scene's motion begins with the lift, and
+//               triggered stays false. The gesture is the track's, the scene
+//               does not repeat it.
 //   markers     The color every part is drawn in, by name, in the place of
 //               parts:
 //                 markers: ({

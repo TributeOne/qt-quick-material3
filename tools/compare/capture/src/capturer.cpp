@@ -25,6 +25,7 @@
 
 #include <qpa/qwindowsysteminterface.h>
 #include <qpa/qwindowsysteminterface_p.h>
+#include <QtGui/private/qhighdpiscaling_p.h>
 
 #include <algorithm>
 #include <cmath>
@@ -56,6 +57,10 @@ constexpr int restCheckMs = 100;
 
 // "released-<ms>" lifts the pointer this long after it went down.
 constexpr int releaseAfterMs = 200;
+
+// The time of the first event of a gesture, in milliseconds. Its events have
+// times of their own, counted from here: Qt takes a time of 0 for no time.
+constexpr ulong gestureEpochMs = 1000;
 
 constexpr int maxAttempts = 3;
 constexpr int exposeTimeoutMs = 10000;
@@ -225,6 +230,12 @@ void forgetPointerPlace(QWindow *window, InputGuard *guard)
 // touch is lifted. A grab that ends while the program holds the touch is a
 // press that was given up: Qt Quick took the touch away (it does when the
 // application stops being the active one), or the scene did. lost() tells.
+//
+// The touch of a gesture is the same one, with a time for every event (the
+// functions that take one): Qt computes a point's velocity from the times of
+// its events, and QTest gives an event the time of the wall clock, which is
+// another one in every run. An event with a time goes the way QTest sends
+// its own, as the platform plugin's report of a touch, with that time.
 class Touch
 {
 public:
@@ -238,6 +249,10 @@ public:
                             || transition == QPointingDevice::CancelGrabExclusive
                             || transition == QPointingDevice::UngrabPassive
                             || transition == QPointingDevice::CancelGrabPassive;
+                    if (transition == QPointingDevice::GrabExclusive
+                        || transition == QPointingDevice::GrabPassive) {
+                        m_taken = true;
+                    }
                     if (tracing()) {
                         trace(u"touch grab: %1%2"_s.arg(
                                 QLatin1StringView(QMetaEnum::fromType<QPointingDevice::GrabTransition>()
@@ -259,19 +274,47 @@ public:
     {
         m_position = position;
         m_down = true;
-        send([&] { QTest::touchEvent(m_window, m_device).press(0, m_position, m_window); });
+        send([&] {
+            QTest::touchEvent(m_window, m_device).press(0, m_position.toPoint(), m_window);
+        });
     }
 
     void release()
     {
         if (!m_down)
             return;
-        send([&] { QTest::touchEvent(m_window, m_device).release(0, m_position, m_window); });
+        send([&] {
+            QTest::touchEvent(m_window, m_device).release(0, m_position.toPoint(), m_window);
+        });
+        m_down = false;
+    }
+
+    void press(QPointF position, ulong time)
+    {
+        m_position = position;
+        m_down = true;
+        send([&] { report(QEventPoint::State::Pressed, time); });
+    }
+
+    void move(QPointF position, ulong time)
+    {
+        m_position = position;
+        send([&] { report(QEventPoint::State::Updated, time); });
+    }
+
+    // Lifts the touch where it is.
+    void release(ulong time)
+    {
+        send([&] { report(QEventPoint::State::Released, time); });
         m_down = false;
     }
 
     // The press ended before release() was called.
     bool lost() const { return m_lost; }
+
+    // Something took the touch at some time: an item or a pointer handler of
+    // the scene began a grab of it.
+    bool taken() const { return m_taken; }
 
 private:
     template<typename Event>
@@ -288,14 +331,32 @@ private:
 
     void forgetPlace() { forgetPointerPlace(m_window, m_guard); }
 
+    // One event of the touch at the time, handled at once: what
+    // QTest::touchEvent() does, which takes the time from the wall clock
+    // (Qt 6.11.3: qtestsupport_gui.cpp, QTouchEventSequence::commit();
+    // qwindowsysteminterface.cpp, qt_handleTouchEventv2()).
+    void report(QEventPoint::State state, ulong time)
+    {
+        QWindowSystemInterface::TouchPoint point;
+        point.id = 0;
+        point.state = state;
+        point.pressure = state == QEventPoint::State::Released ? 0 : 1;
+        QRectF area;
+        area.moveCenter(m_window->mapToGlobal(m_position));
+        point.area = QHighDpi::toNativePixels(area, m_window);
+        QWindowSystemInterface::handleTouchEvent<QWindowSystemInterface::SynchronousDelivery>(
+                m_window, time, m_device, { point });
+    }
+
     QWindow *m_window;
     QPointingDevice *m_device;
     InputGuard *m_guard;
     QMetaObject::Connection m_grabs;
-    QPoint m_position;
+    QPointF m_position;
     bool m_down = false;
     bool m_sending = false; // a grab that ends now ends by the program's event
     bool m_lost = false;
+    bool m_taken = false;
 };
 
 // Keeps the desktop's word on whether the application is the active one away
@@ -460,6 +521,8 @@ struct Capturer::Stage
     QQuickItem *scene = nullptr;
     QString frameError;
     QImage picture; // the last frame
+    // The finger of a gesture. Declared last: it is lifted before the scene goes.
+    std::unique_ptr<Touch> touch;
 
     // One frame of the scene as it is now. Events are handled before it, and
     // after it too: what a frame starts (a popup's transition, for example)
@@ -922,18 +985,33 @@ QString Capturer::runSeries(const TrackEntry &track, const QString &file, Series
     forgetPointerPlace(stage.window, stage.guard.get());
     stage.frame();
     // The first picture is the scene at rest, as a state without a time point
-    // is: a scene that begins shown (an open sheet) has come in by then.
+    // is: a scene that begins shown (an open sheet) has come in by then. With
+    // a gesture the scene is at rest when the finger goes down, and the first
+    // picture has the finger down where the gesture left it.
+    const bool dragged = !track.gesture.isEmpty();
     stage.advance(m_driver, settleMs, settleStepMs);
     const QImage settled = stage.picture;
     stage.advance(m_driver, restCheckMs, restCheckMs);
-    QString error = keep();
+    QString error = dragged ? stage.frameError : keep();
     if (error.isEmpty() && stage.picture != settled) {
         error = u"the scene is not at rest after the settle time of %1 ms: its picture still "
                  "changes, and the first picture of a series is the scene before its motion"_s
                         .arg(settleMs);
     }
+    if (error.isEmpty() && dragged) {
+        drag(&stage, track);
+        error = keep();
+        // A finger that nothing took did not reach the scene: its pictures
+        // would show a scene at rest, which is what a scene that is expected
+        // to stand still shows too.
+        if (error.isEmpty() && !stage.touch->taken()) {
+            error = u"nothing in the scene took the touch of the gesture: no item and no "
+                     "pointer handler began a grab of it, at the gesture's points the finger "
+                     "reaches nothing"_s;
+        }
+    }
     if (error.isEmpty())
-        error = trigger(&stage);
+        error = trigger(&stage, track);
     // A frame at the moment of the trigger, which is not kept: what the
     // trigger starts is under way before time moves, as after a press.
     stage.frame();
@@ -945,21 +1023,56 @@ QString Capturer::runSeries(const TrackEntry &track, const QString &file, Series
         m_interrupted = true;
         return u"another window took the focus from the capture window during the capture"_s;
     }
-    if (error.isEmpty() && series->pictures.size() > 1
+    if (stage.touch && stage.touch->lost()) {
+        m_interrupted = true;
+        return u"the touch of the gesture was taken away before the program lifted it, by Qt "
+                "Quick or by the scene itself"_s;
+    }
+    // A scene that is expected to stand still ("still" in its track) has no
+    // motion to show; what moves all the same is in its pictures.
+    if (error.isEmpty() && !track.still && series->pictures.size() > 1
         && std::all_of(series->pictures.cbegin() + 1, series->pictures.cend(),
                        [&](const QImage &picture) { return picture == series->pictures.first(); })) {
         return u"the scene does not move: no picture differs from the first. Its motion has to "
-                "begin when \"triggered\" turns true"_s;
+                "begin %1"_s.arg(dragged ? u"when the finger of the gesture is lifted"_s
+                                         : u"when \"triggered\" turns true"_s);
     }
     return error;
 }
 
-// What sets the motion of a series off, after its first picture: the scene's
-// "triggered" turns true, a change of state as the original's side makes one.
-// Another kind of trigger (a touch on the scene's target, with the Touch of
-// run()) is chosen here.
-QString Capturer::trigger(Stage *stage)
+// The way of a gesture's finger before the first picture: down at the first
+// point, then through the others. Between two points the animation time moves
+// by the time between them, in steps of the track's clock at most, as the
+// original's clock runs its frames while a finger rests, and each event has
+// the time of its point: what the scene computes from the times of events and
+// what it animates meanwhile see the same clock, as on the original's side. A
+// frame follows every step and every event.
+void Capturer::drag(Stage *stage, const TrackEntry &track)
 {
+    stage->touch = std::make_unique<Touch>(stage->window, m_touchScreen, stage->guard.get());
+    stage->touch->press(track.gesture.constFirst().position, gestureEpochMs);
+    stage->frame();
+    for (qsizetype index = 1; index < track.gesture.size(); ++index) {
+        const GesturePoint &point = track.gesture.at(index);
+        const int passed = point.timeMs - track.gesture.at(index - 1).timeMs;
+        stage->advance(m_driver, passed, track.stepMs);
+        stage->touch->move(point.position, gestureEpochMs + ulong(point.timeMs));
+        stage->frame();
+    }
+}
+
+// What sets the motion of a series off, after its first picture. Without a
+// gesture the scene's "triggered" turns true, a change of state as the
+// original's side makes one. With a gesture the finger that drag() left down
+// at the gesture's last point is lifted there, at the time of that point, as
+// the original's side lifts it: no time passes between the last move and the
+// lift.
+QString Capturer::trigger(Stage *stage, const TrackEntry &track)
+{
+    if (!track.gesture.isEmpty()) {
+        stage->touch->release(gestureEpochMs + ulong(track.gesture.constLast().timeMs));
+        return {};
+    }
     if (!stage->scene->setProperty("triggered", true))
         return u"the scene has no property triggered"_s;
     return {};
@@ -1008,7 +1121,7 @@ QString Capturer::writeSeries(const TrackEntry &track, const Series &series) con
             return error;
     }
     // Last: a series with its header is a whole one.
-    const QJsonObject header {
+    QJsonObject header {
         { "scene"_L1, track.id },
         { "motionScheme"_L1, track.motionScheme },
         { "source"_L1, u"qt"_s },
@@ -1018,5 +1131,10 @@ QString Capturer::writeSeries(const TrackEntry &track, const Series &series) con
         { "size"_L1, QJsonArray { track.size.width(), track.size.height() } },
         { "parts"_L1, series.parts },
     };
+    // What the track asked for and the program played, for the record.
+    if (!track.gesture.isEmpty())
+        header.insert("gesture"_L1, track.gestureHeader);
+    if (track.still)
+        header.insert("still"_L1, true);
     return writeFile(dir.filePath(u"series.json"_s), QJsonDocument(header).toJson());
 }

@@ -295,7 +295,9 @@ material3_capture --series <tracks dir> --scenes <dir> --out <dir>
   its clock (`stepMs`), the number of pictures (`frames`, at most 300: the pictures of a
   series are held in memory until its end), their device pixel ratio (`dpr`, the same in
   every track that `--only` leaves in the run), the size of the box and the parts with the
-  color each is drawn in. Everything else in the file is left unread.
+  color each is drawn in; and, where the track has them, `gesture`, the way of a finger
+  that the original played before its first picture, and `still`, that the scene is
+  expected to stand still (below). Everything else in the file is left unread.
 - **Scenes.** The track of `<component>/<scene>` is played by
   `<scenes dir>/<component>/<scene>.qml`, one file for both schemes; a track without one is
   `not-implemented`. The scenes of the repository are in `tools/compose_reference/scenes`.
@@ -311,12 +313,37 @@ material3_capture --series <tracks dir> --scenes <dir> --out <dir>
   may begin with something shown), picture k the scene k steps of `stepMs` after the
   trigger, to the millisecond. A scene that still changes after the settle time fails, and
   so does one in which no picture differs from picture 0: its motion has to begin with
-  `triggered`. `<out>/captures.series.json` lists every track with its status, and the exit
-  codes are those of the other mode.
+  `triggered`. A track with `"still": true` is of a scene that is expected to stand still:
+  it does not fail for that, and what moves all the same is in its pictures, for the
+  comparison to show. `series.json` repeats `gesture` and `still` of the track.
+  `<out>/captures.series.json` lists every track with its status, and the exit codes are
+  those of the other mode.
 - **Theme.** The window has `Theme.styleVariant: Theme.Material3Expressive` and the
   track's motion scheme as `Theme.motionScheme`. The platform is `android` and the theme
   `light` unless the options say otherwise: the original is a library for Android.
-- **Trigger.** A change of state, as the original's side makes one; no touch yet.
+- **Trigger.** A change of state, as the original's side makes one: `triggered` turns true.
+  Or, for a track with a gesture, the lift of a finger.
+- **Gesture.** `"gesture": { "points": [[ms, x, y], ...] }` in a track: milliseconds of the
+  gesture's own time from the touch-down on, and the place in logical pixels of the scene;
+  at least two points inside the scene (x from 0 up to, and not with, its width, y
+  likewise), the first at 0, each later than the one before it by whole milliseconds. The gesture is written once, in the original's scene
+  (`tools/compose_reference/README.md`, "A gesture"); the QML scene does not repeat it and
+  leaves `triggered` alone. After the settle time, with the scene at rest, the program puts
+  a finger down at the first point and moves it through the others: a touch point, the
+  same one that presses a target for `pressed-NNNN`, sent with the time of its gesture
+  point instead of the wall clock's, since Qt computes a point's velocity from the times
+  of its events. Before each move the animation time advances by the time since the point
+  before, in steps of `stepMs` at most, as the original's clock runs its frames while a
+  finger rests, and a frame follows every step and every event; Qt Quick's merging of the
+  moves between two frames is off (`QML_NO_TOUCH_COMPRESSION`), so that every point
+  reaches the scene. Something in the scene has to take the touch during the gesture, an
+  item or a pointer handler that begins a grab of it: a capture in which nothing does
+  fails, since a finger that reaches nothing leaves a scene at rest, which is what a scene
+  with `"still": true` shows too. (That something took the touch does not say that it was
+  the component the scene is about.) Picture 0 is taken with the finger down at the last point. The trigger is the
+  lift there, at the time of the last point, without any time passing; picture k follows
+  k steps of `stepMs` after it. A touch that Qt Quick or the scene takes away before the
+  program lifts it makes the capture be taken again, as a lost press does.
 
 ## Limits
 

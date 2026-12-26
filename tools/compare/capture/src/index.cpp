@@ -93,6 +93,40 @@ bool readDocument(const QString &path, QJsonObject *root, QString *error)
 // 8 ms, longer than a component of the style moves.
 constexpr int maxFrames = 300;
 
+// "gesture" of a track (TrackEntry::gesture); the size of the track is read
+// before it.
+bool readGesture(const QJsonValue &value, TrackEntry *track)
+{
+    const QJsonObject gesture = value.toObject();
+    if (!gesture.value("points"_L1).isArray())
+        return false;
+    const QJsonArray points = gesture.value("points"_L1).toArray();
+    for (const QJsonValue &entry : points) {
+        const QJsonArray numbers = entry.toArray();
+        if (numbers.size() != 3 || !numbers.at(0).isDouble() || !numbers.at(1).isDouble()
+            || !numbers.at(2).isDouble()) {
+            return false;
+        }
+        GesturePoint point;
+        point.timeMs = numbers.at(0).toInt(-1);
+        point.position = QPointF(numbers.at(1).toDouble(), numbers.at(2).toDouble());
+        // toInt() gives the default for a number with a fraction
+        const int after = track->gesture.isEmpty() ? -1 : track->gesture.constLast().timeMs;
+        // Inside the scene: from 0 up to, and not with, its width and its height
+        const QPointF at = point.position;
+        if (point.timeMs <= after || (track->gesture.isEmpty() && point.timeMs != 0)
+            || at.x() < 0 || at.y() < 0 || at.x() >= track->size.width()
+            || at.y() >= track->size.height()) {
+            return false;
+        }
+        track->gesture.append(point);
+    }
+    if (track->gesture.size() < 2)
+        return false;
+    track->gestureHeader = gesture;
+    return true;
+}
+
 bool readTrack(const QJsonObject &root, TrackEntry *track, int *dpr, QString *error)
 {
     track->id = root.value("scene"_L1).toString();
@@ -136,6 +170,17 @@ bool readTrack(const QJsonObject &root, TrackEntry *track, int *dpr, QString *er
         *error = u"\"parts\" must give every part, by a name, its \"color\" as #RRGGBB"_s;
         return false;
     }
+    if (root.contains("gesture"_L1) && !readGesture(root.value("gesture"_L1), track)) {
+        *error = u"\"gesture\" must be { \"points\": [[ms, x, y], ...] }: at least two "
+                  "points inside the scene, the first at 0 ms, each later than the one before "
+                  "it by whole milliseconds"_s;
+        return false;
+    }
+    if (root.contains("still"_L1) && !root.value("still"_L1).isBool()) {
+        *error = u"\"still\" must be true or false"_s;
+        return false;
+    }
+    track->still = root.value("still"_L1).toBool();
     return true;
 }
 

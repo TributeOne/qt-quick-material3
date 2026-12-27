@@ -1786,16 +1786,13 @@ SplitButton {
   without `trailingText` has no name.
 - **Not ported:** shapes, colors, elevation, border and paddings as arguments of each button;
   a trailing button with a label.
-- It is not compared with the running original yet: its scenes for `tools/compose_reference`
-  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)) are to be
-  recorded. They have to cover, for each of the two indicators: a value at rest in the
-  wave's range with the wave moving for a second; the amplitude rising, a jump of the value
-  across 0.1, and falling, across 0.95; a jump of the value from 0 to 1 at once, where the
-  amplitude rises and has to fall again, which is the change on the way that the origin
-  loses and the port takes up, to be entered as an expectation; the start of an
-  indeterminate indicator and two of its cycles; and for the linear one the value going
-  from 0.5 to 1 and back to 0.5 after a pause, for the phase at which the wave comes back
-  after it was flat, the other expectation, and the stop indicator from 0.95 to 1.
+- It is compared with the running original
+  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)): the scenes
+  `press_leading_small`, `press_leading_large`, `press_trailing`, `tap_check`, `uncheck` and
+  `release_mid_press` of `tools/compose_reference`. The deliberate differences it shows: the
+  way of a shape begins with the press or the release itself, where Compose's begins with
+  the first frame after it, and Compose puts the trailing icon on whole device pixels, which
+  the port does not.
 
 #### Wavy progress indicators
 
@@ -1904,4 +1901,11 @@ CircularWavyProgressIndicator {
   of 10 above and below the linear indicator that the origin adds for a screen reader.
 - It is not compared with the running original yet: its scenes for `tools/compose_reference`
   ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)) are to be
-  recorded.
+  recorded. They have to cover, for each of the two indicators: a value at rest in the
+  wave's range with the wave moving for a second; the amplitude rising, a jump of the value
+  across 0.1, and falling, across 0.95; a jump of the value from 0 to 1 at once, where the
+  amplitude rises and has to fall again, which is the change on the way that the origin
+  loses and the port takes up, to be entered as an expectation; the start of an
+  indeterminate indicator and two of its cycles; and for the linear one the value going
+  from 0.5 to 1 and back to 0.5 after a pause, for the phase at which the wave comes back
+  after it was flat, the other expectation, and the stop indicator from 0.95 to 1.

@@ -84,6 +84,9 @@ ApplicationWindow {
                 Application.styleHints.colorScheme = brightness === Theme.Light ? Qt.Light : brightness === Theme.Dark ? Qt.Dark : Qt.Unknown;
             }
             onPlatformSelected: platform => window.Theme.platform = platform
+            // the level of every page, and of what a page opens: a popup follows the theme
+            // of the window (docs/decisions/0017)
+            onStyleVariantSelected: styleVariant => window.Theme.styleVariant = styleVariant
             onPageSelected: index => stack.open(pageList.titles[index], pageList.pages[index])
         }
     }

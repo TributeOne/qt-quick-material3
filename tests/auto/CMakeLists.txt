@@ -48,6 +48,11 @@ foreach(file IN LISTS cpp_tests)
        OR target STREQUAL "tst_sidesheet_sidesheetanimation")
         target_link_libraries(${target} PRIVATE Qt6::GuiPrivate)
     endif()
+    # the gallery's own window, where the gallery is built; the test skips without it
+    if(target STREQUAL "tst_gallery_gallery" AND MATERIAL3_BUILD_EXAMPLES)
+        target_link_libraries(${target} PRIVATE Material3GalleryQml Material3GalleryQmlplugin)
+        target_compile_definitions(${target} PRIVATE MATERIAL3_TEST_HAS_GALLERY)
+    endif()
     # the widths of Core Text that the system font's spacing is measured against
     if(APPLE AND target STREQUAL "tst_typography_systemtracking")
         target_link_libraries(${target} PRIVATE "-framework CoreText"

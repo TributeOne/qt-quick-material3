@@ -31,7 +31,11 @@ run.sh                     builds, opens and checks the app
 ios/, macos/               the runners
 ```
 
-The theme is `ThemeData` with the platform and the brightness, nothing else. Unlike
+The theme is `ThemeData` with the platform and the brightness, nothing else. The gallery's
+third control for the whole window, "Material 3 Expressive", has no counterpart here: the
+counter gallery shows the original's Material 3, and the comparison is made with the
+gallery's control off. Its Buttons page keeps a switch of its own for the variant, which
+the original has for these buttons alone; in the gallery the window's control does that. Unlike
 `tools/golden`, which sets Roboto for its references, the app has the platform's own
 font, as the gallery and apps have it. The text size follows the system's, as in any app
 of the original.

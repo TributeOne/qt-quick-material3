@@ -21,8 +21,9 @@ cmake --build build-macos --target all_qmllint     # qmllint over the module, th
 open build-macos/examples/gallery/Material3Gallery.app
 ```
 
-The gallery lists one page per subject and has two controls for the whole window, the
-brightness and the platform. It uses this style without a fallback: what is not ported yet
+The gallery lists one page per subject and has three controls for the whole window: the
+brightness, the platform and "Material 3 Expressive", which switches that level on for
+every page and for what a page opens (`Theme.styleVariant`; off at the start). It uses this style without a fallback: what is not ported yet
 shows up as Qt's Basic control. At its start it logs one line with the style in use.
 
 ### iOS Simulator

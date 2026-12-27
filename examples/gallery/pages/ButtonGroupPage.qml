@@ -13,16 +13,15 @@ import Material3
 // narrow page has room for, whose rest is in the menu of the indicator at its end. The line
 // at the top counts the clicks. The original has no counterpart in the counter gallery.
 //
-// The switches at the top give the buttons their Material 3 Expressive form
-// (Theme.styleVariant on the page's content), in which a checkable button has the colors of a
-// toggle button, and the standard motion scheme in the place of the expressive one
-// (Theme.motionScheme), by whose fast spatial spring the widths and the shapes move in both
-// levels.
+// The buttons have their Material 3 Expressive form, in which a checkable button has the
+// colors of a toggle button, where the window has that level, which the start page chooses
+// ("Material 3 Expressive"). The switch at the top gives the page the standard motion
+// scheme in the place of the expressive one (Theme.motionScheme on the page's content), by
+// whose fast spatial spring the widths and the shapes move in both levels.
 Item {
     id: root
 
     property int clicks: 0
-    property bool expressive: true
     property bool standardMotion: false
 
     // The style's Switch draws no label (the source's has none): the text beside it
@@ -66,17 +65,7 @@ Item {
             anchors.top: parent.top
             anchors.margins: 16
             spacing: 8
-            Theme.styleVariant: root.expressive ? Theme.Material3Expressive : Theme.Material3
             Theme.motionScheme: root.standardMotion ? Theme.StandardMotion : Theme.ExpressiveMotion
-
-            SwitchRow {
-                id: expressiveRow
-
-                objectName: "expressive"
-                text: qsTr("Material 3 Expressive")
-                checked: root.expressive
-                onToggled: root.expressive = expressiveRow.checked
-            }
 
             SwitchRow {
                 id: motionRow

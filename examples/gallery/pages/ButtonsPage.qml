@@ -13,16 +13,17 @@ import Material3
 // top counts the clicks. The rows wrap when the window is narrower than a row, as on a
 // phone.
 //
-// The switch at the top gives the buttons their Material 3 Expressive form
-// (Theme.styleVariant on the page's content), and the three segmented buttons below it
+// The buttons have their Material 3 Expressive form where the window has that level, which
+// the start page chooses ("Material 3 Expressive"). The three segmented buttons at the top
 // choose the size and the shape of that form (sizeVariant, shapeVariant) and the width of
-// the icon buttons (iconButtonWidth); they do nothing while the switch is off. A
+// the icon buttons (iconButtonWidth); they do nothing with Material 3. A
 // FloatingActionButton has neither sizes nor shapes to choose.
 Item {
     id: root
 
     property int clicks: 0
-    property bool expressive: false
+    // whether the window has Material 3 Expressive
+    readonly property bool expressive: root.Theme.styleVariant === Theme.Material3Expressive
     property int sizeVariant: ButtonSizeVariant.Small
     property int shapeVariant: ButtonShapeVariant.Round
     property int iconButtonWidth: IconButtonWidthVariant.Standard
@@ -88,30 +89,6 @@ Item {
             anchors.top: parent.top
             anchors.margins: 16
             spacing: 8
-            Theme.styleVariant: root.expressive ? Theme.Material3Expressive : Theme.Material3
-
-            // The style's Switch draws no label (the source's has none): the text beside it
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 16
-
-                Switch {
-                    id: expressiveSwitch
-
-                    objectName: "expressiveSwitch"
-                    text: qsTr("Material 3 Expressive")
-                    checked: root.expressive
-                    onToggled: root.expressive = checked
-                }
-
-                PageText {
-                    Layout.fillWidth: true
-                    text: expressiveSwitch.text
-                    wrapMode: Text.Wrap
-                    // the switch has the text as its name
-                    Accessible.ignored: true
-                }
-            }
 
             SegmentedButton {
                 id: sizeButton

@@ -13,6 +13,7 @@ Item {
 
     signal brightnessSelected(brightness: int)
     signal platformSelected(platform: int)
+    signal styleVariantSelected(styleVariant: int)
     signal pageSelected(index: int)
 
     ColumnLayout {
@@ -49,6 +50,22 @@ Item {
                 model: ["Android", "Fuchsia", "IOS", "Linux", "MacOS", "Windows"]
                 Component.onCompleted: currentIndex = root.Theme.platform
                 onActivated: index => root.platformSelected(index)
+            }
+
+            PageText {
+                // on two lines, so that the three boxes keep their width in a narrow window
+                Layout.maximumWidth: 88
+                text: qsTr("Material 3 Expressive")
+                wrapMode: Text.WordWrap
+            }
+
+            ChoiceBox {
+                objectName: "expressiveBox"
+                Layout.fillWidth: true
+                // in the order of Theme's enumerators: Theme.Material3, the default, and
+                // Theme.Material3Expressive
+                model: ["Off", "On"]
+                onActivated: index => root.styleVariantSelected(index)
             }
         }
 

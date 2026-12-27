@@ -139,6 +139,14 @@ static bool mayBeItem(const QQuickItem *child)
     return child->implicitWidth() > 0.0 && child->height() > 0.0;
 }
 
+// What Qt makes beside an item that is drawn into a layer, as a child of the item's parent
+// (Qt 6.11.3: qquickitem.cpp, QQuickItemLayer::activate()): no child of an app's, and none
+// that has a place in the order of the items
+static bool isLayerSource(const QQuickItem *child)
+{
+    return child->inherits("QQuickShaderEffectSource");
+}
+
 void FabMenuLayout::order()
 {
     // what is gone
@@ -149,7 +157,7 @@ void FabMenuLayout::order()
     QList<QQuickItem *> present;
     const QList<QQuickItem *> children = childItems();
     for (QQuickItem *child : children) {
-        if (child != m_button && child != m_holder)
+        if (child != m_button && child != m_holder && !isLayerSource(child))
             present.append(child);
     }
     QList<QPointer<QQuickItem>> ordered;
@@ -207,6 +215,21 @@ void FabMenuLayout::release(QQuickItem *item, Member &member)
         item->stackBefore(following);
     m_moves = false;
     member.held = false;
+}
+
+// The focus of a scope that is not the active one, on an item that goes or on what is in it:
+// it would be the active focus once the scope is, and the item would get the keys unseen. As
+// a FloatingToolbarLayout does for its contents (floatingtoolbar/floatingtoolbarlayout.cpp).
+void FabMenuLayout::leaveScopedFocus(QQuickItem *item)
+{
+    QQuickItem *scope = parentItem();
+    while (scope && !scope->isFocusScope() && scope->parentItem())
+        scope = scope->parentItem();
+    QQuickItem *held = scope ? scope->scopedFocusItem() : nullptr;
+    while (held && held != item && !item->isAncestorOf(held))
+        held = held->isFocusScope() ? held->scopedFocusItem() : nullptr;
+    if (held)
+        held->setFocus(false);
 }
 
 void FabMenuLayout::look()
@@ -300,7 +323,10 @@ void FabMenuLayout::arrange(const QList<QQuickItem *> &children)
         const double alpha = member.alphaNow();
         const bool placed = alpha != 0.0;
         if (!placed && !member.held) {
-            focusGoes = focusGoes || item->hasActiveFocus();
+            if (item->hasActiveFocus())
+                focusGoes = true;
+            else
+                leaveScopedFocus(item);
             hold(item, member);
         } else if (placed && member.held) {
             release(item, member);
@@ -380,9 +406,27 @@ void FabMenuLayout::itemChange(ItemChange change, const ItemChangeData &value)
     // not what the menu itself moves to where nothing sees it and back
     if (!m_moves) {
         if (change == ItemChildAddedChange && value.item != m_button && value.item != m_holder
-            && !m_order.contains(value.item)) {
+            && !isLayerSource(value.item) && !m_order.contains(value.item)) {
             m_order.append(value.item);
         } else if (change == ItemChildRemovedChange) {
+            // An item that is given another parent is what it was before the menu had it:
+            // opaque and at its own width. Not now: it may be going for good, and is then no
+            // longer what its handlers expect; one that is still there is given them back
+            // when the events are next handled.
+            if (m_members.count(value.item) > 0) {
+                const QPointer<QQuickItem> gone(value.item);
+                const QPointer<FabMenuLayout> menu(this);
+                QMetaObject::invokeMethod(
+                        value.item,
+                        [gone, menu] {
+                            if (!gone || (menu && (gone->parentItem() == menu
+                                                   || gone->parentItem() == menu->m_holder)))
+                                return;
+                            gone->setOpacity(1.0);
+                            gone->resetWidth();
+                        },
+                        Qt::QueuedConnection);
+            }
             m_members.erase(value.item);
             m_items.removeAll(value.item);
             m_order.removeAll(value.item);

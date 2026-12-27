@@ -80,9 +80,20 @@ namespace Material3 {
 //   seen, and it is a child of the menu again when it comes. Its parent is not the menu
 //   while it is held. What an app did with the visible of a held item shows when the item
 //   is a child of the menu again, so the menu looks once when it expands, before it counts.
+// - The menu writes the opacity and the width of an item. One that is given another parent
+//   has the opacity 1 and its own width again, when the events are next handled.
+// - The origin fades an item as one picture, placed with a layer of its opacity (FM:374). A
+//   FloatingActionButtonMenuItem does that itself, with a layer while its opacity is
+//   between none and all (FloatingActionButtonMenuItem.qml); the menu sets no layer on a
+//   child, which is the app's to set. So a child that is another item fades as Qt Quick
+//   fades: each of its children by itself, one showing through the other.
+//   Qt makes what draws a layer a child of the item's parent, beside the item: such a child
+//   of the menu is no item and has no place in their order.
 // - An item that goes while it has the focus gives the focus to the button, as the Tab key
 //   would: Qt leaves the focus on an item that is no longer seen, which Space and Return
 //   would then click.
+//   One that has only the focus of a focus scope that is not the active one gives that up,
+//   so that it does not get the keys when the scope becomes active.
 // - A button that is replaced is no longer in the menu: it has no parent item.
 // - button is the control that has the focus itself: the keys are filtered on it, and an
 //   item around a control never sees its Tab key.
@@ -191,6 +202,7 @@ private:
     bool moves() const;
     void follow(Member &member, bool shown, bool moves);
     void focusFirstItem();
+    void leaveScopedFocus(QQuickItem *item);
     // The order of the items from the children of the moment, the held ones where they were
     void order();
     void hold(QQuickItem *item, Member &member);

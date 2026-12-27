@@ -156,6 +156,40 @@ TestCase {
         }
     }
 
+    // A menu in a focus scope, and a button outside it
+    component Scoped: Item {
+        property alias scope: scope
+        property alias menu: scoped
+        property alias outside: outside
+
+        FocusScope {
+            id: scope
+
+            width: 300
+            height: 400
+
+            ThreeItems {
+                id: scoped
+
+                checkedAtFirst: true
+            }
+        }
+
+        ToggleFloatingActionButton {
+            id: outside
+
+            x: 320
+            icon.name: "add"
+            text: "Outside"
+        }
+    }
+
+    Component {
+        id: scopeComponent
+
+        Scoped {}
+    }
+
     Component {
         id: repeaterComponent
 
@@ -723,6 +757,30 @@ TestCase {
         keyClick(Qt.Key_Return);
         compare(menu.clicks, 0);
         compare(menu.fab.checked, true);
+    }
+
+    // An item that has the focus of a focus scope that is not the active one would get the
+    // keys when the scope becomes active: it does not keep that focus when it goes
+    function test_focusOfAScopeLeavesAnItemThatGoes() {
+        const scene = createTemporaryObject(scopeComponent, testCase) as Scoped;
+        verify(scene);
+        const menu = scene.menu;
+        menu.forceLayout();
+        const first = menu.itemAt(0);
+        scene.outside.forceActiveFocus(Qt.TabFocusReason);
+        first.focus = true;
+        verify(first.focus);
+        verify(!first.activeFocus);
+        verify(scene.outside.activeFocus);
+        menu.fab.checked = false;
+        tryVerify(() => !first.visible);
+        // the active focus stays where it is
+        verify(scene.outside.activeFocus);
+        verify(!first.focus);
+        scene.scope.forceActiveFocus();
+        verify(!first.activeFocus);
+        keyClick(Qt.Key_Return);
+        compare(menu.clicks, 0);
     }
 
     function waitForRest(menu: FloatingActionButtonMenu) {

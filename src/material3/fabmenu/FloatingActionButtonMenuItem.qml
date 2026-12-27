@@ -38,6 +38,9 @@ import Material3
 //   origin has no disabled one.
 // - While the menu makes it narrower than it is, its content keeps its size and stands at
 //   the side of the menu's horizontalAlignment, and what does not fit is cut (:384-393).
+// - While it comes and goes it fades as one picture (:374): it is drawn into a layer while its
+//   opacity is between none and all, and never at rest. layer.enabled is bound for that; an
+//   app that binds it otherwise has what it binds.
 //
 // Parts, read-only, for measuring and tests: background is the container, labelItem the line
 // of the label and iconItem the square of the icon (null where there is none).
@@ -71,6 +74,12 @@ T.Button {
     padding: 0
     // the surface clips its content (:350-381; Surface.kt:564)
     clip: true
+    // The origin places the item with a layer of its opacity (:374): the container and what
+    // is in it fade as one picture, where the opacity of an item of Qt Quick is that of each
+    // of its children, so that the container would show through the icon and the label. Only
+    // while the menu lets it come or go: at rest it is drawn as it is, and so its text. The
+    // item draws nothing outside its box, which it cuts at, so the layer cuts nothing more.
+    layer.enabled: control.opacity > 0 && control.opacity < 1
     // MaterialTheme.typography.titleMedium (:408)
     font: control.Theme.textTheme.titleMedium.font
     // The keyboard gives the focus, a tap or a click does not, as with every button of the

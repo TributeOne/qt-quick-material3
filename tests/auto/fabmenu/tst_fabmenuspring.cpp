@@ -44,6 +44,9 @@ private slots:
     void placesOnTheWay_data();
     void placesOnTheWay();
     void itemsGo();
+    void itemFadesAsOnePicture();
+    void itemThatLeavesOnTheWay();
+    void itemDestroyedWhileItFades();
     void collapsedOnTheWay_data();
     void collapsedOnTheWay();
     void sizeOfTheMenuOnTheWay();
@@ -546,6 +549,115 @@ void tst_FabMenuSpring::itemsGo()
     for (int i = 0; i < 3; ++i) {
         QVERIFY(!m.item(i)->isVisible());
         QCOMPARE(m.item(i)->width(), 0.0);
+    }
+}
+
+static bool layered(const QQuickItem *item)
+{
+    return QQmlProperty::read(item, QStringLiteral("layer.enabled")).toBool();
+}
+
+// An item fades as one picture, as the origin places it with a layer of that opacity (:374):
+// drawn into a layer exactly while its opacity is between none and all, and never at rest.
+// The software renderer of the tests draws no layer, so this is told by the state.
+void tst_FabMenuSpring::itemFadesAsOnePicture()
+{
+    Menu m("");
+    for (int i = 0; i < 3; ++i)
+        QVERIFY(!layered(m.item(i)));
+    const auto check = [&](int &fading) {
+        for (int i = 0; i < 3; ++i) {
+            const double opacity = m.item(i)->opacity();
+            const bool between = opacity > 0.0 && opacity < 1.0;
+            if (layered(m.item(i)) != between)
+                return false;
+            fading += between ? 1 : 0;
+        }
+        return true;
+    };
+    int fading = 0;
+    m.expand(true);
+    QVERIFY(check(fading));
+    m.scene.step(0);
+    // until the second item has begun, which is after 80 ms, and not to the end
+    for (int at = 0; at < 96; at += 4) {
+        m.scene.step(4);
+        QVERIFY(check(fading));
+    }
+    QVERIFY(fading > 5);
+    QVERIFY(m.moving());
+    // another end on the way, and back again
+    m.expand(false);
+    for (int at = 0; at < 24; at += 8) {
+        m.scene.step(8);
+        QVERIFY(check(fading));
+    }
+    m.expand(true);
+    int after = 0;
+    for (int at = 0; at < 400; at += 8) {
+        m.scene.step(8);
+        QVERIFY(check(after));
+    }
+    QVERIFY(after > 3);
+    m.scene.step(1500);
+    QVERIFY(!m.moving());
+    for (int i = 0; i < 3; ++i) {
+        QCOMPARE(m.item(i)->opacity(), 1.0);
+        QVERIFY(!layered(m.item(i)));
+    }
+    // and none while it is not shown
+    m.expand(false);
+    m.scene.step(0);
+    m.scene.step(1500);
+    m.scene.step(1500);
+    for (int i = 0; i < 3; ++i) {
+        QVERIFY(!m.item(i)->isVisible());
+        QVERIFY(!layered(m.item(i)));
+    }
+}
+
+// An item that is given another parent while it fades is what it was before it was in the
+// menu: opaque, at its own width, and no layer
+void tst_FabMenuSpring::itemThatLeavesOnTheWay()
+{
+    Menu m("");
+    m.expand(true);
+    m.scene.step(0);
+    QQuickItem *last = m.item(2);
+    for (int at = 0; at < 400 && !(last->opacity() > 0.0 && last->opacity() < 1.0); at += 4)
+        m.scene.step(4);
+    QVERIFY(last->opacity() > 0.0 && last->opacity() < 1.0);
+    QVERIFY(layered(last));
+    QVERIFY(last->width() < last->implicitWidth());
+    last->setParentItem(m.scene.root());
+    QTRY_COMPARE(last->opacity(), 1.0);
+    QVERIFY(!layered(last));
+    QCOMPARE(last->width(), last->implicitWidth());
+    QTRY_COMPARE(m.count(), 2);
+    m.scene.step(1500);
+    m.scene.step(1500);
+    QCOMPARE(last->opacity(), 1.0);
+    QCOMPARE(m.item(1)->opacity(), 1.0);
+}
+
+void tst_FabMenuSpring::itemDestroyedWhileItFades()
+{
+    Menu m("");
+    m.expand(true);
+    m.scene.step(0);
+    QQuickItem *last = m.item(2);
+    for (int at = 0; at < 400 && !(last->opacity() > 0.0 && last->opacity() < 1.0); at += 4)
+        m.scene.step(4);
+    QVERIFY(layered(last));
+    delete last;
+    m.scene.step(8);
+    QTest::qWait(1);
+    QTRY_COMPARE(m.count(), 2);
+    m.scene.step(1500);
+    m.scene.step(1500);
+    for (int i = 0; i < 2; ++i) {
+        QCOMPARE(m.item(i)->opacity(), 1.0);
+        QVERIFY(!layered(m.item(i)));
     }
 }
 

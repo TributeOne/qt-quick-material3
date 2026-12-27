@@ -1996,7 +1996,10 @@ FloatingActionButtonMenu {
   fast effects spring, and back to no width and no opacity (`:342-343, 355-370`); its
   content keeps its size, stands at the side of the alignment and is cut (`:384-393`). With
   the expressive scheme an item is wider than its own width for a moment. An item is not
-  placed while its opacity is 0 (`:372-375`).
+  placed while its opacity is 0 (`:372-375`). It fades as one picture, as the origin places
+  it with a layer of its opacity (`:374`): a `FloatingActionButtonMenuItem` is drawn into a
+  layer (`layer.enabled`) while its opacity is between 0 and 1, and never at rest, so its
+  container does not show through its icon and its label.
 - **Collapsed on the way, and expanded again:** nothing steps. The count goes on from the
   whole number it shows, with its velocity cut to a whole number, since the origin's
   animation is one of `Int` (compose animation core: `Animatable.kt:230, 233-240`,
@@ -2058,15 +2061,24 @@ FloatingActionButtonMenu {
   move the focus among the items, which
   Compose's focus system does for every layout. Every child of the menu but its button is
   an item that comes and goes; the origin's menu would never hide a child that is no
-  `FloatingActionButtonMenuItem`.
+  `FloatingActionButtonMenuItem`. Such a child fades as Qt Quick fades, each of its children
+  by itself: the menu sets no layer on an item of an app, and an app that wants one picture
+  gives the child `layer.enabled: opacity > 0 && opacity < 1`. The layer of an item is as
+  large as the item at the moment and is drawn where the item stands, which is on no whole
+  device pixel while it comes, so for the 50 ms of a fade its picture may lie up to half a
+  device pixel beside where it is drawn at rest. An item that is given another parent while
+  the menu moves it is opaque and at its own width again.
 - **Not ported:** the scrolling of items that are higher than the room the menu is given
   (`:203, 227-239, 294`): they stand from the bottom upwards and beyond the menu's top,
   not cut, and can be clicked there; a content of an app's own in an item and in the
   button; the button's size, corners and colors as functions of its progress. The origin's
   function that is given its progress is private in this version (`:504-516`).
-- It is not compared with the running original yet: its scenes for `tools/compose_reference`
-  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)) are to be
-  recorded, in both motion schemes. Each is listed with the reading it tests:
+- It is compared with the running original by `tools/compose_reference`
+  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)), in both
+  motion schemes: the scenes with one trigger, the button checked and unchecked in its
+  sizes and the menu expanding and collapsing. The scenes with a second trigger still wait
+  to be recorded: `toggle_uncheck_mid_check`, `menu_collapse_mid_expand`,
+  `menu_expand_mid_collapse` and `menu_item_added`. Each scene with the reading it tests:
   - `toggle_check` and `toggle_uncheck` in the three sizes, the container and the icon as
     tracks: the fast spatial spring, the sizes, corners and icons at the ends, and that the
     progress is kept in no range (smaller than 56, larger than the unchecked size).

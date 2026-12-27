@@ -15,4 +15,6 @@ val scenes: List<Scene> =
         textFieldScenes +
         menuScenes +
         snackBarScenes +
-        segmentedButtonScenes
+        segmentedButtonScenes +
+        buttonGroupScenes +
+        splitButtonScenes

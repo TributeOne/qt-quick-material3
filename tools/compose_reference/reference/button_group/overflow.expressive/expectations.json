@@ -1,0 +1,6 @@
+{
+  "first.x": {
+    "mode": "normalized",
+    "reason": "The port's row stands 4 further to the right, on purpose: the middle of the first button is at 94, where the original's is at 90. The group may be 132 wide and needs 140, the indicator's 48, the button's 80 and the space of 12 after the button (compose material3 1.5.0, ButtonGroup.kt:698-709, and 783: \"val mainAxisLayoutSize = max(mainSpace.coerceAtLeast(0), mainAxisMin)\"). A layout that is wider than it may be is laid on the middle of the width it was given (compose ui 1.12.0, layout/Placeable.kt:78-87, apparentToRealOffset), so the original's row begins (132 - 140) / 2 = -4 from the group's left edge, and the port's at it. docs/components.md, \"Button group\", \"Otherwise than in Compose\": \"Where the indicator stands out at the end, the origin moves the whole row by half of that.\"; src/material3/buttongroup/MaterialButtonGroup.qml, \"Known deviations from the origin\": \"The indicator may stand out at the end of the group by up to the spacing, as there, where the origin then also moves the whole row by half of that.\" Nothing moves in this scene, so with this mode the place itself is not compared, only that it stands still. indicator.x has no entry: of its difference of 8 these sentences explain 4."
+  }
+}

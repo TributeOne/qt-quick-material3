@@ -19,8 +19,9 @@ without an emulator.
 | `src/test/kotlin/com/example/composereference/Scene.kt` | What a scene is; the clock's numbers and the screen |
 | `src/test/kotlin/com/example/composereference/ScenesTest.kt` | Plays every scene with every motion scheme and writes its series |
 | `src/test/kotlin/com/example/composereference/Series.kt`, `SeriesTest.kt` | The header of a series and which series fail for showing no motion, with their tests |
-| `src/test/kotlin/com/example/composereference/scenes/` | The scenes, one file per component, and `Scenes.kt`, the list of all |
+| `src/test/kotlin/com/example/composereference/scenes/` | The scenes, one file per component, and `Scenes.kt`, the list of all; `CornerSlit.kt`, which shows a corner radius as a height ("Writing a scene") |
 | `scenes/<component>/<scene>.qml` | The Qt scenes, which `--scenes` takes: one QML file per scene for both motion schemes, its root a `Scene` with `triggered` and `markers`. The capture program of `tools/compare` plays them, with the gesture of their track where it has one ([its README, "Series"](../compare/README.md#series-the-motion-of-a-scene-as-stop-motion)) |
+| `scenes/shared/` | What the Qt scenes of several components use: `CornerSlit.qml`, the Qt side of `CornerSlit.kt` |
 | `compare_series.py`, `m3series/` | The comparison: measures the series of both sides and compares them (Python 3, standard library only) |
 | `tests/` | The tests of the comparison, on series they draw themselves |
 | `reference/<component>/<scene>.<scheme>/track.json` | The original's tracks: what was measured in its series. Checked in |
@@ -267,6 +268,31 @@ Scene(
   (`ComposeUiTest`): a click with `performTouchInput`, for example.
 - A scene whose motion begins when a finger lets go gives a `gesture` and no trigger
   ("A gesture"): `gesture = gesture(Triple(0, 120, 200), Triple(16, 120, 184), ...)`.
+- A press that is held is a trigger: `performTouchInput { down(center) }` on the component,
+  which puts a finger down and leaves it there. The Qt scene has no finger for it: it sets
+  the button's `down` with `triggered`, which is what the style reads of a pressed button
+  (`scenes/ButtonGroupScenes.kt`, `scenes/button_group/MarkedGroup.qml`). Setting `down`
+  clicks nothing and checks nothing: a press that is to select is a gesture.
+- A corner radius is no box. A scene that follows one paints the container in the marker
+  color and covers it but for a slit of 1 at the end with the corner: the part is what
+  the slit shows, and its height falls as the radius grows (`Modifier.cornerSlit` in
+  `scenes/CornerSlit.kt`, with the formula; `CornerSlit` in `scenes/shared/` for the Qt
+  scene, imported by `import "../shared"`). Both lie on the component itself, in its own
+  coordinates.
+- The original's cover of a slit lies over all that its component draws, its content too.
+  A part inside such a component is drawn once more over the cover, at the place it has
+  in that frame (`Modifier.iconOver` in `scenes/SplitButtonScenes.kt`: the block in the
+  place of the trailing button's icon). The Qt scene needs none of that: its cover is a
+  child of the container and lies under the content
+  (`scenes/split_button/MarkedSplitButton.qml`).
+- A block that stands for a part the port does not place on whole device pixels is an
+  antialiased `Rectangle` (`antialiasing: true`): one without a radius is drawn with its
+  edges on whole pixels, and would hide where between two of them the part is (the icon
+  of the trailing button, which the port moves by an offset it does not round).
+- What stands beside a part and is none has a color whose mixes with white are all far
+  from every marker, pure green beside magenta for example: the antialiased edge of a
+  shape is such a mix, and that of a color of the theme can be closer than a half to a
+  marker and count as the part (the port's primary to magenta).
 - A scene in which nothing is to move (a swipe that an open sheet does not follow) says
   `still = true`. Its series is written whatever it shows; a candidate that moves is then
   the finding ("Comparing"). This side does not check that the swipe reached the
@@ -670,6 +696,55 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   of height (`reference/bottom_sheet/close.*/expectations.json`).
 - **Parts thinner than a device pixel** come out about one device pixel thick, and a part
   that fades below half its opacity counts as absent.
+- **A corner through a slit is good to 0.38 logical pixels**, 1.14 device pixels, in
+  `button_group/*`. The height that fits the tracks is that of the arc at d = 5/6 from the end, the middle of
+  the slit's last device pixel (`scenes/CornerSlit.kt` has the formula). Near its end an
+  arc is steep, so the height answers a tenth of a pixel across the arc with two tenths at
+  each corner, and the two renderers do not draw an arc alike to that. Against that ideal
+  arc the original's height stays within -0.21 and +0.06 over the radii of these scenes.
+  The port's has an offset that depends on the radius and has a step in it, which is no
+  noise: -0.44 to -0.51 near a radius of 8, -0.32 to -0.42 from 7.5 to 6, a step to -0.10
+  between 6.0 and 5.7, and from there a drift to -0.30 at 4. The cause, as the port's
+  author states it: the container is an ordinary Rectangle of Qt Quick with radii, whose
+  arc Qt draws in segments with a smoothed edge. So a radius that is wrong by less than
+  about 0.25 is not seen through the slit, and the step costs about 0.043 of the way
+  from 8 to 4. Measured on `button_group/connected_*`, in a container 40 high: 31.05 in
+  the original and 30.67 in the port for corners of 8, 36.90 and 36.59 for 4, 11.35 on
+  both sides for full ones.
+  On `split_button/*`, at rest in each shape: 36.90 and 36.59 for 4, 24.69 and 24.52 for
+  12 and 11.42 and 11.38 for full ones in a container 40 high; 87.05 and 86.67 for 8 and
+  67.35 on both sides for 20 in one 96 high. The widest of these is 0.38, under half of
+  the limit of the values themselves, 0.833.
+- **What lies over a slit has to keep its opacity.** A layer the component draws over its
+  container in the container's shape (the checked trailing button of a split button: its
+  content color at 0.1) is in the slit too. Painted opaque in the marker color on one
+  side only, it draws the antialiased edge of the shape a second time at full strength,
+  a coverage of 1 - (1 - c)² in the place of c, and the slit comes out higher than the
+  shape is: 11.90 in the place of 11.38 for the full corners of the port. Both sides give
+  such a layer the marker color at its own opacity
+  (`scenes/split_button/MarkedSplitButton.qml`, `scenes/SplitButtonScenes.kt`).
+- **A way shorter than `travel` is compared by its values only.** In
+  `split_button/press_trailing` and `split_button/release_mid_press` the original's icon
+  goes 0.67 logical pixels, from 143.33 to 144.00, which is below the `travel` of 1: the
+  icon has no course there, and only the limit of the values themselves, 0.833, holds. A
+  port that did not move the icon at all would be 0.76 off at the pressed end and pass.
+  The optical offset is checked in `split_button/tap_check` and `split_button/uncheck`,
+  where the way is 1.67 and the course is compared.
+- **A stated place is not a checked one.** The tool has no mode for an offset that is
+  known: an entry of mode `normalized` on a quantity that stands still, as `first.x` of
+  the still scene `button_group/overflow`, enforces nothing of the place. Its reason
+  states what was computed, 94 in the port against 90 in the original, and nothing checks
+  those numbers; only that the quantity does not move.
+- **A motion that begins with the touch-down** and is still on its way when the finger is
+  lifted is not at the same place on both sides in the first picture. The original's
+  animation counts its time from the first frame after the touch-down, and one that a
+  state of the composition starts, as a toggle button's shape, from the frame after
+  that; the port's begins with the touch-down. The comparison does not look for a shift
+  in a scene with a gesture, so an entry states it where the sources give it
+  (`reference/button_group/tap_short.*/expectations.json`: one frame). Where the two
+  sides then turn round at different places it cannot be stated, and the pair deviates
+  (`button_group/connected_tap_select`, `button_group/connected_release_mid_press`,
+  `split_button/tap_check`, `split_button/release_mid_press`, under [Open](#open)).
 
 ### Tests
 
@@ -679,6 +754,72 @@ python3 -m unittest discover -s tools/compose_reference/tests -t tools/compose_r
 
 ## Open
 
+- `button_group/connected_release_mid_press` deviates, both schemes. The port turns the
+  shape round with the velocity it has, as the original's `AnimatedShapeState` is written
+  to (`internal/AnimatedShape.kt:84-95`); the running original turns it round at rest,
+  since the animation it interrupts is cancelled first, which leaves the velocity at 0
+  (`ButtonGroupScenes.kt` has the lines). The original's slit goes on for one picture
+  after the lift, holds that height for one picture and then shrinks, by more each
+  picture at first: 32.66, 34.07, 34.07, 33.67, 33.14 with the expressive scheme and
+  33.14, 34.5, 34.5, 34.04, 33.27 with the standard one. The port's turns in the picture
+  of the lift: with the expressive scheme it still grows for one picture, 35.11, 35.52,
+  35.14, 34.05; with the standard one it does not grow and hardly shrinks in its first
+  picture, 35.25, 35.18, 34.08, 33.13. From rest it would shrink by 0.34 and 0.52 there.
+  The port is also further on its way when it turns ("Limits", "A motion that begins with
+  the touch-down"). The port's author judges this a defect of the port, since the running
+  original decides ([decision 0033](../../docs/decisions/0033-compose-parts-against-the-running-original.md)),
+  and is changing it; the pairs will be measured again.
+- `button_group/press_again_on_the_way_back` deviates, both schemes, for the same kind of
+  reason: a button that is pressed again on its way back grows from rest in the running
+  original and with the velocity of the way back in the port. The original's way back
+  runs in the block that the new press cancels (`ButtonGroup.kt:1035-1037`), which leaves
+  no velocity, and its new growth begins one frame later; `ButtonGroupScenes.kt` has both
+  readings in numbers. First button, from the picture of the second press on: 64.65,
+  64.65, 64.98, 65.65 in the original and 64.5, 63.4, 63.62, 64.59 in the port with the
+  expressive scheme; 63.98, 63.98, 64.65, 65.65 and 63.87, 63.52, 64.56, 65.86 with the
+  standard one.
+- `button_group/connected_tap_select` deviates, both schemes: the same course to the full
+  corners on both sides, the port two pictures earlier and from a shape that is further
+  pressed (35.11 against 34.07 with the expressive scheme), for the reason in "Limits",
+  "A motion that begins with the touch-down".
+- `button_group/press_middle.expressive` is at its limit and deviates by a hair
+  (`second.width`: 0.049 against 0.048). The original rounds the growth of each side to
+  whole device pixels and the middle button grows by both, so its width moves in steps
+  of two device pixels, where the floor of the limits is one. Its first step, 0.42 of a
+  device pixel a side (the spring's 0.023 after 8 ms, of 18 device pixels), is rounded
+  away, and the port's picture beside it shows 0.28 of width; the two courses are counted
+  from there. With the standard scheme the first step is 0.67 of a device pixel and
+  shows. The two device pixels are not stated as an expectation: the tool has no limit
+  for one quantity, `tolerances` holds for every quantity of a scene and scheme, and the
+  other quantities of this one move in steps of one device pixel.
+- `button_group/overflow` deviates, both schemes: the port's indicator stands 8 further
+  to the right than the original's. 4 of that is the row, which the original moves by
+  half of what stands out and the port leaves, on purpose (the entry for `first.x`). The
+  other 4: the original measures the indicator with what is left of the width, 40 here,
+  so its container begins where its place begins; the port gives the indicator its whole
+  touch target of 48 and its container begins 4 after that.
+- `split_button/release_mid_press` deviates, both schemes, by the same numbers: the
+  shapes of a split button have one spring in both. As
+  `button_group/connected_release_mid_press`: when the finger is lifted, 64 ms after it
+  went down, the original's slit is at 32.66 (its shape began 32 ms before and is at 0.366
+  of its way), goes on for one picture to 30.01, stands for one, and comes back from rest
+  (31.08, 32.66, 34.08); the port's is at 27.93 (0.725 of its way) and turns at once with
+  the velocity it has (28.16, 30.21, 32.42). The port's author judges the turn with the
+  velocity a defect of the port, as in the button group, and is changing it; the pairs
+  will be measured again. The icon passes by its values, and is reported as starting 1
+  picture after the scene's first motion where the original's starts 4 after. That is
+  neither the touch-down nor the velocity: the original rounds the optical offset to
+  whole device pixels (`internal/HorizontalCenterOptically.kt:85`), so its icon stands
+  at 143.67 until its picture 5, while the port's, which does not round, moves from its
+  picture 1 on (143.88, 143.85, 143.71): the difference "no rounding to whole device
+  pixels" of `docs/known-differences.md`. No entry states it.
+- `split_button/tap_check` deviates, both schemes, by the same numbers: the same course
+  to the full corners on both sides, the port two pictures earlier and from a shape that
+  the 16 ms of the press have moved (35.22 against the original's 36.92 at rest; 1.70,
+  1.57 and 1.46 apart in the port's first three pictures, 0.78 and 0.65 in the next two
+  and inside the limit of 0.833 from its fourth on; both end on full corners, 11.38 and
+  11.42), for the reason in "Limits", "A motion that begins with the touch-down". The
+  icon passes.
 - `text_field/*` skip the label's width: a text's width is laid out on whole pixels by the
   original and is no measure of the label's scale (the reasons in the expectations have the
   numbers). A label that is a block of a fixed width on both sides would be; the port's

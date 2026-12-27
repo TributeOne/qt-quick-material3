@@ -6,11 +6,13 @@
 // where the first button and the indicator are: their containers have their marker colors,
 // and the indicator's icon has its container's.
 //
-// The group needs 140, the indicator's 48, the button's 80 and the space of 12 after the
-// button, 8 more than it has (ButtonGroupScenes.kt). The style's group leaves the row where
-// it is and lets the indicator stand out at its end; the original moves the whole row by
-// half of what stands out (the style's docs/components.md, "Button group", "Otherwise than
-// in Compose").
+// With the indicator's full width the row needs 140, the indicator's 48, the button's 80
+// and the space of 12 after the button, 8 more than the group has (ButtonGroupScenes.kt).
+// On both sides the indicator is only as wide as what is left for it, 40, and stands after
+// the button and its space. The style's row begins at the group's left edge, so its
+// indicator ends with the group; the original counts the full 140 for the row and moves the
+// whole row by half of what that is too much, 4 (the style's docs/components.md, "Button
+// group", "Otherwise than in Compose").
 //
 // Not covered: the menu of the indicator and its entries, a group of which no button fits,
 // a mirrored layout, and children with a weight.

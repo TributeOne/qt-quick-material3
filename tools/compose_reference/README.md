@@ -731,10 +731,11 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   The optical offset is checked in `split_button/tap_check` and `split_button/uncheck`,
   where the way is 1.67 and the course is compared.
 - **A stated place is not a checked one.** The tool has no mode for an offset that is
-  known: an entry of mode `normalized` on a quantity that stands still, as `first.x` of
-  the still scene `button_group/overflow`, enforces nothing of the place. Its reason
-  states what was computed, 94 in the port against 90 in the original, and nothing checks
-  those numbers; only that the quantity does not move.
+  known: an entry of mode `normalized` on a quantity that stands still, as `first.x` and
+  `indicator.x` of the still scene `button_group/overflow`, enforces nothing of the
+  place. Their reasons state what was computed, 94 and 166 in the port against 90 and 162
+  in the original, the row that the original moves by half of what it is too wide, and
+  nothing checks those numbers; only that the quantities do not move.
 - **A motion that begins with the touch-down** and is still on its way when the finger is
   lifted is not at the same place on both sides in the first picture. The original's
   animation counts its time from the first frame after the touch-down, and one that a
@@ -742,8 +743,10 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   that; the port's begins with the touch-down. The comparison does not look for a shift
   in a scene with a gesture, so an entry states it where the sources give it
   (`reference/button_group/tap_short.*/expectations.json`: one frame). Where the two
-  sides then turn round at different places it cannot be stated, and the pair deviates
+  sides then turn round at different places, or where the latency comes a second time in
+  the series, it cannot be stated, and the pair deviates
   (`button_group/connected_tap_select`, `button_group/connected_release_mid_press`,
+  `button_group/press_again_on_the_way_back`,
   `split_button/tap_check`, `split_button/release_mid_press`, under [Open](#open)).
 
 ### Tests
@@ -754,30 +757,26 @@ python3 -m unittest discover -s tools/compose_reference/tests -t tools/compose_r
 
 ## Open
 
-- `button_group/connected_release_mid_press` deviates, both schemes. The port turns the
-  shape round with the velocity it has, as the original's `AnimatedShapeState` is written
-  to (`internal/AnimatedShape.kt:84-95`); the running original turns it round at rest,
-  since the animation it interrupts is cancelled first, which leaves the velocity at 0
-  (`ButtonGroupScenes.kt` has the lines). The original's slit goes on for one picture
-  after the lift, holds that height for one picture and then shrinks, by more each
-  picture at first: 32.66, 34.07, 34.07, 33.67, 33.14 with the expressive scheme and
-  33.14, 34.5, 34.5, 34.04, 33.27 with the standard one. The port's turns in the picture
-  of the lift: with the expressive scheme it still grows for one picture, 35.11, 35.52,
-  35.14, 34.05; with the standard one it does not grow and hardly shrinks in its first
-  picture, 35.25, 35.18, 34.08, 33.13. From rest it would shrink by 0.34 and 0.52 there.
-  The port is also further on its way when it turns ("Limits", "A motion that begins with
-  the touch-down"). The port's author judges this a defect of the port, since the running
-  original decides ([decision 0033](../../docs/decisions/0033-compose-parts-against-the-running-original.md)),
-  and is changing it; the pairs will be measured again.
-- `button_group/press_again_on_the_way_back` deviates, both schemes, for the same kind of
-  reason: a button that is pressed again on its way back grows from rest in the running
-  original and with the velocity of the way back in the port. The original's way back
-  runs in the block that the new press cancels (`ButtonGroup.kt:1035-1037`), which leaves
-  no velocity, and its new growth begins one frame later; `ButtonGroupScenes.kt` has both
-  readings in numbers. First button, from the picture of the second press on: 64.65,
-  64.65, 64.98, 65.65 in the original and 64.5, 63.4, 63.62, 64.59 in the port with the
-  expressive scheme; 63.98, 63.98, 64.65, 65.65 and 63.87, 63.52, 64.56, 65.86 with the
-  standard one.
+- `button_group/connected_release_mid_press` deviates, both schemes, by the latency of
+  the original alone ("Limits", "A motion that begins with the touch-down"). Both sides
+  turn the shape round from rest: the original because the animation it interrupts is
+  cancelled first, which leaves the velocity at 0, where its `AnimatedShapeState` is
+  written to keep it (`internal/AnimatedShape.kt:84-95`; `ButtonGroupScenes.kt` has the
+  lines), and the port as the running original does. But they turn at different places
+  and pictures. The original's slit goes on for one picture after the lift, holds that
+  height for one picture and then shrinks: 32.66, 34.07, 34.07, 33.67, 33.14 with the
+  expressive scheme and 33.14, 34.5, 34.5, 34.04, 33.27 with the standard one. The
+  port's is further on its way at the lift and shrinks from there at once: 35.11, 34.8,
+  33.83, 32.83 and 35.25, 34.77, 33.52, 32.65.
+- `button_group/press_again_on_the_way_back` deviates, both schemes, by the same latency.
+  Both sides begin the renewed growth from rest, with the numbers that
+  `ButtonGroupScenes.kt` computes for that reading: 64.98, 65.65, 66.65 in the original
+  and 64.88, 65.74, 66.75 in the port with the expressive scheme, 64.65, 65.65, 66.65 and
+  64.51, 65.69, 66.79 with the standard one. The original's way back begins two pictures
+  after the lift, which the alignment on the first motion takes out, and its renewed
+  growth one picture after the second press, which nothing takes out: from there on the
+  port is one picture ahead (`first.width` and `second.width` 0.26 and 0.24 of the way
+  apart at the port's picture 6, the original's 8).
 - `button_group/connected_tap_select` deviates, both schemes: the same course to the full
   corners on both sides, the port two pictures earlier and from a shape that is further
   pressed (35.11 against 34.07 with the expressive scheme), for the reason in "Limits",
@@ -792,32 +791,25 @@ python3 -m unittest discover -s tools/compose_reference/tests -t tools/compose_r
   shows. The two device pixels are not stated as an expectation: the tool has no limit
   for one quantity, `tolerances` holds for every quantity of a scene and scheme, and the
   other quantities of this one move in steps of one device pixel.
-- `button_group/overflow` deviates, both schemes: the port's indicator stands 8 further
-  to the right than the original's. 4 of that is the row, which the original moves by
-  half of what stands out and the port leaves, on purpose (the entry for `first.x`). The
-  other 4: the original measures the indicator with what is left of the width, 40 here,
-  so its container begins where its place begins; the port gives the indicator its whole
-  touch target of 48 and its container begins 4 after that.
 - `split_button/release_mid_press` deviates, both schemes, by the same numbers: the
   shapes of a split button have one spring in both. As
-  `button_group/connected_release_mid_press`: when the finger is lifted, 64 ms after it
-  went down, the original's slit is at 32.66 (its shape began 32 ms before and is at 0.366
-  of its way), goes on for one picture to 30.01, stands for one, and comes back from rest
-  (31.08, 32.66, 34.08); the port's is at 27.93 (0.725 of its way) and turns at once with
-  the velocity it has (28.16, 30.21, 32.42). The port's author judges the turn with the
-  velocity a defect of the port, as in the button group, and is changing it; the pairs
-  will be measured again. The icon passes by its values, and is reported as starting 1
-  picture after the scene's first motion where the original's starts 4 after. That is
-  neither the touch-down nor the velocity: the original rounds the optical offset to
-  whole device pixels (`internal/HorizontalCenterOptically.kt:85`), so its icon stands
-  at 143.67 until its picture 5, while the port's, which does not round, moves from its
-  picture 1 on (143.88, 143.85, 143.71): the difference "no rounding to whole device
-  pixels" of `docs/known-differences.md`. No entry states it.
+  `button_group/connected_release_mid_press`, by the latency of the original alone: when
+  the finger is lifted, 64 ms after it went down, the original's slit is at 32.66 (its
+  shape began 32 ms before and is at 0.366 of its way), goes on for one picture to 30.01,
+  stands for one, and comes back from rest (31.08, 32.66, 34.08); the port's is at 27.93
+  (0.725 of its way) and comes back from rest at once (29.16, 31.24, 33.08). The icon
+  passes by its values, and is reported as starting 1 picture after the scene's first
+  motion where the original's starts 4 after. That is neither the touch-down nor a
+  velocity: the original rounds the optical offset to whole device pixels
+  (`internal/HorizontalCenterOptically.kt:85`), so its icon stands at 143.67 until its
+  picture 5, while the port's, which does not round, moves from its picture 1 on (143.88,
+  143.79, 143.64): the difference "no rounding to whole device pixels" of
+  `docs/known-differences.md`. No entry states it.
 - `split_button/tap_check` deviates, both schemes, by the same numbers: the same course
   to the full corners on both sides, the port two pictures earlier and from a shape that
   the 16 ms of the press have moved (35.22 against the original's 36.92 at rest; 1.70,
   1.57 and 1.46 apart in the port's first three pictures, 0.78 and 0.65 in the next two
-  and inside the limit of 0.833 from its fourth on; both end on full corners, 11.38 and
+  and inside the limit of 0.833 from its fourth on; both end on full corners, 11.39 and
   11.42), for the reason in "Limits", "A motion that begins with the touch-down". The
   icon passes.
 - `text_field/*` skip the label's width: a text's width is laid out on whole pixels by the

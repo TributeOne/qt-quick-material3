@@ -46,6 +46,14 @@ namespace Material3 {
 //   40 ms from the one after it (AssumePointerMoveStoppedMilliseconds, VT:30; VT:251-272).
 // - a lift more than 40 ms after the last event has no velocity (PV:110-114), nor has a fit
 //   that gives no number (VT:309-310).
+// Flutter's own tracker, of the drags of its Material library (flutter 3.47.9:
+// gestures/velocity_tracker.dart:140-262 with gestures/lsq_solver.dart), is the same fit over
+// the same samples: the last 20, 100 ms, 40 ms, at least three, by the same QR decomposition.
+// It computes in doubles, and a fit without a solution gives no velocity there. For the series
+// of the tests this estimator gives its numbers to five digits (800.000 there, 799.991 here);
+// the Material 3 level of a component uses it so, fed as the source's drag feeds its tracker
+// (pointervelocity.h, ReleaseVelocity.Flutter).
+//
 // Positions are logical pixels at times in whole milliseconds of the events, the velocity is
 // in logical pixels a second. It is not clamped here: who asks clamps to the fastest fling, as
 // Compose's drag does (VT:303-315 with the maximumFlingVelocity it is given).
@@ -56,6 +64,11 @@ public:
     void move(qint64 milliseconds, double position);
     // The velocity at a lift at the time, in positions a second; 0 without one
     double release(qint64 milliseconds) const;
+    // How far the pointer went within the samples that count for that velocity, from the
+    // oldest of them to the newest; 0 for a pointer that stopped before the lift. The
+    // source's drag takes no velocity from a way that is too short (pointervelocity.h,
+    // ReleaseVelocity.Flutter).
+    double releaseOffset(qint64 milliseconds) const;
 
     // AssumePointerMoveStoppedMilliseconds, HistorySize, HorizonMilliseconds (VT:30, 31, 34)
     // and the least number of samples of Lsq2 (VT:182)
@@ -70,6 +83,11 @@ private:
         qint64 time;
         float position;
     };
+
+    // The samples that count at a lift, from the newest back, as arrays of the fit; their
+    // number
+    template <typename Rows>
+    int collect(qint64 milliseconds, Rows &positions, Rows &times) const;
 
     // the newest last
     QList<Sample> m_samples;

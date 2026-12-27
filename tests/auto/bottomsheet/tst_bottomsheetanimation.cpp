@@ -38,6 +38,8 @@ private slots:
     void closingAfterASplit();
     void openedWhileClosing();
     void dragWhileOpening();
+    void releasedByItsVelocity_data();
+    void releasedByItsVelocity();
     void dismissForAssistiveTechnology();
 };
 
@@ -316,6 +318,65 @@ void tst_BottomSheetAnimation::dragWhileOpening()
     scene.step(0);
     scene.step(BottomSheetMotion::exitDuration);
     QCOMPARE(sheet->property("visible").toBool(), false);
+}
+
+void tst_BottomSheetAnimation::releasedByItsVelocity_data()
+{
+    // the way of the pointer in each step of 10 ms, of which the first begins the drag and
+    // is not counted; the wait before the lift; how far the sheet is down then, of its 200
+    QTest::addColumn<QList<int>>("steps");
+    QTest::addColumn<int>("rest");
+    QTest::addColumn<qreal>("moved");
+    QTest::addColumn<bool>("closes");
+    // 800 a second: above the half, and faster than 700
+    QTest::newRow("800 a second downwards") << QList<int> { 8, 8, 8, 8, 8, 8, 8, 8, 8, 8 } << 0
+                                            << 72.0 << true;
+    // faster and faster, 700 a second in the last step and more at the lift by the fit
+    QTest::newRow("faster and faster downwards") << QList<int> { 2, 2, 3, 4, 5, 6, 7 } << 0
+                                                 << 27.0 << true;
+    // 600 a second: the place decides, above the half
+    QTest::newRow("600 a second downwards") << QList<int> { 6, 6, 6, 6, 6, 6, 6, 6, 6, 6 } << 0
+                                            << 54.0 << false;
+    // back up at 1000 a second: the place decides, above the half
+    QTest::newRow("upwards, above the half")
+            << QList<int> { 30, 30, 30, -10, -10 } << 0 << 40.0 << false;
+    // below the half, also when it was thrown upwards
+    QTest::newRow("upwards, below the half")
+            << QList<int> { 40, 50, 40, 40, -10, -10 } << 0 << 110.0 << true;
+    // 1500 a second and a rest of 60 ms: no velocity (flutter:
+    // gestures/velocity_tracker.dart:173-180), above the half
+    QTest::newRow("a rest before the lift") << QList<int> { 15, 15, 15, 15 } << 60 << 45.0
+                                            << false;
+}
+
+// The end of a drag closes the sheet when the pointer went down faster than 700 a second,
+// otherwise the place decides (bottom_sheet.dart:330-345). The velocity is that of the
+// source's tracker, a fit over the last events (gesture/pointervelocity.h,
+// ReleaseVelocity.Flutter), not Qt's estimate, which is 0.7 of the last step's.
+void tst_BottomSheetAnimation::releasedByItsVelocity()
+{
+    QFETCH(QList<int>, steps);
+    QFETCH(int, rest);
+    QFETCH(qreal, moved);
+    QFETCH(bool, closes);
+    SteppedScene scene(::scene());
+    QVERIFY(scene.isValid());
+    QObject *sheet = sheetOf(scene);
+    openFully(scene);
+    QWindow *window = scene.root()->window();
+    int y = 500;
+    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, QPoint(180, y));
+    for (int step : steps)
+        QTest::mouseMove(window, QPoint(180, y += step), 10);
+    scene.step(0);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(topOf(sheet), 440.0 + moved);
+    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, QPoint(180, y), rest);
+    scene.step(0);
+    scene.step(BottomSheetMotion::enterDuration);
+    QCOMPARE(sheet->property("visible").toBool(), !closes);
+    if (!closes)
+        QCOMPARE(topOf(sheet), 440.0);
 }
 
 // The drag handle is a button named "Dismiss" whose press action closes the sheet

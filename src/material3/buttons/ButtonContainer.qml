@@ -60,7 +60,7 @@ import Material3
 //   that differs from the one the container showed last, or a single corner with a radius
 //   of its own, is the app's (or that of a control which sets them where it declares its
 //   container), and stays. Nothing moves the shape of such a button, and its state layers
-//   have its corners.
+//   have its corners. Who gives them back resets the four corners and calls retakeShape().
 // - A FilledButton or an OutlinedButton of Material 3 Expressive that is checkable is a
 //   toggle button (toggles). What tells assistive technology so (ButtonToggle) is made when
 //   such a button is first checkable; with Theme.Material3 a checkable button is what Qt
@@ -202,6 +202,17 @@ Rectangle {
                 shape: root.radius
             }) as ButtonShapeMotion;
         root.shapeMotion.shape = shape;
+    }
+
+    // The corners are the container's own again, after somebody else had set them (a
+    // connected MaterialButtonGroup): it shows the shape of its state at
+    // once, and what moved its shape before is gone, since it knows an older shape
+    function retakeShape(): void {
+        if (root.shapeMotion !== null) {
+            root.shapeMotion.destroy();
+            root.shapeMotion = null;
+        }
+        root.show(root.shape);
     }
 
     onNeedsOutlineChanged: root.makeNeeded()

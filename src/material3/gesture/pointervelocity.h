@@ -122,6 +122,21 @@ private:
 // tracker chooses whose velocity it is: ReleaseVelocity.Android, PointerVelocity, unless it is
 // set otherwise, or ReleaseVelocity.Compose, ComposeVelocity (composevelocity.h), the tracker of
 // Jetpack Compose's own drags, for what a component of Material 3 Expressive hands a spring.
+// ReleaseVelocity.Flutter is the velocity of a drag's end as the drag recognizer of the
+// Flutter framework tells it, for the Material 3 level of a component that is ported from the
+// Material library (flutter 3.47.9: gestures/monodrag.dart, gestures/velocity_tracker.dart).
+// Its tracker is the fit of Compose's (composevelocity.h says how near), so the estimator is
+// that one; what differs is what it is fed and what counts:
+// - every event of the press is fed, from the press on, also before the drag begins
+//   (monodrag.dart:656-666), where Compose's drag leaves out what came before its begin;
+// - the velocity counts only as a fling: faster than 50 a second, and further than the hit
+//   slop of the device, 1 with a mouse and 18 with a finger or a pen, within the samples of
+//   the fit; otherwise there is none (monodrag.dart:942-947 with gestures/constants.dart:90,
+//   65, 103, and gestures/events.dart:2552-2563). It is at most 8000 a second
+//   (monodrag.dart:954-955, constants.dart:95).
+// On every platform: the trackers of iOS and macOS that the framework has are those of its
+// scroll views (flutter 3.47.9: widgets/scroll_configuration.dart:213-229), and a drag that is
+// no scroll view's has VelocityTracker.withKind (monodrag.dart:95-96).
 // Only the one that is chosen is fed. One that is chosen while a press is followed leaves that
 // press: its release has no velocity.
 //
@@ -148,7 +163,7 @@ class ReleaseVelocity : public QObject
     QML_ELEMENT
 
 public:
-    enum Tracker { Android, Compose };
+    enum Tracker { Android, Compose, Flutter };
     Q_ENUM(Tracker)
 
     explicit ReleaseVelocity(QObject *parent = nullptr);
@@ -179,6 +194,7 @@ private:
     void watchWindow();
     void releaseUnfollowed(const QPointerEvent *event);
     void setVelocity(qreal x, qreal y);
+    double flutterFling(const ComposeVelocity &tracker, qint64 time) const;
 
     QPointer<QQuickItem> m_item;
     QPointer<QQuickWindow> m_window;

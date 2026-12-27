@@ -9,14 +9,18 @@
 # Expressive have per size and shape, ExpressiveIconButton (expressiveiconbutton.h), the
 # same of an IconButton per size, width and shape, ButtonShapeMotion
 # (buttonshapemotion.h), the shape of a container on its way, with the rules as functions,
-# ButtonToggle, what a toggle button tells assistive technology, and ButtonParts, the
-# components of what a container makes when it is first needed.
+# CornerShapeMotion (cornershapemotion.h), a shape of four corners on its way as Compose
+# Material 3 moves the shape of a toggle button, for the buttons of a connected
+# MaterialButtonGroup and of a SplitButton, ButtonToggle, what a toggle button tells assistive
+# technology, and ButtonParts, the components of what a container makes when it is first
+# needed.
 material3_add_part(
     SOURCES
         buttonsizevariant.h buttonshapevariant.h
         iconbuttonwidthvariant.h
         expressivelabelbutton.h expressiveiconbutton.h
         buttonshapemotion.h buttonshapemotion.cpp
+        cornershapemotion.h cornershapemotion.cpp
     QML_FILES
         TextButton.qml
         FilledButton.qml

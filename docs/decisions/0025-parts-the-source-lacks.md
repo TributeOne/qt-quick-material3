@@ -60,6 +60,18 @@ specification's measurements are the only numbers there are.
   Qt's names for what the template has, parts as `<part>Item` properties. A file named like a
   type of `QtQuick.Templates` is not used for it: that would style a control of Qt that has
   no counterpart in any of the origins.
+
+  Corrected 2026-12-27: where the origin's class has the name of a type of Qt Quick Controls
+  that is another thing, the component takes that name with `Material` before it. So far
+  that is the button group of Compose Material 3, `ButtonGroup`
+  ([0032](0032-material-3-expressive-as-a-second-level.md)), which is `MaterialButtonGroup`:
+  Qt's `ButtonGroup` is the group of buttons of which one is checked, which apps of the style
+  use with its radio buttons. A type of the module named like it would take its place in
+  every file that imports both, and a file of the style named like a type of
+  `QtQuick.Templates` is what the sentence above rules out. The attached type of the group's
+  children is `ButtonGroupItem`, as the origin calls a child of its group
+  (`ButtonGroup.kt:1061`) and as `TabPage` is the attached type of the pages of a
+  `TabBarView`.
 - **Source references.**
   - A value of the Android library is written with the library's short name and the path
     below its root: `mdc-android: lib/java/com/google/android/material/listitem/ListItemLayout.java:212`,

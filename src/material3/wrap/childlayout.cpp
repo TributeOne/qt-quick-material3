@@ -46,7 +46,7 @@ void ChildLayout::arrangeOnce()
     if (isVisible()) {
         m_hidden.clear();
         for (const QQuickItem *child : children) {
-            if (!child->isVisible())
+            if (!child->isVisible() && !isHiddenByLayout(child))
                 m_hidden.insert(child);
         }
     }

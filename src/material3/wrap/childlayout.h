@@ -34,6 +34,13 @@ public:
 protected:
     // Places the children that are shown and sets the implicit size
     virtual void arrange(const QList<QQuickItem *> &children) = 0;
+    // Whether the layout itself has hidden the child, for want of room: such a child is still
+    // given to arrange(), which may show it again (a MaterialButtonGroup does that)
+    virtual bool isHiddenByLayout(const QQuickItem *child) const
+    {
+        Q_UNUSED(child)
+        return false;
+    }
 
     void componentComplete() override;
     void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;

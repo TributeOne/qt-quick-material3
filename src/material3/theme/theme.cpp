@@ -143,7 +143,7 @@ bool Theme::Inputs::operator==(const Inputs &other) const
             && selectionLook == other.selectionLook
             && selectionShare == other.selectionShare && selectionMenu == other.selectionMenu
             && selectionLoupe == other.selectionLoupe && styleVariant == other.styleVariant
-            && motionScheme == other.motionScheme;
+            && motionScheme == other.motionScheme && motionSchemeSet == other.motionSchemeSet;
 }
 
 bool Theme::Inputs::resolvesAs(const Inputs &other) const
@@ -300,6 +300,7 @@ void Theme::setMotionScheme(MotionScheme motionScheme)
 {
     Inputs inputs = m_inputs;
     inputs.motionScheme = motionScheme;
+    inputs.motionSchemeSet = true;
     setExplicit(MotionSchemeInput, inputs);
 }
 
@@ -624,8 +625,10 @@ Theme::Inputs Theme::inheritedInputs(const Theme *parent) const
         inputs.selectionLoupe = m_inputs.selectionLoupe;
     if (m_explicit & StyleVariantInput)
         inputs.styleVariant = m_inputs.styleVariant;
-    if (m_explicit & MotionSchemeInput)
+    if (m_explicit & MotionSchemeInput) {
         inputs.motionScheme = m_inputs.motionScheme;
+        inputs.motionSchemeSet = true;
+    }
     return inputs;
 }
 

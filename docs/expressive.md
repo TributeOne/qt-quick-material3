@@ -14,7 +14,7 @@ origin, and what is open is in the table
 
 | Part | State |
 |---|---|
-| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](components.md#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" below this table, which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](components.md#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
+| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](components.md#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `MaterialButtonGroup`, the button group of that level, standard and connected, and `SplitButton`, its split button, are from Compose Material 3, which alone has them, and are the same in both levels too. `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" below this table, which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](components.md#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
 
 - **Motion by springs with Material 3 Expressive:** under `Theme.styleVariant:
   Theme.Material3Expressive` a component moves by springs where Material 3 has a duration
@@ -37,7 +37,11 @@ origin, and what is open is in the table
   tooltip, where the original's menu grows from a corner, its snack bar rises and its
   tooltip only fades), the spring takes the original's number that does the same work, and
   what Compose moves that the original's component does not have is not ported; each entry
-  says which. A number that the original's geometry cannot show beyond its end is kept in
+  says which. A component that Material 3 Expressive brought and that has no form without a
+  spring, `MaterialButtonGroup` or `SplitButton`, is the same in both levels and moves by the
+  spring of `Theme.motionScheme` in both; with `Theme.Material3` and no scheme set by an app
+  that is the standard scheme, as in the plain theme of Compose Material 3
+  (`MaterialTheme.kt:178, 257`). A number that the original's geometry cannot show beyond its end is kept in
   range there, so a spring of the expressive scheme is not seen beyond it. The level and the
   scheme are read when a way begins, so a change of either holds from the next way on. A
   way that began with springs ends with them: when the level goes back to Material 3 while
@@ -131,7 +135,8 @@ component (`tools/expressive_coverage/check_coverage.py`).
 | `appbar` | open | Compose Material 3 moves the container color of its bar under a list that scrolls, and the snap of a collapsing bar, by its motion scheme; the style's `AppBar` has neither. `BackButton` and `CloseButton` follow the theme as the `IconButton`s they are | |
 | `bottomappbar` | open | As `appbar`: what Compose moves of a bar under a list that scrolls, the style's `BottomAppBar` does not have | |
 | `bottomsheet` | ported | Compose Material 3: the modal `BottomSheet` rises, sinks and settles by springs, with its scrim | `StandardBottomSheet`: Compose's sheet of a scaffold shows, hides and settles by springs, which would replace the physics of the framework's widget that moves it. Compose's partially expanded sheet and its predictive back |
-| `buttons` | ported | `material_ui`: `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` in its four kinds and `FloatingActionButton` in its four types (regular, small, large, extended) | `ElevatedButton`, which the original has with Expressive defaults: the style has none in either level |
+| `buttongroup` | ported | Compose Material 3: `MaterialButtonGroup`, its `ButtonGroup`, standard and connected, with the overflow into a menu; the original has none. The same in both levels | `horizontalArrangement` but for its spacing; a menu entry and an overflow indicator of an app's own; its scenes for the comparison with the running original |
+| `buttons` | ported | `material_ui`: `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` in its four kinds and `FloatingActionButton` in its four types (regular, small, large, extended). The toggle button of that level is the original's checkable `FilledButton` and `OutlinedButton`: Compose's `ToggleButton` is the same thing, with the same tokens | `ElevatedButton`, which the original has with Expressive defaults, and with it the elevated toggle button: the style has none in either level |
 | `card` | no difference | Compose moves nothing of it by its motion scheme | |
 | `checkbox` | ported | Compose Material 3: the mark and the colors by springs | The bending of the check into the dash |
 | `chip` | ported | Compose Material 3: the two rooms of a `FilterChip` and what is in them by springs | The shapes of the second form of Compose's filter chip, which change when it is pressed or selected: its springs are marked there as to be replaced |
@@ -156,6 +161,7 @@ component (`tools/expressive_coverage/check_coverage.py`).
 | `sidesheet` | open | From Material's Android library (decision 0025); neither the original nor Compose Material 3 has a side sheet, so its springs have no origin yet, and it moves as with Material 3 | |
 | `slider` | no difference | Compose moves it without its motion scheme: the thumb and the track follow the value at once | |
 | `snackbar` | ported | Compose Material 3: the rise and the opacity of a `SnackBar` by springs | The scale of the bar as a scale |
+| `splitbutton` | ported | Compose Material 3: `SplitButton`, its `SplitButtonLayout` with the leading and the trailing button of `SplitButtonDefaults` in their four kinds and five sizes; the original has none. The same in both levels | A content of an app's own in the two buttons; shapes, colors, elevation, border and paddings as arguments of each button; its scenes for the comparison with the running original |
 | `swipeablelistitem` | no difference | Its origin, Material's Android library, has no Expressive form of it. The `IconButton`s of a `ListItemRevealLayout` take the shapes and the colors of the level | |
 | `switch` | ported | Compose Material 3: the thumb's place and size by a spring | |
 | `tabs` | ported | Compose Material 3: the indicator, the colors and the scrolling of a `TabBar` by springs. The pages of a `TabBarView` keep their time: Compose's tab row has none | |
@@ -174,8 +180,7 @@ Not components: `accessibility`, `color`, `density`, `elevation`, `gesture`, `ic
 `typography`, `viewinsets`, `warmup`.
 
 Open without a part, because the style does not have the component at all: from Compose
-Material 3 the button group, the split button, the toggle button as a component of its own, the menu of
-a floating action button, the toolbars, the wavy progress indicators and the new corner
+Material 3 the menu of a floating action button, the toolbars, the wavy progress indicators and the new corner
 shapes and sizes of that level, of which the original has none yet: its Expressive defaults
 write out no corner size beyond the scale of `Shapes`. (The shapes that are no rounded
 rectangles, `MaterialShapes`, are the part `polygon`.) Each enters as decision 0032 says: from the

@@ -25,6 +25,8 @@ private slots:
     void movesBeforeTheDragAreNotFed();
     void pressThatBecomesNoDragHasNoVelocity();
     void androidsTrackerHasEveryMove();
+    void fluttersTracker_data();
+    void fluttersTracker();
     void noVelocityOfAnEarlierReleaseAfterATouchpadPan();
 };
 
@@ -69,9 +71,9 @@ void tst_VerticalDrag::movesBeforeTheDragAreNotFed_data()
     QTest::addColumn<Samples>("moves");
     QTest::addColumn<float>("expected");
     // Sideways first, by a little, which begins no drag up and down, then downwards. (Qt's
-    // handler begins a drag along one axis only when the way goes mostly along it.) Fed: the press at
-    // (0, 100) and (40, 110), (48, 125), (56, 145). With the four moves at 100 between them
-    // the fit would give 2313.99194.
+    // handler begins a drag along one axis only when the way goes mostly along it.) Fed: the
+    // press at (0, 100) and (40, 110), (48, 125), (56, 145). With the four moves at 100
+    // between them the fit would give 2313.99194.
     QTest::newRow("sideways, then a flick")
             << Samples { { 8, 101, 100 }, { 8, 102, 100 }, { 8, 103, 100 }, { 8, 104, 100 },
                          { 8, 104, 110 }, { 8, 104, 125 }, { 8, 104, 145 } }
@@ -143,6 +145,66 @@ void tst_VerticalDrag::androidsTrackerHasEveryMove()
         tracker.move(time += move.delay, move.y);
     QCOMPARE(drag->property("trackedVelocity").toDouble(), tracker.release(time));
     QVERIFY(tracker.release(time) > 1000.0);
+}
+
+void tst_VerticalDrag::fluttersTracker_data()
+{
+    QTest::addColumn<Samples>("moves");
+    QTest::addColumn<int>("liftDelay");
+    QTest::addColumn<float>("expected");
+    // Every move from the press on is fed (flutter: gestures/monodrag.dart:656-666), also
+    // those before the drag: the numbers that Compose's feeding does not give
+    QTest::newRow("sideways, then a flick")
+            << Samples { { 8, 101, 100 }, { 8, 102, 100 }, { 8, 103, 100 }, { 8, 104, 100 },
+                         { 8, 104, 110 }, { 8, 104, 125 }, { 8, 104, 145 } }
+            << 0 << 2313.99194f;
+    QTest::newRow("a long wait sideways, then a flick")
+            << Samples { { 20, 101, 100 }, { 20, 102, 100 }, { 20, 103, 100 }, { 20, 104, 100 },
+                         { 20, 104, 112 }, { 8, 104, 130 },  { 8, 104, 154 } }
+            << 0 << 1591.65344f;
+    QTest::newRow("800 a second")
+            << Samples { { 10, 100, 108 }, { 10, 100, 116 }, { 10, 100, 124 }, { 10, 100, 132 },
+                         { 10, 100, 140 }, { 10, 100, 148 }, { 10, 100, 156 }, { 10, 100, 164 } }
+            << 0 << 799.991455f;
+    // fewer than three samples (flutter: gestures/velocity_tracker.dart:147, 220)
+    QTest::newRow("two samples") << Samples { { 10, 100, 130 } } << 0 << 0.0f;
+    // no fling: not faster than 50 a second, 40 here (flutter: gestures/monodrag.dart:942-947,
+    // gestures/constants.dart:90)
+    QTest::newRow("slower than a fling")
+            << Samples { { 25, 100, 101 }, { 25, 100, 102 }, { 25, 100, 103 }, { 25, 100, 104 } }
+            << 0 << 0.0f;
+    // no fling: no further than the hit slop of a mouse, 1, within the samples that count
+    // (gestures/constants.dart:103); 100 a second
+    QTest::newRow("no further than the slop")
+            << Samples { { 5, 100, 100 }, { 5, 100, 101 } } << 0 << 0.0f;
+    // at most 8000 a second (gestures/constants.dart:95, monodrag.dart:954-955); 9000 here
+    QTest::newRow("faster than the fastest fling")
+            << Samples { { 10, 100, 190 }, { 10, 100, 280 }, { 10, 100, 370 } } << 0 << 8000.0f;
+    // a rest of more than 40 ms before the lift (velocity_tracker.dart:173-180)
+    QTest::newRow("a rest before the lift")
+            << Samples { { 10, 100, 108 }, { 10, 100, 116 }, { 10, 100, 124 }, { 10, 100, 132 } }
+            << 41 << 0.0f;
+}
+
+// tracker: ReleaseVelocity.Flutter, the velocity of a drag's end as the source's drag
+// recognizer tells it: its tracker (flutter: gestures/velocity_tracker.dart), which is the
+// fit of Compose's in doubles, fed every event of the press, and none for what it does not
+// count as a fling. The numbers expected are those of the same fit in single precision,
+// which the estimator of this part computes in (composevelocity.h); the source's own, from a
+// probe with its solver, differ in the sixth digit (2313.98810, 1591.65121, 800.000000).
+void tst_VerticalDrag::fluttersTracker()
+{
+    QFETCH(Samples, moves);
+    QFETCH(int, liftDelay);
+    QFETCH(float, expected);
+    SteppedScene stepped(scene("tracker: ReleaseVelocity.Flutter"));
+    QVERIFY(stepped.isValid());
+    QQuickItem *drag = stepped.find(QStringLiteral("drag"));
+    QVERIFY(drag);
+    play(stepped.root()->window(), moves, liftDelay);
+    SKIP_IF_ACTIVATION_LOST(stepped);
+    const double velocity = drag->property("trackedVelocity").toDouble();
+    QVERIFY2(float(velocity) == expected, qPrintable(QString::number(velocity, 'g', 10)));
 }
 
 // Two fingers on a touchpad are no press that the tracker follows: after such a pan the

@@ -152,6 +152,18 @@ public:
             return std::nullopt;
         return spring(*scheme, role);
     }
+
+    // For a component that has no form without springs, one that Material 3 Expressive
+    // brought and that looks and moves the same in both levels (a MaterialButtonGroup, a
+    // SplitButton): the motion scheme of the theme around the object, found as above. With
+    // Material 3 Expressive it is Theme.motionScheme, as for every component of that level.
+    // With Material 3 it is Theme.motionScheme where an app has set it, on that theme or on
+    // one it inherits from, and the standard scheme where nobody has: the origin of these
+    // components, Compose Material 3, gives its plain theme the standard scheme and only its
+    // expressive theme the expressive one (compose material3: MaterialTheme.kt:178, 257),
+    // where Theme.motionScheme has one default for both levels. An object that no theme is
+    // around is in the default theme. Asked when a way begins.
+    static Theme::MotionScheme motionScheme(const QObject *object);
 };
 
 } // namespace Material3

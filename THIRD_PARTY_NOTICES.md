@@ -694,7 +694,8 @@ from Material's library for Jetpack Compose, Compose Material 3
 https://maven.google.com), at the version written down in `cmake/SourcePin.cmake`
 ([decision 0032](docs/decisions/0032-material-3-expressive-as-a-second-level.md)). So far that
 is which spring of a motion scheme moves which part of a component, what such a part moves
-between and where it is kept in range, re-implemented in C++ and QML; the numbers of the
+between and where it is kept in range, and a component that the Material library of Flutter
+does not have at all, the button group and the split button, re-implemented in C++ and QML; the numbers of the
 springs are those of the Material library of Flutter. The following files are derived from it
 and carry a header saying so, with the copyright lines of the library's files they come from,
 below `commonMain/androidx/compose/material3/` of its sources jar:
@@ -743,6 +744,54 @@ below `commonMain/androidx/compose/material3/` of its sources jar:
   fade of a list tile's text colors, from `ListItem.kt`, "Copyright 2022 The Android
   Open Source Project"
 
+- `src/material3/buttongroup/buttongroupmeasure.h`,
+  `src/material3/buttongroup/buttongroupmeasure.cpp`: the measure policy of the button group
+  and the pressed animation of its children, from `ButtonGroup.kt`, "Copyright 2024 The
+  Android Open Source Project"
+- `src/material3/buttongroup/buttongrouplayout.h`,
+  `src/material3/buttongroup/buttongrouplayout.cpp`: the button group, the scope of its
+  children and the shapes of a connected group, from `ButtonGroup.kt` and `ToggleButton.kt`,
+  both "Copyright 2024 The Android Open Source Project", and
+  `tokens/ConnectedButtonGroupSmallTokens.kt`, "Copyright 2025 The Android Open Source
+  Project"
+- `src/material3/buttongroup/MaterialButtonGroup.qml`: the defaults of the button group and
+  its overflow indicator, from `ButtonGroup.kt` and `tokens/ButtonGroupSmallTokens.kt`, both
+  "Copyright 2024 The Android Open Source Project", and
+  `tokens/ConnectedButtonGroupSmallTokens.kt`, "Copyright 2025 The Android Open Source
+  Project"
+- `src/material3/splitbutton/SplitButton.qml`: the layout of the split button, from
+  `SplitButton.kt`, "Copyright 2024 The Android Open Source Project"
+- `src/material3/splitbutton/SplitButtonPart.qml`: the leading and the trailing button of the
+  split button, from `SplitButton.kt`, "Copyright 2024 The Android Open Source Project", and
+  the colors, the elevations and the outline of its buttons, from `Button.kt` and the tokens
+  it reads (`tokens/FilledButtonTokens.kt`, `tokens/FilledTonalButtonTokens.kt`,
+  `tokens/ElevatedButtonTokens.kt`, `tokens/OutlinedButtonTokens.kt`,
+  `tokens/ElevationTokens.kt`), "Copyright 2021 The Android Open Source Project"
+- `src/material3/splitbutton/splitbuttondefaults.h`: the numbers of a split button per size,
+  from `SplitButton.kt`, "Copyright 2024 The Android Open Source Project", its tokens
+  (`tokens/SplitButtonXSmallTokens.kt`, `tokens/SplitButtonSmallTokens.kt`,
+  `tokens/SplitButtonMediumTokens.kt`, `tokens/SplitButtonLargeTokens.kt`,
+  `tokens/SplitButtonXLargeTokens.kt`), "Copyright 2025 The Android Open Source Project",
+  and `Button.kt`, "Copyright 2021 The Android Open Source Project"
+- `src/material3/splitbutton/splitbuttonshape.h`,
+  `src/material3/splitbutton/splitbuttonshape.cpp`: the shapes of the two buttons, from
+  `SplitButton.kt`, and the optical offset of their content, from
+  `HorizontalCenterOptically.kt` and `internal/AnimatedShape.kt`, all "Copyright 2024 The
+  Android Open Source Project"
+- `src/material3/buttons/cornershapemotion.h`, `src/material3/buttons/cornershapemotion.cpp`:
+  a shape of four corners on its way from one to the next, from `internal/AnimatedShape.kt`,
+  "Copyright 2024 The Android Open Source Project"
+
+What the shapes of that library's buttons inherit from Compose Foundation, at the version
+the library requires, written down in `cmake/SourcePin.cmake`: the corner sizes of a rounded
+rectangle, what lies between two of them and how its corners fit into a box, re-implemented
+in `src/material3/buttons/cornershapemotion.h` and
+`src/material3/buttons/cornershapemotion.cpp`.
+`commonMain/androidx/compose/foundation/shape/CornerSize.kt`,
+`commonMain/androidx/compose/foundation/shape/RoundedCornerShape.kt` and
+`commonMain/androidx/compose/foundation/shape/CornerBasedShape.kt`: "Copyright 2020 The
+Android Open Source Project".
+
 What the bottom sheet of that library inherits from Compose Foundation
 (androidx.compose.foundation:foundation, from the same repository), at the version the library
 requires, written down in `cmake/SourcePin.cmake`: what the anchors of a sheet do with a drag,
@@ -779,7 +828,7 @@ re-implemented in `src/material3/chip/chipmotion.h` and `src/material3/chip/chip
 `commonMain/androidx/compose/animation/EnterExitTransition.kt`: "Copyright 2020 The Android
 Open Source Project".
 
-All four are distributed under the Apache License, Version 2.0 (the text above). None has a
+All of them are distributed under the Apache License, Version 2.0 (the text above). None has a
 NOTICE file: the sources jar and the Android archive of each carry only the Apache License
 2.0, as `META-INF/androidx/compose/<library>/<library>/LICENSE.txt`.
 

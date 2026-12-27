@@ -99,14 +99,13 @@ void ComposeVelocity::move(qint64 milliseconds, double position)
     m_last = milliseconds; // PV:115
 }
 
-double ComposeVelocity::release(qint64 milliseconds) const
+template <typename Rows>
+int ComposeVelocity::collect(qint64 milliseconds, Rows &positions, Rows &times) const
 {
     // the pointer stopped before it was lifted (PV:110-114)
     if (m_samples.isEmpty() || milliseconds - m_last > stoppedTime)
-        return 0.0;
+        return 0;
     // calculateVelocity (VT:239-283): from the newest back while the motion is one
-    Row positions {};
-    Row times {};
     int count = 0;
     const Sample &newest = m_samples.constLast();
     const Sample *previous = &newest;
@@ -121,6 +120,14 @@ double ComposeVelocity::release(qint64 milliseconds) const
         times[count] = -age;
         ++count;
     }
+    return count;
+}
+
+double ComposeVelocity::release(qint64 milliseconds) const
+{
+    Row positions {};
+    Row times {};
+    const int count = collect(milliseconds, positions, times);
     if (count < minSampleSize)
         return 0.0;
     // a position a millisecond, times 1000 (VT:274-283)
@@ -129,6 +136,18 @@ double ComposeVelocity::release(qint64 milliseconds) const
     if (std::isnan(velocity))
         return 0.0;
     return double(velocity);
+}
+
+// VelocityEstimate.offset of the source's tracker (flutter 3.47.9:
+// gestures/velocity_tracker.dart:232, 244): the newest sample less the oldest that counts
+double ComposeVelocity::releaseOffset(qint64 milliseconds) const
+{
+    Row positions {};
+    Row times {};
+    const int count = collect(milliseconds, positions, times);
+    if (count == 0)
+        return 0.0;
+    return double(positions[0]) - double(positions[count - 1]);
 }
 
 } // namespace Material3

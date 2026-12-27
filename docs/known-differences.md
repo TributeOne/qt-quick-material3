@@ -139,6 +139,32 @@ Each is stated where the code is, with its sources; the file is named here.
   Qt Quick Controls makes of it, a check box for assistive technology when it is made
   checkable: the source's Material 3 buttons have no toggle form to see, and its
   `TextButton` cannot be a toggle button.
+- **The toggle button of Material 3 Expressive is the original's**, a checkable `FilledButton`
+  or `OutlinedButton`, also where Compose Material 3, which has it as a component of its own,
+  does otherwise: its shape goes to the next over 200 ms and not by a spring, its disabled
+  label is `onSurface` and not `onSurfaceVariant`, it has no shadow under a mouse, it is at
+  least 64 wide, and it is a button that is selected, not a check box. See "The toggle button
+  of Material 3 Expressive" under [Components](components.md#components).
+- **`MaterialButtonGroup`** is from Compose Material 3; what is otherwise than there is under
+  [Button group](components.md#button-group): no rounding to whole device pixels, the moment
+  a child that was let go early turns round, the default of `animateWidth`, the buttons'
+  paddings, and what of the overflow is not ported. A checkable button in a connected group
+  is at least 64 wide, as every toggle button of the style, where Compose's has no least
+  width. The buttons of a connected group of which one is checked stay buttons that are
+  selected; Compose's samples give them the role of a radio button.
+- **`SplitButton`** is from Compose Material 3; what is otherwise than there is under
+  [Split button](components.md#split-button): a label and icons in the place of any content,
+  one size value, the times of the shadow and of the content's color, no rounding to whole
+  device pixels. Its two buttons are enabled or disabled together, where each of Compose's
+  has its own `enabled`. The shadow of the elevated kind is the style's `ElevationShadow`
+  for Compose's elevations of 1 and 3, so the original's shadow and not Android's.
+- **The motion scheme of a theme that sets none:** `Theme.motionScheme` is
+  `Theme.ExpressiveMotion` by default in both levels. Compose Material 3 gives its plain theme
+  the standard scheme and only its expressive theme the expressive one. So a
+  `MaterialButtonGroup` and a `SplitButton`, which move by the scheme in both levels, have the
+  standard scheme under `Theme.Material3` where no app has set `Theme.motionScheme`, though
+  the property reads `Theme.ExpressiveMotion` there; a scheme that is set holds in both
+  levels.
 - **The pressed shape and the keyboard:** the source holds the pressed state of a button for
   100 ms when Space, Return or Enter activate it, so its Expressive button goes towards the
   pressed shape for 100 ms and back. Here Return and Enter click without a pressed state,
@@ -468,9 +494,8 @@ Each is stated where the code is, with its sources; the file is named here.
     drag while it opens, also one that is opened again while it closes, which Compose's
     takes. A sheet that is thrown down is closed, and lets the pointer through, when it has
     reached the edge and its scrim has gone, where Compose dismisses the sheet at the edge
-    and the scrim with it. A sheet whose level changes to Material 3 Expressive while it is
-    shown has Qt's estimate of the velocity at its next release, and the tracker's from its
-    next showing on. Compose's partially expanded sheet and its predictive back are not
+    and the scrim with it. A sheet whose level changes while the pointer holds it has no
+    velocity at that release. Compose's partially expanded sheet and its predictive back are not
     ported.
   - `StandardBottomSheet` and `DraggableScrollableSheet` move as with Material 3: the sheet
     is the framework's widget with its own physics, and Compose's sheet of a scaffold
@@ -523,7 +548,9 @@ Each is stated where the code is, with its sources; the file is named here.
     does not hand on. A sheet below its half that is swiped upwards closes, by the
     original's rule (`bottom_sheet.dart:330-345`), where Compose opens it.
 - **BottomSheet:** as wide as the room whatever its content; the velocity at the end of a
-  drag is Qt's estimate (with Material 3 Expressive that of Compose's tracker); it closes where material_ui asks a `PopScope` first; no
+  drag is fitted as the original fits it (with Material 3 Expressive as Compose does), in
+  single precision and from Qt's events, without the samples a platform batches between
+  two of them; it closes where material_ui asks a `PopScope` first; no
   coupling with a `DraggableScrollableSheet` inside it, no shape, elevation or animation
   style (`BottomSheet.qml`).
 - **StandardBottomSheet:** as wide as the room whatever its content; the page gives it its

@@ -48,7 +48,9 @@ import Material3
 //   (the source takes the velocity as 0 below 50 px/s or after less than the slop, flutter:
 //   gestures/monodrag.dart:942-947); a finger that rests before it lifts keeps the velocity
 //   of its last move. With tracked it is that of ReleaseVelocity
-//   (gesture/pointervelocity.h), none after a rest of 40 ms.
+//   (gesture/pointervelocity.h), none after a rest of 40 ms. With watching and the tracker
+//   ReleaseVelocity.Flutter, trackedVelocity is the source's own, which the modal
+//   BottomSheet takes.
 // - The slop of a finger, a pen and two fingers on a touchpad is kTouchSlop, 18 px, on
 //   every device. A recognizer of the source that is given the gesture settings of the
 //   device, as the Scrollable's is (flutter: widgets/scrollable.dart:671, 806), takes the

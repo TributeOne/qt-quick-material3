@@ -16,6 +16,7 @@
 #include <QtGui/QMouseEvent>
 #include <QtGui/QPointerEvent>
 
+#include <algorithm>
 #include <cmath>
 
 namespace Material3 {
@@ -158,6 +159,23 @@ void ReleaseVelocity::startDrag()
     }
 }
 
+// considerFling of a drag along one axis (flutter 3.47.9: gestures/monodrag.dart:942-962)
+double ReleaseVelocity::flutterFling(const ComposeVelocity &tracker, qint64 time) const
+{
+    // kMinFlingVelocity, kMaxFlingVelocity (gestures/constants.dart:90, 95), and
+    // computeHitSlop: kPrecisePointerHitSlop for a mouse, kTouchSlop otherwise
+    // (gestures/events.dart:2552-2563, constants.dart:103, 65)
+    static constexpr double minVelocity = 50.0;
+    static constexpr double maxVelocity = 8000.0;
+    const double minDistance = m_mouse ? 1.0 : 18.0;
+    const double velocity = tracker.release(time);
+    if (!(std::abs(velocity) > minVelocity)
+        || !(std::abs(tracker.releaseOffset(time)) > minDistance)) {
+        return 0.0;
+    }
+    return std::clamp(velocity, -maxVelocity, maxVelocity);
+}
+
 void ReleaseVelocity::reset()
 {
     setVelocity(0.0, 0.0);
@@ -244,6 +262,9 @@ bool ReleaseVelocity::eventFilter(QObject *watched, QEvent *event)
                 m_down = { time, point.position() };
                 m_moved = false;
                 m_dragging = false;
+            } else if (m_tracker == Flutter) {
+                m_composeX.press(time, point.position().x());
+                m_composeY.press(time, point.position().y());
             } else {
                 m_trackerX.press(time, point.position().x());
                 m_trackerY.press(time, point.position().y());
@@ -268,7 +289,9 @@ bool ReleaseVelocity::eventFilter(QObject *watched, QEvent *event)
     const qint64 time = qint64(point->timestamp());
     if (point->state() == QEventPoint::Released) {
         m_device = nullptr;
-        if (m_tracker != Compose)
+        if (m_tracker == Flutter)
+            setVelocity(flutterFling(m_composeX, time), flutterFling(m_composeY, time));
+        else if (m_tracker != Compose)
             setVelocity(m_trackerX.release(time), m_trackerY.release(time));
         else if (m_dragging)
             setVelocity(m_composeX.release(time), m_composeY.release(time));
@@ -276,7 +299,10 @@ bool ReleaseVelocity::eventFilter(QObject *watched, QEvent *event)
             setVelocity(0.0, 0.0);
         m_dragging = false;
     } else if (point->state() == QEventPoint::Updated) {
-        if (m_tracker != Compose) {
+        if (m_tracker == Flutter) {
+            m_composeX.move(time, point->position().x());
+            m_composeY.move(time, point->position().y());
+        } else if (m_tracker != Compose) {
             m_trackerX.move(time, point->position().x());
             m_trackerY.move(time, point->position().y());
         } else if (m_dragging) {

@@ -1,7 +1,8 @@
 # 0032. Material 3 Expressive is a second level, switched on by the theme
 
 Status: accepted (2026-12-26); its checks of a part from Compose are added to by
-[0033](0033-compose-parts-against-the-running-original.md)
+[0033](0033-compose-parts-against-the-running-original.md); its sentence that the motion
+scheme has no effect under `Theme.Material3` is corrected below
 
 Supersedes, in the one point that Material 3 Expressive is excluded,
 [0001](0001-port-from-flutter-pinned.md) ("Material 3 Expressive is not part of it") and
@@ -79,6 +80,17 @@ Material 3 Expressive is part of the project, as a second level of every compone
   of its own, `spring`, and new tokens are singletons of their own: `Durations`, `Easings`
   and `Shapes` stay what the source's Material 3 has, which `tools/token_reference` compares
   in both directions.
+
+  Corrected 2026-12-27: this bullet said the motion scheme has no effect on the other level.
+  It acts in both levels for a component that Material 3 Expressive brought and that has no
+  form without a spring: `MaterialButtonGroup` and `SplitButton`, from Compose Material 3,
+  which ask `Springs::motionScheme()`. Every other component of `Theme.Material3` moves by
+  durations and curves as before. For those two the default follows Compose's themes: with
+  `Theme.Material3`, where no app has set `Theme.motionScheme`, the scheme is the standard
+  one, as the plain `MaterialTheme` of Compose has it (`MaterialTheme.kt:178`), and with
+  `Theme.Material3Expressive` the expressive one, the default of the property, as its
+  `MaterialExpressiveTheme` has it (`MaterialTheme.kt:257`); a scheme that an app has set
+  holds in both levels. The property itself keeps its one default.
 - **Checks.**
   - The spring is checked by numbers: the port against values the original computes
     (`tools/spring_reference`), and the tokens against the source (`tokens/source`).

@@ -302,9 +302,15 @@ public:
     void resetStyleVariant();
 
     // Default: ExpressiveMotion. Only with Material3Expressive: the components of Material3
-    // move by durations and curves. A component takes its springs with
+    // move by durations and curves, but for a component that has no form without springs
+    // and is the same in both levels (a MaterialButtonGroup, a SplitButton), which asks
+    // Springs::motionScheme(): the scheme that is set, and the standard one with Material3
+    // where none is set. A component takes its springs with
     // Springs::spring(motionScheme(), role).
     MotionScheme motionScheme() const { return m_inputs.motionScheme; }
+    // Whether an app has set the motion scheme, here or on an object this one inherits it
+    // from: what Springs::motionScheme() asks. Not a property: nothing of QML reads it.
+    bool isMotionSchemeSet() const { return m_inputs.motionSchemeSet; }
     void setMotionScheme(MotionScheme motionScheme);
     void resetMotionScheme();
 
@@ -400,6 +406,8 @@ private:
         bool selectionShare = false;
         StyleVariant styleVariant = Material3;
         MotionScheme motionScheme = ExpressiveMotion;
+        // whether an app has set the scheme, on this object or on one it inherits from
+        bool motionSchemeSet = false;
         // null again when the tool is destroyed, without a signal
         QPointer<QObject> selectionMenu;
         QPointer<QObject> selectionLoupe;

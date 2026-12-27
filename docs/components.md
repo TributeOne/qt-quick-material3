@@ -13,7 +13,7 @@ that are not ported yet and the components from another origin.
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
 | Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" in [Material 3 Expressive](expressive.md), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
-| Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library: see [Components from another origin](#components-from-another-origin) |
+| Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library; `MaterialButtonGroup` with the attached type `ButtonGroupItem`, and `SplitButton`, components of Material 3 Expressive, from Compose Material 3: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
 
@@ -136,6 +136,38 @@ Column {
     `DialogButtonBox` and the action of a `SnackBar` do, as in the original. The segments of
     a `SegmentedButton` and the buttons of the toolbars of a text selection stay Material 3,
     as the original keeps them.
+- **The toggle button of Material 3 Expressive** is a checkable `FilledButton` (also
+  `tonal`) or `OutlinedButton` under `Theme.Material3Expressive`, the original's `isSelected`
+  (`button_style_button.dart:176`, `filled_button.dart:553-577`, `outlined_button.dart:478`),
+  and no component of its own. Compose Material 3 has it as one, `ToggleButton` with
+  `ElevatedToggleButton`, `FilledTonalToggleButton` and `OutlinedToggleButton`
+  (`ToggleButton.kt:157, 275, 362, 447`), but it is the same thing in Material's terms: it has
+  no tokens and no shapes of its own, and reads the tokens that the original's Expressive
+  defaults are generated from. The five heights 32, 40, 56, 96 and 136, the paddings, the icon
+  sizes and the gaps are those of the buttons (`ToggleButton.kt:491-509, 556-665`;
+  `tokens/ButtonXSmallTokens.kt` to `tokens/ButtonXLargeTokens.kt`); the shape is round at
+  rest, 8, 8, 12, 16 and 16 while pressed and 12, 12, 16, 28 and 28 while checked
+  (`ToggleButton.kt:807-841`), which is the original's round variant with its pressed shape
+  and its selected shape; the colors are `surfaceContainer` and `onSurfaceVariant`, checked
+  `primary` and `onPrimary`, tonal `secondaryContainer` and `onSecondaryContainer`, checked
+  `secondary` and `onSecondary`, outlined none and `onSurfaceVariant` with an outline in
+  `outlineVariant`, checked `inverseSurface` and `inverseOnSurface` without an outline
+  (`ToggleButton.kt:777-796, 1203-1219, 1355-1388`), as in the original. So the original is
+  its origin ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)),
+  and where the two differ the original's holds: the shape goes to the next over 200 ms
+  along a curve, where Compose moves it by the fast spatial spring (`ToggleButton.kt:176,
+  1699-1720`); a disabled button has its label in `onSurface` at 38 %, Compose's in
+  `onSurfaceVariant` at 38 % (`ToggleButton.kt:787-789`); a filled or tonal button has no
+  shadow under a mouse, Compose's has that of level 1 (`ToggleButton.kt:680-684`); the button
+  is at least 64 wide, Compose's has no least width (`ToggleButton.kt:202`); the outline
+  fades over 200 ms, where Compose moves its width by the fast spatial spring and its color by
+  the default effects spring (`ToggleButton.kt:1723-1751`); and it is a button that is
+  selected, where Compose's has the role of a check box (`ToggleButton.kt:191`). The original
+  also has the square variant, whose selected shape is round, which Compose's defaults do not
+  have. Compose's elevated toggle button is the original's `ElevatedButton` with
+  `isSelected`, which the style does not have in either level. A connected
+  `MaterialButtonGroup` gives its buttons the shapes of Compose's connected group and moves
+  them as Compose does: see [Button group](#button-group).
 - **IconButton with Material 3 Expressive:** under `Theme.styleVariant:
   Theme.Material3Expressive` the four kinds have the original's Expressive defaults (origin:
   `material_ui`, `generated/icon_button_defaults_m3e.g.dart`,
@@ -730,7 +762,8 @@ Column {
   beyond it, and one that is let go open and at rest stays as it is. The velocity of the
   release is that of Compose's own tracker, a fit over the last events of the press, and
   whether the sheet closes is still the original's rule (700 px/s downwards, or below its
-  half), decided with that velocity; the sheet of Material 3 keeps Qt's estimate. The scrim
+  half), decided with that velocity; the sheet of Material 3 decides by the velocity of the
+  original's own tracker, the same fit fed every event of the press. The scrim
   comes and goes by the default effects spring, and
   goes already while a drag holds the sheet below its half. `opened()` and `closed()` come
   when the spring rests, later than the 250 and 200 ms of Material 3, and the sheet takes no
@@ -1207,8 +1240,18 @@ original to be compared with, so a wrong reading of the origin shows only in tho
 in use. Its page in the gallery has no counterpart in the counter gallery, which lists it
 as not in the original.
 
+A component of Material 3 Expressive that the original does not have comes from Material's
+library for Jetpack Compose, Compose Material 3
+([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)), in the same
+way: each value with its file and line, tests against the numbers of the origin, a page of
+the gallery that the counter gallery lists as not in the original. Its motion is compared
+with the running original once its scenes are recorded
+([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)).
+
 | Component | Origin |
 |---|---|
+| `MaterialButtonGroup`, `ButtonGroupItem` | Compose Material 3 (its `ButtonGroup` with `ButtonGroupDefaults` and `ButtonGroupScope`, the shape state of its `ToggleButton`), with the corner sizes of Compose Foundation; a component of Material 3 Expressive that the original does not have ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)); versions in `cmake/SourcePin.cmake` |
+| `SplitButton` | Compose Material 3 (its `SplitButtonLayout` and the leading and trailing buttons of `SplitButtonDefaults`, with the colors and elevations of its `ButtonDefaults`, the shape state of its buttons and the optical centering of their content), with the corner sizes of Compose Foundation; a component of Material 3 Expressive that the original does not have ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)); versions in `cmake/SourcePin.cmake` |
 | `SwipeableListItem`, `ListItemRevealLayout` | material-components-android (its `ListItemLayout`, `ListItemCardView` and `ListItemRevealLayout`), with AndroidX customview (`ViewDragHelper`) and numbers of the Android framework; versions in `cmake/SourcePin.cmake` |
 | `SideSheet` | material-components-android (its `SideSheetBehavior`, `SideSheetDialog` and their resources), with AndroidX customview (`ViewDragHelper`) and the fling velocities of the Android framework; the slops of the drag and the space between the actions from Flutter's framework and Material library; the layout inside the sheet from m3.material.io/components/side-sheets (read 2026-12-19); versions in `cmake/SourcePin.cmake` |
 
@@ -1544,3 +1587,193 @@ shows a sheet at all. `modal` may change while the sheet is shown (`modal: windo
 `opened()` or `closed()` for it. A standard sheet takes every press, the wheel and the hover
 on its surface, so that nothing under it reacts; a modal one is `Settling` while it slides in
 and out.
+
+#### Button group
+
+Buttons in a row that react to each other: `MaterialButtonGroup`, the button group of
+Material 3 Expressive, from Compose Material 3 (`ButtonGroup.kt`). The original has none. It
+is the same in both levels of the style, since an app chooses it by name, and it moves by the
+spring of `Theme.motionScheme` in both: it has no form without one. Its name is not
+`ButtonGroup`, which is Qt Quick Controls' group of buttons of which one is checked
+([decision 0025](decisions/0025-parts-the-source-lacks.md), "Names"). With `Theme.Material3`
+the scheme is the standard one unless an app has set `Theme.motionScheme`, as the plain theme
+of Compose Material 3 has the standard scheme.
+
+```qml
+MaterialButtonGroup {
+    FilledButton { text: qsTr("Reply") }
+    FilledButton { text: qsTr("Forward"); tonal: true }
+    IconButton { icon.name: "archive"; variant: IconButton.FilledTonal; tooltip: qsTr("Archive") }
+}
+
+MaterialButtonGroup {
+    connected: true
+    Theme.styleVariant: Theme.Material3Expressive
+
+    FilledButton { text: qsTr("Day"); checkable: true; autoExclusive: true; checked: true }
+    FilledButton { text: qsTr("Week"); checkable: true; autoExclusive: true }
+    FilledButton { text: qsTr("Month"); checkable: true; autoExclusive: true }
+}
+```
+
+- **Children:** any buttons of the style, or any items. Each is as wide as its implicit width
+  and keeps its height; the group sets its width and its place. The group is as high as its
+  highest child, and its children stand at its top, or as `verticalAlignment` says
+  (`Qt.AlignTop`, `Qt.AlignVCenter`, `Qt.AlignBottom`). In a mirrored layout they begin on the
+  right. A child that an app hides has no place.
+- **Standard:** the children are 12 apart (`spacing`). A child that is pressed grows by
+  `expandedRatio` of its width, 0.15, and its neighbors give way, no more than their
+  `ButtonGroupItem.compressionLimit` each, 24: the first and the last child take all of it
+  from their one neighbor, a child between two takes half of it from each
+  (`ButtonGroup.kt:718-769`). The growth comes and goes by the fast spatial spring of
+  `Theme.motionScheme` (`ButtonGroup.kt:138`), a little beyond with the expressive scheme, in
+  both directions: let go, the child is narrower than at rest for a moment. A child that is
+  let go early still grows to three quarters of its way before it goes back
+  (`ButtonGroup.kt:1035-1037`). Whether a child is pressed is its `down`, or its `pressed`
+  where it has no `down`.
+- **Connected** (`connected: true`): the children are 2 apart and have the shapes of a
+  connected group (`ButtonGroup.kt:196-275`,
+  `tokens/ConnectedButtonGroupSmallTokens.kt:25-36`): full corners at the two ends of the
+  group, corners of 8 between the buttons, of 4 while a button is pressed, and a checked
+  button is full all round. The first child that is shown is the leading one, the last the
+  trailing one, a single child the leading one. A shape goes to the next as the shape of
+  Compose's toggle button does (`ToggleButton.kt:1699-1720`, `internal/AnimatedShape.kt`):
+  one number goes from 0 to 1 by the fast spatial spring and the corners are between the two
+  shapes at that number, beyond the next shape for a moment with the expressive scheme; let
+  go on its way a button turns round with its velocity, and to a third shape it begins anew
+  from what is shown, at rest. The group shapes the container of a button, its `background`
+  where that has the corners of a `Rectangle`, as every button of the style has; the state
+  layer and the outline follow. The buttons are checkable ones as a rule, which have the
+  colors of a toggle button with `Theme.Material3Expressive` only; that one of them is checked
+  is Qt's `autoExclusive` or `ButtonGroup.group`. The children do not grow when they are
+  pressed unless one says so.
+- **ButtonGroupItem** (attached to a child): `weight`, the share of what the children without
+  one leave of a group that has a width (`ButtonGroup.kt:826-828`), 0 for none; the children
+  with a weight fill the group exactly, the last of them taking what the shares of the
+  others leave, so none of them is ever left out (`ButtonGroup.kt:629-652`);
+  `animateWidth`, whether the child grows while it is pressed (`ButtonGroup.kt:837-851`), true
+  in a standard group and false in a connected one unless it is set; `compressionLimit`, 24
+  of a child that grows and 0 of one that does not, which so gives a neighbor that grows
+  nothing (`ButtonGroup.kt:920, 1046-1056`), unless it is set;
+  `alignment`, in the place of the group's `verticalAlignment` (`ButtonGroup.kt:859`).
+- **What does not fit:** a group that is given a width shows the children that fit, from the
+  first one. The rest is in the menu of an indicator at its end, a filled `IconButton` with
+  the icon `more_vert` and the tooltip "More options", in English for the app to translate
+  (`ButtonGroup.kt:294-333`; [decision 0018](decisions/0018-english-default-strings.md)): an
+  entry for each button that clicks the button, named by the button's text, else by its
+  `Accessible.name`, else by its `tooltip`, as an `IconButton` is named; a button without any
+  of them gets a warning, once. The menu closes when other children are left out while it is
+  open, or none. `overflowItem` is the
+  indicator and `menu` its menu, both null until they are first needed; `visibleCount` says
+  how many children are shown. The room of the indicator is taken first, and the spacing
+  before it is not counted, as in the origin (`ButtonGroup.kt:698-709`), so it may stand out
+  at the end of the group by up to the spacing.
+- **Assistive technology:** the group is no element of its own, as the origin's is a layout
+  without semantics; its buttons are what they are outside it, a button that does not fit is
+  not there, and the indicator is a button named "More options".
+- **Otherwise than in Compose:** the numbers are logical pixels and not rounded, where the
+  origin rounds each growth and each share of a weight to whole device pixels
+  (`ButtonGroup.kt:634, 650, 732`). The way back of a child that is let go begins in the
+  moment it is beyond three quarters of its way, where the origin looks once a frame, and
+  never in the frame of the release. `animateWidth` has a default for every child, where the
+  origin's scope lets only the buttons it makes itself grow (`clickableItem`,
+  `toggleableItem`) and an app's own item when it asks for it. The buttons are the style's,
+  with the original's sizes and paddings of the theme around them, where the origin's scope
+  makes buttons with the padding of 24 of its baseline button (`ButtonGroup.kt:1087-1092`).
+  A group without a width of its own never leaves a child out. A group whose children are all
+  in the menu is as high as its indicator. Where the indicator stands out at the end, the
+  origin moves the whole row by half of that. A child that an app hides while it is in the
+  menu is shown again when there is room. A checkable button in a connected group is the
+  style's toggle button, at least 64 wide, where Compose's has no least width; the buttons of
+  a group of which one is checked stay buttons that are selected, where Compose's samples
+  give them the role of a radio button, which an app does by `Accessible.role`. An entry of the menu has no icon, which the style's
+  `MenuItem` does not have. The menu opens under the indicator, its left edges on each other,
+  and is kept in the window by the style's `Menu`, not by Compose's rules for a dropdown.
+- **Not ported:** `horizontalArrangement` but for its spacing; a menu entry of an app's own
+  for a child (`customItem`'s `menuContent`), so a child that is no button has no entry; an
+  overflow indicator of an app's own; Compose's samples of a group in a column.
+- It is not compared with the running original yet: its scenes for `tools/compose_reference`
+  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)) are to be
+  recorded.
+
+#### Split button
+
+A button with a second, smaller button at its end: `SplitButton`, the split button of
+Material 3 Expressive, from Compose Material 3 (`SplitButton.kt`: its `SplitButtonLayout` with
+a leading and a trailing button of `SplitButtonDefaults`). The original has none. It is the
+same in both levels of the style and moves by the spring of `Theme.motionScheme` in both.
+
+```qml
+SplitButton {
+    text: qsTr("Send")
+    iconName: "send"
+    trailingIconName: "keyboard_arrow_down"
+    trailingText: qsTr("More ways to send")
+    checkable: true
+    onClicked: send()
+    onCheckedChanged: ways.visible = checked
+}
+```
+
+- **The two buttons:** `text` and `iconName` are the label and the icon of the leading
+  button and `clicked()` its click; `trailingIconName` is the icon of the trailing button,
+  `trailingText` its name for assistive technology, which is not drawn, and
+  `trailingClicked()` its click. `checkable` makes the trailing button the origin's one with
+  `checked` (`SplitButton.kt:872`): a click checks it. The origin gives the trailing button no
+  icon and turns nothing round when it is checked; its samples do, and an app does it by
+  giving another icon while `checked`.
+- **Kinds** (`variant`): `SplitButton.Filled`, `Tonal`, `Elevated`, `Outlined`, with the colors,
+  the outline and the shadows of Compose's buttons (`Button.kt:1222-1373, 1435-1497,
+  1528-1539`): filled `primary` and `onPrimary`, tonal `secondaryContainer` and
+  `onSecondaryContainer`, elevated `surfaceContainerLow` and `primary` with the shadow of the
+  elevation 1, outlined no fill, `onSurfaceVariant` and an outline of 1 in `outlineVariant`.
+  Under a mouse a filled and a tonal one have the shadow of the elevation 1, an elevated one
+  that of 3; of the hover, the focus and the press the one that came last decides, and the
+  focused and the pressed button have the shadow of rest (`Button.kt:1709-1746`). Disabled, the fill is `onSurface` at 10 %, tonal at 12 %, and the content
+  `onSurfaceVariant` at 38 %, tonal `onSurface` at 38 %.
+- **Sizes** (`sizeVariant`, a value of `ButtonSizeVariant`), from `XSmall` to `XLarge`
+  (`SplitButton.kt:294-415, 509-650`; `tokens/SplitButtonXSmallTokens.kt` to
+  `tokens/SplitButtonXLargeTokens.kt`): the height 32, 40, 56, 96 and 136; the leading
+  button's paddings 12 and 10, 16 and 12, 24, 48 and 64, its icon 20, 20, 24, 32 and 40, the
+  gap beside it 4, 8, 8, 12 and 16, its text `labelLarge`, `labelLarge`, `titleMedium`,
+  `headlineSmall` and `headlineLarge`; the trailing button's paddings 13, 13, 15, 29 and 43
+  and its icon 22, 22, 26, 38 and 50. Each button is at least 48 wide. The two are 2 apart
+  (`spacing`).
+- **Layout:** the two are as high as the higher one and stand side by side from the start,
+  the trailing one at its own width, the leading one at its own or, in a `SplitButton` that
+  is narrower, at what is left, and the trailing one no wider than the whole
+  (`SplitButton.kt:146-199`). The whole is at least 48 high and
+  the buttons lie in its middle; each takes the taps on itself.
+- **Shapes:** full corners outside. The corners between the two are 4, 4, 4, 8 and 12 by the
+  size, and 8, 12, 12, 20 and 20 on the button that is pressed; the checked trailing button
+  is a circle, with a layer of its content color at 10 % over it (`SplitButton.kt:421-502,
+  902-911`). A shape goes to the next as in a connected button group, by the default effects
+  spring (`SplitButton.kt:697, 777, 889`), which is the same in both schemes and does not go
+  beyond its end.
+  The icon of the trailing button is moved towards its sharper corners by 0.11 of the
+  difference between the corners of its two sides (`HorizontalCenterOptically.kt:62, 93`), so
+  it is in the middle of the circle when the button is checked.
+- **Parts:** `leadingItem` and `trailingItem`, the two buttons, each with its container as
+  `background`; `labelItem`, `leadingIconItem`, `trailingIconItem`; `checkedLayerItem`, null
+  until the trailing button is first checked.
+- **Assistive technology:** two buttons, the leading one named by its label, the trailing one
+  by `trailingText`; a checkable trailing button is a button that is selected or not, and
+  checked for the platforms that are told so, as an `IconButton` of the style. The whole is
+  no element.
+- **Otherwise than in Compose:** the content of the two buttons is a label and icons, where
+  the origin's is the app's; the size is one value, where the origin's app gives the height,
+  the paddings, the shapes, the icon sizes and the text style one by one; the shadow goes to
+  that of another state over the 200 ms of the style's container, and the label and the
+  icons take the color of another state over 200 ms, where the origin has durations of its
+  own for the elevation and the color at once; nothing is rounded to whole device pixels,
+  the optical offset neither; the keyboard gives the focus and a tap does not, as with every
+  button of the style; the two buttons are enabled or disabled together, by the
+  `SplitButton`'s `enabled`, where each of the origin's has its own; the shadow of the
+  elevated kind is the style's `ElevationShadow` for the origin's elevations of 1 and 3, the
+  original's shadow of that elevation and not what Android draws for it; a trailing button
+  without `trailingText` has no name.
+- **Not ported:** shapes, colors, elevation, border and paddings as arguments of each button;
+  a trailing button with a label.
+- It is not compared with the running original yet: its scenes for `tools/compose_reference`
+  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)) are to be
+  recorded.

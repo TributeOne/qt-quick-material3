@@ -131,7 +131,8 @@ import Material3
 // - a sheet that a drag lets go is taken by the default spatial spring, up or down, with the
 //   velocity of the release (BS:137, 141, 208-216, 253). That velocity is the one of
 //   Compose's own tracker, a fit over the last events of the press
-//   (gesture/composevelocity.h), not Qt's estimate, which the sheet of Material 3 keeps;
+//   (gesture/composevelocity.h), fed as Compose's drag feeds it, where the sheet of
+//   Material 3 has the velocity of the source's drag (gesture/pointervelocity.h);
 //   BottomSheetMotion.handedVelocity() hands it over: none where the source's rule and
 //   Compose's fling disagree, and none of the spring at all for a sheet that is let go on its
 //   end, open and at rest, whatever the velocity (FD:1344-1346). Whether it closes stays the
@@ -173,11 +174,9 @@ import Material3
 // - The source's sheet is as wide as its content, at most 640; content that fills the
 //   width, as a ListTile or a ListView does, makes it as wide as the room. Here the sheet
 //   is as wide as the room, at most 640, whatever the content.
-// - The velocity at the end of a drag is Qt's estimate of the pointer's velocity, not the
-//   source's least-squares fit over the last 100 ms (flutter 3.47.9:
-//   gestures/velocity_tracker.dart), and it counts whatever the distance of the last
-//   moves (the source takes the velocity as 0 below 50 px/s or after less than the slop,
-//   gestures/monodrag.dart:942-947).
+// - The velocity at the end of a drag is fitted as the source fits it, in single precision
+//   where the source computes in doubles (gesture/composevelocity.h), from Qt's events: the
+//   source is also fed the samples a platform batches between two events.
 // - material_ui closes the sheet through Navigator.maybePop(), so that a PopScope in the
 //   sheet can refuse; the sheet then goes back up (bottom_sheet.dart:124-127, 809-823). The
 //   Flutter SDK's sheet pops. Here the sheet closes: Qt has no route that could refuse.
@@ -267,9 +266,6 @@ T.Popup {
         // whether each has what it moves at the moment: the sheet's not while it is dragged,
         property bool sprung: false
         property bool scrimSprung: false
-        // whether Compose's tracker follows the presses on the sheet, for the velocity a
-        // spring is handed: from the showing of a sheet of that level on,
-        property bool watching: false
         // from aboutToShow() until it is open: Compose's sheet takes no drag before it has
         // settled where it is shown (BS:332 with SD:198-202),
         property bool opening: false
@@ -374,13 +370,11 @@ T.Popup {
                 if (motion.scrimSprung)
                     motion.aimScrim(true);
                 motion.opening = false;
-                motion.watching = false;
                 motion.enterTime = BottomSheetMotion.enterDuration;
                 return;
             }
             motion.takeOver();
             motion.opening = true;
-            motion.watching = true;
             // a sheet that opens goes beyond open and comes back
             motion.place.stopAtEnd = false;
             motion.place.spring = motion.spring(Springs.DefaultSpatial);
@@ -501,9 +495,14 @@ T.Popup {
         function ended(velocity: real) {
             if (motion.closing)
                 return;
+            // The velocity of the release is the tracker's of the sheet's level
+            // (surfaceDrag), a fit over the last events of the press, and not Qt's estimate,
+            // which is 0.7 of the last step's. A level that changed while the pointer held
+            // the sheet has none.
+            const tracked = surfaceDrag.trackedVelocity;
             if (!motion.expressive() || control.height <= 0) {
-                // Material 3: the source's rule with Qt's estimate of the velocity
-                const closes = BottomSheetMotion.closesOnRelease(motion.progress, velocity);
+                // Material 3: the source's rule (bottom_sheet.dart:330-345)
+                const closes = BottomSheetMotion.closesOnRelease(motion.progress, tracked);
                 motion.letGo();
                 if (closes)
                     control.close();
@@ -514,9 +513,7 @@ T.Popup {
             // Material 3 Expressive: the default spatial spring takes the sheet from where
             // the pointer left it, with the velocity of the release (BS:208-216, 220-253) as
             // Compose's tracker has it (gesture/composevelocity.h), which the source's rule
-            // decides by too. A sheet whose level changed while it is shown was not watched:
-            // it has Qt's estimate once.
-            const tracked = motion.watching ? surfaceDrag.trackedVelocity : velocity;
+            // decides by too
             const closes = BottomSheetMotion.closesOnRelease(motion.progress, tracked);
             motion.takeOver();
             const handed = -BottomSheetMotion.handedVelocity(tracked, motion.progress * control.height, closes) / control.height;
@@ -640,9 +637,10 @@ T.Popup {
             id: surfaceDrag
 
             handling: !motion.closing
-            // with Material 3 Expressive the release has the velocity of Compose's tracker
-            watching: motion.watching
-            tracker: ReleaseVelocity.Compose
+            // The velocity of a release: as the source's drag tells it, and with Material 3
+            // Expressive as Compose's (gesture/pointervelocity.h)
+            watching: true
+            tracker: control.Theme.styleVariant === Theme.Material3Expressive ? ReleaseVelocity.Compose : ReleaseVelocity.Flutter
             onPressed: (x, y) => surfaceDrag.blocked = drag.blockedAt(x, y)
             // the route animation itself (bottom_sheet.dart:764-773); a sheet that a spring
             // has is the pointer's from where it is

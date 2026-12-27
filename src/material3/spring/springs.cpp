@@ -6,15 +6,14 @@
 
 namespace Material3 {
 
-std::optional<Theme::MotionScheme> Springs::expressiveScheme(const QObject *object)
+// The theme of the nearest object around one that has a theme, and none where there is none
+static const Theme *themeAround(const QObject *object)
 {
     while (object) {
         // never made here: an object without a Theme has that of what is around it
         if (const auto *theme = qobject_cast<const Theme *>(
                     qmlAttachedPropertiesObject<Theme>(object, false))) {
-            if (theme->styleVariant() != Theme::Material3Expressive)
-                return std::nullopt;
-            return theme->motionScheme();
+            return theme;
         }
         // As Theme is handed on (theme/theme.h): an item has the theme of the item it lies
         // in, which need not be the object it is a child of (a delegate of a view, an item
@@ -31,7 +30,27 @@ std::optional<Theme::MotionScheme> Springs::expressiveScheme(const QObject *obje
         }
         object = next;
     }
-    return std::nullopt;
+    return nullptr;
+}
+
+std::optional<Theme::MotionScheme> Springs::expressiveScheme(const QObject *object)
+{
+    const Theme *theme = themeAround(object);
+    if (!theme || theme->styleVariant() != Theme::Material3Expressive)
+        return std::nullopt;
+    return theme->motionScheme();
+}
+
+Theme::MotionScheme Springs::motionScheme(const QObject *object)
+{
+    const Theme *theme = themeAround(object);
+    // no theme around it: the default one, Material 3 with no scheme set
+    if (!theme)
+        return Theme::StandardMotion;
+    if (theme->isMotionSchemeSet() || theme->styleVariant() == Theme::Material3Expressive)
+        return theme->motionScheme();
+    // MotionScheme.standard() (compose material3: MaterialTheme.kt:178)
+    return Theme::StandardMotion;
 }
 
 } // namespace Material3

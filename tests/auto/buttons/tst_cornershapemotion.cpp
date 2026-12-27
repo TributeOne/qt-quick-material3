@@ -154,8 +154,11 @@ void tst_CornerShapeMotion::sameShapeAgain()
     QCOMPARE(motion.progress(), progress.x(0.032));
 }
 
-// AnimatedShape.kt:84-95: the shapes change places, the progress is what was left, the
-// velocity turns; what is shown in that moment is what was shown before
+// Back to the shape the way began with: the shapes change places and the progress is what
+// was left (AnimatedShape.kt:84-95), from rest. The origin's code hands on the velocity
+// turned, but the running original has none to hand on: the way before was cancelled, which
+// leaves its number without a velocity (compose animation core 1.12.0: Animatable.kt:324-326,
+// 354-357). What is shown never goes on towards the shape it was going to.
 void tst_CornerShapeMotion::turnsRound()
 {
     const SpringDescription spring = Springs::expressiveFastSpatial;
@@ -164,28 +167,37 @@ void tst_CornerShapeMotion::turnsRound()
     motion.advance(24);
     const SpringSimulation progress(spring, 0.0, 1.0, 0.0, true);
     const double p = progress.x(0.024);
+    QVERIFY(progress.dx(0.024) > 1.0);
     const double shown = motion.shown().radiiIn(120, 40)[1];
     COMPARE_NEAR(shown, lerp(8, 4, p));
     motion.animateTo(rest, spring);
     QVERIFY(motion.target() == rest);
     COMPARE_NEAR(motion.progress(), 1.0 - p);
     COMPARE_NEAR(motion.shown().radiiIn(120, 40)[1], shown);
-    const SpringSimulation back(spring, 1.0 - p, 1.0, -progress.dx(0.024), true);
+    const SpringSimulation back(spring, 1.0 - p, 1.0, 0.0, true);
     int at = 0;
+    double before = shown;
     for (int step : { 8, 8, 9, 16, 33 }) {
         motion.advance(step);
         at += step;
         QCOMPARE(motion.progress(), back.x(at / 1000.0));
-        COMPARE_NEAR(motion.shown().radiiIn(120, 40)[1], lerp(4, 8, back.x(at / 1000.0)));
+        const double corner = motion.shown().radiiIn(120, 40)[1];
+        COMPARE_NEAR(corner, lerp(4, 8, back.x(at / 1000.0)));
+        // from the first step on it goes back, and never on towards the pressed shape
+        QVERIFY2(corner > before,
+                 qPrintable(QStringLiteral("%1 after %2").arg(corner).arg(before)));
+        before = corner;
     }
-    // and round again on its way back
+    // and round again on its way back, from rest again
     const double q = back.x(at / 1000.0);
+    QVERIFY(back.dx(at / 1000.0) > 1.0);
     motion.animateTo(pressed, spring);
     COMPARE_NEAR(motion.progress(), 1.0 - q);
-    const SpringSimulation again(spring, 1.0 - q, 1.0, -back.dx(at / 1000.0), true);
+    const SpringSimulation again(spring, 1.0 - q, 1.0, 0.0, true);
     motion.advance(8);
     QCOMPARE(motion.progress(), again.x(0.008));
     COMPARE_NEAR(motion.shown().radiiIn(120, 40)[1], lerp(8, 4, again.x(0.008)));
+    QVERIFY(motion.shown().radiiIn(120, 40)[1] < before);
 }
 
 // AnimatedShape.kt:96-120: to a third shape the way begins anew from what is shown, at rest,

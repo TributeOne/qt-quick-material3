@@ -158,6 +158,25 @@ Each is stated where the code is, with its sources; the file is named here.
   device pixels. Its two buttons are enabled or disabled together, where each of Compose's
   has its own `enabled`. The shadow of the elevated kind is the style's `ElevationShadow`
   for Compose's elevations of 1 and 3, so the original's shadow and not Android's.
+- **`LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`** are from Compose
+  Material 3; what is otherwise than there is under
+  [Wavy progress indicators](components.md#wavy-progress-indicators): a length along a curve
+  is the curve's own and not that of the lines Android flattens it into, a difference of
+  the order of half a device pixel by an estimate; a change of the amplitude that comes
+  while the amplitude is on its way begins when that way has ended, where Compose takes it
+  up only when its draw cache is next made anew (a change of the value, another function
+  for the progress or the amplitude, another size, and once after an amplitude animation
+  has begun), or never; the wave of the linear one stands while the line is flat, so it
+  comes back where it stood; the strokes are two widths with round caps. Compose's circular
+  indicator draws another `wavelength` only with the next thing that makes its draw cache
+  anew, since its setter only starts the wave's animation again
+  (`internal/CircularWavyProgressModifiers.kt:262-269`); here it is drawn at once. The wave
+  of Compose's circular indicator with a value begins to move a frame or two after its
+  amplitude rises (`internal/CircularWavyProgressModifiers.kt:346, 559, 626-631`); here it
+  moves from the first step. Qt Quick Shapes' renderer for curves draws the cubic curves of
+  the circular indicator as quadratic ones that approximate them. A linear indicator whose
+  wavelength would need more than 10000 half waves is a flat line. They have no spring in
+  either level, as in Compose.
 - **The motion scheme of a theme that sets none:** `Theme.motionScheme` is
   `Theme.ExpressiveMotion` by default in both levels. Compose Material 3 gives its plain theme
   the standard scheme and only its expressive theme the expressive one. So a

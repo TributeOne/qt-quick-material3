@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Material's library for Jetpack Compose, Compose Material 3 1.5.0, see
-// buttongroupmeasure.h.
-// Copyright 2024 The Android Open Source Project. Used under the Apache License, Version
-// 2.0, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this
-// project (BSD-3-Clause, see LICENSE).
+// Derived from Material's library for Jetpack Compose, Compose Material 3 1.5.0, and from
+// Compose Animation Core 1.12.0, see buttongroupmeasure.h.
+// Copyright 2024 The Android Open Source Project. Copyright 2019 The Android Open Source
+// Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt
+// integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
 //
 // Short references: BG is compose material3: ButtonGroup.kt.
 
@@ -97,6 +97,8 @@ ButtonGroupMeasure ButtonGroupMeasure::of(const QList<Child> &children, double s
         }
         result.space += spacing * lastItem;
         result.shownSpace += spacing * lastItem;
+        // what the indicator is measured with (BG:711-713)
+        result.overflowRoom = std::max(0.0, remainingSpace + overflowWidth);
     }
     result.shown = lastItem;
 
@@ -164,9 +166,18 @@ void ButtonGroupPress::setPressed(bool pressed, const SpringDescription &spring)
     m_pressed = pressed;
     m_value.spring = spring;
     if (pressed) {
-        // also while it waits to go back, or goes back (BG:1032-1034)
+        // Also while it waits to go back, or goes back (BG:1032-1034). The press ends the way
+        // back, which runs in what the next press cancels (collectLatest, BG:1032, 1037), and
+        // a way that is cancelled leaves the number without a velocity (compose animation
+        // core 1.12.0: Animatable.kt:324-326, 354-357): it grows again from rest. While it
+        // waits it still grows, in a job of its own that nothing cancels (BG:1034), and goes
+        // on with the velocity it has.
+        const bool goingBack = !m_waiting && m_value.isRunning();
         m_waiting = false;
-        m_value.animateTo(1.0);
+        if (goingBack)
+            m_value.animateTo(1.0, 0.0);
+        else
+            m_value.animateTo(1.0);
     } else if (m_value.value() > releaseThreshold) {
         m_value.animateTo(0.0); // BG:1036-1037
     } else {

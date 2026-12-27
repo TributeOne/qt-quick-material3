@@ -441,7 +441,10 @@ TestCase {
         compare(indicator.icon.name, "more_vert");
         // m3c_button_group_more_options (ButtonGroup.kt:304)
         compare(indicator.tooltip, "More options");
-        compare(indicator.width, 48);
+        // as wide as it asks to be, and no wider than what the children that are shown and
+        // their spacing leave (ButtonGroup.kt:711-713)
+        const left = data.width - data.shown * 12 - [0, 60, 140][data.shown];
+        compare(indicator.width, Math.min(48, left));
         // after the shown children and their spacing (ButtonGroup.kt:707-709, 807)
         const widths = [60, 80, 40];
         let x = 0;
@@ -460,6 +463,50 @@ TestCase {
         compare(xs(group).slice(0, 3), [0, 72, 164]);
     }
 
+    function test_overflowIndicatorWidth_data(): list<var> {
+        return [
+            {
+                tag: "standard",
+                connected: false,
+                // 132 - 48 = 84 hold the first child of 80; 132 - 80 - 12 are left
+                width: 40,
+                x: 92
+            },
+            {
+                tag: "connected",
+                connected: true,
+                // 132 - 80 - 2 = 50 are left: all it asks for
+                width: 48,
+                x: 82
+            }
+        ];
+    }
+
+    // The indicator is measured with the width that is left (ButtonGroup.kt:711-713): three
+    // children of 80 in a group of 132. Narrower than it asks to be, an IconButton has its
+    // container at its place, without the room of the tap target beside it.
+    function test_overflowIndicatorWidth(data: var) {
+        const group = create(eightiesComponent, {
+            width: 132,
+            connected: data.connected
+        }) as MaterialButtonGroup;
+        group.forceLayout();
+        compare(group.visibleCount, 1);
+        const indicator = group.overflowItem as IconButton;
+        verify(indicator);
+        compare(indicator.implicitWidth, 48);
+        compare(indicator.width, data.width);
+        compare(indicator.x, data.x);
+        const container = indicator.background as Item;
+        compare(container.mapToItem(group, 0, 0).x, data.x + (data.width - 40) / 2);
+        compare(container.width, 40);
+        // with more room it is as wide as it asks to be again
+        group.width = 140;
+        group.forceLayout();
+        compare(group.visibleCount, 1);
+        compare(indicator.width, 48);
+    }
+
     function test_overflowMirrored() {
         const group = create(paddedBoxesComponent, {
             width: 203
@@ -470,7 +517,9 @@ TestCase {
         compare(group.children[0].x, 143);
         compare(group.children[1].x, 51);
         // the two children, their spacing twice, and the indicator from the right edge
-        compare(group.overflowItem.x, 203 - 164 - 48);
+        // which is 39 wide: 203 - 164 are left for it
+        compare(group.overflowItem.width, 39);
+        compare(group.overflowItem.x, 203 - 164 - 39);
     }
 
     // The menu has an entry for each button that does not fit, which does what a click on it
@@ -888,6 +937,24 @@ TestCase {
             }
             IconButton {
                 icon.name: "more_horiz"
+            }
+        }
+    }
+
+    Component {
+        id: eightiesComponent
+
+        MaterialButtonGroup {
+            Theme.styleVariant: Theme.Material3Expressive
+
+            Box {
+                implicitWidth: 80
+            }
+            Box {
+                implicitWidth: 80
+            }
+            Box {
+                implicitWidth: 80
             }
         }
     }

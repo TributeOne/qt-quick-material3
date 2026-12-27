@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from Material's library for Jetpack Compose, Compose Material 3 1.5.0, and from
-// Compose Foundation 1.12.0, see cornershapemotion.h.
+// Derived from Material's library for Jetpack Compose, Compose Material 3 1.5.0, from
+// Compose Foundation 1.12.0 and from Compose Animation Core 1.12.0, see cornershapemotion.h.
 // Copyright 2024 The Android Open Source Project. Copyright 2020 The Android Open Source
-// Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt
-// integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
+// Project. Copyright 2019 The Android Open Source Project. Used under the Apache License,
+// Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of
+// this project (BSD-3-Clause, see LICENSE).
 //
 // Short references: as in cornershapemotion.h.
 
@@ -49,13 +50,14 @@ void CornerShapeMotion::animateTo(const CornerShape &shape, const SpringDescript
         return;
     m_progress.spring = spring;
     if (shape == m_start) {
-        // turned round before it was there (AS:84-95)
+        // turned round before it was there (AS:84-95), from rest: the way before was
+        // cancelled, which left the progress without a velocity (AN:324-326, 354-357; see the
+        // header)
         const double progress = m_progress.value();
-        const double velocity = m_progress.velocity();
         m_start = m_target;
         m_target = shape;
         m_progress.setValue(1.0 - progress);
-        m_progress.animateTo(1.0, -velocity);
+        m_progress.animateTo(1.0);
         return;
     }
     // from what is shown, which at an end of the way is that end itself (AS:96-120)

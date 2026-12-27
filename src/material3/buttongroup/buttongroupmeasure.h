@@ -2,9 +2,12 @@
 // Derived from Material's library for Jetpack Compose, Compose Material 3 1.5.0
 // (https://developer.android.com/jetpack/androidx/releases/compose-material3): the measure
 // policy of its ButtonGroup and what a pressed child of it does
-// (commonMain/androidx/compose/material3/ButtonGroup.kt). Copyright 2024 The Android Open
-// Source Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The
-// Qt integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
+// (commonMain/androidx/compose/material3/ButtonGroup.kt), and from Compose Animation Core
+// 1.12.0: what is left of the velocity of a way that is cancelled
+// (commonMain/androidx/compose/animation/core/Animatable.kt). Copyright 2024 The Android Open
+// Source Project. Copyright 2019 The Android Open Source Project. Used under the Apache
+// License, Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
+// part of this project (BSD-3-Clause, see LICENSE).
 //
 // Short references: BG is compose material3: ButtonGroup.kt.
 
@@ -28,6 +31,7 @@ namespace Material3 {
 //   of its own has nothing to share.
 // - What does not fit into a group with a width of its own is left out from the first child
 //   on that has no room, and the room of the overflow indicator is taken first (BG:673-716).
+//   The indicator itself is then no wider than what is left (BG:711-713).
 // - A child that is pressed grows, by its share pressed of the smaller of expandedRatio
 //   times its width and what its neighbors may give (their compressionLimit), and the
 //   neighbors give that: the first and the last child take it from their one neighbor, a
@@ -62,6 +66,9 @@ struct ButtonGroupMeasure
     int shown = 0;
     // Where the overflow indicator stands when not all are shown (BG:807)
     double shownSpace = 0.0;
+    // The most the overflow indicator may be wide: what the children that are shown and
+    // their spacing leave of the group (BG:711-713)
+    double overflowRoom = 0.0;
     // What the children that are shown, their spacing and the indicator need (BG:675, 783)
     double space = 0.0;
 
@@ -76,7 +83,10 @@ struct ButtonGroupMeasure
 
 // The pressed animation of a child of a button group, and nothing an app uses: the origin's
 // EnlargeOnPressNode (BG:995-1042). A number that a spring takes to 1 while the child is
-// pressed and back to 0 when it is let go, with the velocity it has. A child that is let go
+// pressed and back to 0 when it is let go, with the velocity it has; pressed again on its
+// way back it grows from rest, since that press cancels the way back (BG:1032-1037; compose
+// animation core 1.12.0: Animatable.kt:324-326, 354-357; the scene
+// press_again_on_the_way_back of tools/compose_reference shows it). A child that is let go
 // early still grows: the way back begins only once the number is beyond releaseThreshold, or
 // after longestWait (BG:1035-1037, 1287-1294). Pressed again while it waits, it goes on to 1.
 // The owner gives it the time of its clock.

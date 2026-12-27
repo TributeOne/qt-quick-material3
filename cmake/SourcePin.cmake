@@ -110,6 +110,20 @@ set(MATERIAL3_PIN_COMPOSE_ANIMATION_URL
 set(MATERIAL3_PIN_COMPOSE_ANIMATION_SOURCES_SHA256
     "8b3d09dbc800a9f0bcc23ee5437dbde8a31e33d0b2d4521f73c03b1da378b494")
 
+# Compose Animation Core, of the same release as Compose Animation above (the libraries of the
+# group androidx.compose.animation are released together): what a tween, keyframes, an
+# animation that repeats and a cubic easing are at a time, by which the wavy progress
+# indicators of Compose Material 3 move, and what is left of the velocity of an animation
+# that is cancelled, as the pressed child of its button group and the shape of its toggle
+# button are. References name it ("compose animation core 1.12.0:
+# VectorizedAnimationSpec.kt:481", below commonMain/androidx/compose/animation/core/ of its
+# sources jar).
+set(MATERIAL3_PIN_COMPOSE_ANIMATION_CORE_VERSION "1.12.0")
+set(MATERIAL3_PIN_COMPOSE_ANIMATION_CORE_URL
+    "https://maven.google.com/androidx/compose/animation/animation-core-android/${MATERIAL3_PIN_COMPOSE_ANIMATION_CORE_VERSION}/animation-core-android-${MATERIAL3_PIN_COMPOSE_ANIMATION_CORE_VERSION}-sources.jar")
+set(MATERIAL3_PIN_COMPOSE_ANIMATION_CORE_SOURCES_SHA256
+    "abe91405f6a604c16f50e66677b584faf2018cc64d236ad23ac0f1c154a89301")
+
 # Skia, the graphics library the Flutter engine draws with when it makes the reference
 # images: the revision named in the DEPS file of the Flutter version above. The shadow of
 # an elevated surface is ported from it (src/material3/shadow/). References name its files

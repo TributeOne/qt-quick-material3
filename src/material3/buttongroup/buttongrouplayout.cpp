@@ -528,6 +528,11 @@ void ButtonGroupLayout::arrange(const QList<QQuickItem *> &children)
     }
     if (m_overflowItem) {
         m_overflowItem->setVisible(overflowing);
+        // as wide as it asks to be, and no wider than what is left for it (BG:711-713)
+        if (overflowing && measure.overflowRoom < m_overflowItem->implicitWidth())
+            m_overflowItem->setWidth(measure.overflowRoom);
+        else
+            m_overflowItem->resetWidth();
         // after the children that are shown and their spacing (BG:805-808)
         const double x = m_mirrored ? groupWidth - measure.shownSpace - m_overflowItem->width()
                                     : measure.shownSpace;

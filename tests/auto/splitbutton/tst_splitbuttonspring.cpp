@@ -194,7 +194,8 @@ void tst_SplitButtonSpring::pressedTrailingButtonAndItsIcon()
 }
 
 // Let go on the way: back to the shape the way began with, the progress what was left of it
-// and the velocity turned (internal/AnimatedShape.kt:84-95)
+// (internal/AnimatedShape.kt:84-95), from rest, as the running original does it
+// (buttons/cornershapemotion.h)
 void tst_SplitButtonSpring::turnsRound()
 {
     Split s("");
@@ -206,17 +207,20 @@ void tst_SplitButtonSpring::turnsRound()
     COMPARE_NEAR(shown, lerp(4.0, 12.0, progress.x(0.024)));
     s.press("leadingItem", false);
     COMPARE_NEAR(s.corner("leadingItem", "topRightRadius"), shown);
+    QVERIFY(progress.dx(0.024) > 1.0);
     const SpringSimulation back(Springs::expressiveDefaultEffects, 1.0 - progress.x(0.024), 1.0,
-                                -progress.dx(0.024), true);
+                                0.0, true);
     int since = 0;
+    double before = shown;
     for (int step : steps) {
         s.scene.step(step);
         since += step;
-        COMPARE_NEAR(s.corner("leadingItem", "topRightRadius"),
-                     lerp(12.0, 4.0, back.x(since / 1000.0)));
+        const double corner = s.corner("leadingItem", "topRightRadius");
+        COMPARE_NEAR(corner, lerp(12.0, 4.0, back.x(since / 1000.0)));
+        // never on towards the pressed shape
+        QVERIFY(corner < before);
+        before = corner;
     }
-    // it went on towards the pressed shape for a moment
-    QVERIFY(lerp(12.0, 4.0, back.x(0.008)) > shown);
     s.scene.step(1500);
     QCOMPARE(s.corner("leadingItem", "topRightRadius"), 4.0);
 }

@@ -67,11 +67,12 @@ import Material3
 // (buttongroupmeasure.h). The way back of a child that is let go begins in the moment it is
 // beyond three quarters of its way, where the origin looks once a frame and never in the
 // frame of the release. A group whose children are all in the menu is as high as its
-// indicator, where the origin's has no height then. The indicator may stand out at the end of
-// the group by up to the spacing, as there, where the origin then also moves the whole row
-// by half of that. An entry of the menu has no icon, which the style's MenuItem does not
-// have. Not ported: horizontalArrangement but for its spacing, a menu entry of
-// an app's own for a child (customItem's menuContent), an overflow indicator of an app's own.
+// indicator, where the origin's has no height then. The indicator is no wider than what is
+// left for it (ButtonGroup.kt:711-713), so it ends with the group; the origin counts its full
+// width for the row all the same and moves the whole row by half of what that is too much.
+// An entry of the menu has no icon, which the style's MenuItem does not have. Not ported:
+// horizontalArrangement but for its spacing, a menu entry of an app's own for a child
+// (customItem's menuContent), an overflow indicator of an app's own.
 ButtonGroupLayout {
     id: root
 

@@ -127,5 +127,6 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Tokens', (_) => const TokensPage()),
   GalleryPage('Tooltip', (_) => const TooltipPage()),
   GalleryPage('Typography', (_) => const TypographyPage()),
+  GalleryPage.absent('Wavy Progress Indicators'),
   GalleryPage('Wrap', (_) => const WrapPage()),
 ];

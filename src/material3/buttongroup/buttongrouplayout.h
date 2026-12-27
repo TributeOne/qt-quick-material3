@@ -148,7 +148,8 @@ private:
 //   background's corners) is looked up once.
 // - overflowItem is the indicator, a child that is not placed with the others: it stands
 //   after the last child that is shown and is visible while not all are. Its implicit width
-//   is the room it takes. MaterialButtonGroup.qml makes it when overflowing first turns true.
+//   is the room it takes, and it is made narrower where less than that is left
+//   (BG:711-713). MaterialButtonGroup.qml makes it when overflowing first turns true.
 // - moving: whether a child is on its way, for the tests.
 class ButtonGroupLayout : public ChildLayout, private MotionClock::Client
 {

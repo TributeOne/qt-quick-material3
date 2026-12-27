@@ -248,7 +248,11 @@ void tst_ButtonGroupSpring::letGoEarlyItStillGrows()
     QVERIFY(!b.moving());
 }
 
-// From what is shown, with the velocity it has
+// From what is shown, at rest: the press ends the way back (collectLatest, ButtonGroup.kt:
+// 1032-1037), and a way that is ended leaves its number without a velocity (compose animation
+// core 1.12.0: Animatable.kt:324-326, 354-357), where a child that is let go while it grows
+// keeps the one it has: the growth is not ended before the way back begins. The scene
+// press_again_on_the_way_back of tools/compose_reference shows it in the running original.
 void tst_ButtonGroupSpring::pressedAgainOnItsWayBack()
 {
     Boxes b(expressive);
@@ -263,12 +267,12 @@ void tst_ButtonGroupSpring::pressedAgainOnItsWayBack()
     COMPARE_NEAR(shown, 60.0 + 9.0 * back.x(0.040));
     b.press(0);
     COMPARE_NEAR(b.width(0), shown);
-    const SpringSimulation again(Springs::expressiveFastSpatial, back.x(0.040), 1.0,
-                                 back.dx(0.040), true);
+    QVERIFY(back.dx(0.040) < -1.0);
+    const SpringSimulation again(Springs::expressiveFastSpatial, back.x(0.040), 1.0, 0.0, true);
     b.scene.step(8);
     COMPARE_NEAR(b.width(0), 60.0 + 9.0 * again.x(0.008));
-    // it still goes on down for a moment
-    QVERIFY(b.width(0) < shown);
+    // it grows from the first step on
+    QVERIFY(b.width(0) > shown);
     b.scene.step(1500);
     QCOMPARE(b.width(0), 69.0);
 }
@@ -586,8 +590,11 @@ void tst_ButtonGroupSpring::connectedPressBendsTheInnerCorners()
     QVERIFY(!c.group->property("moving").toBool());
 }
 
-// Let go on the way: back to the shape the way began with, the progress what was left of it
-// and the velocity turned (internal/AnimatedShape.kt:84-95)
+// Let go on the way, without a check: back to the shape the way began with, the progress what
+// was left of it (internal/AnimatedShape.kt:84-95), from rest, as the running original does it
+// (buttons/cornershapemotion.h; the scene connected_release_mid_press of
+// tools/compose_reference): from the first step after the release the corner goes back, and
+// never on towards the pressed shape
 void tst_ButtonGroupSpring::connectedTurnsRound()
 {
     Connected c(expressive);
@@ -599,16 +606,20 @@ void tst_ButtonGroupSpring::connectedTurnsRound()
     COMPARE_NEAR(shown, lerp(8.0, 4.0, progress.x(0.024)));
     c.press(0, false);
     COMPARE_NEAR(c.corner(0, "topRightRadius"), shown);
+    QVERIFY(progress.dx(0.024) > 1.0);
     const SpringSimulation back(Springs::expressiveFastSpatial, 1.0 - progress.x(0.024), 1.0,
-                                -progress.dx(0.024), true);
+                                0.0, true);
     int since = 0;
-    for (int step : steps) {
+    double before = shown;
+    for (int step : { 8, 8, 8, 8, 16, 33, 1, 25, 50 }) {
         c.scene.step(step);
         since += step;
-        COMPARE_NEAR(c.corner(0, "topRightRadius"), lerp(4.0, 8.0, back.x(since / 1000.0)));
+        const double corner = c.corner(0, "topRightRadius");
+        COMPARE_NEAR(corner, lerp(4.0, 8.0, back.x(since / 1000.0)));
+        if (since <= 32)
+            QVERIFY2(corner > before, qPrintable(QString::number(corner)));
+        before = corner;
     }
-    // it went on towards the pressed shape for a moment
-    QVERIFY(lerp(4.0, 8.0, back.x(0.008)) < shown);
     c.scene.step(1500);
     QCOMPARE(c.corner(0, "topRightRadius"), 8.0);
 }

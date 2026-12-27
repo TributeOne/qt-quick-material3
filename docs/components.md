@@ -13,7 +13,7 @@ that are not ported yet and the components from another origin.
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
 | Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" in [Material 3 Expressive](expressive.md), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
-| Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library; `MaterialButtonGroup` with the attached type `ButtonGroupItem`, and `SplitButton`, components of Material 3 Expressive, from Compose Material 3: see [Components from another origin](#components-from-another-origin) |
+| Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library; `MaterialButtonGroup` with the attached type `ButtonGroupItem`, `SplitButton`, and `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`, components of Material 3 Expressive, from Compose Material 3: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
 
@@ -1252,6 +1252,7 @@ with the running original once its scenes are recorded
 |---|---|
 | `MaterialButtonGroup`, `ButtonGroupItem` | Compose Material 3 (its `ButtonGroup` with `ButtonGroupDefaults` and `ButtonGroupScope`, the shape state of its `ToggleButton`), with the corner sizes of Compose Foundation; a component of Material 3 Expressive that the original does not have ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)); versions in `cmake/SourcePin.cmake` |
 | `SplitButton` | Compose Material 3 (its `SplitButtonLayout` and the leading and trailing buttons of `SplitButtonDefaults`, with the colors and elevations of its `ButtonDefaults`, the shape state of its buttons and the optical centering of their content), with the corner sizes of Compose Foundation; a component of Material 3 Expressive that the original does not have ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)); versions in `cmake/SourcePin.cmake` |
+| `LinearWavyProgressIndicator`, `CircularWavyProgressIndicator` | Compose Material 3 (its functions of those names with `WavyProgressIndicatorDefaults`, the nodes and drawing caches that draw them, the animation specs of its progress indicators), with the tween, the keyframes and the cubic easing of Compose Animation Core; the star and the circle of the circular one are made by the style's shapes of Material 3 Expressive, the original's; components of Material 3 Expressive that the original does not have ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)); versions in `cmake/SourcePin.cmake` |
 | `SwipeableListItem`, `ListItemRevealLayout` | material-components-android (its `ListItemLayout`, `ListItemCardView` and `ListItemRevealLayout`), with AndroidX customview (`ViewDragHelper`) and numbers of the Android framework; versions in `cmake/SourcePin.cmake` |
 | `SideSheet` | material-components-android (its `SideSheetBehavior`, `SideSheetDialog` and their resources), with AndroidX customview (`ViewDragHelper`) and the fling velocities of the Android framework; the slops of the drag and the space between the actions from Flutter's framework and Material library; the layout inside the sheet from m3.material.io/components/side-sheets (read 2026-12-19); versions in `cmake/SourcePin.cmake` |
 
@@ -1640,8 +1641,10 @@ MaterialButtonGroup {
   Compose's toggle button does (`ToggleButton.kt:1699-1720`, `internal/AnimatedShape.kt`):
   one number goes from 0 to 1 by the fast spatial spring and the corners are between the two
   shapes at that number, beyond the next shape for a moment with the expressive scheme; let
-  go on its way a button turns round with its velocity, and to a third shape it begins anew
-  from what is shown, at rest. The group shapes the container of a button, its `background`
+  go on its way a button turns round from rest, as the running original does (its code
+  means to keep the velocity, but the way it turns round from was cancelled, which leaves
+  none: `src/material3/buttons/cornershapemotion.h`), and to a third shape it begins anew
+  from what is shown, at rest too. The group shapes the container of a button, its `background`
   where that has the corners of a `Rectangle`, as every button of the style has; the state
   layer and the outline follow. The buttons are checkable ones as a rule, which have the
   colors of a toggle button with `Theme.Material3Expressive` only; that one of them is checked
@@ -1666,8 +1669,10 @@ MaterialButtonGroup {
   open, or none. `overflowItem` is the
   indicator and `menu` its menu, both null until they are first needed; `visibleCount` says
   how many children are shown. The room of the indicator is taken first, and the spacing
-  before it is not counted, as in the origin (`ButtonGroup.kt:698-709`), so it may stand out
-  at the end of the group by up to the spacing.
+  before it is not counted, as in the origin (`ButtonGroup.kt:698-709`); the indicator is
+  then no wider than what the children that are shown and their spacing leave
+  (`ButtonGroup.kt:711-713`), so it ends where the group ends: an indicator that is narrower
+  than its tap target of 48 has its container at its place.
 - **Assistive technology:** the group is no element of its own, as the origin's is a layout
   without semantics; its buttons are what they are outside it, a button that does not fit is
   not there, and the indicator is a button named "More options".
@@ -1681,9 +1686,9 @@ MaterialButtonGroup {
   with the original's sizes and paddings of the theme around them, where the origin's scope
   makes buttons with the padding of 24 of its baseline button (`ButtonGroup.kt:1087-1092`).
   A group without a width of its own never leaves a child out. A group whose children are all
-  in the menu is as high as its indicator. Where the indicator stands out at the end, the
-  origin moves the whole row by half of that. A child that an app hides while it is in the
-  menu is shown again when there is room. A checkable button in a connected group is the
+  in the menu is as high as its indicator. Where the row with the full width of the
+  indicator is wider than the group, the origin moves the whole row by half of that. A child
+  that an app hides while it is in the menu is shown again when there is room. A checkable button in a connected group is the
   style's toggle button, at least 64 wide, where Compose's has no least width; the buttons of
   a group of which one is checked stay buttons that are selected, where Compose's samples
   give them the role of a radio button, which an app does by `Accessible.role`. An entry of the menu has no icon, which the style's
@@ -1692,9 +1697,16 @@ MaterialButtonGroup {
 - **Not ported:** `horizontalArrangement` but for its spacing; a menu entry of an app's own
   for a child (`customItem`'s `menuContent`), so a child that is no button has no entry; an
   overflow indicator of an app's own; Compose's samples of a group in a column.
-- It is not compared with the running original yet: its scenes for `tools/compose_reference`
-  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)) are to be
-  recorded.
+- It is compared with the running original
+  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)): the scenes
+  `press_first`, `press_middle`, `tap_short`, `release_from_rest`,
+  `press_again_on_the_way_back`, `connected_press_leading`, `connected_tap_select`,
+  `connected_release_mid_press` and `overflow` of
+  `tools/compose_reference`. The deliberate differences it shows: the growth of a
+  pressed child and the way of a shape begin with the press or the release itself, where
+  Compose's begin with the first frame after it (`ButtonGroup.kt:1034`), and Compose rounds
+  the growth of each side to whole device pixels (`ButtonGroup.kt:732`), which the port does
+  not.
 
 #### Split button
 
@@ -1774,6 +1786,122 @@ SplitButton {
   without `trailingText` has no name.
 - **Not ported:** shapes, colors, elevation, border and paddings as arguments of each button;
   a trailing button with a label.
+- It is not compared with the running original yet: its scenes for `tools/compose_reference`
+  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)) are to be
+  recorded. They have to cover, for each of the two indicators: a value at rest in the
+  wave's range with the wave moving for a second; the amplitude rising, a jump of the value
+  across 0.1, and falling, across 0.95; a jump of the value from 0 to 1 at once, where the
+  amplitude rises and has to fall again, which is the change on the way that the origin
+  loses and the port takes up, to be entered as an expectation; the start of an
+  indeterminate indicator and two of its cycles; and for the linear one the value going
+  from 0.5 to 1 and back to 0.5 after a pause, for the phase at which the wave comes back
+  after it was flat, the other expectation, and the stop indicator from 0.95 to 1.
+
+#### Wavy progress indicators
+
+Progress indicators whose line is a wave: `LinearWavyProgressIndicator` and
+`CircularWavyProgressIndicator`, the wavy progress indicators of Material 3 Expressive, from
+Compose Material 3 (`WavyProgressIndicator.kt`, with what they draw in
+`internal/LinearWavyProgressModifiers.kt` and `internal/CircularWavyProgressModifiers.kt`).
+The original has none: its `LinearProgressIndicator` and `CircularProgressIndicator`, which
+the style has too, have no wave. Their four functions are stable API of Compose Material 3
+1.5.0. They are the same in both levels of the style, and they move by durations and curves
+and by no spring, whatever `Theme.motionScheme` is: the origin gives them animation specs of
+their own.
+
+```qml
+LinearWavyProgressIndicator {
+    value: upload.progress
+}
+
+CircularWavyProgressIndicator {
+    indeterminate: true
+}
+```
+
+- **Value:** `value`, `from`, `to` and `indeterminate` are those of Qt's `ProgressBar`; the
+  origin's progress is the share of the way, within 0 and 1.
+- **Linear, with a value:** a line from the start to the value, with round ends, a gap, and
+  the track to the end, in which a dot marks the end, the stop indicator. The line is a wave
+  of the length 40 (`wavelength`) that reaches 3 above and below the middle of a height of
+  10: half of the height less the stroke. The gap (`gapSize`) is 4 and grows with a line
+  that just begins; the stop indicator (`stopSize`) is 4 wide, never thicker than the track,
+  and shrinks to nothing from 97.5 percent of the way on, where the line reaches it
+  (`internal/LinearWavyProgressModifiers.kt:729-777, 841-1139`).
+- **Linear, indeterminate:** two wavy lines of the wavelength 20 run over the track one
+  after the other in a cycle of 1750 ms: the head and the tail of the first in 1000 ms, begun
+  at 0 and 250 ms, those of the second in 850 ms, begun at 650 and 900 ms, each by the
+  emphasized accelerate curve (`ProgressIndicator.kt:980-1063`). There is no stop indicator.
+- **Circular, with a value:** an arc from twelve o'clock clockwise, with round ends, and the
+  rest of the circle as the track, after a gap of 4 at each end of the arc. The wave is a
+  star with rounded corners that has as many tips as wavelengths of 15 fit round the circle,
+  at least five: nine in an indicator of 48 with a stroke of 4
+  (`internal/CircularWavyProgressModifiers.kt:1341-1355`). It is drawn in the box that the
+  stroke leaves, so that the stroke lies in the indicator.
+- **Circular, indeterminate:** the arc is a tenth of the circle long, grows to 87 percent in
+  3000 ms, evenly, and shrinks again in another 3000 ms by the standard curve; in those
+  6000 ms the picture turns three times at an even speed and a quarter turn more every
+  1500 ms, each in 300 ms and evenly (`ProgressIndicator.kt:930-977, 1068-1076`). The origin
+  names the emphasized decelerate curve for the quarter turns, but on the keyframes they end
+  at, and the curve of a keyframe is that of the time after it: it lies on the times the
+  indicator rests.
+- **The amplitude** (`amplitude`), from 0, a flat line or a part of a circle, to 1, the whole
+  wave. With a value it is 1 between a tenth and 95 percent of the way and 0 at and outside
+  them, unless an app binds it otherwise, to `position` for a function of the progress as the
+  origin takes one (`WavyProgressIndicator.kt:490-497`); indeterminate it is 1. A change
+  takes 500 ms, by the standard curve when the wave grows and by the emphasized accelerate
+  curve when it shrinks (`WavyProgressIndicator.kt:501-512`); an indicator is made with its
+  amplitude, and the indeterminate circular one draws the amplitude it is given at once.
+  While the amplitude of a circular indicator is on its way, its line is the morph between
+  the circle and the star.
+- **The wave moves** by `waveSpeed` in a second, one wavelength unless an app says
+  otherwise, towards the start of a linear indicator and round a circular one; 0 is a wave
+  that stands. It moves only while it is drawn.
+- **Sizes and colors:** the linear indicator is 240 by 10 and clips what it draws, the
+  circular one 48 by 48; `strokeWidth` and `trackStrokeWidth` are 4. `color` is `primary`,
+  also of the stop indicator, and `trackColor` `secondaryContainer`
+  (`WavyProgressIndicator.kt:400-487`, `tokens/ProgressIndicatorTokens.kt`). In a
+  right-to-left layout the picture of the linear one is turned by half a turn.
+- **Parts:** `indicatorItem`, the box in which the track and the line are drawn, turned as
+  the picture of an indeterminate circular indicator is; the linear one's
+  `stopIndicatorItem`, null while there is none.
+- **Assistive technology:** a progress bar with its value and its range; indeterminate, an
+  indicator without a value. No stop of the keyboard.
+- **Nothing runs** unless something moves and somebody sees it: an indicator with a value
+  and a flat line has no animation, one with a wave has the animation of its wave, and an
+  indicator that is not visible has none. A change that nobody sees is there at once.
+- **Cost:** making a linear one takes what a `LinearProgressIndicator` takes; a circular one
+  about what a `LoadingIndicator` takes, three times a `CircularProgressIndicator`. The star
+  and the circle of a number of waves are made once for all indicators with that number. A
+  frame of a wave that moves makes its path anew, which Qt Quick Shapes then strokes: some
+  10 microseconds for a linear indicator of 240 and some 20 for a circular one of 48 in an
+  optimized build, both together. These figures are a lower bound: they time the step of
+  the clock, the parsing of the path's text and the making of the stroke's triangles, and
+  not the notification of the QML bindings, the path object or the sync of the scene graph.
+- **Otherwise than in Compose:** a length along a curve is the curve's own, where Android
+  measures the short lines it flattens the curve into, so the end of a line can lie
+  elsewhere, by an estimate of the order of half a device pixel, the tolerance of that
+  flattening (not measured); a change of the amplitude that comes while the amplitude is on
+  its way begins when that way has ended, where the origin takes it up when its draw cache
+  is next made anew, with a change of the value, with another function for the progress or
+  the amplitude, with another size, and once after an amplitude animation has begun, or
+  never (`internal/LinearWavyProgressModifiers.kt:339-355, 413-417`); the wave of the
+  linear indicator does not move while the line is flat, so when the wave comes back it is
+  where it stood, where the origin's has gone on unseen; the wave of a circular indicator
+  with a value moves from the first step after its amplitude rises, where the origin's
+  begins a frame or two later (`internal/CircularWavyProgressModifiers.kt:346, 559,
+  626-631`); the number of waves of a circular indicator is that of its size at every
+  moment, also for the speed of the wave and for the morph, and another `wavelength` is
+  drawn at once, where the origin's setter starts the wave's animation again and draws the
+  new number only with the next thing that makes its draw cache anew
+  (`internal/CircularWavyProgressModifiers.kt:262-269`); a wavelength so short that a
+  linear indicator would need more than 10000 half waves is drawn as a flat line; an
+  indicator that becomes indeterminate or gets a value begins again, as the origin's two
+  kinds are two components; Qt's renderer for curves draws a cubic curve as quadratic ones
+  that approximate it; nothing is rounded to whole device pixels.
+- **Not ported:** the cap, the join and the path effect of the origin's `stroke` and
+  `trackStroke`, which are two widths here, with round caps, the origin's default; the room
+  of 10 above and below the linear indicator that the origin adds for a screen reader.
 - It is not compared with the running original yet: its scenes for `tools/compose_reference`
   ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)) are to be
   recorded.

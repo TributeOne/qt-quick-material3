@@ -75,8 +75,9 @@ is enough to check that it builds: `flutter build ios --release --no-codesign`.
   `lib/pages.dart`, is marked "Not in the original" on the start page and opens a
   placeholder that says so. `check_pages.py` compares its title and its place, also with
   `--strict`, and fails when such a page has a file in `lib/pages/` or when the comment at the
-  top of its QML page does not name `docs/decisions/0025`. Such pages: Button Group and Split Button
-  (from Compose Material 3, decision 0032), Side Sheet, Swipeable List Item.
+  top of its QML page does not name `docs/decisions/0025`. Such pages: Button Group, Split Button
+  and Wavy Progress Indicators (from Compose Material 3, decision 0032), Side Sheet, Swipeable
+  List Item.
 - A page here starts with the header comment of its QML page, and has its controls, texts
   and states in the same order. A control of the original stands for the port's control of
   the same name.

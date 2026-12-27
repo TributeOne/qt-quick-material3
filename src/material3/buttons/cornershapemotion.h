@@ -5,14 +5,17 @@
 // internal/AnimatedShape.kt), and from Compose Foundation 1.12.0: the corner sizes of such a
 // shape, what lies between two of them and how its corners fit into a box
 // (commonMain/androidx/compose/foundation/shape/CornerSize.kt, RoundedCornerShape.kt,
-// CornerBasedShape.kt). Copyright 2024 The Android Open Source Project. Copyright 2020 The
-// Android Open Source Project. Used under the Apache License, Version 2.0, see
-// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
-// (BSD-3-Clause, see LICENSE).
+// CornerBasedShape.kt), and from Compose Animation Core 1.12.0: what is left of the velocity
+// of a way that is cancelled (commonMain/androidx/compose/animation/core/Animatable.kt).
+// Copyright 2024 The Android Open Source Project. Copyright 2020 The Android Open Source
+// Project. Copyright 2019 The Android Open Source Project. Used under the Apache License,
+// Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of
+// this project (BSD-3-Clause, see LICENSE).
 //
 // Short references: AS is compose material3: internal/AnimatedShape.kt, CS compose foundation
 // 1.12.0: shape/CornerSize.kt, RC compose foundation 1.12.0: shape/RoundedCornerShape.kt, CB
-// compose foundation 1.12.0: shape/CornerBasedShape.kt.
+// compose foundation 1.12.0: shape/CornerBasedShape.kt, AN compose animation core 1.12.0:
+// Animatable.kt.
 
 #pragma once
 
@@ -92,9 +95,18 @@ struct CornerShape
 // - One number goes from 0 to 1 by a spring, the progress (AS:53), and what is shown is what
 //   lies between the shape the way began with and the shape it goes to, at that progress
 //   (AS:66-79). A spring that goes beyond 1 shows a shape beyond the end.
-// - Back to the shape the way began with, the way turns round: the two shapes change places,
-//   the progress is what was left of it, and the velocity keeps its size and turns
-//   (AS:84-95).
+// - Back to the shape the way began with, the way turns round: the two shapes change places
+//   and the progress is what was left of it (AS:84-95), from rest. The origin's code means
+//   to keep the velocity, turned: it reads the velocity of the progress and hands it to the
+//   new way (AS:91-95). The running original has none to hand on. The way to the other
+//   shape runs in an effect that is cancelled before the effect of the new shape begins
+//   (AS:180), and a number whose way is cancelled is left without a velocity (AN:324-326,
+//   354-357), so what is read is 0. The comparison with the running original shows it
+//   (tools/compose_reference, the scene connected_release_mid_press: let go on its way, a
+//   corner goes back from the first picture on and never on towards the pressed shape), and
+//   it decides (docs/decisions/0033). What is shown is so the same as on a way that begins
+//   anew from what is shown; the two differ only in which shape counts as the one the way
+//   began with, for the turn after it.
 // - To any other shape the way begins anew from what is shown at that moment, at rest
 //   (AS:96-120): the progress is put to 0, which leaves it without a velocity.
 // - The same shape again changes nothing (AS:82).

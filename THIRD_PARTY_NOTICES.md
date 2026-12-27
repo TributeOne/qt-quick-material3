@@ -695,8 +695,9 @@ https://maven.google.com), at the version written down in `cmake/SourcePin.cmake
 ([decision 0032](docs/decisions/0032-material-3-expressive-as-a-second-level.md)). So far that
 is which spring of a motion scheme moves which part of a component, what such a part moves
 between and where it is kept in range, and a component that the Material library of Flutter
-does not have at all, the button group and the split button, re-implemented in C++ and QML; the numbers of the
-springs are those of the Material library of Flutter. The following files are derived from it
+does not have at all, the button group, the split button and the wavy progress indicators,
+re-implemented in C++ and QML; the numbers of the springs are those of the Material library
+of Flutter. The following files are derived from it
 and carry a header saying so, with the copyright lines of the library's files they come from,
 below `commonMain/androidx/compose/material3/` of its sources jar:
 
@@ -781,6 +782,26 @@ below `commonMain/androidx/compose/material3/` of its sources jar:
 - `src/material3/buttons/cornershapemotion.h`, `src/material3/buttons/cornershapemotion.cpp`:
   a shape of four corners on its way from one to the next, from `internal/AnimatedShape.kt`,
   "Copyright 2024 The Android Open Source Project"
+- `src/material3/wavyprogress/wavyprogressgeometry.h`,
+  `src/material3/wavyprogress/wavyprogressgeometry.cpp`: what the wavy progress indicators
+  draw, from `internal/LinearWavyProgressModifiers.kt` and
+  `internal/CircularWavyProgressModifiers.kt`, both "Copyright 2025 The Android Open Source
+  Project", and `internal/ShapeUtil.kt`, "Copyright 2024 The Android Open Source Project"
+- `src/material3/wavyprogress/wavyprogressmotion.h`,
+  `src/material3/wavyprogress/wavyprogressmotion.cpp`: what moves in the wavy progress
+  indicators, from `WavyProgressIndicator.kt`, "Copyright 2024 The Android Open Source
+  Project", `ProgressIndicator.kt` and `tokens/MotionTokens.kt`, both "Copyright 2022 The
+  Android Open Source Project", and `internal/LinearWavyProgressModifiers.kt` and
+  `internal/CircularWavyProgressModifiers.kt`, both "Copyright 2025 The Android Open Source
+  Project"
+- `src/material3/wavyprogress/LinearWavyProgressIndicator.qml`,
+  `src/material3/wavyprogress/CircularWavyProgressIndicator.qml`: the wavy progress
+  indicators and their defaults, from `WavyProgressIndicator.kt`,
+  `tokens/LinearProgressIndicatorTokens.kt`, `tokens/CircularProgressIndicatorTokens.kt` and
+  `tokens/ProgressIndicatorTokens.kt`, all "Copyright 2024 The Android Open Source Project",
+  and `internal/LinearWavyProgressModifiers.kt` and
+  `internal/CircularWavyProgressModifiers.kt`, both "Copyright 2025 The Android Open Source
+  Project"
 
 What the shapes of that library's buttons inherit from Compose Foundation, at the version
 the library requires, written down in `cmake/SourcePin.cmake`: the corner sizes of a rounded
@@ -827,6 +848,27 @@ Foundation requires (Compose Material 3 does not require it itself), written dow
 re-implemented in `src/material3/chip/chipmotion.h` and `src/material3/chip/chipmotion.cpp`.
 `commonMain/androidx/compose/animation/EnterExitTransition.kt`: "Copyright 2020 The Android
 Open Source Project".
+
+What the wavy progress indicators of that library inherit from Compose Animation Core
+(androidx.compose.animation:animation-core, from the same repository), of the same release as
+Compose Animation, written down in `cmake/SourcePin.cmake`: what a tween, keyframes, an
+animation that repeats and a cubic easing are at a time, re-implemented in
+`src/material3/wavyprogress/wavyprogressmotion.h` and
+`src/material3/wavyprogress/wavyprogressmotion.cpp`.
+`commonMain/androidx/compose/animation/core/FloatAnimationSpec.kt`,
+`commonMain/androidx/compose/animation/core/VectorizedAnimationSpec.kt` and
+`commonMain/androidx/compose/animation/core/Easing.kt`: "Copyright 2019 The Android Open
+Source Project"; `commonMain/androidx/compose/animation/core/AnimationSpec.kt`: "Copyright
+2020 The Android Open Source Project".
+
+What the button group and the shapes of the buttons of that library inherit from Compose
+Animation Core, at the same version: what is left of the velocity of an animation that is
+cancelled, re-implemented in `src/material3/buttons/cornershapemotion.h`,
+`src/material3/buttons/cornershapemotion.cpp`,
+`src/material3/buttongroup/buttongroupmeasure.h` and
+`src/material3/buttongroup/buttongroupmeasure.cpp`.
+`commonMain/androidx/compose/animation/core/Animatable.kt`: "Copyright 2019 The Android Open
+Source Project".
 
 All of them are distributed under the Apache License, Version 2.0 (the text above). None has a
 NOTICE file: the sources jar and the Android archive of each carry only the Apache License

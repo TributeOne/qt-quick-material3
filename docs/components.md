@@ -1902,9 +1902,10 @@ CircularWavyProgressIndicator {
 - **Not ported:** the cap, the join and the path effect of the origin's `stroke` and
   `trackStroke`, which are two widths here, with round caps, the origin's default; the room
   of 10 above and below the linear indicator that the origin adds for a screen reader.
-- It is not compared with the running original yet: its scenes for `tools/compose_reference`
-  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)) are to be
-  recorded. They have to cover, for each of the two indicators: a value at rest in the
+- It is compared with the running original by `tools/compose_reference`
+  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)); what its
+  scenes show and leave open is in that tool's README. The scenes were to cover, for each
+  of the two indicators: a value at rest in the
   wave's range with the wave moving for a second; the amplitude rising, a jump of the value
   across 0.1, and falling, across 0.95; a jump of the value from 0 to 1 at once, where the
   amplitude rises and has to fall again, which is the change on the way that the origin
@@ -2390,9 +2391,11 @@ HorizontalFloatingToolbar {
   is given, the shadow of the container with the first elevation, a spring with the first
   way. A `FloatingToolbarVerticalNestedScroll` takes less than the measurement resolves, a
   microsecond.
-- It is not compared with the running original yet: its scenes for `tools/compose_reference`
-  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)) are to be
-  recorded, in both motion schemes. Each is listed with the reading it tests:
+- It is compared with the running original by `tools/compose_reference`
+  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)), in both
+  motion schemes: the scenes with one trigger. Those in which a way is interrupted wait for
+  a second trigger in that tool, so the readings of an interrupted way stay unconfirmed.
+  Each scene with the reading it tests:
   - `toolbar_expand` and `toolbar_collapse`, horizontal and vertical, the container, the
     two boxes and an item of each content as tracks: the fast spatial spring on both ways,
     the sizes at the ends, that a box is longer than its content for a while with the
@@ -2491,9 +2494,8 @@ footer: FlexibleBottomAppBar {
   beyond the paddings of the template; other arrangements than the two.
 - **Cost:** making a bar with three icon buttons takes what a `BottomAppBar` with a `Row` of
   the same buttons takes: 385 to 420 microseconds against 377 to 422 in a debug build.
-- It has no motion, so no scene for `tools/compose_reference`
-  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)) follows a
-  track of it. Two scenes at rest would confirm the two arrangements against the running
-  original: `docked_space_between` and `docked_fixed`, three and five items as tracks, each
+- It has no motion. Two scenes at rest of `tools/compose_reference`
+  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)) compare
+  the two arrangements with the running original: `docked_space_between` and `docked_fixed`, three and five items as tracks, each
   in a bar of an odd width, for the places and for where the origin's whole pixels fall.
 

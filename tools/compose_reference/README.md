@@ -335,6 +335,42 @@ Scene(
   from every marker, pure green beside magenta for example: the antialiased edge of a
   shape is such a mix, and that of a color of the theme can be closer than a half to a
   marker and count as the part (the port's primary to magenta).
+- A container that changes its size, and that the component lets lie over the edges of
+  its own box (the container of a toggle floating action button on its way back), has a
+  cover that reaches beyond it at the three sides without the slit, drawn where the
+  container's size of that frame is known: on the original's side by the button's
+  content, which stands in the container and has the same function of the same progress;
+  on the Qt side by an antialiased child of the container. A cover of exactly the
+  container's size leaves a rim of it free on both sides, on the original's because the
+  modifier is given the size of the control, on the Qt side because the container's size
+  is no whole number of device pixels (`scenes/FabMenuScenes.kt`, `MarkedToggle`;
+  `scenes/fab_menu/MarkedToggle.qml`). The slit is 1 wide, as everywhere.
+- Parts that fade side by side each lie over a strip in the tint of their own marker,
+  the marker with 128 in the place of each 0, which reaches 2 beyond the part above and
+  below: over it a part is found from a low opacity on, and the region the measuring
+  looks at stays inside the strip, so the background it takes out is one color
+  (`m3series/measure.py`, steps 2 and 3; the items of `fab_menu/menu_*`). A pixel is of
+  the part once the channel that is 128 in the tint is 127. A picture has 8 bits a
+  channel, so that is no fixed opacity: the port's item is still found at the opacities
+  0.0051 and 0.0033, both drawn as 127 (`fab_menu/menu_collapse_3.standard`), where
+  1/128 is 0.0078. Nothing with a
+  shadow stands at such a strip: the button of those menus is a block of one color.
+- The opacity of a part is no quantity: the measuring knows the box of a color. A second
+  copy of the component over white, with all its parts in one color, shows one moment of
+  it, the one at which a part is half opaque, as a step of that color's box (the part
+  `column` of `fab_menu/menu_expand_3` and `fab_menu/menu_collapse_3`).
+- When parts come one after the other, the box around all of them in one color is a
+  quantity that steps at each of them: its height is compared frame by frame, where the
+  first motion of a part of its own is only judged within `leadIn` frames ("Limits",
+  "A part with a lead-in of its own"). That is the part `column`: over white in
+  `fab_menu/menu_expand_3` and `fab_menu/menu_collapse_3`, over its tint in
+  `fab_menu/menu_expand_6` and `fab_menu/menu_collapse_6`, where it is the only menu.
+  `fab_menu/menu_expand_start_aligned` and `fab_menu/menu_expand_rtl` have none.
+- A second thing a component draws over a part that fades may show on one side only. In
+  `fab_menu/menu_*` the port's icon showed on its fading item, in the item's own color,
+  and the mixes at its edges came close to other markers; the scenes give it no color
+  at all (the transparent icon of `scenes/fab_menu/MarkedMenu.qml`). That hides a
+  difference of the port that is open ("Open").
 - A scene in which nothing is to move (a swipe that an open sheet does not follow) says
   `still = true`. Its series is written whatever it shows; a candidate that moves is then
   the finding ("Comparing"). This side does not check that the swipe reached the
@@ -818,11 +854,16 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   (`internal/LinearWavyProgressModifiers.kt:344`: "amplitudeAnimationJob =
   coroutineScope.launch {") and shows its first step two pictures later than the port's,
   which begins it with the change (`src/material3/wavyprogress/wavyprogressmotion.cpp`,
-  `setAmplitude`: "beginAmplitude();"). The two sides are set on their first motion, so
+  `setAmplitude`: "beginAmplitude();"). That is a difference the port states,
+  `docs/known-differences.md`: "A change of the amplitude begins with the change of the
+  value itself, where Compose starts it from its drawing and shows its first step two
+  frames later." The two sides are set on their first motion, so
   a part that jumps with the progress is set on the jump, and what is animated after it
   is compared two pictures apart. In a trial that is not checked in, a scene that
   followed the whole line from 0.05 to 0.5, the height of the line's box deviated for
-  that reason alone. No entry can state a shift of one quantity, or one of two pictures.
+  that reason alone. No entry can state a shift of one quantity, or one of two pictures,
+  so the sentence is the cause named here and no expectation: `"shift"` is that of a
+  whole part and is -1, 0 or 1.
   The scenes follow the amplitude through the slit alone for that reason, where the
   first motion is animated on both sides.
 - **The wave and the amplitude begin a picture apart in the original.** Its last picture
@@ -897,6 +938,99 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   indicator of the scenes has none, so that the box of its line ends where the line does.
 - **The wavy progress indicators read no motion scheme**: the two tracks of each of their
   scenes are the same, number for number.
+- **The opacity of a menu item is read at two moments, not followed.** In
+  `fab_menu/menu_expand_3` and `fab_menu/menu_collapse_3` an item over the strip of its
+  tint is in the picture from the first step of its opacity on, and the part `column`,
+  over white, from the step at which an item is half opaque: the fourth, 32 ms after
+  the item began (the fast effects spring is at 0.435 after 24 ms and at 0.586 after
+  32 ms). Both sides show `column` 3 pictures after the first item. What the opacity
+  does between and after these two moments is not compared. What `column` enforces of
+  the second, tried with the port's own track of `menu_expand_3`: a `column` built from
+  the items' boxes with the moment of half opacity one picture early or late and the
+  widths on time deviates, by 8.0 to 8.7 logical pixels of `column.width` against 0.833,
+  and by 15.3 to 16.0 two pictures late; the whole course of `column` moved by 1 or 2
+  pictures, the width with it, passes, and 3 pictures later deviates. So an opacity that
+  is off against the width is found to the picture, and a menu that is late as a whole
+  is not, up to 2 pictures. The other menu scenes have no such part: `column` lies over
+  its tint in `menu_expand_6` and `menu_collapse_6`, and `menu_expand_start_aligned`
+  and `menu_expand_rtl` have none.
+- **The stagger of a menu is checked by `column`, not by the items.** The item at the
+  top and the one in the middle are parts with a lead-in of their own. Moved 1 or 2
+  pictures later or earlier against the item at the bottom, the port's own track of
+  `fab_menu/menu_expand_3` still passes, and 3 later deviates ("the candidate's part top
+  starts 7 frames after the scene's first motion, the reference's 4 frames"). The height
+  of `column` steps where an item above the first comes or goes, and a step that is one
+  picture early or late deviates in `menu_expand_3`, `menu_collapse_3`, `menu_expand_6`
+  and `menu_collapse_6` with both schemes: by the height at that picture, 60.0 or 119.8
+  to 119.9 logical pixels, or by the width at the moved pictures, 6.2 to 8.2. The
+  moment of the first item is that of the scene and compared with nothing: the count's
+  first 48 ms of `menu_expand_3`, 32 ms of `menu_expand_6`, are the lead-in, which is 4
+  pictures longer on the original's side in every menu scene. Whether the original's
+  item begins a picture or two after its count has reached it, as the port's
+  documentation reads the source, is inside those 4 pictures and cannot be told from the
+  original's latency after the trigger.
+- **What the scenes of the toggle button and of the menu tell**, tried with the port's
+  own tracks, each changed in one way and compared with the checked-in track (the
+  program is not checked in). Deviating, with both schemes unless said: a series played
+  backwards; the springs of the other scheme (`toggle_check_medium`,
+  `toggle_uncheck_large`, `toggle_check_baseline`; `menu_expand_3`: 7.66 and 7.67
+  against 0.833 in `top.width`); a course 1.1 and 1.25 times as slow and 0.9 times as
+  slow (the same toggle scenes, and the widths of `menu_expand_3` and
+  `menu_collapse_3`); corners that end on 26 or 24 in the place of 28
+  (`toggle_check_medium` and `toggle_check_baseline`: 4.1 to 4.3 and 7.6 to 7.8 in
+  `corner.height`, where the pairs as they are stand at 0.72 to 0.88); the items at the
+  top and at the bottom in each other's place; six items that come or go from the other
+  end (`column.y` runs the other way); a menu at the other side
+  (`menu_expand_start_aligned`, `menu_expand_rtl`); a content that stands at the end of
+  its item that grows (`content.x`: 24.4 and 24.6). With the expressive scheme only: a
+  container that stays at the top and the end of its control while it is larger than the
+  control (`toggle_uncheck_large`, `container.x`: 0.103 of its way against 0.037), and
+  one that never is larger than the control (`container.width`: 3.73 against 0.833). With
+  the standard scheme both pass: its spring goes 0.0015 of the way beyond the end, 0.06
+  logical pixels. Passing with both schemes: the content of an item 2 pictures later.
+  A pair that deviates as it is (under [Open](#open)) tells a fault only by a larger
+  number or another row.
+- **The corner of the toggle button through its slit.** The checked button is a circle
+  of 56, at whose end the arc is steepest: the slit shows 13.56 of it by the formula of
+  `scenes/CornerSlit.kt`, and that height changes by 8.0 for each logical pixel across
+  the arc. Measured at rest: 12.84 in the original and 13.39 in the port, 0.55 apart
+  (unchecked: 33.86 and 34.05 for the 34.19 of the baseline button, 51.01 and 51.41 for
+  the 51.43 of the medium one, 52.84 and 53.39 for the 53.56 of the large one). The
+  original's edge lies about a quarter of a device pixel inside the shape: its edge
+  pixels fit a coverage that is squared at the radius as it is, or a plain coverage at
+  a radius that is 0.25 device pixels smaller, equally well (a root mean square of
+  0.061 and 0.060, measured in the review of these scenes). The first reading has a
+  cause in the source, which draws the container as a rounded rectangle inside a layer
+  that is clipped to the same shape (`FloatingActionButtonMenu.kt:536-547`), each
+  antialiased; that this is what happens is supported by those lines and not proven. On
+  the way the two sides are up to 0.92 apart, about 0.3 more than at rest, and that
+  remainder is not explained. With the limit of the values themselves at 0.833, five
+  pairs deviate by `corner.height` alone ([Open](#open)), and the seven others pass
+  with 0.67 to 0.83 in that row: a corner has to be wrong by more than these numbers
+  to be told from them.
+- **The baseline toggle scenes cannot tell where the container stands in its control**:
+  its container is as large as the control at both ends, 56, and never larger. The
+  medium and the large ones tell the top and the end (`container.x` and `container.y`
+  go 12 and 20), and their way back with the expressive scheme the middle.
+- **The icon of the toggle button is a block.** What is compared is the size and the
+  place the button gives its icon, not the icon, its color or its change at half of the
+  way. The original's side has the block sized by `Modifier.animateIcon`, which rounds to
+  whole device pixels.
+- **The button of a menu is no part.** A block in a color that is no marker stands in
+  its place, so that no shadow lies on a tinted strip, and where the menu puts its
+  button is checked nowhere; the items' places say only that they end where a button
+  of that height lets them.
+- **Not seen in `fab_menu/menu_*`:** the label of an item and where an item's content is
+  cut, which the port does at the item's box and the original at its round shape; an
+  alignment to the middle; a menu whose items do not fit, which the original scrolls and
+  the port does not, so the scenes of six items have a block of 20 in the place of the
+  button, with which six items are exactly as high as the screen; the toggle button as
+  the menu's button.
+- **The leaving of an item with the standard scheme is checked by no pair that can turn
+  red.** `fab_menu/menu_collapse_3.standard` and `fab_menu/menu_collapse_6.standard`
+  deviate as they are ([Open](#open)), so the run fails with or without a new fault
+  there. A regression shows only to one who reads their rows: the widths and places of
+  `menu_collapse_3.standard` pass in every row, and its deviation is three absences.
 
 ### Tests
 
@@ -1013,6 +1147,66 @@ python3 -m unittest discover -s tools/compose_reference/tests -t tools/compose_r
   original's picture k + 3, the four numbers differ by 0.06, 0.08, 0.12 and 0.19 logical
   pixels at most over the whole series, against a limit of 0.833; that was computed by
   hand from the two tracks and is nothing the tool checks.
+- `fab_menu/toggle_check_large.expressive`, `fab_menu/toggle_check_medium.expressive`,
+  `fab_menu/toggle_check_medium.standard`, `fab_menu/toggle_uncheck_medium.expressive`
+  and `fab_menu/toggle_uncheck_medium.standard` deviate by `corner.height` alone: 0.89,
+  0.88 and 0.85 logical pixels against 0.833 (the port's pictures 36, 36 and 18), 0.033
+  of the way against 0.029 (picture 27) and 0.92 against 0.833 (picture 7). Every other
+  row of them passes. The seven other toggle pairs pass with 0.67 to 0.83 in that row.
+  The two sides' slits are 0.55 apart at rest, by where the original's edge lies, and
+  up to 0.92 on the way ("Limits", "The corner of the toggle button through its slit"):
+  no fault of a corner is known, and none smaller than these numbers can be told. No
+  entry states it: the cause of the offset is not proven and the remainder on the way
+  is not explained.
+- `fab_menu/menu_collapse_3.standard` and `fab_menu/menu_collapse_6.standard` deviate,
+  by a deliberate difference of the port that no entry can state so that the pairs
+  pass. `docs/components.md`: "The width and
+  the opacity of an item and the progress of the button rest when their spring is nearer
+  than a thousandth to its end and slower than that, as every spring of the style, where
+  the origin's rest at their estimated duration for the threshold 0.01." Both sides place
+  an item while its opacity is not 0 (`FloatingActionButtonMenu.kt:372`: "isVisible =
+  tempAlphaAnim.value != 0f"; `src/material3/fabmenu/fabmenulayout.cpp`: "const bool
+  placed = alpha != 0.0;"). The original's opacity ends after 107 ms, so each of its
+  items is gone in its picture 14 after it began to go, 4.33 wide in the picture before.
+  The port's opacity rests after 224 ms and is 0.0051 and 0.0033 in the two pictures
+  after that one, in which the item is found over its strip, 3.0 and 2.0 wide. In
+  `menu_collapse_3.standard` that is three absences on the reference, one per item
+  (`top`: the port's pictures 15 and 16), and nothing else. In
+  `menu_collapse_6.standard` the box of `column` loses each item two pictures later than
+  the original's: `column.height` is 60.0 and `column.y` 30.0 apart in the two pictures
+  after each of the first five items has gone (first at the port's pictures 15 and 16),
+  with 4 jumps each, and the last item is an absence on the reference (the port's
+  pictures 29 and 30). An entry `presence` of the mode `longer` was tried for
+  `menu_collapse_3.standard`, with 240 ms from that rest and two frames: it takes the
+  absences away and compares the port's two pictures with the original's last values, in
+  the mode `all`, where a width of 2.0 is 2.33 from 4.33 and the place 1.17. With the
+  expressive scheme the width passes 0 after 98 ms on both sides, before the opacities
+  differ, and both pairs pass. These two pairs are red as they are, so they catch no
+  new fault of the leaving with the standard scheme ("Limits").
+- `fab_menu/menu_*` hide a difference of the port from the original that is open and
+  not in the port's documents: the port fades an item's container and its content each
+  by itself (`src/material3/fabmenu/fabmenulayout.cpp`: "item->setOpacity(std::clamp(alpha,
+  0.0, 1.0));", an opacity that Qt Quick gives to every child by itself), where the
+  original fades the item as one picture (`FloatingActionButtonMenu.kt:374`:
+  "placeable.placeWithLayer(0, 0) { alpha = tempAlphaAnim.value }"). Seen in a trial
+  that is not checked in: an icon in its item's own color showed on the item while it
+  faded. The scenes' items have a transparent icon, so no pair compares it.
+- `fab_menu`: of the scenes that the port's documentation lists
+  (`docs/components.md`, "Floating action button menu"), these are recorded, some under
+  another name: `toggle_check` and `toggle_uncheck` in the three sizes are
+  `toggle_check_baseline`, `_medium`, `_large` and `toggle_uncheck_baseline`, `_medium`,
+  `_large`; `toggle_uncheck_large_overshoot` is what `toggle_uncheck_medium` and
+  `toggle_uncheck_large` show with the expressive scheme; `menu_expand` and
+  `menu_collapse` with three and with six items are `menu_expand_3`, `menu_collapse_3`,
+  `menu_expand_6` and `menu_collapse_6`; `menu_expand_start` is
+  `menu_expand_start_aligned`; `menu_expand_rtl` has its name. Four are not recorded.
+  Each needs a second trigger, at a set time after the first, which a scene has not:
+  `toggle_uncheck_mid_check` (that the progress keeps its velocity at a new end),
+  `menu_collapse_mid_expand` and `menu_expand_mid_collapse` (that the count goes on from
+  the whole number it shows, and that an item's width and opacity keep their velocity),
+  and `menu_item_added` (that an item more is there at once). So the readings of the
+  port that rest on the order in which the original cancels are not compared with the
+  running original yet.
 - `text_field/*` skip the label's width: a text's width is laid out on whole pixels by the
   original and is no measure of the label's scale (the reasons in the expectations have the
   numbers). A label that is a block of a fixed width on both sides would be; the port's

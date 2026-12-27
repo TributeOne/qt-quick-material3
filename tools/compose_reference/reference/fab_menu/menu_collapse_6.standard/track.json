@@ -1,0 +1,19 @@
+{
+  "scene": "fab_menu/menu_collapse_6",
+  "motionScheme": "standard",
+  "source": "compose",
+  "stepMs": 8,
+  "frames": 84,
+  "dpr": 3,
+  "size": [240, 400],
+  "parts": {
+    "column": {
+      "color": "#0000FF",
+      "x": [128.0, 128.0, 128.0, 128.0, 128.0, 128.0, 128.0, 128.0, 128.0, 128.0, 128.0, 128.0, 128.0, 128.0, 128.0, 128.0, 128.0, 128.0, 128.0, 128.0, 129.33, 132.5, 136.5, 140.83, 144.83, 148.5, 151.67, 154.5, 156.67, 158.5, 160.0, 161.0, 161.83, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "y": [178.0, 178.0, 178.0, 178.0, 178.0, 178.0, 178.01, 178.04, 178.07, 178.1, 178.12, 178.13, 178.14, 178.15, 178.16, 178.16, 178.16, 178.16, 178.16, 208.16, 208.16, 208.16, 238.16, 238.16, 268.16, 268.15, 298.12, 298.14, 298.11, 328.0, 328.0, 328.0, 328.0, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "width": [71.98, 71.98, 71.98, 71.98, 71.98, 71.98, 71.98, 71.98, 71.98, 71.98, 71.98, 71.98, 71.98, 71.98, 71.98, 71.98, 71.98, 71.98, 71.98, 71.98, 69.31, 62.98, 55.0, 46.33, 38.33, 31.0, 24.67, 19.0, 14.67, 11.0, 8.0, 6.0, 4.33, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "height": [356.0, 356.0, 356.0, 356.0, 356.0, 356.0, 355.97, 355.91, 355.86, 355.8, 355.77, 355.74, 355.71, 355.7, 355.69, 355.68, 355.68, 355.67, 355.67, 295.68, 295.67, 295.67, 235.68, 235.68, 175.68, 175.69, 115.72, 115.72, 115.7, 56.0, 56.0, 55.78, 56.0, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    }
+  },
+  "versions": {"composeMaterial3": "1.5.0", "composeFoundation": "1.12.0", "composeAnimation": "1.12.0", "composeUi": "1.12.0"}
+}

@@ -54,3 +54,36 @@ internal fun Modifier.cornerSlit(atEnd: Boolean): Modifier = drawWithContent {
         size = Size(size.width - slit, size.height),
     )
 }
+
+// Shows what a component draws in one column of it: everything else of the component is
+// covered with white but a vertical slit of CORNER_SLIT_DP that begins `at` dp from the
+// component's left edge. The slit goes over the full height, or, with `rows`, over that
+// many dp from `top` dp below the upper edge on, for a component that crosses the column
+// twice (a circle). What is
+// left of a marker color is what the component draws in that column, and its box says
+// where that is and how high: of a line that is a wave, how far from the middle the wave
+// is at that place, which changes as the wave moves on and as it grows or flattens; and
+// whether a line reaches the place at all.
+//
+// It comes first in the chain of the component it is given to, as cornerSlit, and draws
+// over everything the component draws, in the component's own coordinates.
+internal fun Modifier.columnSlit(at: Int, top: Int = 0, rows: Int? = null): Modifier =
+    drawWithContent {
+        drawContent()
+        val start = at.dp.toPx()
+        val end = start + CORNER_SLIT_DP.dp.toPx()
+        val above = top.dp.toPx()
+        val below = rows?.let { above + it.dp.toPx() } ?: size.height
+        drawRect(color = Color.White, topLeft = Offset.Zero, size = Size(start, size.height))
+        drawRect(
+            color = Color.White,
+            topLeft = Offset(end, 0f),
+            size = Size(size.width - end, size.height),
+        )
+        drawRect(color = Color.White, topLeft = Offset(start, 0f), size = Size(end - start, above))
+        drawRect(
+            color = Color.White,
+            topLeft = Offset(start, below),
+            size = Size(end - start, size.height - below),
+        )
+    }

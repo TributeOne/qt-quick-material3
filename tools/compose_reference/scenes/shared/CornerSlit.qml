@@ -23,17 +23,19 @@
 // differ by up to 0.38 logical pixels, 1.14 device pixels, and a radius that is wrong by less
 // than about 0.25 is not seen through the slit (README.md of the tool, "Limits").
 //
-// It is a child of the container it covers, a button's background, and fills it: so it is in
-// the container's own coordinates and goes where the container goes. It lies over what the
-// container draws, its state layer too (z 1 in the style's ButtonContainer), as the
-// original's side draws over everything of its component, and takes no input. Give it the
-// container as its parent:
+// It is a child of the container it covers, a button's background or a whole indicator, and
+// fills it: so it is in the container's own coordinates and goes where the container goes.
+// It lies over what the container draws, its state layer too (z 1 in the style's
+// ButtonContainer), as the original's side draws over everything of its component, and takes
+// no input. Give it the container as its parent, or write it into the component:
 //
 //     CornerSlit {
 //         parent: button.background
 //     }
 //
-// Used by button_group/MarkedConnectedGroup.qml and split_button/MarkedSplitButton.qml.
+// Used by button_group/MarkedConnectedGroup.qml, split_button/MarkedSplitButton.qml and
+// linear_wavy/MarkedLinear.qml, where what it shows is no corner: the stop indicator at the
+// end of the track and the round end of the line.
 
 import QtQuick
 

@@ -19,9 +19,9 @@ without an emulator.
 | `src/test/kotlin/com/example/composereference/Scene.kt` | What a scene is; the clock's numbers and the screen |
 | `src/test/kotlin/com/example/composereference/ScenesTest.kt` | Plays every scene with every motion scheme and writes its series |
 | `src/test/kotlin/com/example/composereference/Series.kt`, `SeriesTest.kt` | The header of a series and which series fail for showing no motion, with their tests |
-| `src/test/kotlin/com/example/composereference/scenes/` | The scenes, one file per component, and `Scenes.kt`, the list of all; `CornerSlit.kt`, which shows a corner radius as a height ("Writing a scene") |
+| `src/test/kotlin/com/example/composereference/scenes/` | The scenes, one file per component, and `Scenes.kt`, the list of all; `CornerSlit.kt`, which shows a corner radius as a height and a wave as a place in one column ("Writing a scene") |
 | `scenes/<component>/<scene>.qml` | The Qt scenes, which `--scenes` takes: one QML file per scene for both motion schemes, its root a `Scene` with `triggered` and `markers`. The capture program of `tools/compare` plays them, with the gesture of their track where it has one ([its README, "Series"](../compare/README.md#series-the-motion-of-a-scene-as-stop-motion)) |
-| `scenes/shared/` | What the Qt scenes of several components use: `CornerSlit.qml`, the Qt side of `CornerSlit.kt` |
+| `scenes/shared/` | What the Qt scenes of several components use: `CornerSlit.qml` and `ColumnSlit.qml`, the Qt side of `CornerSlit.kt` |
 | `compare_series.py`, `m3series/` | The comparison: measures the series of both sides and compares them (Python 3, standard library only) |
 | `tests/` | The tests of the comparison, on series they draw themselves |
 | `reference/<component>/<scene>.<scheme>/track.json` | The original's tracks: what was measured in its series. Checked in |
@@ -147,6 +147,15 @@ what was measured in them, the tracks of the parts, written by the Python part.
   series on the first motion. For them a series has 8 frames more than its duration needs.
 - Before the first picture the clock runs freely until the scene is at rest, so a scene may
   start from something that has to settle first (an open sheet).
+- An animation without an end (a wave that moves on, the cycle of an indeterminate
+  indicator) that begins while the clock runs freely is cancelled by the test library and
+  does not begin again by itself (Compose UI Test,
+  `androidMain/androidx/compose/ui/test/ComposeUiTest.android.kt:573-580`: "if
+  (mainClockImpl.autoAdvance) { throw CancellationException("Infinite animations are
+  disabled on tests") }"). So the run before the first picture comes to rest with such a
+  component in the scene, and the first picture shows it where its animation would begin.
+  On the stopped clock such an animation runs, when something starts it after the first
+  picture ("Writing a scene").
 - The test uses the first `runComposeUiTest`, which the test library marks as superseded
   by the one in its package `v2`. The facts above are measured with the first one.
 - A scene with a gesture is played at full speed, a `MotionDurationScale` of 1: a frame of
@@ -285,6 +294,39 @@ Scene(
   place of the trailing button's icon). The Qt scene needs none of that: its cover is a
   child of the container and lies under the content
   (`scenes/split_button/MarkedSplitButton.qml`).
+- A wave that moves on leaves the box of its line as it is: the box is the line's two ends
+  and how far the whole wave goes up and down. A scene that follows the wave shows the
+  component a second time, in another marker color and covered but for a slit of 1 at a
+  fixed place: the part is what crosses that column, and its y goes up and down as the
+  wave moves through and with the wave's amplitude (`Modifier.columnSlit` in
+  `scenes/CornerSlit.kt`; `ColumnSlit` in `scenes/shared/`; `scenes/WavyProgressScenes.kt`).
+- A motion without an end needs a start that both sides have. The original's stands in
+  the first picture ("The clock"), and the scene sets it off with the trigger: by a
+  parameter that starts it again (the speed of a wave, 0 before the trigger and the
+  default from it on), by making the component anew (`key(state.triggered)`), or by
+  composing it only from the trigger on. The Qt scene keeps the port's at rest until the
+  trigger: by the speed of the wave, 0 before the trigger and the default from it on, or
+  by an indicator that is not visible before, which does not move. That is the
+  original's way in the linear scenes and in the indeterminate ones, and another one in
+  `circular_wavy/determinate_050` and `circular_wavy/amplitude_up`, where the original
+  keeps its speed and is made anew, or begins its wave by itself, and the Qt scene
+  switches the speed. `scenes/WavyProgressScenes.kt` says for each scene which.
+- A slit across a wave lies on a slope of the wave as it stands, not on a crest: at a
+  crest the course of y is the same forwards and backwards, and a wave that ran the
+  other way would pass (`PHASE_AT` in `scenes/WavyProgressScenes.kt`).
+- Such a scene is recorded for as long as fits and ends where the comparison takes it to
+  rest, if there is such a place: a wave of the linear indicator is recorded for
+  1096 ms, when the slit shows its crest for the second time and the last three
+  pictures differ by 0.04 logical pixels, where half a device pixel, 0.167, is the limit
+  of a rest ("Limits", "A motion without an end").
+- What the original draws from a value it reads while drawing (the progress of a progress
+  indicator) is in the next picture, and what it animates from that value begins some
+  pictures later ("Limits", "A jump before an animation"). A scene in which an animation
+  follows a jump follows a slit in which the jump is not seen, and compares the places
+  before and after a jump in a scene of its own, in which nothing is animated
+  (`linear_wavy/progress_jump`). What the slit shows is then animated, with one
+  exception, which jumps on both sides: the arc of `circular_wavy/amplitude_down`
+  ("Limits", "The star and the morph").
 - A block that stands for a part the port does not place on whole device pixels is an
   antialiased `Rectangle` (`antialiasing: true`): one without a radius is drawn with its
   edges on whole pixels, and would hide where between two of them the part is (the icon
@@ -749,6 +791,113 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   `button_group/press_again_on_the_way_back`,
   `split_button/tap_check`, `split_button/release_mid_press`, under [Open](#open)).
 
+- **A motion without an end** (a wave that moves on, an indeterminate indicator) never
+  rests, and the port begins it some pictures before the original, whose latency after
+  the trigger the port does not have. The port's last pictures then lie after the
+  original's last one, where they are compared with the original at rest. The original
+  counts as at rest when its two pictures before the last differ from the last by not
+  more than half a device pixel, 0.167 logical pixels, in every compared quantity
+  (`m3series/compare.py`, `REST_FRAMES`); otherwise the pair deviates: "the reference
+  does not rest at its end; record a longer duration", which no duration answers. So a
+  scene whose motion goes on passes only where that holds at its end, and how safely
+  differs. The linear scenes with a wave end at the wave's crest in the slit by design
+  (0.04 of 0.167). `circular_wavy/determinate_050` and `circular_wavy/amplitude_up` end
+  with the wave in full motion and pass because the slit happens to change by 0.14 and
+  0.10 there: their verdicts are fragile, and another duration, slit or pin can turn
+  them into that deviation without a fault of the port. `linear_wavy/jump_0_1` rests at
+  its end in the same accidental way. The scenes that do not rest are under
+  [Open](#open). Their rows are still compared and say passed or deviation each.
+- **A series is 300 pictures at most**, 2328 ms of animation time at half speed and with
+  the lead-in allowance. A cycle of 1750 ms is recorded once and a little more
+  (`linear_wavy/indeterminate`), one of 6000 ms to less than its half
+  (`circular_wavy/indeterminate`). A scene cannot begin at a later moment of a cycle:
+  both sides count a cycle from where the component begins.
+- **A jump before an animation.** The original reads the progress of a wavy progress
+  indicator while it draws, so a new progress is in the first picture after the trigger;
+  the animation of the amplitude that follows from it is launched from that drawing
+  (`internal/LinearWavyProgressModifiers.kt:344`: "amplitudeAnimationJob =
+  coroutineScope.launch {") and shows its first step two pictures later than the port's,
+  which begins it with the change (`src/material3/wavyprogress/wavyprogressmotion.cpp`,
+  `setAmplitude`: "beginAmplitude();"). The two sides are set on their first motion, so
+  a part that jumps with the progress is set on the jump, and what is animated after it
+  is compared two pictures apart. In a trial that is not checked in, a scene that
+  followed the whole line from 0.05 to 0.5, the height of the line's box deviated for
+  that reason alone. No entry can state a shift of one quantity, or one of two pictures.
+  The scenes follow the amplitude through the slit alone for that reason, where the
+  first motion is animated on both sides.
+- **The wave and the amplitude begin a picture apart in the original.** Its last picture
+  without a change is picture 2 for the amplitude and picture 3 for the wave: the
+  amplitude's animation is launched from the drawing of the new progress, the wave's
+  from the composition that sets its speed
+  (`internal/LinearWavyProgressModifiers.kt:268-275, 295-322, 344`). The port begins
+  both with the change. One time zero per part cannot take that out, so in a scene with
+  both, one of them is compared one picture off. That eats a part of the margin:
+  `linear_wavy/amplitude_up` passes at 0.086 of a limit of 0.140 and
+  `linear_wavy/amplitude_down` at 0.073 of 0.151 (`phase.y`).
+- **A slow start is found late, and not alike on both sides.** The first motion is the
+  first picture that differs from picture 0 by more than half a device pixel. A height
+  that begins to fall by the emphasized accelerate curve crosses that late, and the
+  original, drawn by another renderer, some pictures before the port. In a trial that is
+  not checked in, the height of a wave seen through a window of two wavelengths, the two
+  sides were set four pictures apart for that reason, and the pair deviated. The search
+  tries one picture earlier and later. The linear scenes in which the amplitude falls
+  let the wave move, so that the first motion is the wave's; in
+  `circular_wavy/amplitude_down`, whose wave stands, it is the jump of the first step
+  ("The star and the morph").
+- **What the slit of a wave tells**, tried with series that were computed and not
+  captured (a model of the port's wave in the slit, and the port's own track played by
+  another course; the programs are not checked in), each compared with the checked-in
+  track. `linear_wavy/determinate_050`: a wave that runs the other way deviates (0.71
+  against 0.076, and so does the port's own series played backwards); a speed that is
+  2 percent lower passes, one that is 2 percent higher or 3 percent lower deviates; a
+  wavelength of 39 to 45 with a speed equal to it passes, 38 and 46 deviate; a crest
+  2.2 to 3.8 high in the place of 3 passes in the slit, 2.0 and 4.0 deviate, and the
+  height of the line's box in that scene checks the crest to 0.83 on 10.
+  `linear_wavy/amplitude_up`: a rise in 400 to 600 ms passes, 350 and 700 ms deviate,
+  as do a rise at an even pace, a wave that stands and one that runs the other way.
+  `linear_wavy/amplitude_down`: a fall in 475 ms passes, 450 and 525 ms deviate, as do
+  the standard curve, an even pace, a wave that stands and one that runs the other way.
+  `circular_wavy/amplitude_down`: a fall at an even pace, by the standard curve, in
+  475 ms or less and in 525 ms or more deviates, as do an amplitude that never falls
+  and one that is flat at once. `circular_wavy/determinate_050`: the port's own series
+  played backwards deviates. Not tried: the speed and the number of waves of the
+  circular indicator, and the rise of `circular_wavy/amplitude_up`.
+- **The star and the morph.** A circular indicator that is made with the amplitude 1
+  draws the star, and from the first step of an amplitude that changes on the morph
+  between the circle and the star, at every amplitude
+  (`internal/CircularWavyProgressModifiers.kt:612`: "requiresMorph =
+  amplitudeAnimationJob != null"; the port,
+  `src/material3/wavyprogress/wavyprogressmotion.cpp:529`: "requiresMorph =
+  m_amplitudeEverRan; // CW:612"). The morph at 1 has its tips elsewhere than the star,
+  so the arc jumps in a slit with that step, on both sides, which is no part of the
+  animation. `circular_wavy/amplitude_down` therefore has its slit where the two shapes
+  lie at nearly the same y, in the lower half, 38 from the left: there `phase.y` jumps
+  by 0.32 (45.48 to 45.16) and then goes 2.42 with the amplitude (to 47.58), and
+  `phase.height` jumps from 4.57 to 10.28 and falls to 6.13 with it. In the slit of the
+  other circular scenes the jump was 1.41 of a way of 1.88, and a fall at an even pace
+  or in 650 ms passed.
+- **`across_010` and `across_095` add a place, not a course.** The slit lies in the
+  first 6 logical pixels of the line, where the wave is the same whatever the progress:
+  the port's series of `linear_wavy/across_010` and `linear_wavy/amplitude_up` are the
+  same number for number, and so are those of `across_095` and `amplitude_down`.
+  Together they say that the amplitude's thresholds lie between 0.05 and 0.15 and
+  between 0.9 and 0.97. That a line is shorter than a wavelength is not seen.
+- **The slit at the end never shows the stop indicator gone.** The round end of the line
+  comes into the slit at 98.75 percent and the stop indicator ends at 99.17 percent,
+  both in one color: `end.height` falls from 3.25 to 0.79 in the original and from 3.19
+  to 0.87 in the port and rises again (`linear_wavy/stop_indicator`).
+- **The box of two lines in one color is the box around both.** The two lines of the
+  indeterminate linear indicator have one color on both sides. Their box shows the first
+  line's head until 1000 ms, its tail from 250 to 650 ms, and the second line alone from
+  1250 ms on; the first line's tail and the second line's head between 650 and 1250 ms
+  lie inside it. The slit in the middle shows when each of the four ends is there.
+- **The stop indicator has the line's color** on both sides (the original:
+  `internal/LinearWavyProgressModifiers.kt:545`; the port: one `color`). It is followed
+  through a slit at the end of the track, which shows its height there, and the upper
+  indicator of the scenes has none, so that the box of its line ends where the line does.
+- **The wavy progress indicators read no motion scheme**: the two tracks of each of their
+  scenes are the same, number for number.
+
 ### Tests
 
 ```sh
@@ -812,6 +961,58 @@ python3 -m unittest discover -s tools/compose_reference/tests -t tools/compose_r
   and inside the limit of 0.833 from its fourth on; both end on full corners, 11.39 and
   11.42), for the reason in "Limits", "A motion that begins with the touch-down". The
   icon passes.
+- `linear_wavy/jump_0_1` deviates, both schemes, by a deliberate difference of the port,
+  which no entry can state: the port goes somewhere and comes back where the original
+  stays, and a mode that skipped the quantity would enforce nothing. The scene is no
+  jump, which would change no amplitude: the progress runs from 0 to 1 evenly in 200 ms
+  and passes 95 percent while the amplitude still grows.
+  `docs/known-differences.md`: "a change of the amplitude that comes while the amplitude
+  is on its way begins when that way has ended, where Compose takes it up only when its
+  draw cache is next made anew (a change of the value, another function for the progress
+  or the amplitude, another size, and once after an amplitude animation has begun), or
+  never". The original, `internal/LinearWavyProgressModifiers.kt:339-343`: "if ( isAttached
+  && currentAmplitudeAnimatable.targetValue != targetAmplitudePx &&
+  (amplitudeAnimationJob == null || amplitudeAnimationJob?.isCompleted == true) )"; the
+  port, `src/material3/wavyprogress/wavyprogressmotion.cpp`, `advance`: "// what changed
+  on the way begins now, from what is shown". The height of the line's box goes from 4 to
+  10 on both sides; the original's stays at 10, a full wave at 100 percent, and the
+  port's falls again and is 4 from its picture 129 on (`line.height`: 6.0 apart there).
+  The slit shows the same: the original's wave moves on at the full amplitude
+  (`phase.y` from 27.01 in its picture 79 to 32.99 in its picture 142), the port's is
+  the flat line from its picture 129 on (30; 2.99 apart at its picture 139). A second
+  deliberate difference is in the pair, the one of `linear_wavy/phase_after_flat`: the
+  port's wave stands until the progress has passed a tenth, so it is three pictures
+  behind the original's, which is set off with the trigger. The line's place and width
+  and the track pass.
+- `linear_wavy/phase_after_flat` deviates, both schemes, by a deliberate difference of
+  the port, which no entry can state: the tool has no mode for a wave that is a part of
+  its length behind. `docs/known-differences.md`: "the wave of the linear one stands
+  while the line is flat, so it comes back where it stood". The original starts its
+  wave whatever the amplitude is (`internal/LinearWavyProgressModifiers.kt:301`: "if
+  (waveSpeed > 0.dp && wavelength > 0.dp) {"); the port,
+  `src/material3/wavyprogress/wavyprogressmotion.cpp`, `advance`: "const bool waveMoves =
+  m_shownAmplitude > 0.0 || m_amplitudeRuns;". The wave is set off under a flat line and
+  appears 248 ms later, a quarter of a turn of 1000 ms. The numbers are y, which grows
+  downward on the screen. The port's wave appears on the slope it stood on, and
+  `phase.y` grows from 30 to 32.11 in its picture 54, as in `amplitude_up`. The
+  original's has its crest behind it by then: `phase.y` grows only to 30.24 in its
+  picture 44 and falls from there (29.47 in its picture 53, 28.73 in its picture 59).
+  The pair also has "the reference does not rest at its end".
+- `linear_wavy/indeterminate` deviates, both schemes, by "the reference does not rest at
+  its end" alone ("Limits", "A motion without an end"): every row passes, the widest at
+  0.041 of its way against a limit of 0.114 (`passing.height`). A series that ends in
+  the gap between two cycles, where nothing is drawn, rests, but then ends a part of a
+  pixel from where it began and falls under "A short way with a wide swing".
+- `circular_wavy/indeterminate` deviates, both schemes, by where the two sides are set,
+  and by "the reference does not rest at its end". The indicator comes with the trigger
+  and its arc is there at once, a tenth of the circle long. The original shows it in its
+  picture 2, stands for a picture and moves from its picture 4 on; the port shows it in
+  its picture 1, already moved. The first motion of a part that comes is the picture it
+  comes in, so the port is compared two pictures early (`arc.y`: 0.643 of its way against
+  a limit of 0.070). Set three pictures apart, the port's picture k beside the
+  original's picture k + 3, the four numbers differ by 0.06, 0.08, 0.12 and 0.19 logical
+  pixels at most over the whole series, against a limit of 0.833; that was computed by
+  hand from the two tracks and is nothing the tool checks.
 - `text_field/*` skip the label's width: a text's width is laid out on whole pixels by the
   original and is no measure of the label's scale (the reasons in the expectations have the
   numbers). A label that is a block of a fixed width on both sides would be; the port's

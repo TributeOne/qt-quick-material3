@@ -17,4 +17,6 @@ val scenes: List<Scene> =
         snackBarScenes +
         segmentedButtonScenes +
         buttonGroupScenes +
-        splitButtonScenes
+        splitButtonScenes +
+        linearWavyScenes +
+        circularWavyScenes

@@ -83,8 +83,9 @@ namespace Material3 {
 // - The menu writes the opacity and the width of an item. One that is given another parent
 //   has the opacity 1 and its own width again, when the events are next handled.
 // - The origin fades an item as one picture, placed with a layer of its opacity (FM:374). A
-//   FloatingActionButtonMenuItem does that itself, with a layer while its opacity is
-//   between none and all (FloatingActionButtonMenuItem.qml); the menu sets no layer on a
+//   FloatingActionButtonMenuItem does that itself, with a layer of an item inside it that
+//   does not change its size, while its opacity is between none and all
+//   (FloatingActionButtonMenuItem.qml); the menu sets no layer on a
 //   child, which is the app's to set. So a child that is another item fades as Qt Quick
 //   fades: each of its children by itself, one showing through the other.
 //   Qt makes what draws a layer a child of the item's parent, beside the item: such a child

@@ -1999,9 +1999,14 @@ FloatingActionButtonMenu {
   content keeps its size, stands at the side of the alignment and is cut (`:384-393`). With
   the expressive scheme an item is wider than its own width for a moment. An item is not
   placed while its opacity is 0 (`:372-375`). It fades as one picture, as the origin places
-  it with a layer of its opacity (`:374`): a `FloatingActionButtonMenuItem` is drawn into a
-  layer (`layer.enabled`) while its opacity is between 0 and 1, and never at rest, so its
-  container does not show through its icon and its label.
+  it with a layer of its opacity (`:374`): the container and the content of a
+  `FloatingActionButtonMenuItem` are drawn into a layer while its opacity is between 0 and
+  1, and never at rest, so its container does not show through its icon and its label. The
+  layer is that of an item inside it (`pictureItem`), not the item's own: Qt draws the
+  layer of an item as wide as the item's width rounded up to whole pixels, from a whole
+  pixel, so an item whose width moves would be drawn up to 2 pixels too wide while it
+  fades. The item inside is as wide as the item's own width in whole pixels and does not
+  change while the item is narrower; the item cuts it at the width the menu gives it.
 - **Collapsed on the way, and expanded again:** nothing steps. The count goes on from the
   whole number it shows, with its velocity cut to a whole number, since the origin's
   animation is one of `Int` (compose animation core: `Animatable.kt:230, 233-240`,
@@ -2065,10 +2070,11 @@ FloatingActionButtonMenu {
   an item that comes and goes; the origin's menu would never hide a child that is no
   `FloatingActionButtonMenuItem`. Such a child fades as Qt Quick fades, each of its children
   by itself: the menu sets no layer on an item of an app, and an app that wants one picture
-  gives the child `layer.enabled: opacity > 0 && opacity < 1`. The layer of an item is as
-  large as the item at the moment and is drawn where the item stands, which is on no whole
-  device pixel while it comes, so for the 50 ms of a fade its picture may lie up to half a
-  device pixel beside where it is drawn at rest. An item that is given another parent while
+  gives the child `layer.enabled: opacity > 0 && opacity < 1`, on an item in the child that
+  does not change its size, since Qt draws a layer in whole pixels. The picture of a
+  `FloatingActionButtonMenuItem` is drawn where it stands, which is on no whole device pixel
+  while the item comes, so for the 50 ms of a fade its content may lie up to half a device
+  pixel beside where it is drawn at rest. An item that is given another parent while
   the menu moves it is opaque and at its own width again.
 - **Not ported:** the scrolling of items that are higher than the room the menu is given
   (`:203, 227-239, 294`): they stand from the bottom upwards and beyond the menu's top,
@@ -2340,9 +2346,11 @@ HorizontalFloatingToolbar {
   from the right; in a vertical toolbar only the side of a narrower item changes.
 - **Otherwise than in Compose:** no number is rounded to whole device pixels, where the
   origin animates and places whole pixels. A way begins at the change, where the origin's
-  begins with the frame after it. A box rests when its spring is nearer than a thousandth to
-  its end and slower than that, as every spring of the style, where the origin's rests at
-  the duration it estimates. The items do not take the toolbar's content color by
+  begins with the frame after it. A box, and the progress of a toolbar beside a button, rest
+  when their spring is nearer than a thousandth to its end and slower than that, as every
+  spring of the style, where the origin's rest at the duration it estimates: the origin's
+  progress ends with a step of about a hundredth of its way (1.3 of 112 for a toolbar of
+  three icon buttons with the expressive scheme), which the port does not make. The items do not take the toolbar's content color by
   themselves. A toolbar that is given less room than it needs does not shrink a content.
   Nothing is cut by the round shape of a toolbar without a button, where the origin's layer
   cuts the whole toolbar by it (`:1502-1506, 1726-1730`): a focus ring, a ripple or an item

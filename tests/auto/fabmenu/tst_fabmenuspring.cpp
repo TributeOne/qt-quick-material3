@@ -552,9 +552,30 @@ void tst_FabMenuSpring::itemsGo()
     }
 }
 
+// Whether an item of a menu is drawn as one picture at the moment: the layer of what holds
+// its container and its content. The item itself, whose width moves, never has a layer: Qt
+// draws a layer as wide as whole pixels.
 static bool layered(const QQuickItem *item)
 {
-    return QQmlProperty::read(item, QStringLiteral("layer.enabled")).toBool();
+    const QQuickItem *picture = item->property("pictureItem").value<QQuickItem *>();
+    return picture && QQmlProperty::read(picture, QStringLiteral("layer.enabled")).toBool()
+            && !QQmlProperty::read(item, QStringLiteral("layer.enabled")).toBool();
+}
+
+// What is drawn into the layer: it does not change its size with the item's width while that
+// is no more than the item's own, its size is whole pixels, and it holds the whole item
+static bool pictureHolds(const QQuickItem *item)
+{
+    const QQuickItem *picture = item->property("pictureItem").value<QQuickItem *>();
+    const QQuickItem *container = item->property("background").value<QQuickItem *>();
+    if (!picture || !container || !picture->isAncestorOf(container))
+        return false;
+    const double most = std::max(item->width(), item->implicitWidth());
+    const QRectF box = picture->mapRectToItem(item, picture->boundingRect());
+    const QRectF fill = container->mapRectToItem(item, container->boundingRect());
+    return picture->width() == std::ceil(most) && picture->height() == item->height()
+            && box.left() <= 1e-9 && box.right() >= item->width() - 1e-9
+            && std::abs(fill.left()) < 1e-9 && std::abs(fill.width() - item->width()) < 1e-9;
 }
 
 // An item fades as one picture, as the origin places it with a layer of that opacity (:374):
@@ -569,7 +590,7 @@ void tst_FabMenuSpring::itemFadesAsOnePicture()
         for (int i = 0; i < 3; ++i) {
             const double opacity = m.item(i)->opacity();
             const bool between = opacity > 0.0 && opacity < 1.0;
-            if (layered(m.item(i)) != between)
+            if (layered(m.item(i)) != between || !pictureHolds(m.item(i)))
                 return false;
             fading += between ? 1 : 0;
         }

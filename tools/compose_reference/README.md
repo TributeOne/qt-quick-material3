@@ -377,6 +377,22 @@ Scene(
   is black there (`scenes/FabMenuScenes.kt`, `itemIcon`, with the numbers that were
   written down before the scene was recorded). The other items of `fab_menu/menu_*` have
   an icon in their own color, which is not seen on an item that fades as one picture.
+- Parts that lie on one another differ in one channel only. At the edge between two
+  colors, and where a part is cut, a pixel is a mix of the two, and a mix of two colors
+  that differ in two channels the opposite way lies between both and a third (magenta and
+  cyan mix to a color near blue), within one step of 8 bits of counting as that third
+  marker. So in `floating_toolbar/*` the blocks on a blue container are magenta and cyan
+  and those on a red one yellow and black; a part on the white of the scene mixes with
+  white, which is close to no marker (`scenes/FloatingToolbarScenes.kt`).
+- What stands in a room that cuts it, and may stand at either end of that room, is a block
+  that lies inside its item: the item of a toolbar's leading content is a box of 48 with a
+  block of 24 in its middle. The room shows the block from one side, and at which place
+  the block is seen says at which end the item stands. A block as large as the item would
+  be the room itself.
+- A scene's width in logical pixels is even where its pictures have 3 device pixels to
+  one: the capture program of the Qt side makes no picture of an odd number of device
+  pixels (718 for 717). A component that is to have an odd width has it inside such a
+  scene (the bar of 239 in `flexible_bottom_app_bar/*`).
 - A scene in which nothing is to move (a swipe that an open sheet does not follow) says
   `still = true`. Its series is written whatever it shows; a candidate that moves is then
   the finding ("Comparing"). This side does not check that the swipe reached the
@@ -1060,6 +1076,73 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   A regression shows only to one who reads their rows: the widths and places of
   `menu_collapse_3.standard` pass in every row, and its deviation is three absences. With
   the expressive scheme the two scenes pass, and a fault of the leaving turns them red.
+- **What the scenes of the floating toolbars tell**, tried with the port's own tracks,
+  each changed in one way and compared with the checked-in track (the program is not
+  checked in). Deviating in every scene of `floating_toolbar/*` with both schemes: a
+  series played backwards, the springs of the other scheme, and a course 1.1, 1.25 and 0.9
+  times as slow. In `toolbar_expand` and `toolbar_collapse`: the horizontal contents at
+  the other ends of their boxes (with the expressive scheme `horizontal_trailing.x` 11.99
+  against 0.833 on the way in and `horizontal_leading.width` 16.08 on the way out) and the
+  vertical ones likewise (12.09 and 16.08). In `toolbar_expand_rtl`: the contents at the
+  ends that a mirrored alignment would give (12.09), and the leading content at the left
+  (`horizontal_leading.x` runs the other way). With the expressive scheme only: a toolbar
+  that is never longer than its contents (`toolbar_expand`, `horizontal.width` 9.30); with
+  the standard scheme that passes, its spring going 0.0015 of the way beyond. In
+  `toolbar_fab_*`: a button that grows about its middle (`horizontal_button.x` 7.14 to
+  7.19), a toolbar that keeps its far edge (`horizontal.x` runs the other way), the
+  content at the other end of the toolbar, and, with the expressive scheme only, a button
+  that stays within 56 and 80 (`horizontal_button.width` or `.height` 0.094 to 0.097 of
+  the way against 0.034). In `flexible_bottom_app_bar/*`: two items in each other's place,
+  and an item that moves by 1 in a picture ("the scene is expected to stand still").
+- **A place at rest is checked to 0.833.** `flexible_bottom_app_bar/docked_space_between`
+  and `docked_fixed` are still scenes whose quantities are compared by their values. The
+  original puts the items on whole device pixels, a half one beyond where the shares of
+  the width fall, and the port does not round: the second of three items begins at 95.67
+  in the original and at 95.5 in the port, the five items at 25.67, 69.67, 113.67, 157.67
+  and 201.67 and at 25.5 and so on, 0.17 apart. An item of the port's own track that is
+  0.5 further left or 1.0 further right still passes, 0.7 further left and 1.2 further
+  right deviate. The five items are 12 wide, since five of 48 are wider than the screen:
+  what the two sides do with items that do not fit is not compared, nor a mirrored bar,
+  nor one with the insets of a window. The Qt scenes give the bar no height, so a bar that
+  made itself another height than 64 would move its items in the picture, and the Qt
+  scenes of `toolbar_fab_collapse`, `toolbar_fab_expand` and `toolbar_fab_collapse_rtl`
+  set no place of the button, so another default than the end and the bottom would show.
+- **A part with two pictures of motion can be set a picture off.** The block of an item
+  beside a button at the start stands still until the toolbar is shorter than 52 and is
+  then covered within two pictures. The two sides agree in these pictures picture for
+  picture, three apart, as every part of the scene: the original has the block 15.67 and
+  4.67 wide in its pictures 10 and 11, the port 16.0 and 4.67 in its pictures 7 and 8. The
+  search for a part's own shift tries a picture earlier and later and judges by the
+  progress, a share of the way over the pictures both sides have: one picture off, the two
+  that are left are 0 and 1 on both sides, a fit without a misfit, so with the expressive
+  scheme the search takes it, and the values are then 11.0 apart. The entries of
+  `reference/floating_toolbar/toolbar_fab_collapse_start_top.expressive/expectations.json`
+  state the shift 0 for `horizontal_item` and `vertical_item`, and the pair passes. What
+  the pair still tells of the block, tried with the port's own track: covered within three
+  pictures in the place of two, it deviates (11.33 in `horizontal_item.width`); covered as
+  a whole one or two pictures later, or up to three earlier, it passes, as the first
+  motion of every part with a lead-in of its own, and three later deviates. With the
+  standard scheme the block has three pictures of motion and no entry.
+- **Beside a button the part of a toolbar is what the button leaves of it.** The button is
+  placed after the toolbar and lies over it (`FloatingToolbar.kt:1658-1675`). It is wider
+  than 64, the smallest button and the gap, while the progress is below 2/3, and then
+  covers the toolbar's end at its side. So `horizontal` and `vertical` of `toolbar_fab_*`
+  run from the toolbar's far edge to the button's inner edge: 112 times the progress above
+  2/3, 136 times the progress less 16 below it, and nothing below a progress of 0.118,
+  where the part is gone on both sides. Which edge of the toolbar stands still is seen
+  only above 2/3; below it the edge at the button's side is the button's. That the toolbar
+  is never longer than 112 while the progress is beyond 1, and that the button is smaller
+  than 56 there, is seen in `toolbar_fab_expand` and `toolbar_fab_expand_start_top` with
+  the expressive scheme alone.
+- **Not seen in `floating_toolbar/*`:** the colors and the vibrant ones; the shadows of a
+  toolbar beside a button and of the button; the button's corners, its icon and its
+  elevation under the mouse; a content of more than one item beside another; where the
+  item of the content in the middle stands, which has no block; an item that is lower than
+  its row; what the round shape of a toolbar cuts, which nothing reaches here; a content
+  that is longer than its room; the keyboard and the focus. The moment at which a way
+  begins is the lead-in, three pictures longer on the original's side in every scene, and
+  is compared with nothing.
+
 ### Tests
 
 ```sh
@@ -1227,6 +1310,57 @@ python3 -m unittest discover -s tools/compose_reference/tests -t tools/compose_r
   and `menu_item_added` (that an item more is there at once). So the readings of the
   port that rest on the order in which the original cancels are not compared with the
   running original yet.
+- `floating_toolbar/toolbar_fab_expand.expressive` and
+  `floating_toolbar/toolbar_fab_expand_start_top.expressive` deviate by a deliberate
+  difference of the port that no mode states: where the progress of a toolbar beside a
+  button rests. `docs/components.md`, "Floating toolbars": "A box, and the progress of a
+  toolbar beside a button, rest when their spring is nearer than a thousandth to its end
+  and slower than that, as every spring of the style, where the origin's rest at the
+  duration it estimates: the origin's progress ends with a step of about a hundredth of
+  its way (1.3 of 112 for a toolbar of three icon buttons with the expressive scheme),
+  which the port does not make." The toolbar of these scenes is 112 long at its end. With
+  the expressive scheme the progress goes beyond 1, where the toolbar's length is kept at
+  112, and swings back below it. The original's toolbar is 110.70 in its picture 38; there
+  its animation ends, and the toolbar is 112.03 from picture 39 on, a step of 1.33. The
+  port's is 111.04 in its picture 35, and its spring goes on: 111.08, 111.15, 111.25 and
+  so on, to 112.04 in its picture 47. The widest difference is 0.95 in `horizontal.width`
+  and 0.94 or 0.95 in `vertical.height`, against 0.833, in the port's picture 36; in
+  `toolbar_fab_expand` also 0.97 in `horizontal_item.x` and `vertical_item.y`, the block
+  that moves with the toolbar's far edge. Every other row passes; the button, 56 there,
+  differs by 0.24 at most. No entry is written. The mode `all` is the one that compares
+  these values, and they differ; `skip` would compare nothing of the lengths; `normalized`
+  is for a quantity whose ends differ on purpose ("Limits", "`normalized` is loose on a
+  long way"), and these ends are the same, 112.03 and 112.04. Tried and not checked in:
+  with the lengths in the mode `normalized` both pairs pass, a toolbar that is longer than
+  112 with the progress and a button that is never smaller than 56 still deviate (5.30 in
+  `horizontal.x`, 0.094 of the way in `horizontal_button.width` against 0.034), and a
+  toolbar that is 100 long at its end, or 1.5 longer in one picture, passes. So the two
+  pairs are red as they are: what they alone see, the toolbar within 112 and the button
+  below 56 while the progress is beyond 1, is read from their rows and turns nothing red.
+  With the standard scheme the pairs pass.
+- `floating_toolbar`: of the scenes that the port's documentation lists
+  (`docs/components.md`, "Floating toolbars"), these are recorded. `toolbar_expand` and
+  `toolbar_collapse` hold the horizontal and the vertical toolbar in one scene;
+  `toolbar_expand_rtl` and `toolbar_fab_collapse_rtl` the horizontal one;
+  `toolbar_fab_collapse` and `toolbar_fab_expand` the horizontal toolbar with its button
+  at the end and the vertical one with it at the bottom, and
+  `toolbar_fab_collapse_start_top` and `toolbar_fab_expand_start_top`, which are no names
+  of the list, the same two with the button at the start and at the top: a scene has seven
+  marker colors at most, and the list's one name stands for four toolbars of three parts.
+  Of what the list says they are to show, the two boxes are no parts: a box is seen as
+  what it shows of its content's block and as the container's length. Six scenes are not
+  recorded. Each needs a second trigger, at a set time after the first, which a scene has
+  not: `toolbar_expand_mid_collapse`, `toolbar_collapse_mid_expand_mid_collapse`,
+  `toolbar_collapse_mid_first_expand`, `toolbar_expand_mid_collapse_mid_first_expand`,
+  `toolbar_content_grows_mid_expand` and `toolbar_fab_expand_mid_collapse`. They are the
+  scenes of a new end on the way, and the port marks its reading of that as unconfirmed
+  (`docs/components.md`: "What happens at a new end on the way follows the lines named and
+  is not confirmed by the running original yet; what the origin does when a content's
+  length changes on its way was not read.").
+- `flexible_bottom_app_bar`: `docked_space_between` and `docked_fixed` are the two scenes
+  of the port's list (`docs/components.md`, "Flexible bottom app bar"), in a component of
+  their own, as the list has them under their own heading: three items and five, in a bar
+  239 wide.
 - `text_field/*` skip the label's width: a text's width is laid out on whole pixels by the
   original and is no measure of the label's scale (the reasons in the expectations have the
   numbers). A label that is a block of a fixed width on both sides would be; the port's

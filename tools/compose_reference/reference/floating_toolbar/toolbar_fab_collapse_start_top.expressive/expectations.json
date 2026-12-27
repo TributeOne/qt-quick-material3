@@ -1,0 +1,12 @@
+{
+  "horizontal_item.x": {
+    "mode": "all",
+    "shift": 0,
+    "reason": "The part is compared where its first motion sets it, shift 0, and no shift is searched for it: the search of a part's own shift (README.md, \"Limits\", \"A part with a lead-in of its own\" and \"A part with two pictures of motion can be set a picture off\") takes +1 here, which is one picture off. The block of the item stands still until the toolbar is shorter than 52 and is then covered within two pictures. The original has it 24.0, 15.67 and 4.67 wide in its pictures 9, 10 and 11 and gone in 12; the port has it 24.0, 16.0 and 4.67 wide in its pictures 6, 7 and 8 and gone in 9. That is three pictures apart, as every other part of the scene is (the lead-in of the scene: the original's 3 frames, the port's 0), and the first motions of the part, the original's picture 10 and the port's picture 7, set it so. The search tries the port a picture earlier and later and judges by the progress, the share of the way over the pictures both sides have; with the port one picture later only two pictures are left, 24.0 and 15.67 beside 16.0 and 4.67, whose progress is 0 and 1 on both sides, a fit without a misfit, so the search takes it, and the values are then 11.0 apart. With the shift stated the part is compared picture for picture from its own first motion: a block that is covered within three pictures in the place of two deviates. When the block begins to be covered is judged as the first motion of every part with a lead-in of its own is, so a block that is covered one or two pictures later as a whole, or up to three earlier, still passes, and three later deviates."
+  },
+  "vertical_item.y": {
+    "mode": "all",
+    "shift": 0,
+    "reason": "As horizontal_item.x: the block of the vertical toolbar's item is covered in the same pictures, 24.0, 15.67 and 4.67 high in the original's pictures 9 to 11 and 24.0, 16.0 and 4.67 in the port's pictures 6 to 8."
+  }
+}

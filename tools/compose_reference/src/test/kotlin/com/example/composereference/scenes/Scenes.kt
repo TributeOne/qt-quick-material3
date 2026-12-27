@@ -19,5 +19,7 @@ val scenes: List<Scene> =
         buttonGroupScenes +
         splitButtonScenes +
         fabMenuScenes +
+        floatingToolbarScenes +
+        flexibleBottomAppBarScenes +
         linearWavyScenes +
         circularWavyScenes

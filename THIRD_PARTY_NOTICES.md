@@ -823,6 +823,43 @@ below `commonMain/androidx/compose/material3/` of its sources jar:
 - `src/material3/fabmenu/togglefabmotion.h`, `src/material3/fabmenu/togglefabmotion.cpp`: the
   checked progress of the toggle floating action button, from `FloatingActionButtonMenu.kt`,
   "Copyright 2024 The Android Open Source Project"
+- `src/material3/floatingtoolbar/HorizontalFloatingToolbar.qml`,
+  `src/material3/floatingtoolbar/VerticalFloatingToolbar.qml`: the floating toolbars and
+  their colors, from `FloatingToolbar.kt` and `tokens/FloatingToolbarTokens.kt`, both
+  "Copyright 2024 The Android Open Source Project", and `ColorScheme.kt`, "Copyright 2021 The
+  Android Open Source Project"
+- `src/material3/floatingtoolbar/floatingtoolbarlayout.h`,
+  `src/material3/floatingtoolbar/floatingtoolbarlayout.cpp`: the layouts of those toolbars
+  and what moves in them, from `FloatingToolbar.kt`, `tokens/FloatingToolbarTokens.kt`,
+  `tokens/FabBaselineTokens.kt` and `tokens/FabMediumTokens.kt`, all "Copyright 2024 The
+  Android Open Source Project", and `tokens/ElevationTokens.kt`, "Copyright 2021 The Android
+  Open Source Project"
+- `src/material3/floatingtoolbar/floatingtoolbarverticalnestedscroll.h`,
+  `src/material3/floatingtoolbar/floatingtoolbarverticalnestedscroll.cpp`: what asks such a
+  toolbar to collapse and to expand as a list scrolls, from `FloatingToolbar.kt`, "Copyright
+  2024 The Android Open Source Project"
+- `src/material3/floatingtoolbar/FloatingToolbarContainer.qml`: the container of those
+  toolbars, from `FloatingToolbar.kt` and `tokens/FloatingToolbarTokens.kt`, both "Copyright
+  2024 The Android Open Source Project"
+- `src/material3/floatingtoolbar/FloatingToolbarFloatingActionButton.qml`: the floating
+  action button beside such a toolbar, from `FloatingToolbar.kt` and
+  `tokens/FabBaselineTokens.kt`, both "Copyright 2024 The Android Open Source Project", and
+  `FloatingActionButton.kt`, `tokens/ElevationTokens.kt`, `Icon.kt` and `ColorScheme.kt`,
+  all "Copyright 2021 The Android Open Source Project"
+- `src/material3/flexiblebottomappbar/FlexibleBottomAppBar.qml`: the docked toolbar and its
+  defaults, from `AppBar.kt` and `ColorScheme.kt`, both "Copyright 2021 The Android Open
+  Source Project", `tokens/DockedToolbarTokens.kt`, "Copyright 2025 The Android Open Source
+  Project", `tokens/BottomAppBarTokens.kt`, "Copyright 2022 The Android Open Source Project",
+  and `tokens/AppBarTokens.kt`, "Copyright 2024 The Android Open Source Project"
+- `src/material3/flexiblebottomappbar/flexiblebottomappbarrow.h`,
+  `src/material3/flexiblebottomappbar/flexiblebottomappbarrow.cpp`: the row of that toolbar
+  with its two arrangements, from `AppBar.kt`, "Copyright 2021 The Android Open Source
+  Project", and `tokens/DockedToolbarTokens.kt`, "Copyright 2025 The Android Open Source
+  Project"
+- `src/material3/floatingtoolbar/floatingtoolbarslot.h`,
+  `src/material3/floatingtoolbar/floatingtoolbarslot.cpp`: the row or the column of a
+  content of those toolbars, from `FloatingToolbar.kt`, "Copyright 2024 The Android Open
+  Source Project"
 
 What the shapes of that library's buttons inherit from Compose Foundation, at the version
 the library requires, written down in `cmake/SourcePin.cmake`: the corner sizes of a rounded
@@ -867,6 +904,15 @@ What the chips of that library inherit from Compose Animation
 Foundation requires (Compose Material 3 does not require it itself), written down in
 `cmake/SourcePin.cmake`: how its `AnimatedVisibility` keeps a size on its way in range,
 re-implemented in `src/material3/chip/chipmotion.h` and `src/material3/chip/chipmotion.cpp`.
+`commonMain/androidx/compose/animation/EnterExitTransition.kt`: "Copyright 2020 The Android
+Open Source Project".
+
+What the floating toolbars of that library inherit from Compose Animation, at the same
+version: what its `AnimatedVisibility` does with a content that comes and goes, the springs
+of its ways, where the content stands in its box and when it is composed no longer,
+re-implemented in `src/material3/floatingtoolbar/floatingtoolbarlayout.h` and
+`src/material3/floatingtoolbar/floatingtoolbarlayout.cpp`.
+`commonMain/androidx/compose/animation/AnimatedVisibility.kt` and
 `commonMain/androidx/compose/animation/EnterExitTransition.kt`: "Copyright 2020 The Android
 Open Source Project".
 

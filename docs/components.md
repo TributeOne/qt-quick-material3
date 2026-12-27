@@ -13,7 +13,7 @@ that are not ported yet and the components from another origin.
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
 | Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" in [Material 3 Expressive](expressive.md), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
-| Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library; `MaterialButtonGroup` with the attached type `ButtonGroupItem`, `SplitButton`, `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`, and `FloatingActionButtonMenu` with `FloatingActionButtonMenuItem` and `ToggleFloatingActionButton`, components of Material 3 Expressive, from Compose Material 3: see [Components from another origin](#components-from-another-origin) |
+| Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library; `MaterialButtonGroup` with the attached type `ButtonGroupItem`, `SplitButton`, `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`, `FloatingActionButtonMenu` with `FloatingActionButtonMenuItem` and `ToggleFloatingActionButton`, and `HorizontalFloatingToolbar` and `VerticalFloatingToolbar` with `FloatingToolbarFloatingActionButton` and `FloatingToolbarVerticalNestedScroll`, and `FlexibleBottomAppBar`, components of Material 3 Expressive, from Compose Material 3: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
 
@@ -1254,6 +1254,8 @@ with the running original once its scenes are recorded
 | `SplitButton` | Compose Material 3 (its `SplitButtonLayout` and the leading and trailing buttons of `SplitButtonDefaults`, with the colors and elevations of its `ButtonDefaults`, the shape state of its buttons and the optical centering of their content), with the corner sizes of Compose Foundation; a component of Material 3 Expressive that the original does not have ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)); versions in `cmake/SourcePin.cmake` |
 | `LinearWavyProgressIndicator`, `CircularWavyProgressIndicator` | Compose Material 3 (its functions of those names with `WavyProgressIndicatorDefaults`, the nodes and drawing caches that draw them, the animation specs of its progress indicators), with the tween, the keyframes and the cubic easing of Compose Animation Core; the star and the circle of the circular one are made by the style's shapes of Material 3 Expressive, the original's; components of Material 3 Expressive that the original does not have ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)); versions in `cmake/SourcePin.cmake` |
 | `FloatingActionButtonMenu`, `FloatingActionButtonMenuItem`, `ToggleFloatingActionButton` | Compose Material 3 (its functions of those names with `ToggleFloatingActionButtonDefaults`, the clipping of its `Surface`), with what an animation of whole numbers by a spring with a visibility threshold is in Compose Animation Core; components of Material 3 Expressive that the original does not have ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)); versions in `cmake/SourcePin.cmake` |
+| `HorizontalFloatingToolbar`, `VerticalFloatingToolbar`, `FloatingToolbarFloatingActionButton`, `FloatingToolbarVerticalNestedScroll` | Compose Material 3 (its functions of the first two names, without and with a floating action button, with `FloatingToolbarDefaults`, its two floating action buttons and its modifier `floatingToolbarVerticalNestedScroll` among them, and the tokens of the floating toolbar), with what an `AnimatedVisibility` of Compose Animation does with a content that comes and goes; components of Material 3 Expressive that the original does not have ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)); versions in `cmake/SourcePin.cmake` |
+| `FlexibleBottomAppBar` | Compose Material 3 (its function of that name with the flexible defaults of `BottomAppBarDefaults` and the tokens of the docked toolbar); a component of Material 3 Expressive that the original does not have ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)); version in `cmake/SourcePin.cmake` |
 | `SwipeableListItem`, `ListItemRevealLayout` | material-components-android (its `ListItemLayout`, `ListItemCardView` and `ListItemRevealLayout`), with AndroidX customview (`ViewDragHelper`) and numbers of the Android framework; versions in `cmake/SourcePin.cmake` |
 | `SideSheet` | material-components-android (its `SideSheetBehavior`, `SideSheetDialog` and their resources), with AndroidX customview (`ViewDragHelper`) and the fling velocities of the Android framework; the slops of the drag and the space between the actions from Flutter's framework and Material library; the layout inside the sheet from m3.material.io/components/side-sheets (read 2026-12-19); versions in `cmake/SourcePin.cmake` |
 
@@ -2102,3 +2104,388 @@ FloatingActionButtonMenu {
 
   The deliberate differences to enter as expectations: a way begins at the change and not a
   frame later, and nothing is on whole device pixels.
+
+#### Floating toolbars
+
+A toolbar that floats over the content of a page: `HorizontalFloatingToolbar`, its items in a
+row, and `VerticalFloatingToolbar`, its items in a column, the floating toolbars of Material 3
+Expressive, from Compose Material 3 (`FloatingToolbar.kt`), each alone or beside a floating
+action button, `FloatingToolbarFloatingActionButton`. The original has none: its
+`material_ui` has toolbars only for a text selection and for spelling suggestions. Both are
+the same in both levels of the style and move by the springs of `Theme.motionScheme` in both.
+
+```qml
+HorizontalFloatingToolbar {
+    id: toolbar
+
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.bottom: parent.bottom
+    anchors.bottomMargin: 16
+    expanded: true
+
+    leadingContent: [
+        IconButton {
+            icon.name: "arrow_back"
+            text: qsTr("Back")
+            color: toolbar.toolbarContentColor
+        }
+    ]
+    trailingContent: [
+        IconButton {
+            icon.name: "more_vert"
+            text: qsTr("More")
+            color: toolbar.toolbarContentColor
+        }
+    ]
+
+    IconButton {
+        icon.name: "edit"
+        text: qsTr("Edit")
+        color: toolbar.toolbarContentColor
+    }
+    IconButton {
+        variant: IconButton.Filled
+        icon.name: "add"
+        text: qsTr("Add")
+    }
+}
+```
+
+- **The contents:** the children are the content, which is always shown. `leadingContent`
+  and `trailingContent` stand before and after it, above and below it in the vertical
+  toolbar, while `expanded` is true (`:1515-1522, 1549-1557, 1739-1746, 1773-1781`).
+  `expanded` is true unless an app says otherwise; the origin has no default for it. Each
+  content is a row or a column of its items at their own sizes, without a gap; an item that
+  is lower than its row stands at its top, one that is narrower than its column at its start
+  (`:1520, 1547, 1555, 1744, 1771, 1779`).
+- **Sizes:** 8 around the contents (`:677-683`), and at least 64 across (`:634, 1507, 1731`),
+  in which each content lies in the middle. Icon buttons of 48, which the style's are where
+  the theme pads the tap targets, make it 64. The toolbar is as long as its contents: it is
+  anchored, not stretched; one that is given more room has its contents in the middle
+  (`:1510, 1734`). The origin keeps a toolbar 16 from the edges of the screen
+  (`ScreenOffset`, `:689`), which is the app's margin here.
+- **Colors:** `colors` is `HorizontalFloatingToolbar.Standard` (the default) or `.Vibrant`
+  (`:761-771, 1108-1142`): `toolbarContainerColor` is `surfaceContainer` or
+  `primaryContainer` and `toolbarContentColor` `onSurface` or `onPrimaryContainer`; each is a
+  property that an app may set. The colors of a floating action button beside the toolbar,
+  which the origin keeps in the same object, are the button's own here: a
+  `FloatingToolbarFloatingActionButton` takes those that go with the toolbar's `colors`. The toolbar gives its items no color: the origin hands
+  `toolbarContentColor` down as the content color (`:1513`), for which Qt Quick has no
+  counterpart, so an item that is to have it reads it, as the icon buttons above.
+- **The container** is `background`, in the full shape (`:669-670, 1502-1508`), the whole
+  toolbar, without a shadow (`:640, 646`).
+- **Its motion:** the leading and the trailing content each stand in a box of their own
+  (`leadingItem`, `trailingItem`) whose length along the toolbar moves, as the origin's
+  `AnimatedVisibility` with `expandHorizontally()` and `shrinkHorizontally()` or the vertical
+  ones does; the content keeps its size and is cut by the box.
+  - A way in goes from no length and from rest to the length of the content, a way out to
+    no length, both by the fast spatial spring of the motion scheme (`:695-699, 739-755`).
+    After a way out the box is not visible.
+  - A new end on the way: a transition of Compose that is given another target is at the
+    one it gave up (compose animation core: `Transition.kt:1318-1337`). So collapsing is
+    always the way out, by the fast spatial spring from the length of the moment with the
+    velocity it has, also on a way in that had never ended, and the content stays until
+    that way has ended (compose animation: `AnimatedVisibility.kt:811-817, 961-966`).
+    Expanding while the content is still there is neither the way in nor the way out: it
+    goes by a spring of the stiffness 400 without a bounce, velocity kept
+    (`EnterExitTransition.kt:1299-1307, 1442-1443`).
+  - Where the content stands in its box is the alignment of the way: on a way in the
+    horizontal leading content at the left of its box and the trailing one at the right, the
+    vertical leading one at the bottom and the trailing one at the top (`:1517, 1552, 1741,
+    1776`); on a way out the horizontal leading content at the right and the trailing one at
+    the left, the vertical ones as on their way in (`:1518, 1553, 1742, 1777`). The
+    alignment is taken when a way begins from rest and kept until the content rests again
+    (`EnterExitTransition.kt:1352-1356`): a way out that turns back keeps the alignment of
+    the way out, and nothing steps.
+  - A way in of a horizontal toolbar that is collapsed before it ended keeps the alignment
+    of the way in, while the way out has the other one. For that the origin moves the
+    content by an offset, from none to the length of the content, to the left for the
+    leading and to the right for the trailing content, by a spring of the stiffness 400
+    without a bounce, from rest; expanded again, the offset goes back to none with the
+    velocity it has (`EnterExitTransition.kt:1257-1261, 1327-1346, 1377-1380, 1402-1408`).
+    The vertical toolbar has the same alignment on both ways and no offset.
+  - Left and right are those of the scene, also in a mirrored layout
+    (`EnterExitTransition.kt:1403`).
+  - The length of a box is never below none (`EnterExitTransition.kt:1376`) and beyond its
+    content's where the spring goes beyond. A content whose length changes on its way in
+    goes on to the new length; at rest a box has the length of its content at once.
+  - The scheme is asked when a way begins. What a toolbar is made with is there at once,
+    and so is a change that nobody sees. The toolbar's size does not step at a change: a box
+    is shown with the length it has.
+
+  What happens at a new end on the way follows the lines named and is not confirmed by the
+  running original yet; what the origin does when a content's length changes on its way was
+  not read.
+- **With a floating action button** (`floatingActionButton`, as a rule a
+  `FloatingToolbarFloatingActionButton`; `:278-311, 447-480, 1564-1695, 1788-1919`) a toolbar
+  is another one, as the origin's function with that argument is. It has no leading and no
+  trailing content; what an app gave for them is not shown.
+
+  ```qml
+  HorizontalFloatingToolbar {
+      id: toolbar
+
+      floatingActionButton: FloatingToolbarFloatingActionButton {
+          icon.name: "add"
+          text: qsTr("Add")
+          onClicked: toolbar.expanded = !toolbar.expanded
+      }
+
+      IconButton {
+          icon.name: "edit"
+          text: qsTr("Edit")
+          color: toolbar.toolbarContentColor
+      }
+  }
+  ```
+
+  - `expandedProgress`, read-only, goes from 0, collapsed, to 1, expanded, by the fast
+    spatial spring of the motion scheme, and a new end on its way keeps the velocity: it is
+    the float of a transition (`:1580-1581`). It is kept in no range.
+  - The whole is always as long as the toolbar at its own length (its content with the
+    padding of 8), the gap of 8 and the smallest button, 56, and 80 across (`:1153, 1160,
+    1622, 1658-1662`). The toolbar is its own length times the progress, never shorter than
+    nothing nor longer than its own length (`:1643-1656`), at least 64 across, in the
+    middle. The button is a square of 56 at the progress 1 and of 80 at 0, and smaller and
+    larger than these where the expressive spring goes beyond (`:1629-1639`). The button
+    keeps its outer edge and grows towards the toolbar; the toolbar keeps the edge at the
+    button's side, and its content stands at its start inside the padding and is cut by the
+    room that is left (`:1589-1591`).
+  - `floatingActionButtonPosition` is `HorizontalFloatingToolbar.End` (the default) or
+    `.Start`, for the vertical toolbar `VerticalFloatingToolbar.Bottom` (the default) or
+    `.Top` (`:1224-1270`); a mirrored layout turns start and end round.
+  - `background` is the toolbar alone. `containerElevation`, read-only, is 1 while it is
+    expanded and none while it is collapsed, by the progress, which is not taken beyond 1
+    for it (`:655-666, 1681-1686`).
+  - The button is a child of the toolbar, and the Tab key comes to it after the content
+    (`:1586-1618`). The toolbar sets its size and its place while the button is its child:
+    one that an app gives another parent, or that the toolbar no longer names, is left as it
+    is, with the size it was given last. Any item may be the button. One that is destroyed
+    is a button that is set to none.
+  - Along the toolbar everything stands from the start of the item: a toolbar beside a
+    button that is given more room than it needs does not put itself in the middle, as the
+    origin's layout has the size it computes (`:1680`). It is anchored, not stretched.
+  - While the progress rests at 0 the content is not visible, so that neither the Tab key
+    nor assistive technology comes to what has no room, and the focus goes on to the next
+    item, as a rule the button. The origin keeps the content composed in a room of no size.
+    What an app does with the `visible` of an item of the content meanwhile, the toolbar
+    sees with the change that expands it.
+- **`FloatingToolbarFloatingActionButton`** (on `T.Button`) is the origin's
+  `StandardFloatingActionButton` and `VibrantFloatingActionButton` of
+  `FloatingToolbarDefaults` (`:839-911`), one type for the two, which differ in their
+  colors: `colors` is `FloatingToolbarFloatingActionButton.Standard` (`primaryContainer`) or
+  `.Vibrant` (`tertiaryContainer`), with the content color of each (`backgroundColor`,
+  `foregroundColor`). Beside a toolbar it is the toolbar's `colors` unless an app sets it,
+  so that `colors` on the toolbar alone gives the pair the origin has (`:1108-1142`); alone
+  it is standard. It fills the size it is given (`:851, 898`), 56
+  where no toolbar sizes it, with corners of 16 at every size
+  (`FloatingActionButton.kt:1013-1014`) and the elevation 3, 6 under the mouse unless it is
+  pressed (`:855-861, 902-908`). `icon.name` is its icon, 24 in its middle, `text` its name
+  for assistive technology. It is a type of its own and no form of the style's
+  `FloatingActionButton`, which is the original's, with the original's sizes and elevations.
+  Parts: `background`, `iconItem`.
+- **`FloatingToolbarVerticalNestedScroll`** asks a toolbar to collapse and to expand as the
+  list below it scrolls: the origin's modifier `floatingToolbarVerticalNestedScroll`
+  (`:931-947, 1013-1106`), here an object that is told the `Flickable`.
+
+  ```qml
+  ListView {
+      id: list
+
+      FloatingToolbarVerticalNestedScroll {
+          flickable: list
+          expanded: toolbar.expanded
+          onExpand: toolbar.expanded = true
+          onCollapse: toolbar.expanded = false
+      }
+  }
+  ```
+
+  `collapse()` comes when the content has gone up, towards its end, by
+  `collapseScrollDistanceThreshold` since the toolbar expanded or the direction turned, and
+  `expand()` when it has come down again by `expandScrollDistanceThreshold`, both 40 unless
+  they are set (`:935-936, 1148`); `expanded` is the toolbar's state, from which the way is
+  counted anew when it changes. As in the origin each signal comes again with every further
+  step in its direction (`:1046-1062`), so a handler sets a state and does not toggle one.
+  `reverseLayout` turns the directions round, for a list that grows upwards. What is counted
+  is the change of `contentY` within the range the `Flickable` can scroll, by whatever it
+  comes: what a `Flickable` shows beyond its ends is no scrolling, as the origin counts what
+  the content consumed. So a position that an app sets counts too, where the origin's node
+  hears the scrolling of gestures: a `Flickable` tells no difference that holds for every
+  way of scrolling it (its `moving` is that of its own drag or flick, and a scroller of an
+  app's own writes `contentY`). An app that restores a position sets it before it sets
+  `flickable`, or sets the toolbar's `expanded` after it. What is no `Flickable` is followed
+  by nothing, with a warning. A content that becomes shorter than the view is no scrolling:
+  the toolbar stays as it is, as in the origin. The thresholds are logical pixels, not
+  rounded; a change of the content's height that moves the range is not told from
+  scrolling.
+- **`visible` of an item is the app's:** an item that an app hides has no place, and one
+  again when it is shown. The toolbar never writes the `visible` of an item: what it does
+  not show is the child of a box of its own that is not visible, as a
+  `FloatingActionButtonMenu` keeps an item it does not show, here without moving items, which
+  are the children of their content's row at all times. A child without a width or without
+  a height has no place, so a `Repeater` may make the items.
+- **Keyboard:** the Tab key goes through the leading content, the content and the trailing
+  content. It does not come to what the toolbar does not show, and the focus never stays
+  there: when a box goes that has it, the focus goes to the next item the Tab key would
+  reach, or to none; an item that has the focus of a focus scope which is not the active one
+  loses it too. A handler of that focus may expand the toolbar again: the content is then
+  shown.
+- **Parts:** `background`; `leadingItem`, `contentItem` and `trailingItem`, the boxes of the
+  three contents, null while a content has never had anything; `floatingActionButton`. `moving` says whether a box
+  is on its way, and `forceLayout()` places everything at once.
+- **Assistive technology:** the toolbar is no element, as the origin's row has no role; its
+  items are, those that are shown.
+- **Mirrored:** in a mirrored layout the leading content is at the right and each row goes
+  from the right; in a vertical toolbar only the side of a narrower item changes.
+- **Otherwise than in Compose:** no number is rounded to whole device pixels, where the
+  origin animates and places whole pixels. A way begins at the change, where the origin's
+  begins with the frame after it. A box rests when its spring is nearer than a thousandth to
+  its end and slower than that, as every spring of the style, where the origin's rests at
+  the duration it estimates. The items do not take the toolbar's content color by
+  themselves. A toolbar that is given less room than it needs does not shrink a content.
+  Nothing is cut by the round shape of a toolbar without a button, where the origin's layer
+  cuts the whole toolbar by it (`:1502-1506, 1726-1730`): a focus ring, a ripple or an item
+  with corners that reaches into a round end shows there.
+  Beside a button, the content is cut by the rectangle inside the padding and not also by
+  the round shape of the toolbar (`:1687-1691`); the elevation of the toolbar is never below
+  none, where the origin hands a negative number to its layer while the expressive spring is
+  below 0; the shadows of the toolbar and of the button are the style's `ElevationShadow`,
+  the original's shadow and not Android's, and the button's elevation changes at once, where
+  the origin's floating action button moves it in durations of its own; the button's content
+  is an icon and nothing an app composes; under the mouse the button has the elevation 6
+  unless it is pressed, also with the focus of the keyboard, as the style's
+  `FloatingActionButton` decides, where the origin takes the elevation of the interaction
+  that came last (`FloatingActionButton.kt:1322-1347`).
+  A toolbar stays collapsed while assistive technology is in use, where the origin expands
+  it while touch exploration is on (`:188-197`): Qt says only whether anything has asked for
+  accessibility (`QAccessible::isActive()`), which every tool that reads the screen does,
+  and tells no change of it; so an app keeps a toolbar expanded where that matters.
+- **Not ported:** the two shadow elevations of a toolbar, both none in the origin; a padding
+  per side; other shapes than the full one; the room the origin adds around a content whose
+  items are larger for the finger than they look, so that it lies evenly
+  (`minimumInteractiveBalancedPadding`, `:1541-1546, 1937-2041`), which changes nothing for
+  items that are padded equally in both directions, as icon buttons are; the custom actions
+  "expand" and "collapse" for assistive technology (`:1525-1540, 2044-2058`), for which Qt
+  Quick has no action; `exitAlwaysScrollBehavior`, which moves a toolbar out of the screen
+  with the content that scrolls, by an offset, a decay, a snap and a drag of the toolbar
+  itself (`:540-628, 722-735`); beside a button, the scrolling of a
+  content that is longer than its room (`:1591, 1815`), a spring of an app's own
+  (`animationSpec`, `:288, 457`) and elevations of an app's own.
+- **Cost:** in a debug build, making a toolbar of three icon buttons takes some 400
+  microseconds where a `Row` of the same buttons takes 350 to 375; with a leading and a
+  trailing button some 650 to 670, expanded or collapsed, against 620 to 640 for a `Row` of
+  five; beside a `FloatingToolbarFloatingActionButton` some 520, against 500 to 520 for a
+  `Row` of the three and a `FloatingActionButton` (the toolbar's button takes some 90, the
+  style's some 140). So a toolbar takes 25 to 50 microseconds more than a row, the same in
+  both levels. The box and the row of a content are made with the first thing the content
+  is given, the shadow of the container with the first elevation, a spring with the first
+  way. A `FloatingToolbarVerticalNestedScroll` takes less than the measurement resolves, a
+  microsecond.
+- It is not compared with the running original yet: its scenes for `tools/compose_reference`
+  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)) are to be
+  recorded, in both motion schemes. Each is listed with the reading it tests:
+  - `toolbar_expand` and `toolbar_collapse`, horizontal and vertical, the container, the
+    two boxes and an item of each content as tracks: the fast spatial spring on both ways,
+    the sizes at the ends, that a box is longer than its content for a while with the
+    expressive scheme and never shorter than nothing, and the side at which each content
+    stands in its box on each way.
+  - `toolbar_expand_mid_collapse`: a way out that turns back: the spring of the stiffness
+    400 without a bounce, the velocity kept, and that the content keeps the side of the way
+    out, without a step.
+  - `toolbar_collapse_mid_expand_mid_collapse`: the second interruption: the fast spatial
+    spring again, velocity kept, and the content back at the side of the way out.
+  - `toolbar_collapse_mid_first_expand`, horizontal and vertical: a way in that turns to a
+    way out: the fast spatial spring from the length of the moment with the velocity kept,
+    the content there until the end, and in the horizontal toolbar the offset of the
+    content, to the left for the leading and to the right for the trailing one, by the
+    spring of the stiffness 400 from rest; `toolbar_expand_mid_collapse_mid_first_expand`,
+    the offset back to none with its velocity.
+  - `toolbar_expand_rtl`: that left and right in a box are those of the scene.
+  - `toolbar_content_grows_mid_expand`: an item that gets longer on the way in, what the
+    port takes as a new end with the velocity kept, which is not read from the origin.
+  - `toolbar_fab_collapse` and `toolbar_fab_expand`, horizontal with the button at the end
+    and at the start and vertical with it at the bottom and at the top, the toolbar, the
+    button and an item of the content as tracks: the fast spatial spring, the sizes at the
+    ends, that the whole keeps its size, that the button is smaller than 56 and larger than
+    80 for a while with the expressive scheme while the toolbar stays within its length,
+    which edge of each stands still, and where the content is cut.
+  - `toolbar_fab_expand_mid_collapse`: that the progress keeps its velocity at a new end.
+  - `toolbar_fab_collapse_rtl`: the sides in a mirrored layout.
+
+  The deliberate differences to enter as expectations: a way begins at the change and not a
+  frame later, and nothing is on whole device pixels.
+
+#### Flexible bottom app bar
+
+A bar at the bottom of a page whose items share its width: `FlexibleBottomAppBar`, the docked
+toolbar of Material 3 Expressive, from Compose Material 3 (`AppBar.kt:1286-1388`, with the
+tokens of the docked toolbar). The original has none. It is the same in both levels of the
+style, and nothing of it moves.
+
+```qml
+footer: FlexibleBottomAppBar {
+    id: bar
+
+    IconButton {
+        icon.name: "arrow_back"
+        text: qsTr("Back")
+        color: bar.contentColor
+    }
+    IconButton {
+        icon.name: "edit"
+        text: qsTr("Edit")
+        color: bar.contentColor
+    }
+    IconButton {
+        icon.name: "more_vert"
+        text: qsTr("More")
+        color: bar.contentColor
+    }
+}
+```
+
+- **The items** are the children, each at its own size, in the middle of the height
+  (`:1385`). `horizontalArrangement` is `FlexibleBottomAppBar.Flexible` (the default): the
+  first item at the start, the last at the end and the same room between each two, one item
+  alone at the start (`FlexibleHorizontalArrangement`, `Arrangement.SpaceBetween`, `:2355`);
+  or `FlexibleBottomAppBar.FlexibleFixed`: the items 32 apart, together in the middle
+  (`FlexibleFixedHorizontalArrangement`, `:2360-2361`). The last item of the first
+  arrangement is placed from the end, so that the shares of the width sum exactly. A
+  mirrored layout turns the row round.
+- **Sizes:** 64 high, or as `expandedHeight` says where that is a height (`:1299-1304,
+  2352`); 16 before and after the items and nothing above and below them (`:2342-2346`); as
+  wide as it is made.
+- **Colors:** `containerColor` is `surfaceContainer` (`:2311-2312`), without the tint of an
+  elevation (`:1309`) and without a shape; `contentColor` is `onSurface`, the content color
+  of it. The bar gives its items no color, as a floating toolbar gives none: an item that is
+  to have it reads it.
+- **`primary`** (true by default, as with `BottomAppBar`): the bar is at the bottom of the
+  window and keeps its items out of what the system covers there, at the sides and below,
+  by which it is higher (`BottomAppBarDefaults.windowInsets`, `:2329-2335`).
+- **`visible` of an item is the app's:** an item that an app hides has no place; a child
+  without a width or without a height has none either, so a `Repeater` may make the items.
+- **On `T.ToolBar`**, as `BottomAppBar`: it may be the footer of a window or a page, and is
+  a tool bar for assistive technology, where the origin's has no semantics of its own. The
+  inset at the bottom is counted once, by the bar, as with `BottomAppBar`; `mirrored` is the
+  control's, which is `LayoutMirroring.enabled`.
+  Part: `background`.
+- **`BottomAppBar` is another component:** the original's bar, 80 high, which places
+  nothing and takes a layout of its app. `FlexibleBottomAppBar` is Compose's newer bar, 64
+  high, with its own arrangement; neither replaces the other, and an app chooses by name.
+- **Otherwise than in Compose:** no number is rounded to whole device pixels. Items that do
+  not fit keep their sizes and stand one after the other from the start, without room
+  between them in the first arrangement and 32 apart in the second, and go beyond the end;
+  the origin's row makes its children narrower first, and what its arrangements do then is
+  in Compose Foundation Layout, which is not among the pinned sources and was not read.
+- **Not ported:** `scrollBehavior`, by which the bar gets lower as the content scrolls and
+  can be dragged (`:1295, 1331-1352, 1365-1377`); a padding and insets of an app's own
+  beyond the paddings of the template; other arrangements than the two.
+- **Cost:** making a bar with three icon buttons takes what a `BottomAppBar` with a `Row` of
+  the same buttons takes: 385 to 420 microseconds against 377 to 422 in a debug build.
+- It has no motion, so no scene for `tools/compose_reference`
+  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)) follows a
+  track of it. Two scenes at rest would confirm the two arrangements against the running
+  original: `docked_space_between` and `docked_fixed`, three and five items as tracks, each
+  in a bar of an odd width, for the places and for where the origin's whole pixels fall.
+

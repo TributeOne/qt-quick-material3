@@ -170,6 +170,33 @@ Each is stated where the code is, with its sources; the file is named here.
   keep their velocity when the menu is collapsed on its way rests on reasoning about the
   order in which Compose cancels, until the comparison with the running original confirms
   it. The menu does not scroll items that do not fit.
+- **`HorizontalFloatingToolbar` and `VerticalFloatingToolbar`**, with
+  `FloatingToolbarFloatingActionButton`, are from Compose Material 3; what is otherwise than
+  there is under [Floating toolbars](components.md#floating-toolbars): no rounding to whole
+  device pixels; a way that begins at the change; where a spring rests; the items do not
+  take the toolbar's content color by themselves; a toolbar does not shrink a content for
+  want of room; nothing is cut by the round shape of a toolbar without a button; it is not
+  expanded by itself while assistive technology is in use and has no custom actions; the
+  focus goes on to the next item when the content that has it goes; the colors of the
+  button are the button's, which takes those that go with its toolbar's; beside a floating
+  action button the content of a collapsed toolbar is not there for the keys and for
+  assistive technology, the content is cut by a rectangle and not by the round shape, the
+  toolbar's elevation is never below none, and its shadow and the button's are the style's
+  `ElevationShadow` for Compose's elevations of 1, 3 and 6, so the original's shadow and not
+  Android's; the button's elevation changes at once, and is 6 under the mouse also while the
+  button has the focus, whatever came last.
+  `FloatingToolbarVerticalNestedScroll` is an object that is told a `Flickable`, where the
+  origin's is a modifier on what scrolls, and counts every change of `contentY` within the
+  range that can be scrolled, in logical pixels, also one that an app makes. What happens
+  at a new end on the way (the way out by the fast spatial spring also from a way in that
+  had not ended, the way back by the spring of the stiffness 400, the velocity kept, the
+  offset of a content whose way in turned) follows the lines of Compose's transitions and
+  is to be confirmed by the comparison with the running original.
+- **`FlexibleBottomAppBar`** is from Compose Material 3; what is otherwise than there is
+  under [Flexible bottom app bar](components.md#flexible-bottom-app-bar): no rounding to
+  whole device pixels; it is a tool bar for assistive technology, the role of Qt's template;
+  the items do not take its content color by themselves; items that do not fit keep their
+  sizes and go beyond the end; no scroll behavior.
 - **`LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`** are from Compose
   Material 3; what is otherwise than there is under
   [Wavy progress indicators](components.md#wavy-progress-indicators): a length along a curve
@@ -194,8 +221,8 @@ Each is stated where the code is, with its sources; the file is named here.
 - **The motion scheme of a theme that sets none:** `Theme.motionScheme` is
   `Theme.ExpressiveMotion` by default in both levels. Compose Material 3 gives its plain theme
   the standard scheme and only its expressive theme the expressive one. So a
-  `MaterialButtonGroup`, a `SplitButton` and a `FloatingActionButtonMenu` with its button,
-  which move by the scheme in both levels, have the
+  `MaterialButtonGroup`, a `SplitButton`, a `FloatingActionButtonMenu` with its button and
+  a floating toolbar, which move by the scheme in both levels, have the
   standard scheme under `Theme.Material3` where no app has set `Theme.motionScheme`, though
   the property reads `Theme.ExpressiveMotion` there; a scheme that is set holds in both
   levels.

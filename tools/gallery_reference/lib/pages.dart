@@ -90,11 +90,13 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Elevation', (_) => const ElevationPage()),
   GalleryPage('Expansion Tile', (_) => const ExpansionTilePage()),
   GalleryPage('Filter Chip', (_) => const FilterChipPage()),
+  GalleryPage.absent('Flexible Bottom App Bar'),
   GalleryPage.absent('Floating Action Button Menu'),
   GalleryPage(
     'Floating Action Button',
     (_) => const FloatingActionButtonPage(),
   ),
+  GalleryPage.absent('Floating Toolbar'),
   GalleryPage('Icons', (_) => const IconsPage()),
   GalleryPage('List Tile', (_) => const ListTilePage()),
   GalleryPage('Loading Indicator', (_) => const LoadingIndicatorPage()),

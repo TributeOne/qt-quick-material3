@@ -16,7 +16,7 @@ ChildLayout::~ChildLayout()
 void ChildLayout::changed()
 {
     if (m_arranging)
-        m_again = true; // the answer of a child to its new size, or of an app to that
+        m_again = !m_once || m_again; // the answer of a child to its new size, or of an app to that
     else if (window())
         polish();
     else
@@ -57,6 +57,7 @@ void ChildLayout::arrangeOnce()
             shown.append(child);
     }
     arrange(shown);
+    m_once = false;
     m_arranging = false;
 }
 
@@ -78,7 +79,7 @@ void ChildLayout::geometryChange(const QRectF &newGeometry, const QRectF &oldGeo
     if (newGeometry.width() == oldGeometry.width())
         return;
     if (m_arranging)
-        m_again = true;
+        m_again = !m_once || m_again;
     else
         forceLayout();
 }

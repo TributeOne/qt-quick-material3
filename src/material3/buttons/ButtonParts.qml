@@ -20,7 +20,14 @@ QtObject {
 
             // Rect.shortestSide of the Material (flutter: painting/stadium_border.dart:376)
             shortestSide: Math.min(motion.container.width, motion.container.height)
-            onRadiusChanged: motion.container.show(motion.radius)
+            // Only while it is the container's: the container destroys it where the level
+            // changes and where its corners are its own again, and Qt deletes it later, so
+            // the clock still moves it for a while (ButtonContainer.followShape(),
+            // retakeShape()). What it is made with is the radius the container shows.
+            onRadiusChanged: {
+                if (motion.container.shapeMotion === motion)
+                    motion.container.show(motion.radius);
+            }
         }
     }
 

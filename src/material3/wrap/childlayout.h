@@ -42,6 +42,12 @@ protected:
         return false;
     }
 
+    // For a layout that sets the sizes of its children itself and reads its own size after
+    // it has set it: while this is set inside arrange(), what a child or the item itself
+    // tells of that asks for no second arrangement. A FloatingActionButtonMenu sets it, which
+    // would otherwise place its items twice in every step of its motion.
+    void setArrangesOnce(bool once) { m_once = once; }
+
     void componentComplete() override;
     void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
     void itemChange(ItemChange change, const ItemChangeData &value) override;
@@ -58,6 +64,7 @@ private:
     QSet<const QQuickItem *> m_hidden;
     bool m_arranging = false;
     bool m_again = false;
+    bool m_once = false;
 };
 
 } // namespace Material3

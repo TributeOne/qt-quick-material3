@@ -90,6 +90,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Elevation', (_) => const ElevationPage()),
   GalleryPage('Expansion Tile', (_) => const ExpansionTilePage()),
   GalleryPage('Filter Chip', (_) => const FilterChipPage()),
+  GalleryPage.absent('Floating Action Button Menu'),
   GalleryPage(
     'Floating Action Button',
     (_) => const FloatingActionButtonPage(),

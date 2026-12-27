@@ -13,7 +13,7 @@ that are not ported yet and the components from another origin.
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
 | Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" in [Material 3 Expressive](expressive.md), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
-| Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library; `MaterialButtonGroup` with the attached type `ButtonGroupItem`, `SplitButton`, and `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`, components of Material 3 Expressive, from Compose Material 3: see [Components from another origin](#components-from-another-origin) |
+| Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library; `MaterialButtonGroup` with the attached type `ButtonGroupItem`, `SplitButton`, `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`, and `FloatingActionButtonMenu` with `FloatingActionButtonMenuItem` and `ToggleFloatingActionButton`, components of Material 3 Expressive, from Compose Material 3: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
 
@@ -1253,6 +1253,7 @@ with the running original once its scenes are recorded
 | `MaterialButtonGroup`, `ButtonGroupItem` | Compose Material 3 (its `ButtonGroup` with `ButtonGroupDefaults` and `ButtonGroupScope`, the shape state of its `ToggleButton`), with the corner sizes of Compose Foundation; a component of Material 3 Expressive that the original does not have ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)); versions in `cmake/SourcePin.cmake` |
 | `SplitButton` | Compose Material 3 (its `SplitButtonLayout` and the leading and trailing buttons of `SplitButtonDefaults`, with the colors and elevations of its `ButtonDefaults`, the shape state of its buttons and the optical centering of their content), with the corner sizes of Compose Foundation; a component of Material 3 Expressive that the original does not have ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)); versions in `cmake/SourcePin.cmake` |
 | `LinearWavyProgressIndicator`, `CircularWavyProgressIndicator` | Compose Material 3 (its functions of those names with `WavyProgressIndicatorDefaults`, the nodes and drawing caches that draw them, the animation specs of its progress indicators), with the tween, the keyframes and the cubic easing of Compose Animation Core; the star and the circle of the circular one are made by the style's shapes of Material 3 Expressive, the original's; components of Material 3 Expressive that the original does not have ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)); versions in `cmake/SourcePin.cmake` |
+| `FloatingActionButtonMenu`, `FloatingActionButtonMenuItem`, `ToggleFloatingActionButton` | Compose Material 3 (its functions of those names with `ToggleFloatingActionButtonDefaults`, the clipping of its `Surface`), with what an animation of whole numbers by a spring with a visibility threshold is in Compose Animation Core; components of Material 3 Expressive that the original does not have ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)); versions in `cmake/SourcePin.cmake` |
 | `SwipeableListItem`, `ListItemRevealLayout` | material-components-android (its `ListItemLayout`, `ListItemCardView` and `ListItemRevealLayout`), with AndroidX customview (`ViewDragHelper`) and numbers of the Android framework; versions in `cmake/SourcePin.cmake` |
 | `SideSheet` | material-components-android (its `SideSheetBehavior`, `SideSheetDialog` and their resources), with AndroidX customview (`ViewDragHelper`) and the fling velocities of the Android framework; the slops of the drag and the space between the actions from Flutter's framework and Material library; the layout inside the sheet from m3.material.io/components/side-sheets (read 2026-12-19); versions in `cmake/SourcePin.cmake` |
 
@@ -1909,3 +1910,183 @@ CircularWavyProgressIndicator {
   indeterminate indicator and two of its cycles; and for the linear one the value going
   from 0.5 to 1 and back to 0.5 after a pause, for the phase at which the wave comes back
   after it was flat, the other expectation, and the stop indicator from 0.95 to 1.
+
+#### Floating action button menu
+
+A floating action button that opens into a list of actions above it: `FloatingActionButtonMenu`
+with its items, `FloatingActionButtonMenuItem`, and the button that opens it,
+`ToggleFloatingActionButton`, the FAB menu of Material 3 Expressive, from Compose Material 3
+(`FloatingActionButtonMenu.kt`). The original has none: its `material_ui` has no menu of a
+floating action button and no speed dial. The three are the same in both levels of the style
+and move by the springs of `Theme.motionScheme` in both.
+
+```qml
+FloatingActionButtonMenu {
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    expanded: fab.checked
+    Keys.onEscapePressed: fab.checked = false
+
+    button: ToggleFloatingActionButton {
+        id: fab
+
+        icon.name: "add"
+        checkedIconName: "close"
+        text: qsTr("Toggle menu")
+    }
+
+    FloatingActionButtonMenuItem {
+        text: qsTr("Reply")
+        icon.name: "reply"
+        onClicked: fab.checked = false
+    }
+    FloatingActionButtonMenuItem {
+        text: qsTr("Forward")
+        icon.name: "forward"
+        onClicked: fab.checked = false
+    }
+}
+```
+
+- **The button** (`ToggleFloatingActionButton`, on `T.Button`): a click checks and unchecks
+  it. It is a type of its own and no form of `FloatingActionButton`, which is the
+  original's: the origin builds it of a box of its own
+  (`FloatingActionButtonMenu.kt:444-575`). `sizeVariant` is
+  `ToggleFloatingActionButton.Baseline`, 56 wide and high with corners of 16 and an icon of
+  24, `.Medium`, 80 with corners of 20 and an icon of 28, or `.Large`, 96 with corners of 28
+  and an icon of 36 (`:591-626, 713-729`); checked, each is a circle of 56 with an icon of 20
+  (`:730-734`). The fill goes from `primaryContainer` to `primary` and the icon from
+  `onPrimaryContainer` to `onPrimary` (`:580-584, 611-615`; `backgroundColor`,
+  `checkedBackgroundColor`, `foregroundColor`, `checkedForegroundColor`). `icon.name` is its
+  icon and `checkedIconName` the one it shows beyond half of its way, as the origin says its
+  content typically does (`:439-440`); `text` is its name for assistive technology and is
+  not drawn. The control keeps the size of the unchecked button and the container stands in
+  it at the top and the end, or where `contentAlignment` says (`:450, 517-518`); only the
+  container takes a press (`:548-553`). The shadow is that of the elevation 6 in every
+  state (`:537, 735-736`).
+- **Its motion:** `checkedProgress`, read-only, goes from 0 to 1 by the fast spatial spring
+  (`:456-461`), and the size, the corners, the colors and the icon follow it. It is kept in
+  no range, as in the origin (`:584-624`): with the expressive scheme the button is smaller
+  than 56 for a moment on its way there and larger than its unchecked size on its way back.
+  A click on the way bends the motion: the spring goes on with the velocity it has, as the
+  origin's `animateFloatAsState` does.
+- **An item** (`FloatingActionButtonMenuItem`, on `T.Button`): `text` and `icon.name`, the
+  label in `titleMedium` and an icon of 24 before it, 8 apart; 56 high, at least 56 wide,
+  with 24 before and after its content and a full shape, `primaryContainer` with
+  `onPrimaryContainer` (`backgroundColor`, `foregroundColor`), without a shadow
+  (`:330-414, 743-754`; `tokens/FabMenuBaselineTokens.kt`).
+- **The menu** (`FloatingActionButtonMenu`, on `Item`): `button` is the button and the
+  children are the items, from the top. The items are 4 apart and end 8 above the button,
+  which stands 16 above the bottom of the menu; the whole has 16 at its sides
+  (`:127, 160, 185-188, 266-305, 737-748`). All stand at the side of
+  `horizontalAlignment`: `Qt.AlignRight`, the end, by default, `Qt.AlignLeft`, the start, or
+  `Qt.AlignHCenter` (`:120`), turned round in a mirrored layout. The menu is as wide as its
+  widest item at the moment or its button, and as high as its button with the 16 below it
+  while no item is placed, as all of it otherwise (`:168-177, 292`); in an item that is
+  larger it stands at the bottom and at the side of the alignment. `count`, `itemAt(i)` and
+  `shownCount` say how many items there are, give one and say how many are shown.
+- **Expanding** (`expanded`): the items come one after the other, the one nearest to the
+  button first, and go the other way round. A count goes to the number of items by the
+  slow effects spring and back to 0 (`:205-218, 253-261`), and the item `i` of `count` is
+  shown while `i >= count - shownCount` (`:283`). The count is a whole number, the spring's
+  place cut towards zero, and its way is over, on its end, where the spring is last 1 from
+  it: the origin gives the spring that threshold so that the last item does not wait for
+  the spring's tail (`:210-217`), and with it the last two items come together. An item
+  that is shown goes to its own width by the fast spatial spring and to the opacity 1 by the
+  fast effects spring, and back to no width and no opacity (`:342-343, 355-370`); its
+  content keeps its size, stands at the side of the alignment and is cut (`:384-393`). With
+  the expressive scheme an item is wider than its own width for a moment. An item is not
+  placed while its opacity is 0 (`:372-375`).
+- **Collapsed on the way, and expanded again:** nothing steps. The count goes on from the
+  whole number it shows, with its velocity cut to a whole number, since the origin's
+  animation is one of `Int` (compose animation core: `Animatable.kt:230, 233-240`,
+  `VectorConverters.kt:84-85`); the width and the opacity of each item go to their other
+  end with the velocity they have. That the velocities are kept rests on reasoning about
+  the order in which the origin cancels: it starts each of these animations from a
+  coroutine that nothing cancels (`:257-259, 361, 368`), and `animateTo()` reads the
+  velocity before it stops the animation before it (`Animatable.kt:230, 299, 324-326`).
+  The comparison with the running original is to confirm it.
+- **Closing is the app's:** the origin has no scrim and never collapses its menu by itself.
+  An app sets `expanded`, or the button's `checked`, to false where it wants that: in the
+  `clicked()` of an item, at Escape or the back key (`Keys.onEscapePressed` on the menu,
+  which the keys of its button and its items reach), at a press on what lies behind the
+  menu.
+- **An item of the scene, no popup:** the origin's is a layout of the page that stands
+  where its app puts it, as a rule in the place of the floating action button
+  (`:126-191`). A `Popup` of Qt Quick Controls would lie over the scene in the window's
+  overlay, take the focus and close by itself at a press outside it and at Escape (its
+  `closePolicy`), none of which the origin does.
+- **Keyboard:** from the button, while the menu is expanded, Tab without Shift and Down lead
+  to the first item at the top (`:138-152`); Tab goes on through the items and from the last
+  one to the button, Shift+Tab the other way: Compose's focus goes in the order in which a
+  layout places (compose ui: `focus/OneDimensionalFocusSearch.kt:221-224`), and the menu
+  places its items before its button (`:182, 188`). Space, Return and Enter click the button
+  and an item. `button` has to be the control that has the focus itself: the keys are
+  filtered on it, and an item around a control never sees its Tab key. An item that goes
+  while it has the focus gives the focus to the button, with the reason of the Tab key.
+- **`visible` of an item is the app's:** an item that an app hides is no item of the menu,
+  also one it hides while the menu is collapsed, and one again when it is shown. So the menu
+  does not hide an item by its `visible`: while an item's opacity is 0 it is the child of an
+  item of the menu that is not visible, so its `parent` is not the menu then, and `visible`
+  reads false. A child without a width of its own or without a height has no place, so a
+  `Repeater` may make the items.
+- **Parts:** the menu's `button` and `itemAt(i)`; an item's `background`, `labelItem` and
+  `iconItem`; the button's `background` and `iconItem`.
+- **Assistive technology:** the button is a button that is checked or not, told as
+  `TellsChecked` tells it, named by its `text`; the origin's is a toggleable without a role
+  (`:548-553`). An item is a button named by its label, and is there only while it is shown
+  (`:665-711`). The menu is no element. Qt has no state for "expanded" that QML can set, so
+  that the button is checked says it.
+- **Otherwise than in Compose:** no number is rounded to whole device pixels, where the
+  origin measures and places in whole pixels (`:160, 266, 387, 556, 643`); the count of the
+  stagger is the one whole number that is kept, since it is the origin's arithmetic and no
+  rounding of a picture. A way begins at the change, where the origin's begins with the
+  frame after it. The width and the opacity of an item and the progress of the button rest
+  when their spring is nearer than a thousandth to its end and slower than that, as every
+  spring of the style, where the origin's rest at their estimated duration for the
+  threshold 0.01. The colors of the button are mixed channel by channel, as the original
+  mixes colors, where Compose goes through the Oklab color space. The state layer of the
+  button is `onSurface`, the content color of a page: the origin's ripple takes the content
+  color around the button, which the button does not set. The ripple is the style's and has
+  the container's shape, where the origin's is a circle around the unchecked container
+  (`:520-526`). The content of a narrower item is cut at the item's box, where the origin
+  cuts at its round shape (`Surface.kt:564`), a difference of less than 2 pixels at a round
+  end for a content of 24 high. The keyboard gives the focus and a tap does not, as with
+  every button of the style. The focus goes to the button when the item that has it goes,
+  where Compose, by reading, leaves it on the node that is no longer placed; Qt would leave
+  it on an item that is not seen, which Space and Return would click. The arrow keys do not
+  move the focus among the items, which
+  Compose's focus system does for every layout. Every child of the menu but its button is
+  an item that comes and goes; the origin's menu would never hide a child that is no
+  `FloatingActionButtonMenuItem`.
+- **Not ported:** the scrolling of items that are higher than the room the menu is given
+  (`:203, 227-239, 294`): they stand from the bottom upwards and beyond the menu's top,
+  not cut, and can be clicked there; a content of an app's own in an item and in the
+  button; the button's size, corners and colors as functions of its progress. The origin's
+  function that is given its progress is private in this version (`:504-516`).
+- It is not compared with the running original yet: its scenes for `tools/compose_reference`
+  ([decision 0033](decisions/0033-compose-parts-against-the-running-original.md)) are to be
+  recorded, in both motion schemes. Each is listed with the reading it tests:
+  - `toggle_check` and `toggle_uncheck` in the three sizes, the container and the icon as
+    tracks: the fast spatial spring, the sizes, corners and icons at the ends, and that the
+    progress is kept in no range (smaller than 56, larger than the unchecked size).
+  - `toggle_uncheck_large_overshoot`, the way back of the medium and the large button with
+    the expressive scheme: that a container larger than the control lies in its middle and
+    not at its corner, about 2 pixels for a few frames (compose ui: `layout/Placeable.kt:76-89`).
+  - `toggle_uncheck_mid_check`: that the progress keeps its velocity at a new end.
+  - `menu_expand` and `menu_collapse` with three and with six items, each item's box as a
+    track: the order, the moments at which the count reaches each item, that the last two
+    come together, the width by the fast spatial and the opacity by the fast effects spring,
+    and by how many frames an item begins after the count has reached it: the port begins in
+    the same step, the origin by reading a frame or two later.
+  - `menu_collapse_mid_expand` and `menu_expand_mid_collapse`: the three readings that rest
+    on the order of Compose's cancellation: that the count goes on from the whole number it
+    shows with its velocity cut to a whole number, and that the width and the opacity of an
+    item keep their velocity.
+  - `menu_item_added`, an item more while the menu is expanded: that it is there at once and
+    the count's way of 1 is over at once.
+  - `menu_expand_start` and `menu_expand_rtl`: the sides of the items and of their content
+    on the way.
+
+  The deliberate differences to enter as expectations: a way begins at the change and not a
+  frame later, and nothing is on whole device pixels.

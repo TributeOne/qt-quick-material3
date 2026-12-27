@@ -158,6 +158,18 @@ Each is stated where the code is, with its sources; the file is named here.
   device pixels. Its two buttons are enabled or disabled together, where each of Compose's
   has its own `enabled`. The shadow of the elevated kind is the style's `ElevationShadow`
   for Compose's elevations of 1 and 3, so the original's shadow and not Android's.
+- **`FloatingActionButtonMenu`, `FloatingActionButtonMenuItem` and
+  `ToggleFloatingActionButton`** are from Compose Material 3; what is otherwise than there
+  is under [Floating action button menu](components.md#floating-action-button-menu): no
+  rounding to whole device pixels but for the count of the stagger, which is the origin's
+  arithmetic; a way that begins at the change; where a spring rests; the colors of the
+  button mixed channel by channel and not through the Oklab color space; the state layer of
+  the button in `onSurface` and its ripple in the container's shape; an item's content cut
+  at its box; no arrow keys among the items; the focus goes to the button when the item that
+  has it goes. That an item's width and opacity and the count
+  keep their velocity when the menu is collapsed on its way rests on reasoning about the
+  order in which Compose cancels, until the comparison with the running original confirms
+  it. The menu does not scroll items that do not fit.
 - **`LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`** are from Compose
   Material 3; what is otherwise than there is under
   [Wavy progress indicators](components.md#wavy-progress-indicators): a length along a curve
@@ -173,14 +185,17 @@ Each is stated where the code is, with its sources; the file is named here.
   (`internal/CircularWavyProgressModifiers.kt:262-269`); here it is drawn at once. The wave
   of Compose's circular indicator with a value begins to move a frame or two after its
   amplitude rises (`internal/CircularWavyProgressModifiers.kt:346, 559, 626-631`); here it
-  moves from the first step. Qt Quick Shapes' renderer for curves draws the cubic curves of
+  moves from the first step. A change of the amplitude begins with the change of the value
+  itself, where Compose starts it from its drawing and shows its first step two frames
+  later. Qt Quick Shapes' renderer for curves draws the cubic curves of
   the circular indicator as quadratic ones that approximate them. A linear indicator whose
   wavelength would need more than 10000 half waves is a flat line. They have no spring in
   either level, as in Compose.
 - **The motion scheme of a theme that sets none:** `Theme.motionScheme` is
   `Theme.ExpressiveMotion` by default in both levels. Compose Material 3 gives its plain theme
   the standard scheme and only its expressive theme the expressive one. So a
-  `MaterialButtonGroup` and a `SplitButton`, which move by the scheme in both levels, have the
+  `MaterialButtonGroup`, a `SplitButton` and a `FloatingActionButtonMenu` with its button,
+  which move by the scheme in both levels, have the
   standard scheme under `Theme.Material3` where no app has set `Theme.motionScheme`, though
   the property reads `Theme.ExpressiveMotion` there; a scheme that is set holds in both
   levels.

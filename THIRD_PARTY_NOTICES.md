@@ -802,6 +802,27 @@ below `commonMain/androidx/compose/material3/` of its sources jar:
   and `internal/LinearWavyProgressModifiers.kt` and
   `internal/CircularWavyProgressModifiers.kt`, both "Copyright 2025 The Android Open Source
   Project"
+- `src/material3/fabmenu/FloatingActionButtonMenu.qml`: the menu of a floating action
+  button, from `FloatingActionButtonMenu.kt`, "Copyright 2024 The Android Open Source
+  Project"
+- `src/material3/fabmenu/fabmenulayout.h`, `src/material3/fabmenu/fabmenulayout.cpp`: the
+  layout of that menu and what its items move, from `FloatingActionButtonMenu.kt` and
+  `tokens/FabMenuBaselineTokens.kt`, both "Copyright 2024 The Android Open Source Project"
+- `src/material3/fabmenu/fabmenustagger.h`, `src/material3/fabmenu/fabmenustagger.cpp`: the
+  animation by which the items of that menu come one after the other, from
+  `FloatingActionButtonMenu.kt`, "Copyright 2024 The Android Open Source Project"
+- `src/material3/fabmenu/FloatingActionButtonMenuItem.qml`: an item of that menu, from
+  `FloatingActionButtonMenu.kt` and `tokens/FabMenuBaselineTokens.kt`, both "Copyright 2024
+  The Android Open Source Project", and `Surface.kt` and `Icon.kt`, both "Copyright 2021 The
+  Android Open Source Project"
+- `src/material3/fabmenu/ToggleFloatingActionButton.qml`: the toggle floating action button
+  with its defaults, from `FloatingActionButtonMenu.kt`, `tokens/FabBaselineTokens.kt`,
+  `tokens/FabMediumTokens.kt`, `tokens/FabLargeTokens.kt`, `tokens/FabMenuBaselineTokens.kt`
+  and `tokens/FabPrimaryContainerTokens.kt`, all "Copyright 2024 The Android Open Source
+  Project", and `tokens/ElevationTokens.kt`, "Copyright 2021 The Android Open Source Project"
+- `src/material3/fabmenu/togglefabmotion.h`, `src/material3/fabmenu/togglefabmotion.cpp`: the
+  checked progress of the toggle floating action button, from `FloatingActionButtonMenu.kt`,
+  "Copyright 2024 The Android Open Source Project"
 
 What the shapes of that library's buttons inherit from Compose Foundation, at the version
 the library requires, written down in `cmake/SourcePin.cmake`: the corner sizes of a rounded
@@ -867,6 +888,18 @@ cancelled, re-implemented in `src/material3/buttons/cornershapemotion.h`,
 `src/material3/buttons/cornershapemotion.cpp`,
 `src/material3/buttongroup/buttongroupmeasure.h` and
 `src/material3/buttongroup/buttongroupmeasure.cpp`.
+`commonMain/androidx/compose/animation/core/Animatable.kt`: "Copyright 2019 The Android Open
+Source Project".
+
+What the menu of a floating action button of that library inherits from Compose Animation
+Core, at the same version: what an animation of whole numbers by a spring with a visibility
+threshold is, the estimate of a spring's duration, the end of an animation at that duration,
+the whole numbers and where a new end begins, re-implemented in
+`src/material3/fabmenu/fabmenustagger.h` and `src/material3/fabmenu/fabmenustagger.cpp`.
+`commonMain/androidx/compose/animation/core/SpringEstimation.kt`,
+`commonMain/androidx/compose/animation/core/Animation.kt` and
+`commonMain/androidx/compose/animation/core/VectorConverters.kt`: "Copyright 2020 The Android
+Open Source Project"; `commonMain/androidx/compose/animation/core/FloatAnimationSpec.kt` and
 `commonMain/androidx/compose/animation/core/Animatable.kt`: "Copyright 2019 The Android Open
 Source Project".
 

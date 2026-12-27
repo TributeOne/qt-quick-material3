@@ -7,16 +7,16 @@
 //
 // - colors: the color of each item's container, from the top. An item has an icon and no
 //   label, so it is 72 wide and 56 high, as the original's side's item with a box of 24 in
-//   the place of its icon. The icon is transparent. That hides a difference of the style
-//   from the original that is open and not in the style's documents: the style fades an
-//   item's container and its content each by itself (fabmenulayout.cpp, "item->setOpacity"),
-//   where the original fades the item as one picture (FloatingActionButtonMenu.kt:374), so
-//   an icon in any color shows on a container that fades, and the mixes at its edge come
-//   close to other markers. These scenes do not compare it (README.md, "Open").
-// - contentColor: with a color that is not transparent, the icon of the item at the bottom
-//   is backed by a block of that color that fills iconItem: where the content of an item
-//   stands while the item is narrower than it. The block is antialiased, since the style
-//   rounds no place to whole device pixels.
+//   the place of its icon. The icon has the item's color, so it is not seen on an item
+//   that fades as one picture, as the original's does (FloatingActionButtonMenu.kt:374)
+//   and the style's (FloatingActionButtonMenuItem.qml, layer.enabled). On an item whose
+//   container and content faded each by itself it would show, darker than the container,
+//   and the mixes at its edge would come close to other markers.
+// - contentColor: with a color that is not transparent, the icon of the item contentAt, or
+//   of the item at the bottom, has that color and is backed by a block of it that fills
+//   iconItem: where the content of an item stands while the item is narrower than it, and
+//   whether it fades with its item (MenuOfThree.qml). The block is antialiased, since the
+//   style rounds no place to whole device pixels.
 // - The button is a block of 56 by buttonHeight in a color that is no marker, as on the
 //   original's side: the menu takes any item as its button, and the toggle button, which has
 //   scenes of its own, would bring a shadow that the tinted strips take for a part. The
@@ -38,6 +38,8 @@ Item {
     property int alignment: Qt.AlignRight
     property real buttonHeight: 56
     property list<color> colors
+    // The index of the item with contentColor; -1: the item at the bottom
+    property int contentAt: -1
     property color contentColor: "#00000000"
     property bool expanded: false
     property bool rtl: false
@@ -83,9 +85,10 @@ Item {
                 id: item
 
                 required property int index
+                readonly property bool marked: room.contentColor.a > 0 && item.index === (room.contentAt < 0 ? room.colors.length - 1 : room.contentAt)
 
                 backgroundColor: room.colors[index]
-                foregroundColor: "#00000000"
+                foregroundColor: item.marked ? room.contentColor : room.colors[index]
                 icon.name: "add"
 
                 Rectangle {
@@ -93,7 +96,7 @@ Item {
                     antialiasing: true
                     color: room.contentColor
                     parent: item.iconItem
-                    visible: room.contentColor.a > 0 && item.index === room.colors.length - 1
+                    visible: item.marked
                 }
             }
         }

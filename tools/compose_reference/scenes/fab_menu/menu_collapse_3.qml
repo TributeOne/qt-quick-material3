@@ -7,4 +7,5 @@ import QtQuick
 
 MenuOfThree {
     expand: false
+    iconOnColumn: true
 }

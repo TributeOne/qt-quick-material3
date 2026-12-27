@@ -9,6 +9,11 @@
 // series.
 //
 // expand: whether the trigger expands the menus; it collapses them otherwise.
+// iconOnColumn: the second menu is black, and the icon of its item at the top is backed by
+// a block in the marker color of `icon`, red. On a black item over white a red block that
+// fades with its item as one picture is found exactly as long as the item is, while it is
+// at least half opaque; one that is faded by itself, over the item's black, is found for a
+// picture or two longer (FabMenuScenes.kt, itemIcon, has the numbers).
 
 import QtQuick
 import Material3Compare
@@ -17,14 +22,22 @@ Scene {
     id: scene
 
     property bool expand: true
+    readonly property color columnColor: scene.iconOnColumn ? "#000000" : "#0000FF"
     readonly property bool expanded: scene.expand === scene.triggered
+    property bool iconOnColumn: false
 
-    markers: ({
-            top: "#FF00FF",
-            middle: "#00FFFF",
-            bottom: "#FFFF00",
-            column: "#0000FF"
-        })
+    markers: scene.iconOnColumn ? {
+        top: "#FF00FF",
+        middle: "#00FFFF",
+        bottom: "#FFFF00",
+        column: "#000000",
+        icon: "#FF0000"
+    } : {
+        top: "#FF00FF",
+        middle: "#00FFFF",
+        bottom: "#FFFF00",
+        column: "#0000FF"
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -39,7 +52,9 @@ Scene {
     }
 
     MarkedMenu {
-        colors: [scene.markers.column, scene.markers.column, scene.markers.column]
+        colors: [scene.columnColor, scene.columnColor, scene.columnColor]
+        contentAt: 0
+        contentColor: scene.iconOnColumn ? "#FF0000" : "#00000000"
         expanded: scene.expanded
         height: parent.height
         x: 120

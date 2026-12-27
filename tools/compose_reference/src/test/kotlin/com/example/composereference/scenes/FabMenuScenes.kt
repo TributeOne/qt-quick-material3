@@ -215,6 +215,33 @@ private val bottom = Part("bottom", Color(0xFFFFFF00))
 // of a menu at the left have none.
 private val column = Part("column", Color(0xFF0000FF))
 
+// The part `column` of menu_collapse_3, which is black there and not blue: with a black
+// item on white, the block of `icon` below tells how an item fades.
+private val columnOfIcon = Part("column", Color(0xFF000000))
+
+// A block in the place of the icon of the item at the top of the second menu of
+// menu_collapse_3, on a black item over white: whether an item fades as one picture.
+//
+// The original places an item with a layer of its opacity (FloatingActionButtonMenu.kt:
+// 374), so at the opacity a the block is a red + (1 - a) white, as close to red as a: it
+// is found while a is at least one half, exactly as long as its item is found as a part of
+// `column`. A side that fades the item's container and the block each by itself draws
+// a red + (1 - a) (a black + (1 - a) white): the black under the block takes white away,
+// the color is 1 - (1 - a)^2 close to red, and the block is found down to a = 0.293. The
+// opacity of an item that goes is 0.912, 0.741, 0.565, 0.413, 0.294 and 0.205 in the
+// first six pictures of its way (MarkedMenu has the spring). So, decided before the
+// scene was recorded: as one picture the block is in the first three of them and gone in
+// the fourth, with its item; faded by itself it is in the fourth too, and in the fifth by
+// 0.002 of closeness. The item is the one at the top, the first to go. It is 54.9 wide or
+// more in the first three pictures with both schemes, so the block, 24 to 48 from the
+// item's end, is whole there; in the fourth the item is 52.1 wide with the expressive
+// scheme and 46.5 with the standard one, where a block that is faded by itself would be
+// seen whole, or but for 1.5 of its width.
+//
+// Black and red are the pair for it: the item's color has to take from white just what
+// the block's color has, and no color that is free in this scene does but black.
+private val itemIcon = Part("icon", Color(0xFFFF0000))
+
 // A block in the place of the icon of the item at the bottom: where the content of an item
 // stands while the item is narrower than it.
 private val contentBlock = Part("content", Color(0xFF0000FF))
@@ -258,7 +285,8 @@ private const val ROOM = 120
 // - An item has no text and, in the place of its icon, a box of 24, the size of an Icon
 //   (Icon.kt:207-219): with the 24 before and after its content it is 72 wide and 56 high
 //   (FloatingActionButtonMenu.kt:394-398), as the port's item with an icon and no label.
-//   With `contentColor` the box of the item at the bottom has that color.
+//   With `contentColor` the box of the item `contentAt`, or of the item at the bottom,
+//   has that color.
 // - The button is a block of 56 by `buttonHeight` in a color that is no marker: the
 //   original takes any composable as its button (:118), and the toggle button, which has
 //   scenes of its own, would bring a shadow that the tinted strips take for a part. The
@@ -302,6 +330,7 @@ private fun BoxScope.MarkedMenu(
     rtl: Boolean = false,
     buttonHeight: Int = BUTTON,
     contentColor: Color? = null,
+    contentAt: Int = colors.lastIndex,
 ) {
     Box(Modifier.align(Alignment.TopStart).offset(x = left.dp).width(ROOM.dp).fillMaxHeight()) {
         if (tinted) {
@@ -342,7 +371,7 @@ private fun BoxScope.MarkedMenu(
                                 Box(
                                     Modifier.size(24.dp)
                                         .then(
-                                            if (contentColor != null && index == colors.lastIndex)
+                                            if (contentColor != null && index == contentAt)
                                                 Modifier.background(contentColor)
                                             else Modifier
                                         )
@@ -366,19 +395,28 @@ private val three = listOf(top, middle, bottom)
 // Two menus of three items side by side. In the first, in the left half, each item has
 // its own color over a strip of its tint: its box from the first step of its way on. In
 // the second all items have one color over white: the part `column`. The items stand at
-// 32 to 104 and at 152 to 224.
-private fun menuOfThreeScene(name: String, expand: Boolean) =
+// 32 to 104 and at 152 to 224. With `iconOnColumn` the second menu is black and the block
+// in the place of the icon of its item at the top is the part `icon` (itemIcon).
+private fun menuOfThreeScene(name: String, expand: Boolean, iconOnColumn: Boolean = false) =
     Scene(
         id = "fab_menu/$name",
         widthDp = 240,
         heightDp = THREE_HEIGHT,
         durationMs = 600,
-        parts = three + column,
+        parts = if (iconOnColumn) three + columnOfIcon + itemIcon else three + column,
     ) { state ->
         val expanded = expand == state.triggered
+        val columnColor = if (iconOnColumn) columnOfIcon.color else column.color
         WithoutRipple {
             MarkedMenu(expanded, three.map { it.color }, left = 0, tinted = true)
-            MarkedMenu(expanded, three.map { column.color }, left = ROOM, tinted = false)
+            MarkedMenu(
+                expanded,
+                three.map { columnColor },
+                left = ROOM,
+                tinted = false,
+                contentColor = if (iconOnColumn) itemIcon.color else null,
+                contentAt = 0,
+            )
         }
     }
 
@@ -449,7 +487,7 @@ val fabMenuScenes =
         toggleSizes.map { toggleScene(it, check = false) } +
         listOf(
             menuOfThreeScene("menu_expand_3", expand = true),
-            menuOfThreeScene("menu_collapse_3", expand = false),
+            menuOfThreeScene("menu_collapse_3", expand = false, iconOnColumn = true),
             menuOfSixScene("menu_expand_6", expand = true),
             menuOfSixScene("menu_collapse_6", expand = false),
             // The items at the start side of the menu.

@@ -366,11 +366,17 @@ Scene(
   `fab_menu/menu_expand_3` and `fab_menu/menu_collapse_3`, over its tint in
   `fab_menu/menu_expand_6` and `fab_menu/menu_collapse_6`, where it is the only menu.
   `fab_menu/menu_expand_start_aligned` and `fab_menu/menu_expand_rtl` have none.
-- A second thing a component draws over a part that fades may show on one side only. In
-  `fab_menu/menu_*` the port's icon showed on its fading item, in the item's own color,
-  and the mixes at its edges came close to other markers; the scenes give it no color
-  at all (the transparent icon of `scenes/fab_menu/MarkedMenu.qml`). That hides a
-  difference of the port that is open ("Open").
+- Whether a part fades as one picture, with what lies on it, is told by a block on it
+  whose color the part's color takes nothing from that white has not: a red block on a
+  black part over white. Faded as one picture, at the opacity a, the block is a red and (1
+  - a) white, as close to red as a, and is found while a is at least one half, exactly as
+  long as the part under it. Faded by itself over the part, it is a red and (1 - a) of a
+  grey, which is 1 - (1 - a)^2 close to red, and it is found down to an opacity of 0.293:
+  a picture or two longer than its part. The part `icon` of `fab_menu/menu_collapse_3` is
+  such a block, in the place of the icon of the item at the top of the second menu, which
+  is black there (`scenes/FabMenuScenes.kt`, `itemIcon`, with the numbers that were
+  written down before the scene was recorded). The other items of `fab_menu/menu_*` have
+  an icon in their own color, which is not seen on an item that fades as one picture.
 - A scene in which nothing is to move (a swipe that an open sheet does not follow) says
   `still = true`. Its series is written whatever it shows; a candidate that moves is then
   the finding ("Comparing"). This side does not check that the swipe reached the
@@ -1026,12 +1032,34 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   the port does not, so the scenes of six items have a block of 20 in the place of the
   button, with which six items are exactly as high as the screen; the toggle button as
   the menu's button.
+- **How an item fades is read in one scene, at one moment.** In `fab_menu/menu_collapse_3`
+  the block of `icon` is in the first three pictures of its item's way out and gone in the
+  fourth, on both sides, with its item: the original's pictures 6 to 8 and the port's 2 to
+  4, and `column.height` steps in the picture after them on both sides. The port's block
+  is (255, 22, 22), (255, 66, 66) and (255, 111, 111) on an item of (22, 22, 22), (66, 66,
+  66) and (111, 111, 111), the colors of one picture that fades; faded by itself the block
+  would be (235, 2, 2) in the first of them and still found in the fourth. The block's
+  place and size are the same on both sides to 0.00 while it is there.
+  `menu_collapse_3.expressive` passes and turns red on the block: one picture longer or
+  shorter in the port's own track is an absence, and the pair deviates.
+  `menu_collapse_3.standard` deviates as it is (the next entry), so there the same block
+  is one absence more among three and turns nothing red. That is one item, on its way out;
+  on a way in an item is narrower than the place of its icon while its opacity passes
+  these values, so the scenes that expand tell nothing of it. These pairs also say where
+  the port draws an item while it fades. With the layer on the item itself, an earlier
+  state of the port, the item was up to 2 wider than it is while it faded and all twelve
+  pairs of `fab_menu/menu_*` deviated (`top.width` and `column.width` 2.00 against 0.833);
+  the port's layer is now that of a part inside the item
+  (`src/material3/fabmenu/FloatingActionButtonMenuItem.qml`: "Qt draws the layer of an
+  item as wide as the item's width rounded up to whole pixels, from a whole pixel, so an
+  item whose width moves would be drawn up to two pixels too wide while it fades."), and
+  the item ends at the menu's end, 224.0, in the pictures of its way out.
 - **The leaving of an item with the standard scheme is checked by no pair that can turn
   red.** `fab_menu/menu_collapse_3.standard` and `fab_menu/menu_collapse_6.standard`
-  deviate as they are ([Open](#open)), so the run fails with or without a new fault
-  there. A regression shows only to one who reads their rows: the widths and places of
-  `menu_collapse_3.standard` pass in every row, and its deviation is three absences.
-
+  deviate as they are ([Open](#open)), so the run fails with or without a new fault there.
+  A regression shows only to one who reads their rows: the widths and places of
+  `menu_collapse_3.standard` pass in every row, and its deviation is three absences. With
+  the expressive scheme the two scenes pass, and a fault of the leaving turns them red.
 ### Tests
 
 ```sh
@@ -1183,14 +1211,6 @@ python3 -m unittest discover -s tools/compose_reference/tests -t tools/compose_r
   expressive scheme the width passes 0 after 98 ms on both sides, before the opacities
   differ, and both pairs pass. These two pairs are red as they are, so they catch no
   new fault of the leaving with the standard scheme ("Limits").
-- `fab_menu/menu_*` hide a difference of the port from the original that is open and
-  not in the port's documents: the port fades an item's container and its content each
-  by itself (`src/material3/fabmenu/fabmenulayout.cpp`: "item->setOpacity(std::clamp(alpha,
-  0.0, 1.0));", an opacity that Qt Quick gives to every child by itself), where the
-  original fades the item as one picture (`FloatingActionButtonMenu.kt:374`:
-  "placeable.placeWithLayer(0, 0) { alpha = tempAlphaAnim.value }"). Seen in a trial
-  that is not checked in: an icon in its item's own color showed on the item while it
-  faded. The scenes' items have a transparent icon, so no pair compares it.
 - `fab_menu`: of the scenes that the port's documentation lists
   (`docs/components.md`, "Floating action button menu"), these are recorded, some under
   another name: `toggle_check` and `toggle_uncheck` in the three sizes are

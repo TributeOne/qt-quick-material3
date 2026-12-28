@@ -23,9 +23,8 @@ The options were:
 
 The following components of the source are ported now, whether an app needs them or not:
 
-- **Gaps in families that exist:** ElevatedButton; the regular, small and large
-  FloatingActionButton; the filled and the outlined Card; Chip, ActionChip, ChoiceChip and
-  InputChip; Badge; CircleAvatar; RangeSlider.
+- **Gaps in families that exist:** ElevatedButton; the filled and the outlined Card; Chip,
+  ActionChip, ChoiceChip and InputChip; Badge; CircleAvatar; RangeSlider.
 - **New families:** NavigationRail; Drawer and NavigationDrawer; MenuAnchor, MenuBar and
   submenus; DropdownMenu; SearchAnchor and its search view; the carousel; the medium and the
   large AppBar with their flexible space.

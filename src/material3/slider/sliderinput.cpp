@@ -6,7 +6,7 @@
 // part of this project (BSD-3-Clause, see LICENSE).
 
 #include "sliderinput.h"
-#include "slidermotion.h"
+#include "slidermotionbase.h"
 
 #include <QtGui/QGuiApplication>
 #include <QtGui/QMouseEvent>
@@ -27,7 +27,7 @@ static const QPointingDevice *fingerDevice()
     return device;
 }
 
-SliderInput::SliderInput(SliderMotion *motion) : m_motion(motion) { }
+SliderInput::SliderInput(SliderMotionBase *motion) : m_motion(motion) { }
 
 void SliderInput::abort()
 {
@@ -81,8 +81,7 @@ bool SliderInput::filterMouse(QPointerEvent *event)
         }
         m_mouse = true;
         m_motion->trackPointer(place);
-        m_motion->beginInteraction(place.x());
-        deliver(event, place.x(), false);
+        mousePressed(event, place);
         return true;
     }
     if (!m_mouse) {
@@ -98,14 +97,25 @@ bool SliderInput::filterMouse(QPointerEvent *event)
     }
     if (last)
         m_mouse = false;
-    deliver(event, place.x(), last);
+    mouseMoved(event, place, last);
     return true;
+}
+
+void SliderInput::mousePressed(QPointerEvent *event, const QPointF &place)
+{
+    m_motion->beginInteraction(place.x());
+    deliver(event, place.x(), false);
+}
+
+void SliderInput::mouseMoved(QPointerEvent *event, const QPointF &place, bool last)
+{
+    deliver(event, place.x(), last);
 }
 
 // The template changes the value with a wheel when an app sets wheelEnabled: a step
 bool SliderInput::filterWheel(QEvent *event)
 {
-    const QPointer<SliderMotion> motion(m_motion);
+    const QPointer<SliderMotionBase> motion(m_motion);
     const QVariant before = control()->property("value");
     m_delivering = true;
     QCoreApplication::sendEvent(control(), event);
@@ -121,7 +131,7 @@ bool SliderInput::filterWheel(QEvent *event)
 // end of the interaction is told after all the template tells.
 void SliderInput::deliver(QEvent *event, qreal x, bool last)
 {
-    const QPointer<SliderMotion> motion(m_motion);
+    const QPointer<SliderMotionBase> motion(m_motion);
     m_motion->beginDelivery(x, last);
     m_delivering = true;
     QCoreApplication::sendEvent(control(), event);
@@ -132,8 +142,8 @@ void SliderInput::deliver(QEvent *event, qreal x, bool last)
     m_motion->endDelivery();
 }
 
-// Tells the template of a place of the finger. Its own way with a finger goes by the finger's
-// place alone and begins its drag at another distance (Qt 6.11.3: QQuickSlider::touchEvent()).
+// The template's own way with a finger goes by the finger's place alone and begins its drag at
+// another distance (Qt 6.11.3: QQuickSlider::touchEvent(), QQuickRangeSlider::touchEvent()).
 void SliderInput::tell(const QPointF &place, bool last)
 {
     const QPointF scene = control()->mapToScene(place);

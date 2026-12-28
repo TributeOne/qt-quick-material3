@@ -885,6 +885,32 @@ the pixels show them.
   (`slider.dart:591, 1176`).
 - Colors: `slider.dart:2188-2253`.
 
+## range_slider
+
+`range` (from 0.2 to 0.7), `overlap` (0.4 to 0.45, the thumbs on each other),
+`discrete` (0.2 to 0.7 in ten divisions, with the values in percent as labels),
+`labels_overlap` (0.3 to 0.6 in ten divisions, only `pressed-0250`: the value
+indicators lie on each other) and `hovered` (0.5 to 0.9, `macos` only, for the
+reason given under checkbox). Light and dark, `ios` and `macos` unless said
+otherwise. Scenes 280 x 120, those with labels 280 x 140, the slider 240 wide.
+`range`, `overlap` and `discrete` have `enabled` and `disabled`; `range` and
+`discrete` also `focused` (the start thumb) and `pressed-0250`, `range`
+`disabling-0040`, `discrete` `change-0040`.
+
+Parts: `tap_target` is the `RangeSlider` itself, 240 x 48; `track` is the way of
+its track, 192 x 4 (`range_slider_parts.dart:415-458`); `label_start` and
+`label_end` (`pressed-0250` of the scenes with labels) are the lines in the value
+indicators, computed as their painter places them
+(`slider_value_indicator_shape.dart:445-495`). The rest is drawn by one painter and
+compared by its pixels.
+
+- `pressed-<ms>`: the press is in the middle, where the end thumb is the nearer
+  one, so the end value becomes 0.5 (`range_slider.dart:717-754`). What is said of
+  the press and the release of the slider holds here too.
+- `change-<ms>`: the values are set to 0.4 and 1 right after the first frame.
+- `disabling-<ms>`: as in the slider's `middle`.
+- Colors: `range_slider.dart:2274-2346`.
+
 ## tabs
 
 `TabBar` with three texts, the first one chosen, 360 wide; `ios` and `macos`.

@@ -585,6 +585,22 @@ void main() {
       expect(find.text('Last value: 50'), findsOneWidget);
     });
 
+    testWidgets('Slider: a tap moves the nearer thumb of a range', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Slider');
+      final Finder range = find.byType(RangeSlider, skipOffstage: false);
+      expect(range, findsNWidgets(4));
+      await tester.ensureVisible(range.first);
+      await tester.pumpAndSettle();
+      expect(find.text('Last range: 20 to 70'), findsOneWidget);
+
+      await tester.tap(range.first);
+      await tester.pumpAndSettle();
+      expect(find.text('Every range: 20 to 50'), findsOneWidget);
+      expect(find.text('Last range: 20 to 50'), findsOneWidget);
+    });
+
     testWidgets('Radio: a group chooses one, a model answers later', (
       tester,
     ) async {

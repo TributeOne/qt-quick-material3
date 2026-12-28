@@ -101,7 +101,7 @@ origin, and what is open is in the table
   [Known differences from the original](known-differences.md#known-differences-from-the-original).
 
   No difference because Compose Material 3 moves the whole component without its motion
-  scheme: `Slider` (its thumb and its track follow the value at once, and its sources name
+  scheme: `Slider` and `RangeSlider` (thumbs and track follow the value at once, and the sources name
   no spring of the scheme), `Dialog`, `AlertDialog` and `SimpleDialog` (Compose's dialog is
   the platform's window, which Compose Material 3 gives no animation of its own), `Badge`, `Card`,
   `Divider`, `LinearProgressIndicator` and `CircularProgressIndicator` (durations of their
@@ -176,7 +176,7 @@ component (`tools/expressive_coverage/check_coverage.py`).
 | `searchbar` | ported | Compose Material 3: the hint by a spring | The way into the search view, the colors and the place under a list that scrolls: the style's `SearchBar` is the bar without its search view |
 | `segmentedbutton` | ported | Compose Material 3: the label, the icon and the check of a segment by springs | |
 | `sidesheet` | open | From Material's Android library (decision 0025); neither the original nor Compose Material 3 has a side sheet, so its springs have no origin yet, and it moves as with Material 3 | |
-| `slider` | no difference | Compose moves it without its motion scheme: the thumb and the track follow the value at once | |
+| `slider` | no difference | The original has no defaults of that level for `Slider` and `RangeSlider`, and Compose moves both without its motion scheme: thumbs and track follow the values at once. Its thumb that is narrower while pressed changes in one step and belongs to the look that is not ported (`Slider.kt:2752`) | |
 | `snackbar` | ported | Compose Material 3: the rise and the opacity of a `SnackBar` by springs | The scale of the bar as a scale |
 | `splitbutton` | ported | Compose Material 3: `SplitButton`, its `SplitButtonLayout` with the leading and the trailing button of `SplitButtonDefaults` in their four kinds and five sizes; the original has none. The same in both levels | A content of an app's own in the two buttons; shapes, colors, elevation, border and paddings as arguments of each button; its scenes for the comparison with the running original |
 | `stepper` | no difference | No counterpart in Compose Material 3; the original keeps its buttons in their Material 3 form (`stepper.dart:646-650`), and so does the part | |

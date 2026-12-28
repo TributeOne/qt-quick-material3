@@ -65,7 +65,16 @@ carry a header saying so:
 - `src/material3/slider/slidermotion.h`, `src/material3/slider/slidermotion.cpp`,
   `src/material3/slider/sliderinput.h`, `src/material3/slider/sliderinput.cpp`,
   `src/material3/slider/Slider.qml`, `src/material3/slider/SliderThumb.qml`,
-  `src/material3/slider/SliderTrack.qml`, `src/material3/slider/SliderValueIndicator.qml`
+  `src/material3/slider/SliderTrack.qml`, `src/material3/slider/SliderValueIndicator.qml`,
+  `src/material3/slider/slidermotionbase.h`, `src/material3/slider/slidermotionbase.cpp`,
+  `src/material3/slider/rangeslidermotion.h`, `src/material3/slider/rangeslidermotion.cpp`,
+  `src/material3/slider/rangesliderinput.h`, `src/material3/slider/rangesliderinput.cpp`,
+  `src/material3/slider/SliderTrackBase.qml`, `src/material3/slider/SliderOverlay.qml`,
+  `src/material3/slider/SliderValueIndicatorBase.qml`,
+  `src/material3/slider/RangeSlider.qml`, `src/material3/slider/RangeSliderThumb.qml`,
+  `src/material3/slider/RangeSliderTrack.qml`,
+  `src/material3/slider/RangeSliderValueIndicator.qml`,
+  `src/material3/slider/RangeSliderValueIndicators.qml`
 - `src/material3/bottomappbar/BottomAppBar.qml`
 - `src/material3/navigationbar/NavigationBar.qml`,
   `src/material3/navigationbar/NavigationDestination.qml`,

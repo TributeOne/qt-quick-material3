@@ -61,7 +61,7 @@ import Material3
 // holds a press back before it hands it on delays the slider by that time.
 //
 // Left out: the look of year2023: false; vertical sliders (orientation); allowedInteraction,
-// Slider.adaptive, showValueIndicator, the shapes and colors of SliderTheme; RangeSlider.
+// Slider.adaptive, showValueIndicator, the shapes and colors of SliderTheme.
 // A stylus is treated as a mouse. With from and to the same the source's slider is disabled;
 // here the app says so.
 //
@@ -172,6 +172,7 @@ T.Slider {
         SliderValueIndicator {
             slider: control
             motion: core
+            center: core.thumbCenter
             text: control.label
         }
     }

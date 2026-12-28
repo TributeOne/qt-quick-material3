@@ -6,7 +6,7 @@ that are not ported yet and the components from another origin.
 | Part | State |
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
-| Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
+| Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
 | Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `Card`, `Badge`, `CircleAvatar`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
@@ -676,8 +676,37 @@ Column {
   sets. A range should be a multiple of `stepSize`: else the last step ends before `to`. The
   label is the slider's name for assistive technology unless the app gives one, so a slider
   with a label needs an `Accessible.name` ("Volume"). Not ported: the look of
-  `year2023: false`, vertical sliders, `RangeSlider`, `allowedInteraction`,
+  `year2023: false`, vertical sliders, `allowedInteraction`,
   `Slider.adaptive`, other shapes.
+- `RangeSlider` is the source's slider with two thumbs, with Qt's properties: `first.value`,
+  `second.value`, `setValues()`. A press takes the nearer thumb; where both are within 24 pixels
+  the direction of the drag chooses. The thumbs of a slider without steps stay 8 pixels apart
+  while one is dragged, with a `stepSize` they may meet. `startLabel` and `endLabel`, texts for
+  the two values, show above the thumbs of a slider with steps while one is dragged.
+  `first.moved()` and `second.moved()` tell each value a user chooses, `changeStarted()` and
+  `changeEnded()` come once around a tap or a drag, for a key they do not come, as in the
+  source. Each thumb is a stop of the Tab key. A slider with steps should have a range that is a
+  multiple of `stepSize`. Its look is the source's default, which for this slider is still the
+  one of Material 2, with a paler inactive track than the `Slider`'s. Give it an
+  `Accessible.name`: assistive technology finds two sliders of that name. Not ported: the look
+  of `year2023: false`, vertical sliders, `padding`, and of `SliderTheme` the shapes, the colors,
+  `thumbSelector` and `minThumbSeparation`.
+
+  ```qml
+  RangeSlider {
+      id: year
+
+      Accessible.name: qsTr("Year")
+      from: 1960
+      to: 2030
+      stepSize: 10
+      first.value: 1990
+      second.value: 2010
+      startLabel: year.first.value
+      endLabel: year.second.value
+      onChangeEnded: library.filter(year.first.value, year.second.value)
+  }
+  ```
 - `TabBar` with its `TabButton`s is the source's `TabBar`, and Qt's in use: `currentIndex`,
   a `Repeater` of tabs, `TabBar.tabBar` and `TabBar.index`. `variant` chooses
   `TabBar.Primary` (the default, the indicator below the label) or `TabBar.Secondary` (below

@@ -3469,6 +3469,104 @@
       ]
     },
     {
+      "id": "range_slider/range",
+      "size": [
+        280,
+        120
+      ],
+      "states": [
+        "enabled",
+        "disabled",
+        "focused",
+        "pressed-0250",
+        "disabling-0040"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "range_slider/overlap",
+      "size": [
+        280,
+        120
+      ],
+      "states": [
+        "enabled",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "range_slider/discrete",
+      "size": [
+        280,
+        140
+      ],
+      "states": [
+        "enabled",
+        "disabled",
+        "focused",
+        "pressed-0250",
+        "change-0040"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "range_slider/labels_overlap",
+      "size": [
+        280,
+        140
+      ],
+      "states": [
+        "pressed-0250"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "range_slider/hovered",
+      "size": [
+        280,
+        120
+      ],
+      "states": [
+        "hovered"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "tabs/primary",
       "size": [
         360,

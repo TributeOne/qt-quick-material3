@@ -425,6 +425,14 @@ Each is stated where the code is, with its sources; the file is named here.
   during a drag does not move the thumb; the source shows it until the next move. Assistive
   technology hears the value as a number, not as a percentage or as the label: Qt has no text
   for it (`src/material3/slider/Slider.qml`, `sliderinput.h`).
+- **RangeSlider:** what is said of the `Slider`'s press, its scrollers and values that the app sets
+  during a drag holds here too. With steps a value is always one of them; the original rounds a
+  start value raised by a key to two decimals first, so it may stay, skip a step or not reach
+  the end value. Two labels show as soon as one of them is set. Assistive technology gets each
+  value as a number, not as a percentage, and the box of a thumb is the thumb, not 48 x 48. With
+  `from` and `to` the same the app disables it, the original does so itself; with `from` above
+  `to` the range runs the other way, as that of Qt's slider, which the original does not allow
+  (`src/material3/slider/RangeSlider.qml`, `rangeslidermotion.h`, `rangesliderinput.h`).
 - **TabBar:** a text that does not fit its tab ends in an ellipsis; the original fades it out.
   The arrow keys move the focus from tab to tab and stop at the last one. The place of a tab,
   "Tab 1 of 3", is its description for assistive technology, where the original adds it to the

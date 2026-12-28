@@ -13,10 +13,10 @@
 
 namespace Material3 {
 
-class SliderMotion;
+class SliderMotionBase;
 
 // The presses of a slider, as the source's recognizers see them (DragFilter). The inside of
-// SliderMotion.
+// SliderMotion; RangeSliderInput is that of a RangeSlider.
 //
 // The template computes the value from the place of the pointer, and Slider.qml gives it a
 // handle and paddings with which that is the source's arithmetic. The template does so for a
@@ -39,10 +39,10 @@ class SliderMotion;
 class SliderInput : public DragFilter
 {
 public:
-    explicit SliderInput(SliderMotion *motion);
+    explicit SliderInput(SliderMotionBase *motion);
 
     // The press timeout is over
-    void hold();
+    virtual void hold();
     void abort() override;
 
 protected:
@@ -56,18 +56,26 @@ protected:
     bool dragEnded(const QPointF &place) override;
     bool strayEnded() override;
 
+    // The left button of a mouse went down, and what came of it
+    virtual void mousePressed(QPointerEvent *event, const QPointF &place);
+    virtual void mouseMoved(QPointerEvent *event, const QPointF &place, bool last);
+    // Whether a finger or a mouse is followed
+    bool isFollowing() const { return m_mouse || isBusy(); }
+    // Tells the template of a place, as of one of a mouse
+    void tell(const QPointF &place, bool last);
+
+    QPointF m_press;
+
 private:
     bool filterMouse(QPointerEvent *event);
     bool filterWheel(QEvent *event);
-    void tell(const QPointF &place, bool last);
     void deliver(QEvent *event, qreal x, bool last);
 
-    SliderMotion *m_motion;
+    SliderMotionBase *m_motion;
     // The left button is down
     bool m_mouse = false;
     // An event of the filter's own is on its way to the template
     bool m_delivering = false;
-    QPointF m_press;
     // What the thumb is beside the finger
     double m_shift = 0.0;
 };

@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "scene": "range_slider/discrete",
+  "state": "focused",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    280,
+    140
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "track": {
+      "kind": "surface",
+      "rect": [
+        44,
+        68,
+        192,
+        4
+      ]
+    },
+    "tap_target": {
+      "kind": "surface",
+      "rect": [
+        20,
+        46,
+        240,
+        48
+      ]
+    }
+  }
+}

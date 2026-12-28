@@ -342,7 +342,7 @@ Label {
   that is set in a font of its own, and not from a style, is not scaled.
 - The controls clamp where the original does: the title of `AppBar` (also a `titleContent`,
   whose `Theme.textScale` is clamped) at 1.34, the labels of `NavigationBar` and the text of a
-  `Slider`'s value indicator at 1.3, the text of `MaterialBanner` and its one action beside it
+  `Slider`'s value indicator at 1.3 (a `RangeSlider`'s are not clamped), the text of `MaterialBanner` and its one action beside it
   at 1.5. What follows the scale beyond the text, as in the original: the default paddings and
   the gap to the icon of `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton` and the segments of
   `SegmentedButton` (the original's `ButtonStyleButton.scaledPadding`); the padding beside the

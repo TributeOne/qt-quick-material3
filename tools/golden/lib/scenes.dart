@@ -34,6 +34,7 @@ import 'scenes/outlined_button.dart';
 import 'scenes/popup_menu.dart';
 import 'scenes/progress.dart';
 import 'scenes/radio.dart';
+import 'scenes/range_slider.dart';
 import 'scenes/refresh_indicator.dart';
 import 'scenes/scrollbar.dart';
 import 'scenes/search_bar.dart';
@@ -82,6 +83,7 @@ final List<Scene> allScenes = <Scene>[
   ...radioScenes,
   ...switchScenes,
   ...sliderScenes,
+  ...rangeSliderScenes,
   ...tabsScenes,
   ...cardScenes,
   ...badgeScenes,

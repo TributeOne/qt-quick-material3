@@ -29,7 +29,9 @@
 // test, not a wrong result. A scene watches the application's state from its creation on,
 // and a test that presses checks SKIP_IF_ACTIVATION_LOST(scene) after the press and before
 // what it asserts about it: the test is skipped, to be run again, instead of failing.
-// Offscreen the application stays active, and nothing changes.
+// An application that has not been active yet, as before the first window of the program,
+// has lost nothing. Offscreen no other application can take the activation away, so there
+// the test fails: a test that is skipped every time would never be missed.
 
 class SteppedAnimationDriver : public QAnimationDriver
 {
@@ -51,6 +53,26 @@ inline SteppedAnimationDriver *&steppedAnimationDriver()
     return driver;
 }
 
+// Whether an application that was active has not been so at some moment since
+class ActivationWatch
+{
+public:
+    explicit ActivationWatch(Qt::ApplicationState state) { stateChanged(state); }
+
+    void stateChanged(Qt::ApplicationState state)
+    {
+        if (state == Qt::ApplicationActive)
+            m_wasActive = true;
+        else if (m_wasActive)
+            m_lost = true;
+    }
+    bool lost() const { return m_lost; }
+
+private:
+    bool m_wasActive = false;
+    bool m_lost = false;
+};
+
 class SteppedScene
 {
 public:
@@ -59,7 +81,6 @@ public:
     // started around the animations a test looks at.
     explicit SteppedScene(const QByteArray &qml)
     {
-        m_lostActivation = QGuiApplication::applicationState() != Qt::ApplicationActive;
         m_stateWatch = QObject::connect(qGuiApp, &QGuiApplication::applicationStateChanged,
                                         [this](Qt::ApplicationState state) {
                                             applicationStateChanged(state);
@@ -97,15 +118,11 @@ public:
 
     // A new state of the application. Connected to QGuiApplication's signal of the same
     // name; a test of the guard calls it itself.
-    void applicationStateChanged(Qt::ApplicationState state)
-    {
-        if (state != Qt::ApplicationActive)
-            m_lostActivation = true;
-    }
+    void applicationStateChanged(Qt::ApplicationState state) { m_activation.stateChanged(state); }
 
-    // Whether the application was not the active one at some moment since the scene was
-    // made (see SKIP_IF_ACTIVATION_LOST)
-    bool lostActivation() const { return m_lostActivation; }
+    // Whether the application stopped being the active one at some moment since the scene
+    // was made (see SKIP_IF_ACTIVATION_LOST)
+    bool lostActivation() const { return m_activation.lost(); }
     QQuickItem *root() const { return m_root; }
 
     template <typename T = QQuickItem>
@@ -145,18 +162,21 @@ public:
 
 private:
     QMetaObject::Connection m_stateWatch;
-    bool m_lostActivation = false;
+    ActivationWatch m_activation { QGuiApplication::applicationState() };
     QQuickView m_view;
     QQuickItem *m_root = nullptr;
     std::unique_ptr<QObject> m_keeper;
 };
 
 // Ends the test as skipped when the application lost its activation while the scene
-// existed, which gives up a press (see above)
+// existed, which gives up a press; offscreen as failed (see above)
 #define SKIP_IF_ACTIVATION_LOST(scene)                                                        \
     do {                                                                                      \
-        if ((scene).lostActivation())                                                         \
+        if ((scene).lostActivation()) {                                                       \
+            if (QGuiApplication::platformName() == QLatin1String("offscreen"))                \
+                QFAIL("The application lost the activation offscreen.");                      \
             QSKIP("The application lost the activation during the press; rerun.");            \
+        }                                                                                     \
     } while (false)
 
 template <typename Test>

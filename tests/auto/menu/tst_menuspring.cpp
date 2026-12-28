@@ -43,6 +43,7 @@ private slots:
     void closesByItsSprings_data();
     void closesByItsSprings();
     void closedWhenNothingIsSeen();
+    void shownUntilTheFadeEnds();
     void closedOnTheWayTurnsRoundWithItsVelocity();
     void openingWhileClosingIsNotTaken();
     void levelChangesAtRunTime();
@@ -349,6 +350,53 @@ void tst_MenuSpring::closedWhenNothingIsSeen()
     const SpringSimulation size(Springs::expressiveFastSpatial, 0.0, 1.0, 0.0, true);
     scene.step(40);
     QCOMPARE(menu.time(), size.x(0.040));
+}
+
+// The expressive spring takes the scale below 0.8 before the fade has ended, and the menu is
+// shown at that scale until then (compose material3: Menu.kt:1884-1908: a scale and an opacity,
+// and nothing else)
+void tst_MenuSpring::shownUntilTheFadeEnds()
+{
+    SteppedScene scene(menuScene(expressive));
+    QVERIFY(scene.isValid());
+    const Menu menu(scene);
+    const auto *surface = menu.popup->property("background").value<QQuickItem *>();
+    QVERIFY(surface);
+    menu.call("openMenu");
+    scene.step(0);
+    scene.step(1500);
+    scene.step(0);
+    menu.call("closeMenu");
+    scene.step(0);
+    const SpringSimulation size(Springs::expressiveFastSpatial, 1.0, 0.0, 0.0, true);
+    const SpringSimulation alpha(Springs::expressiveFastEffects, 1.0, 0.0, 0.0, true);
+    const int gone = SpringMotion::restTime(Springs::expressiveFastEffects, 1.0, 0.0, 0.0);
+    const int below = SpringMotion::passTime(Springs::expressiveFastSpatial, 1.0, 0.0, 0.0);
+    QVERIFY2(below < 104 && gone > 104, qPrintable(QStringLiteral("%1 %2").arg(below).arg(gone)));
+    for (int at = 1; at < gone; ++at) {
+        scene.step(1);
+        QVERIFY2(surface->isVisible(), qPrintable(QStringLiteral("no surface at %1 ms").arg(at)));
+        const QQuickItem *entry = scene.find<QQuickItem>(QStringLiteral("item1"));
+        QVERIFY(entry->isVisible());
+        QCOMPARE(entry->opacity(), 1.0);
+        QCOMPARE(menu.opacity(), clamped(alpha.x(at / 1000.0)));
+        COMPARE_SCALE(menu.scale(), 0.8 + 0.2 * size.x(at / 1000.0));
+        if (at == 104) {
+            QVERIFY(menu.scale() < 0.8);
+            QVERIFY(menu.opacity() > 0.005 && menu.opacity() < 0.03);
+        }
+    }
+    scene.step(1);
+    scene.step(0);
+    QVERIFY(!menu.visible());
+    QVERIFY(!surface->isVisible());
+    // the next opening begins with nothing to see
+    menu.call("openMenu");
+    scene.step(0);
+    QVERIFY(!surface->isVisible());
+    COMPARE_SCALE(menu.scale(), 0.8);
+    scene.step(8);
+    QVERIFY(surface->isVisible());
 }
 
 // Closed while it opens: both springs go back from where they are with the velocity they

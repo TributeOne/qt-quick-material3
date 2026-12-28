@@ -436,8 +436,10 @@ T.Menu {
 
         // Not before the first step of the opening: Qt gives a popup that has closed the opacity
         // 1 (Qt 6.11.3: qquickpopup.cpp, finalizeExitTransition()), and a shadow without a size
-        // is a faint dot
-        visible: control.motionTime > 0
+        // is a faint dot. A menu that springs move is there as long as it has an opacity: the
+        // scale goes on beyond its end while the fade still runs (compose material3:
+        // Menu.kt:1884-1908).
+        visible: control.sprung ? control.opacitySpring.value > 0 : control.motionTime > 0
 
         // While the menu fades, the surface and its shadow fade as one picture, as below
         // the source's FadeTransition (popup_menu.dart:795-797): the shadow is also drawn

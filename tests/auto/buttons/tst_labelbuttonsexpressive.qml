@@ -5,13 +5,14 @@ import QtQuick.Templates as T
 import QtTest
 import Material3
 
-// TextButton, FilledButton (also tonal) and OutlinedButton with Theme.Material3Expressive:
-// their sizes, paddings, icon, gap, text style, shapes and outline per size variant and shape
-// variant, and their colors per state, the toggle states among them, against the source's
-// generated defaults (generated/text_button_defaults_m3e.g.dart,
+// TextButton, FilledButton (also tonal), OutlinedButton and ElevatedButton with
+// Theme.Material3Expressive: their sizes, paddings, icon, gap, text style, shapes and outline
+// per size variant and shape variant, and their colors per state, the toggle states among
+// them, against the source's generated defaults (generated/text_button_defaults_m3e.g.dart,
 // filled_button_defaults_m3e.g.dart, filled_tonal_button_defaults_m3e.g.dart,
-// outlined_button_defaults_m3e.g.dart; the references below are lines of these four, T, F,
-// FT and O). That the theme's density, its tap target size and the text scale do not reach the
+// outlined_button_defaults_m3e.g.dart, elevated_button_defaults_m3e.g.dart; the references
+// below are lines of these five, T, F, FT, O and E, whose sizes and shapes stand in the lines
+// of F). That the theme's density, its tap target size and the text scale do not reach the
 // sizes. That with Theme.Material3 the variants and the toggle change nothing. Which buttons
 // inside other components follow the theme and which stay Material 3.
 //
@@ -31,7 +32,7 @@ TestCase {
         Theme.styleVariant: Theme.Material3Expressive
     }
 
-    readonly property list<string> kinds: ["text", "filled", "tonal", "outlined"]
+    readonly property list<string> kinds: ["text", "filled", "tonal", "outlined", "elevated"]
     readonly property list<int> sizes: [ButtonSizeVariant.XSmall, ButtonSizeVariant.Small, ButtonSizeVariant.Medium, ButtonSizeVariant.Large, ButtonSizeVariant.XLarge]
     readonly property list<string> sizeNames: ["xSmall", "small", "medium", "large", "xLarge"]
 
@@ -71,7 +72,8 @@ TestCase {
             "text": textComponent,
             "filled": filledComponent,
             "tonal": tonalComponent,
-            "outlined": outlinedComponent
+            "outlined": outlinedComponent,
+            "elevated": elevatedComponent
         };
         // the name of the icon is part of a group and cannot be an initial property
         const initial = {};
@@ -341,7 +343,7 @@ TestCase {
 
     function selectedRows(): list<var> {
         const rows = [];
-        for (const kind of ["filled", "tonal", "outlined"]) {
+        for (const kind of ["filled", "tonal", "outlined", "elevated"]) {
             for (let size = 0; size < 5; ++size) {
                 for (const square of [false, true]) {
                     rows.push({
@@ -428,7 +430,7 @@ TestCase {
         return colorRows();
     }
 
-    // backgroundColor, foregroundColor, iconColor, overlayColor, elevation, side of the four
+    // backgroundColor, foregroundColor, iconColor, overlayColor, elevation, side of the five
     // files, for the plain button, the toggle button and the selected one, enabled and
     // disabled
     function test_colors(data) {
@@ -447,7 +449,9 @@ TestCase {
             "tonal": [[scheme.onSecondaryContainer, scheme.secondaryContainer, faint, transparent], [scheme.onSecondaryContainer, scheme.secondaryContainer, faint, transparent], [scheme.onSecondary, scheme.secondary, faint, transparent]],
             // O 56-113, 199-239: the outline is outlineVariant in every state but selected,
             // which has none and a fill, also while disabled
-            "outlined": [[scheme.onSurfaceVariant, transparent, transparent, scheme.outlineVariant], [scheme.onSurfaceVariant, transparent, transparent, scheme.outlineVariant], [scheme.onInverseSurface, scheme.inverseSurface, faint, transparent]]
+            "outlined": [[scheme.onSurfaceVariant, transparent, transparent, scheme.outlineVariant], [scheme.onSurfaceVariant, transparent, transparent, scheme.outlineVariant], [scheme.onInverseSurface, scheme.inverseSurface, faint, transparent]],
+            // E 56-110
+            "elevated": [[scheme.primary, scheme.surfaceContainerLow, faint, transparent], [scheme.primary, scheme.surfaceContainerLow, faint, transparent], [scheme.onPrimary, scheme.primary, faint, transparent]]
         }[data.kind];
         const states = ["plain", "toggle", "selected"];
         for (let state = 0; state < expected.length; ++state) {
@@ -476,15 +480,17 @@ TestCase {
             compare(container.pressedOpacity, 0.1);
             compare(container.hoverOpacity, 0.08);
             compare(container.focusOpacity, 0.1);
-            // elevation: none in any state (T 103-115, F 159-171, O 162-174)
-            compare(container.elevation, 0);
+            // elevation: none in any state (T 103-115, F 159-171, O 162-174), 1 of the
+            // elevated button (E 159-171)
+            const elevation = data.kind === "elevated" ? 1 : 0;
+            compare(container.elevation, elevation);
 
-            // hovered and focused: the same colors, and no elevation, which the filled
-            // button of Material 3 has under a mouse
+            // hovered and focused: the same colors, and no other elevation, which the filled
+            // and the elevated button of Material 3 have under a mouse
             mouseMove(button, button.width / 2, button.height / 2);
             tryCompare(container, "hovered", true);
-            compare(container.elevation, 0);
-            compare(container.shadow, null);
+            compare(container.elevation, elevation);
+            compare(container.shadow !== null, elevation > 0);
             compare(label.color, row[0]);
             compare(outlineShown(container), row[3]);
             button.forceActiveFocus(Qt.TabFocusReason);
@@ -498,6 +504,9 @@ TestCase {
             // onSurface at 0.38 in all (T 66, F 74, O 77)
             tryColor(() => label.color, withOpacity(scheme.onSurface, 0.38), what + " disabled label");
             tryColor(() => icon.color, withOpacity(scheme.onSurface, 0.38), what + " disabled icon");
+            // the elevated button has it once its shadow is gone (tst_buttons.qml)
+            if (data.kind === "elevated")
+                tryCompare(container, "color", row[2]);
             compare(container.color, row[2], what + " disabled fill");
             // the outline of a disabled button is the enabled one's (O 212-214, 226-228)
             tryColor(() => outlineShown(container), row[3], what + " disabled outline");
@@ -520,6 +529,10 @@ TestCase {
             {
                 "tag": "outlined",
                 "kind": "outlined"
+            },
+            {
+                "tag": "elevated",
+                "kind": "elevated"
             }
         ];
     }
@@ -542,7 +555,7 @@ TestCase {
         compare(button.checked, true);
         compare(toggles.count, 1);
         compare(container.shape, 12);
-        compare(container.color, data.kind === "filled" ? scheme.primary : data.kind === "tonal" ? scheme.secondary : scheme.inverseSurface);
+        compare(container.color, data.kind === "filled" || data.kind === "elevated" ? scheme.primary : data.kind === "tonal" ? scheme.secondary : scheme.inverseSurface);
         mouseClick(button);
         compare(button.checked, false);
         compare(toggles.count, 2);
@@ -952,7 +965,8 @@ TestCase {
             "text": ownTextComponent,
             "filled": ownFilledComponent,
             "tonal": ownFilledComponent,
-            "outlined": ownOutlinedComponent
+            "outlined": ownOutlinedComponent,
+            "elevated": ownElevatedComponent
         };
         const button = createTemporaryObject(components[data.kind], stage) as T.Button;
         verify(button);
@@ -1116,6 +1130,10 @@ TestCase {
             {
                 "tag": "outlined",
                 "kind": "outlined"
+            },
+            {
+                "tag": "elevated",
+                "kind": "elevated"
             }
         ];
     }
@@ -1123,7 +1141,8 @@ TestCase {
     function test_rippleKeepsItsColor(data) {
         const stage = createStage(Theme.IOS, false, true);
         const scheme = stage.Theme.colorScheme;
-        const selected = data.kind === "filled" ? scheme.onPrimary : scheme.onInverseSurface;
+        const selected = data.kind === "outlined" ? scheme.onInverseSurface : scheme.onPrimary;
+        const unselected = data.kind === "elevated" ? scheme.primary : scheme.onSurfaceVariant;
         const button = createButton(data.kind, stage, {
             "checkable": true
         });
@@ -1131,15 +1150,15 @@ TestCase {
         mousePress(button);
         const layer = inkLayer(container, 0);
         verify(layer);
-        compare(layer.rippleColor, scheme.onSurfaceVariant);
+        compare(layer.rippleColor, unselected);
         mouseRelease(button);
         compare(button.checked, true);
         compare(container.overlayColor, selected);
         // hover and focus have the new color, the ripple that runs the old one
         compare(layer.color, selected);
-        compare(layer.rippleColor, scheme.onSurfaceVariant);
+        compare(layer.rippleColor, unselected);
         wait(50);
-        compare(layer.rippleColor, scheme.onSurfaceVariant);
+        compare(layer.rippleColor, unselected);
         // the next press begins with the color of its moment
         mousePress(button);
         compare(layer.rippleColor, selected);
@@ -1207,6 +1226,14 @@ TestCase {
     }
 
     Component {
+        id: elevatedComponent
+
+        ElevatedButton {
+            text: "Label"
+        }
+    }
+
+    Component {
         id: ownTextComponent
 
         TextButton {
@@ -1236,6 +1263,19 @@ TestCase {
         id: ownOutlinedComponent
 
         OutlinedButton {
+            text: "Label"
+
+            background: Rectangle {
+                objectName: "own"
+                color: "#a0b0c0"
+            }
+        }
+    }
+
+    Component {
+        id: ownElevatedComponent
+
+        ElevatedButton {
             text: "Label"
 
             background: Rectangle {

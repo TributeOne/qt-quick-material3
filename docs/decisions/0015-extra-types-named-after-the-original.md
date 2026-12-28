@@ -31,7 +31,7 @@ item of a button of 64 x 48 with paddings of 12 was 40 x 24, the line of its lab
   `Checkbox`), `RadioButton` (its `Radio`), `Menu`, `MenuItem`,
   `MenuSeparator`, `Dialog`, `DialogButtonBox`.
 - Every other component is an **extra type named like the original's widget**
-  (`TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`,
+  (`TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`,
   `FloatingActionButton`, `ListTile`,
   `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`,
   `Stepper` (with `Step`, a description of a step), `Card`, `Divider`, `VerticalDivider`,
@@ -71,7 +71,7 @@ item of a button of 64 x 48 with paddings of 12 was 40 x 24, the line of its lab
   Qt's way of using a button. The source can be read side by side with the port.
 - Qt's `Button`, `ProgressBar` and `BusyIndicator` are not controls of the style. An app
   that writes them gets its fallback style. `Button` is not added: an app writes one of
-  the four buttons instead (`flat` is a `TextButton`, `highlighted` a `FilledButton`).
+  the five buttons instead (`flat` is a `TextButton`, `highlighted` a `FilledButton`).
   `ItemDelegate` is a control of the style: the row of a one-line `ListTile`.
 - The part properties are a promise to users of the style, as any property is. They are
   described in each file as being there for measuring and testing.

@@ -149,6 +149,7 @@ void tst_ComposedText::isThereWhenClicked_data()
             << QByteArray("MenuItem { action: T.Action { text: \"Label\" } }") << false;
     QTest::newRow("TextButton") << QByteArray("TextButton { text: \"Label\" }") << false;
     QTest::newRow("OutlinedButton") << QByteArray("OutlinedButton { text: \"Label\" }") << false;
+    QTest::newRow("ElevatedButton") << QByteArray("ElevatedButton { text: \"Label\" }") << false;
     QTest::newRow("IconButton") << QByteArray("IconButton { text: \"Label\" }") << false;
     QTest::newRow("IconButton, checkable")
             << QByteArray("IconButton { text: \"Label\"; checkable: true }") << true;

@@ -3,7 +3,7 @@
 // https://github.com/flutter/packages): the child its ButtonStyleButton
 // (button_style_button.dart) aligns in the padded container, and the row of icon and label
 // of the buttons' icon constructors (text_button.dart, filled_button.dart,
-// outlined_button.dart).
+// outlined_button.dart, elevated_button.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
@@ -14,8 +14,8 @@ import Material3
 
 // The content of a button of the style: an icon, a label, or the icon before or after the
 // label.
-// Not for apps: a helper of TextButton, FilledButton, OutlinedButton, IconButton
-// and FloatingActionButton, which assign it as their contentItem.
+// Not for apps: a helper of TextButton, FilledButton, OutlinedButton, ElevatedButton,
+// IconButton and FloatingActionButton, which assign it as their contentItem.
 //
 // The control gives it the room inside its paddings. The content keeps its own size and
 // stands in the middle of that room, as the source's Align does

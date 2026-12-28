@@ -1,18 +1,17 @@
 // The counterpart of examples/gallery/pages/ButtonsPage.qml.
 //
-// The buttons: TextButton, FilledButton (also tonal), OutlinedButton, the four variants of
-// IconButton and, at the end, two of FloatingActionButton, with and without an icon. Each row of label buttons has the button with and without an icon,
-// enabled and disabled; the text buttons end with one whose icon stands after the label
-// (iconAlignment); below the outlined ones, one in the error color of the scheme
-// (foregroundColor and side), and a row of label buttons that are toggle buttons: a
-// click selects them. The last row of icon buttons are toggle buttons too, and
-// below them one whose icon turns from play to pause (AnimatedIcon), its shape with it, with
-// a click. The line at the
-// top counts the clicks. The rows wrap when the window is narrower than a row, as on a
-// phone.
+// The buttons: TextButton, FilledButton (also tonal), OutlinedButton, ElevatedButton, the
+// four variants of IconButton and, at the end, two of FloatingActionButton, with and without
+// an icon. Each row of label buttons has the button with and without an icon, enabled and
+// disabled; the text buttons end with one whose icon stands after the label (iconAlignment);
+// below the outlined ones, one in the error color of the scheme (foregroundColor and side),
+// and a row of label buttons that are toggle buttons: a click selects them. The last row of
+// icon buttons are toggle buttons too, and below them one whose icon turns from play to pause
+// (AnimatedIcon), its shape with it, with a click. The line at the top counts the clicks. The
+// rows wrap when the window is narrower than a row, as on a phone.
 //
 // The switch at the top gives the buttons their Material 3 Expressive form (the variant of
-// the five component themes around the page's content), and the three segmented buttons
+// the six component themes around the page's content), and the three segmented buttons
 // below it choose the size and the shape of that form (sizeVariant, shapeVariant of the
 // themes' style) and the width of the icon buttons (iconButtonWidth); they do nothing
 // while the switch is off. A FloatingActionButton has neither sizes nor shapes to choose.
@@ -28,7 +27,7 @@ class ButtonsPage extends StatefulWidget {
   State<ButtonsPage> createState() => _ButtonsPageState();
 }
 
-enum _Toggle { filled, tonal, outlined }
+enum _Toggle { filled, tonal, outlined, elevated }
 
 class _ButtonsPageState extends State<ButtonsPage> {
   // The text beside the switch, which is also the switch's name
@@ -65,15 +64,18 @@ class _ButtonsPageState extends State<ButtonsPage> {
         data: FilledButtonThemeData(variant: variant, style: style),
         child: OutlinedButtonTheme(
           data: OutlinedButtonThemeData(variant: variant, style: style),
-          child: IconButtonTheme(
-            data: IconButtonThemeData(
-              variant: variant,
-              style: style.copyWith(iconButtonWidth: _width),
-            ),
-            child: FloatingActionButtonTheme(
-              data: FloatingActionButtonThemeData(variant: variant),
-              // below the themes, which the buttons look up from their own place
-              child: Builder(builder: _buildPage),
+          child: ElevatedButtonTheme(
+            data: ElevatedButtonThemeData(variant: variant, style: style),
+            child: IconButtonTheme(
+              data: IconButtonThemeData(
+                variant: variant,
+                style: style.copyWith(iconButtonWidth: _width),
+              ),
+              child: FloatingActionButtonTheme(
+                data: FloatingActionButtonThemeData(variant: variant),
+                // below the themes, which the buttons look up from their own place
+                child: Builder(builder: _buildPage),
+              ),
             ),
           ),
         ),
@@ -224,8 +226,17 @@ class _ButtonsPageState extends State<ButtonsPage> {
           onPressed: _click,
           child: const Text('Delete'),
         ),
+        const SectionTitle('ElevatedButton'),
+        ButtonRow(
+          children: <Widget>[
+            ElevatedButton(onPressed: _click, child: label),
+            const ElevatedButton(onPressed: null, child: label),
+            ElevatedButton.icon(onPressed: _click, icon: icon, label: label),
+            ElevatedButton.icon(onPressed: null, icon: icon, label: label),
+          ],
+        ),
         const SectionTitle(
-          'FilledButton, tonal, OutlinedButton, checkable (toggle buttons)',
+          'FilledButton, tonal, OutlinedButton, ElevatedButton, checkable (toggle buttons)',
         ),
         ButtonRow(
           children: <Widget>[
@@ -242,6 +253,11 @@ class _ButtonsPageState extends State<ButtonsPage> {
             OutlinedButton(
               onPressed: () => _toggle(_Toggle.outlined),
               isSelected: _selected.contains(_Toggle.outlined),
+              child: label,
+            ),
+            ElevatedButton(
+              onPressed: () => _toggle(_Toggle.elevated),
+              isSelected: _selected.contains(_Toggle.elevated),
               child: label,
             ),
           ],

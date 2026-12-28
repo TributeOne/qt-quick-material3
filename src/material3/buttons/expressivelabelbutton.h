@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): what the Material 3 Expressive defaults of its
-// TextButton, FilledButton and OutlinedButton have per size variant and shape variant
-// (generated/text_button_defaults_m3e.g.dart, generated/filled_button_defaults_m3e.g.dart,
+// TextButton, FilledButton, OutlinedButton and ElevatedButton have per size variant and shape
+// variant (generated/text_button_defaults_m3e.g.dart, generated/filled_button_defaults_m3e.g.dart,
 // generated/filled_tonal_button_defaults_m3e.g.dart,
-// generated/outlined_button_defaults_m3e.g.dart).
+// generated/outlined_button_defaults_m3e.g.dart,
+// generated/elevated_button_defaults_m3e.g.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
@@ -12,7 +13,9 @@
 // Short references: T is generated/text_button_defaults_m3e.g.dart, F
 // generated/filled_button_defaults_m3e.g.dart, FT
 // generated/filled_tonal_button_defaults_m3e.g.dart, O
-// generated/outlined_button_defaults_m3e.g.dart.
+// generated/outlined_button_defaults_m3e.g.dart. In
+// generated/elevated_button_defaults_m3e.g.dart everything of this file stands in the lines
+// of F.
 
 #pragma once
 
@@ -30,10 +33,10 @@ namespace Material3 {
 
 // The singleton ExpressiveLabelButton, and nothing an app uses: the numbers of the label
 // buttons of Material 3 Expressive that follow from sizeVariant and shapeVariant, as
-// functions. The source writes them out in each of the four files of generated defaults, with
-// the same values; TextButton.qml, FilledButton.qml and OutlinedButton.qml read them here
-// once. What differs between the buttons, the colors and the outline's color, is in their
-// files. C++ code calls the same functions.
+// functions. The source writes them out in each of the five files of generated defaults, with
+// the same values; TextButton.qml, FilledButton.qml, OutlinedButton.qml and
+// ElevatedButton.qml read them here once. What differs between the buttons, the colors and
+// the outline's color, is in their files. C++ code calls the same functions.
 //
 // A size variant is a value of ButtonSizeVariant, a shape variant one of ButtonShapeVariant;
 // any other number counts as the default of the source, small and round (T:29, 32).

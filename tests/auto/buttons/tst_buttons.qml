@@ -5,8 +5,8 @@ import QtQuick.Templates as T
 import QtTest
 import Material3
 
-// The four buttons: TextButton, FilledButton, OutlinedButton and IconButton. Their sizes
-// per platform against the measures of the reference (tools/golden/reference, in logical
+// The buttons TextButton, FilledButton, OutlinedButton, ElevatedButton and IconButton. Their
+// sizes per platform against the measures of the reference (tools/golden/reference, in logical
 // pixels, written here relative to the button), their colors per state against the
 // source's generated defaults, the overrides, the toggle of the icon button, the hover of
 // a mouse and not of a finger, keyboard and accessibility.
@@ -56,6 +56,7 @@ TestCase {
             "filled": filledComponent,
             "tonal": tonalComponent,
             "outlined": outlinedComponent,
+            "elevated": elevatedComponent,
             "icon": iconComponent
         };
         // the name of the icon is part of a group and cannot be an initial property
@@ -252,6 +253,44 @@ TestCase {
                 "container": [0, 0, 100.618, 32],
                 "label": [42, 6],
                 "iconBox": [16, 7]
+            },
+            {
+                "tag": "elevated, ios",
+                "kind": "elevated",
+                "platform": Theme.IOS,
+                "icon": false,
+                "tap": [82.618, 48],
+                "container": [0, 4, 82.618, 40],
+                "label": [24, 14]
+            },
+            {
+                "tag": "elevated, macos",
+                "kind": "elevated",
+                "platform": Theme.MacOS,
+                "icon": false,
+                "tap": [82.618, 32],
+                "container": [0, 0, 82.618, 32],
+                "label": [24, 6]
+            },
+            {
+                "tag": "elevated with icon, ios",
+                "kind": "elevated",
+                "platform": Theme.IOS,
+                "icon": true,
+                "tap": [100.618, 48],
+                "container": [0, 4, 100.618, 40],
+                "label": [42, 14],
+                "iconBox": [16, 15]
+            },
+            {
+                "tag": "elevated with icon, macos",
+                "kind": "elevated",
+                "platform": Theme.MacOS,
+                "icon": true,
+                "tap": [100.618, 32],
+                "container": [0, 0, 100.618, 32],
+                "label": [42, 6],
+                "iconBox": [16, 7]
             }
         ];
     }
@@ -291,7 +330,7 @@ TestCase {
 
     // IconAlignment.end of a kind of button (button_style_button.dart:61-67)
     function iconAlignmentEnd(kind: string): int {
-        return kind === "text" ? TextButton.End : kind === "outlined" ? OutlinedButton.End : FilledButton.End;
+        return kind === "text" ? TextButton.End : kind === "outlined" ? OutlinedButton.End : kind === "elevated" ? ElevatedButton.End : FilledButton.End;
     }
 
     // tools/golden/reference/<component>/icon_end.enabled.<platform>.light.json, moved as
@@ -300,7 +339,7 @@ TestCase {
     // top of the container and of the label's line.
     function test_labelButtonIconAlignment_data(): list<var> {
         const rows = [];
-        const kinds = [["text", 12, 16, 88.618], ["filled", 16, 24, 100.618], ["tonal", 16, 24, 100.618], ["outlined", 16, 24, 100.618]];
+        const kinds = [["text", 12, 16, 88.618], ["filled", 16, 24, 100.618], ["tonal", 16, 24, 100.618], ["outlined", 16, 24, 100.618], ["elevated", 16, 24, 100.618]];
         for (const kind of kinds) {
             rows.push({
                 "tag": kind[0] + ", ios",
@@ -390,6 +429,12 @@ TestCase {
             {
                 "tag": "outlined",
                 "kind": "outlined",
+                "plain": [24, 24, 0],
+                "icon": [16, 24, 0]
+            },
+            {
+                "tag": "elevated",
+                "kind": "elevated",
                 "plain": [24, 24, 0],
                 "icon": [16, 24, 0]
             }
@@ -601,6 +646,46 @@ TestCase {
                 "plain": [6, 6, 0],
                 "icon": [4, 6, 0],
                 "gap": 4
+            },
+            {
+                "tag": "elevated 0.5",
+                "kind": "elevated",
+                "scale": 0.5,
+                "plain": [24, 24, 0],
+                "icon": [16, 24, 0],
+                "gap": 8
+            },
+            {
+                "tag": "elevated 1.5",
+                "kind": "elevated",
+                "scale": 1.5,
+                "plain": [18, 18, 0],
+                "icon": [12, 18, 0],
+                "gap": 6
+            },
+            {
+                "tag": "elevated 2",
+                "kind": "elevated",
+                "scale": 2,
+                "plain": [12, 12, 0],
+                "icon": [8, 12, 0],
+                "gap": 4
+            },
+            {
+                "tag": "elevated 2.5",
+                "kind": "elevated",
+                "scale": 2.5,
+                "plain": [9, 9, 0],
+                "icon": [6, 9, 0],
+                "gap": 4
+            },
+            {
+                "tag": "elevated 3.5",
+                "kind": "elevated",
+                "scale": 3.5,
+                "plain": [6, 6, 0],
+                "icon": [4, 6, 0],
+                "gap": 4
             }
         ];
     }
@@ -646,6 +731,10 @@ TestCase {
             {
                 "tag": "outlined",
                 "kind": "outlined"
+            },
+            {
+                "tag": "elevated",
+                "kind": "elevated"
             }
         ];
     }
@@ -809,7 +898,7 @@ TestCase {
 
     function colorRows(): list<var> {
         const rows = [];
-        for (const kind of ["text", "filled", "tonal", "outlined"]) {
+        for (const kind of ["text", "filled", "tonal", "outlined", "elevated"]) {
             for (const dark of [false, true]) {
                 rows.push({
                     "tag": kind + (dark ? ", dark" : ", light"),
@@ -826,7 +915,8 @@ TestCase {
     }
 
     // generated/text_button_defaults_m3.g.dart, filled_button_defaults_m3.g.dart,
-    // filled_tonal_button_defaults_m3.g.dart, outlined_button_defaults_m3.g.dart:
+    // filled_tonal_button_defaults_m3.g.dart, outlined_button_defaults_m3.g.dart,
+    // elevated_button_defaults_m3.g.dart:
     // backgroundColor, foregroundColor, overlayColor, elevation, shadowColor, side
     function test_labelButtonColors(data) {
         const stage = createStage(Theme.MacOS, data.dark);
@@ -864,6 +954,14 @@ TestCase {
                 "outline": scheme.outline,
                 "disabledOutline": withOpacity(scheme.onSurface, 0.12),
                 "shadow": transparent
+            },
+            "elevated": {
+                "foreground": scheme.primary,
+                "background": scheme.surfaceContainerLow,
+                "disabledBackground": withOpacity(scheme.onSurface, 0.12),
+                "outline": transparent,
+                "disabledOutline": transparent,
+                "shadow": scheme.shadow
             }
         }[data.kind];
         const button = createButton(data.kind, stage, {
@@ -887,14 +985,14 @@ TestCase {
         compare(container.pressedOpacity, 0.1);
         compare(container.hoverOpacity, 0.08);
         compare(container.focusOpacity, 0.1);
-        compare(container.elevation, 0);
+        compare(container.elevation, restElevation(data.kind));
         compare(container.shadowColor, expected.shadow);
 
         button.enabled = false;
-        // onSurface at 0.38 in all four
+        // onSurface at 0.38 in all five
         tryColor(() => label.color, withOpacity(scheme.onSurface, 0.38), "disabled label");
         tryColor(() => icon.color, withOpacity(scheme.onSurface, 0.38), "disabled icon");
-        compare(container.color, expected.disabledBackground);
+        compareDisabledFill(data.kind, container, expected.disabledBackground);
         tryColor(() => outlineShown(container), expected.disabledOutline, "disabled outline");
         compare(container.elevation, 0);
 
@@ -904,7 +1002,7 @@ TestCase {
         stage.Theme.brightness = data.dark ? Theme.Light : Theme.Dark;
         const primaryAfter = stage.Theme.colorScheme.primary;
         verify(!Qt.colorEqual(primaryAfter, primaryBefore));
-        if (data.kind === "text" || data.kind === "outlined")
+        if (data.kind === "text" || data.kind === "outlined" || data.kind === "elevated")
             tryColor(() => label.color, primaryAfter, "label after the change of theme");
     }
 
@@ -950,6 +1048,83 @@ TestCase {
         compare(container.elevation, 0);
     }
 
+    // generated/elevated_button_defaults_m3.g.dart:66-81: 0 while disabled, 1 while pressed,
+    // 3 while hovered, 1 while focused and at rest, in this order; the shadow follows over
+    // 200 ms (material.dart:544-545)
+    function test_elevatedButtonElevation() {
+        const stage = createStage(Theme.MacOS, false);
+        const button = createButton("elevated", stage, {
+            "x": 20,
+            "y": 20
+        }) as ElevatedButton;
+        const container = button.background as ButtonContainer;
+        mouseMove(stage, 300, 250);
+        compare(container.elevation, 1);
+        // made with its shadow, without a way there
+        compare(container.animatedElevation, 1);
+        verify(container.shadow);
+        compare(container.shadow.elevation, 1);
+        compare(container.shadow.color, stage.Theme.colorScheme.shadow);
+
+        button.forceActiveFocus(Qt.TabFocusReason);
+        verify(button.visualFocus);
+        compare(container.elevation, 1);
+        mouseMove(button, button.width / 2, button.height / 2);
+        tryCompare(container, "hovered", true);
+        compare(container.elevation, 3);
+        verify(container.animatedElevation < 3);
+        tryCompare(container, "animatedElevation", 3);
+        compare(container.shadow.elevation, 3);
+        mousePress(button);
+        testCase.skipIfActivationLost();
+        compare(container.elevation, 1);
+        mouseRelease(button);
+        testCase.skipIfActivationLost();
+        compare(container.elevation, 3);
+        button.enabled = false;
+        compare(container.elevation, 0);
+        tryCompare(container, "animatedElevation", 0);
+        button.enabled = true;
+        mouseMove(stage, 300, 250);
+        tryCompare(container, "hovered", false);
+        compare(container.elevation, 1);
+        tryCompare(container, "animatedElevation", 1);
+
+        // made disabled: no shadow, and the disabled fill from the start
+        const disabled = createButton("elevated", stage, {
+            "enabled": false
+        }) as ElevatedButton;
+        const plain = disabled.background as ButtonContainer;
+        compare(plain.shadow, null);
+        compare(plain.color, withOpacity(stage.Theme.colorScheme.onSurface, 0.12));
+    }
+
+    // An opaque fill that becomes translucent as the elevation goes to 0 changes after the
+    // elevation (button_style_button.dart:535-561). The moment itself: tst_elevatedbutton.cpp.
+    function test_elevatedButtonDisabledFill() {
+        const stage = createStage(Theme.MacOS, false);
+        const scheme = stage.Theme.colorScheme;
+        const button = createButton("elevated", stage, {}) as ElevatedButton;
+        const container = button.background as ButtonContainer;
+        const faint = withOpacity(scheme.onSurface, 0.12);
+        button.enabled = false;
+        compare(container.color, scheme.surfaceContainerLow);
+        tryCompare(container, "color", faint);
+        compare(container.animatedElevation, 0);
+        // enabled again: at once
+        button.enabled = true;
+        compare(container.color, scheme.surfaceContainerLow);
+        // and at once from an opaque fill to another opaque one
+        tryCompare(container, "animatedElevation", 1);
+        button.disabledBackgroundColor = "#c0c0c0";
+        button.enabled = false;
+        compare(container.color, Qt.color("#c0c0c0"));
+        // a fill that changes while the button is disabled does not wait
+        tryCompare(container, "animatedElevation", 0);
+        button.disabledBackgroundColor = "#40c0c0c0";
+        compare(container.color, Qt.color("#40c0c0c0"));
+    }
+
     // A text button has no elevation when hovered (generated/text_button_defaults_m3.g.dart:62)
     function test_otherButtonsHaveNoElevation() {
         const stage = createStage(Theme.MacOS, false);
@@ -987,14 +1162,33 @@ TestCase {
             {
                 "tag": "icon",
                 "kind": "icon"
+            },
+            {
+                "tag": "elevated",
+                "kind": "elevated"
             }
         ];
     }
 
-    // The elevation a hover gives: 1 for the filled buttons, 0 for the others
-    // (filled_button_defaults_m3.g.dart:66-81, text_button_defaults_m3.g.dart:62)
+    // The elevation a hover gives: 1 for the filled buttons, 3 for the elevated one, 0 for
+    // the others (filled_button_defaults_m3.g.dart:66-81, elevated_button_defaults_m3.g.dart:74-76,
+    // text_button_defaults_m3.g.dart:62)
     function hoverElevation(kind: string): real {
-        return kind === "filled" || kind === "tonal" ? 1 : 0;
+        return kind === "elevated" ? 3 : kind === "filled" || kind === "tonal" ? 1 : 0;
+    }
+
+    // The elevation at rest and while pressed: 1 for the elevated button
+    // (elevated_button_defaults_m3.g.dart:71-73, 80), 0 for the others
+    function restElevation(kind: string): real {
+        return kind === "elevated" ? 1 : 0;
+    }
+
+    // The fill of a button that was just disabled: there at once, but for the elevated
+    // button, which has it once its shadow is gone (test_elevatedButtonDisabledFill)
+    function compareDisabledFill(kind: string, container: ButtonContainer, expected: color) {
+        if (kind === "elevated")
+            tryCompare(container, "color", expected);
+        compare(container.color, expected);
     }
 
     function test_mouseHovers_data(): list<var> {
@@ -1012,13 +1206,13 @@ TestCase {
         const container = button.background as ButtonContainer;
         mouseMove(stage, 300, 250);
         verify(!container.hovered);
-        compare(container.elevation, 0);
+        compare(container.elevation, restElevation(data.kind));
         mouseMove(button, button.width / 2, button.height / 2);
         tryCompare(container, "hovered", true);
         compare(container.elevation, hoverElevation(data.kind));
         mouseMove(stage, 300, 250);
         tryCompare(container, "hovered", false);
-        compare(container.elevation, 0);
+        compare(container.elevation, restElevation(data.kind));
     }
 
     function test_touchDoesNotHover_data(): list<var> {
@@ -1043,12 +1237,12 @@ TestCase {
         testCase.skipIfActivationLost();
         verify(button.down);
         verify(!container.hovered);
-        compare(container.elevation, 0);
+        compare(container.elevation, restElevation(data.kind));
         touch.release(0, button).commit();
         testCase.skipIfActivationLost();
         verify(!button.down);
         verify(!container.hovered);
-        compare(container.elevation, 0);
+        compare(container.elevation, restElevation(data.kind));
         compare(clicks.count, 1);
 
         // a mouse rests over the button: hovered, until a finger goes down
@@ -1059,7 +1253,7 @@ TestCase {
         testCase.skipIfActivationLost();
         verify(button.down);
         verify(!container.hovered);
-        compare(container.elevation, 0);
+        compare(container.elevation, restElevation(data.kind));
         touch.release(0, button).commit();
         testCase.skipIfActivationLost();
         compare(clicks.count, 2);
@@ -1170,12 +1364,17 @@ TestCase {
                 "tag": "outlined",
                 "kind": "outlined",
                 "disabledFollowsBackground": true
+            },
+            {
+                "tag": "elevated",
+                "kind": "elevated",
+                "disabledFollowsBackground": false
             }
         ];
     }
 
     // styleFrom: text_button.dart:253-274, filled_button.dart:323-338,
-    // outlined_button.dart:245-262
+    // outlined_button.dart:245-262, elevated_button.dart:258-268, 283-284
     function test_labelButtonOverrides(data) {
         const stage = createStage(Theme.MacOS, false);
         const scheme = stage.Theme.colorScheme;
@@ -1199,7 +1398,7 @@ TestCase {
         // backgroundColor that has no disabledBackgroundColor beside it
         button.enabled = false;
         tryColor(() => label.color, withOpacity(scheme.onSurface, 0.38), "disabled label");
-        compare(container.color, data.disabledFollowsBackground ? Qt.color("#ffff00") : withOpacity(scheme.onSurface, 0.12));
+        compareDisabledFill(data.kind, container, data.disabledFollowsBackground ? Qt.color("#ffff00") : withOpacity(scheme.onSurface, 0.12));
 
         button.disabledForegroundColor = "#808080";
         button.disabledBackgroundColor = "#c0c0c0";
@@ -1391,6 +1590,10 @@ TestCase {
             {
                 "tag": "icon",
                 "kind": "icon"
+            },
+            {
+                "tag": "elevated",
+                "kind": "elevated"
             }
         ];
     }
@@ -1453,6 +1656,10 @@ TestCase {
             {
                 "tag": "icon",
                 "kind": "icon"
+            },
+            {
+                "tag": "elevated",
+                "kind": "elevated"
             }
         ];
     }
@@ -1535,7 +1742,7 @@ TestCase {
 
     function labelRows(): list<var> {
         const rows = [];
-        for (const kind of ["text", "filled", "outlined"]) {
+        for (const kind of ["text", "filled", "outlined", "elevated"]) {
             rows.push({
                 "tag": kind,
                 "kind": kind,
@@ -1681,7 +1888,7 @@ TestCase {
     // on its left, its lines at its right edge
     function test_narrowButtonMirrored() {
         const stage = createStage(Theme.MacOS, false);
-        for (const kind of ["text", "filled", "outlined"]) {
+        for (const kind of ["text", "filled", "outlined", "elevated"]) {
             const button = createButton(kind, stage, {
                 "width": 140,
                 "text": "Label label label label",
@@ -1710,7 +1917,7 @@ TestCase {
 
     function test_parts() {
         const stage = createStage(Theme.IOS, false);
-        for (const kind of ["text", "filled", "tonal", "outlined"]) {
+        for (const kind of ["text", "filled", "tonal", "outlined", "elevated"]) {
             const button = createButton(kind, stage, {});
             verify(button.background instanceof ButtonContainer, kind);
             verify(button.contentItem instanceof ButtonContent, kind);
@@ -1798,6 +2005,14 @@ TestCase {
         id: outlinedComponent
 
         OutlinedButton {
+            text: "Label"
+        }
+    }
+
+    Component {
+        id: elevatedComponent
+
+        ElevatedButton {
             text: "Label"
         }
     }

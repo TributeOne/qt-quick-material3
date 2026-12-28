@@ -7,12 +7,12 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Stepper`, `Step`, `Card`, `Badge`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `FilterChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Stepper`, `Step`, `Card`, `Badge`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `FilterChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
-| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" in [Material 3 Expressive](expressive.md), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
+| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `ElevatedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" in [Material 3 Expressive](expressive.md), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
 | Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library; `MenuGroup`, a group of entries of a `Menu`, `MaterialButtonGroup` with the attached type `ButtonGroupItem`, `SplitButton`, `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`, `FloatingActionButtonMenu` with `FloatingActionButtonMenuItem` and `ToggleFloatingActionButton`, and `HorizontalFloatingToolbar` and `VerticalFloatingToolbar` with `FloatingToolbarFloatingActionButton` and `FloatingToolbarVerticalNestedScroll`, and `FlexibleBottomAppBar`, components of Material 3 Expressive, from Compose Material 3: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
@@ -34,6 +34,7 @@ Column {
     FilledButton { text: qsTr("Save"); icon.name: "add"; onClicked: console.log("save") }
     FilledButton { text: qsTr("Later"); tonal: true }
     OutlinedButton { text: qsTr("Cancel") }
+    ElevatedButton { text: qsTr("Preview") }
     TextButton { text: qsTr("Details") }
     IconButton {
         variant: IconButton.FilledTonal
@@ -79,16 +80,23 @@ Column {
   48 high and wide, and its `background` is the smaller container. The colors of the
   original's `styleFrom` are properties (`foregroundColor`, `backgroundColor`, ...), and
   `OutlinedButton` also takes `sideColor`, the color of its outline in every state.
+  `ElevatedButton` has a shadow: the elevation 1, 3 under a mouse and 0 while it is
+  disabled. The shadow reaches out of the button, so an item that clips its children has to
+  leave room for it. A button that is disabled keeps its fill for the 200 ms in which the
+  shadow goes, as in the original, and has the translucent one after that.
   A label too long for its button wraps into lines and the button grows, as in the
-  original; `elide: Text.ElideRight` on `TextButton`, `FilledButton` or `OutlinedButton`
+  original; `elide: Text.ElideRight` on `TextButton`, `FilledButton`, `OutlinedButton` or
+  `ElevatedButton`
   makes it one line ending in an ellipsis instead. Their icon stands before the label;
-  `iconAlignment: TextButton.End` (`FilledButton.End`, `OutlinedButton.End`), the original's
+  `iconAlignment: TextButton.End` (`FilledButton.End`, `OutlinedButton.End`,
+  `ElevatedButton.End`), the original's
   `IconAlignment.end`, puts it after the label, with the paddings unchanged.
-- **TextButton, FilledButton, OutlinedButton with Material 3 Expressive:** under
-  `Theme.styleVariant: Theme.Material3Expressive` the three have the original's Expressive
+- **TextButton, FilledButton, OutlinedButton, ElevatedButton with Material 3 Expressive:** under
+  `Theme.styleVariant: Theme.Material3Expressive` the four have the original's Expressive
   defaults (origin: `material_ui`, `generated/text_button_defaults_m3e.g.dart`,
   `filled_button_defaults_m3e.g.dart`, `filled_tonal_button_defaults_m3e.g.dart`,
-  `outlined_button_defaults_m3e.g.dart`). With `Theme.Material3` none of the following has
+  `outlined_button_defaults_m3e.g.dart`, `elevated_button_defaults_m3e.g.dart`). With
+  `Theme.Material3` none of the following has
   an effect, and the buttons are what they were.
 
   ```qml
@@ -117,7 +125,8 @@ Column {
     app that sets `radius` or single corners on a button's `background` keeps them: the
     shape of such a button does not follow its state. A `background` of the app's own
     replaces the container altogether.
-  - `checkable` makes a `FilledButton` or an `OutlinedButton` a toggle button, the
+  - `checkable` makes a `FilledButton`, an `OutlinedButton` or an `ElevatedButton` a toggle
+    button, the
     original's `isSelected`, with `checked` as its value; a click selects it, as with every
     checkable button of Qt, where the original leaves that to the app. A toggle button has
     colors of its own, also while it is not selected, and the selected one has the shape
@@ -129,7 +138,8 @@ Column {
     whatever `Theme.visualDensity` and `Theme.tapTargetSize` are: a button is at least 48
     high also on the desktop.
   - The colors: the disabled fill is `onSurface` at 10 %, and a disabled `TextButton` has
-    it too; a `FilledButton` has no shadow under a mouse; an `OutlinedButton` has its label
+    it too; a `FilledButton` has no shadow under a mouse; an `ElevatedButton` has the
+    elevation 1 there as at rest; an `OutlinedButton` has its label
     in `onSurfaceVariant` and its outline in `outlineVariant` in every state, 1, 1, 1, 2 or
     3 wide by the size. The properties for colors hold as with Material 3.
   - Which buttons inside other components follow the theme: the buttons of a
@@ -137,8 +147,10 @@ Column {
     a `SegmentedButton` and the buttons of the toolbars of a text selection stay Material 3,
     as the original keeps them.
 - **The toggle button of Material 3 Expressive** is a checkable `FilledButton` (also
-  `tonal`) or `OutlinedButton` under `Theme.Material3Expressive`, the original's `isSelected`
-  (`button_style_button.dart:176`, `filled_button.dart:553-577`, `outlined_button.dart:478`),
+  `tonal`), `OutlinedButton` or `ElevatedButton` under `Theme.Material3Expressive`, the
+  original's `isSelected`
+  (`button_style_button.dart:176`, `filled_button.dart:553-577`, `outlined_button.dart:478`,
+  `elevated_button.dart:524`),
   and no component of its own. Compose Material 3 has it as one, `ToggleButton` with
   `ElevatedToggleButton`, `FilledTonalToggleButton` and `OutlinedToggleButton`
   (`ToggleButton.kt:157, 275, 362, 447`), but it is the same thing in Material's terms: it has
@@ -151,21 +163,24 @@ Column {
   and its selected shape; the colors are `surfaceContainer` and `onSurfaceVariant`, checked
   `primary` and `onPrimary`, tonal `secondaryContainer` and `onSecondaryContainer`, checked
   `secondary` and `onSecondary`, outlined none and `onSurfaceVariant` with an outline in
-  `outlineVariant`, checked `inverseSurface` and `inverseOnSurface` without an outline
-  (`ToggleButton.kt:777-796, 1203-1219, 1355-1388`), as in the original. So the original is
+  `outlineVariant`, checked `inverseSurface` and `inverseOnSurface` without an outline,
+  elevated `surfaceContainerLow` and `primary`, checked `primary` and `onPrimary`
+  (`ToggleButton.kt:777-796, 1017-1035, 1203-1219, 1355-1388`), as in the original. So the original is
   its origin ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)),
   and where the two differ the original's holds: the shape goes to the next over 200 ms
   along a curve, where Compose moves it by the fast spatial spring (`ToggleButton.kt:176,
   1699-1720`); a disabled button has its label in `onSurface` at 38 %, Compose's in
   `onSurfaceVariant` at 38 % (`ToggleButton.kt:787-789`); a filled or tonal button has no
-  shadow under a mouse, Compose's has that of level 1 (`ToggleButton.kt:680-684`); the button
+  shadow under a mouse, Compose's has that of level 1 (`ToggleButton.kt:680-684`); an elevated
+  button keeps the elevation 1 there, where Compose's has 3 (`ToggleButton.kt:1005`,
+  `tokens/ElevatedButtonTokens.kt:52-53`); the button
   is at least 64 wide, Compose's has no least width (`ToggleButton.kt:202`); the outline
   fades over 200 ms, where Compose moves its width by the fast spatial spring and its color by
   the default effects spring (`ToggleButton.kt:1723-1751`); and it is a button that is
   selected, where Compose's has the role of a check box (`ToggleButton.kt:191`). The original
   also has the square variant, whose selected shape is round, which Compose's defaults do not
-  have. Compose's elevated toggle button is the original's `ElevatedButton` with
-  `isSelected`, which the style does not have in either level. A connected
+  have. Compose's `ElevatedToggleButton` is the original's `ElevatedButton` with
+  `isSelected`, here a checkable `ElevatedButton`. A connected
   `MaterialButtonGroup` gives its buttons the shapes of Compose's connected group and moves
   them as Compose does: see [Button group](#button-group).
 - **IconButton with Material 3 Expressive:** under `Theme.styleVariant:

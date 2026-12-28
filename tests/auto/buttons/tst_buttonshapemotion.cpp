@@ -54,7 +54,7 @@ private slots:
 
 namespace {
 
-enum Kind { Filled, Tonal, Text, Outlined };
+enum Kind { Filled, Tonal, Text, Outlined, Elevated };
 enum Op { Press, Release, Select, Deselect, Wait };
 
 struct Case
@@ -138,6 +138,10 @@ const Case caseRows[] = {
         { "tonal button", Tonal, ButtonSizeVariant::Small, ButtonShapeVariant::Round, -1, 40.0,
           20.0 },
         { "outlined button, selected", Outlined, ButtonSizeVariant::Small,
+          ButtonShapeVariant::Round, 0, 40.0, 20.0 },
+        { "elevated button", Elevated, ButtonSizeVariant::Small, ButtonShapeVariant::Round, -1,
+          40.0, 20.0 },
+        { "elevated button, selected", Elevated, ButtonSizeVariant::Small,
           ButtonShapeVariant::Round, 0, 40.0, 20.0 },
         // shape_reference: cases end
 };
@@ -409,6 +413,27 @@ const Step stepRows[] = {
         { "outlined button, selected", Wait, 50, 8.16175889968872, 8.0 },
         { "outlined button, selected", Wait, 50, 8.0, 8.0 },
         { "outlined button, selected", Wait, 50, 8.0, 8.0 },
+        { "elevated button", Press, 0, 20.0, 8.0 },
+        { "elevated button", Wait, 50, 17.15616750717163, 8.0 },
+        { "elevated button", Wait, 50, 10.69303423166275, 8.0 },
+        { "elevated button", Release, 0, 10.69303423166275, 20.0 },
+        { "elevated button", Wait, 50, 12.898655203465985, 20.0 },
+        { "elevated button", Wait, 50, 17.911335216079532, 20.0 },
+        { "elevated button", Wait, 50, 19.623628864468294, 20.0 },
+        { "elevated button", Wait, 50, 20.0, 20.0 },
+        { "elevated button", Wait, 50, 20.0, 20.0 },
+        { "elevated button, selected", Select, 0, 20.0, 12.0 },
+        { "elevated button, selected", Wait, 50, 18.104111671447754, 12.0 },
+        { "elevated button, selected", Wait, 50, 13.795356154441833, 12.0 },
+        { "elevated button, selected", Wait, 50, 12.323517799377441, 12.0 },
+        { "elevated button, selected", Wait, 50, 12.0, 12.0 },
+        { "elevated button, selected", Wait, 50, 12.0, 12.0 },
+        { "elevated button, selected", Press, 0, 12.0, 8.0 },
+        { "elevated button, selected", Wait, 50, 11.052055835723877, 8.0 },
+        { "elevated button, selected", Wait, 50, 8.897678077220917, 8.0 },
+        { "elevated button, selected", Wait, 50, 8.16175889968872, 8.0 },
+        { "elevated button, selected", Wait, 50, 8.0, 8.0 },
+        { "elevated button, selected", Wait, 50, 8.0, 8.0 },
         // shape_reference: steps end
 };
 
@@ -469,6 +494,8 @@ const char *typeOf(Kind kind)
         return "FilledButton { tonal: true; ";
     case Text:
         return "TextButton { ";
+    case Elevated:
+        return "ElevatedButton { ";
     case Outlined:
         break;
     }
@@ -535,8 +562,9 @@ void tst_ButtonShapeMotion::initTestCase()
     QTest::qWait(50);
 }
 
-// ButtonStyle.shape of the Expressive defaults for a state, the same in all four files
+// ButtonStyle.shape of the Expressive defaults for a state, the same in all five files
 // (generated/text_button_defaults_m3e.g.dart:167-215,
+// generated/elevated_button_defaults_m3e.g.dart:247-322,
 // generated/filled_button_defaults_m3e.g.dart:247-323): pressed first, then selected, then rest
 void tst_ButtonShapeMotion::shapes()
 {
@@ -725,6 +753,7 @@ void tst_ButtonShapeMotion::nothingAtRest_data()
         QTest::addRow("FilledButton, selected, %s", level)
                 << QByteArray("FilledButton { checkable: true; checked: true;") << expressive;
         QTest::addRow("OutlinedButton, %s", level) << QByteArray("OutlinedButton {") << expressive;
+        QTest::addRow("ElevatedButton, %s", level) << QByteArray("ElevatedButton {") << expressive;
     }
 }
 
@@ -764,6 +793,7 @@ void tst_ButtonShapeMotion::materialThreeDoesNotMove_data()
             << QByteArray("FilledButton { sizeVariant: ButtonSizeVariant.Large;"
                           " shapeVariant: ButtonShapeVariant.Square;");
     QTest::newRow("OutlinedButton") << QByteArray("OutlinedButton { checkable: true;");
+    QTest::newRow("ElevatedButton") << QByteArray("ElevatedButton { checkable: true;");
 }
 
 // With Theme.Material3 a button is a stadium in every state, pressed and selected too
@@ -931,6 +961,11 @@ void tst_ButtonShapeMotion::iconButton_data()
     QTest::addColumn<int>("width");
     int index = 0;
     for (const Case &row : caseRows) {
+        // no kind of the icon button has an elevation
+        if (row.kind == Elevated) {
+            ++index;
+            continue;
+        }
         QTest::addRow("%s", row.name) << index << row.size
                                       << int(IconButtonWidthVariant::Standard);
         QTest::addRow("%s, wide", row.name) << index << row.size

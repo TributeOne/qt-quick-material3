@@ -114,14 +114,15 @@ void tst_ButtonGroupAccessible::toggleButtonsOfAConnectedGroup()
             "Theme.styleVariant: Theme.Material3Expressive\n"
             "FilledButton { text: \"Bold\"; checkable: true; checked: true }\n"
             "FilledButton { text: \"Italic\"; checkable: true }\n"
-            "OutlinedButton { text: \"Underlined\"; checkable: true } }");
+            "OutlinedButton { text: \"Underlined\"; checkable: true }\n"
+            "ElevatedButton { text: \"Struck\"; checkable: true } }");
     QVERIFY(item);
     QMetaObject::invokeMethod(item.get(), "forceLayout");
     const QList<QQuickItem *> buttons = item->childItems();
-    QCOMPARE(buttons.size(), 3);
+    QCOMPARE(buttons.size(), 4);
     const QStringList names { QStringLiteral("Bold"), QStringLiteral("Italic"),
-                              QStringLiteral("Underlined") };
-    for (int i = 0; i < 3; ++i) {
+                              QStringLiteral("Underlined"), QStringLiteral("Struck") };
+    for (int i = 0; i < 4; ++i) {
         QAccessibleInterface *interface = interfaceOf(buttons.at(i));
         QVERIFY(interface);
         QCOMPARE(interface->role(), QAccessible::Button);

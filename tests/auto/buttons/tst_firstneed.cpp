@@ -84,6 +84,9 @@ void tst_FirstNeed::nothingAtRest_data()
                                   << false;
     QTest::newRow("OutlinedButton")
             << QByteArray("OutlinedButton { text: \"Label\" }") << true << false;
+    // the elevation 1 at rest (generated/elevated_button_defaults_m3.g.dart:80)
+    QTest::newRow("ElevatedButton")
+            << QByteArray("ElevatedButton { text: \"Label\" }") << false << true;
     QTest::newRow("IconButton") << QByteArray("IconButton { icon.name: \"add\" }") << false
                                 << false;
     QTest::newRow("IconButton, outlined")
@@ -114,6 +117,7 @@ void tst_FirstNeed::first_data()
     const std::pair<const char *, QByteArray> buttons[] = {
         { "FilledButton", "FilledButton { text: \"Label\" }" },
         { "OutlinedButton", "OutlinedButton { text: \"Label\" }" },
+        { "ElevatedButton", "ElevatedButton { text: \"Label\" }" },
         // the press has a color of its own
         { "IconButton, outlined",
           "IconButton { icon.name: \"add\"; variant: IconButton.Outlined }" },

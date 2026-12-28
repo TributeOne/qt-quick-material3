@@ -177,7 +177,7 @@ apart from the pictures, by `tools/animated_icons`.
 
 ## Buttons
 
-### text_button, filled_button, filled_tonal_button, outlined_button
+### text_button, filled_button, filled_tonal_button, outlined_button, elevated_button
 
 Per component: `label` (states `enabled`, `hovered`, `focused`, `pressed-0150`,
 `disabled`; light and dark), `icon` (the `.icon` constructor; `enabled`,
@@ -203,16 +203,22 @@ On `macos` the compact density takes 8 px off the height and 8 px off the
 minimum width, and nothing pads the tap target
 (`button_style_button.dart:610-617`).
 
+The elevated button measures as the filled one. Its elevation is 1, 3 while
+hovered and 0 while disabled
+(`generated/elevated_button_defaults_m3.g.dart:66-81`); the shadow lies outside
+of `container`.
+
 The package also carries Material 3 Expressive defaults for these buttons
 (`generated/*_defaults_m3e.g.dart`, chosen in `filled_button.dart:553-556`,
-`text_button.dart:490-492` and `outlined_button.dart:467-469`). They are off by
+`text_button.dart:490-492`, `outlined_button.dart:467-469` and
+`elevated_button.dart:512-528`). They are off by
 default. The scenes below switch them on, and no other scene uses them.
 
 #### Material 3 Expressive: expressive_label, expressive_sizes, expressive_icon, expressive_square, expressive_selected
 
 Per component, the button below its component theme of the variant
 `StyleVariant.material3Expressive` (`FilledButtonTheme` for both filled buttons,
-`TextButtonTheme`, `OutlinedButtonTheme`), which is all that differs from the
+`TextButtonTheme`, `OutlinedButtonTheme`, `ElevatedButtonTheme`), which is all that differs from the
 scenes above; the size and the shape are `ButtonStyle.sizeVariant` and
 `shapeVariant` of the button's own style (`button_style.dart:496, 521`).
 
@@ -230,7 +236,7 @@ in `expressive_icon` also `icon_<size>`, for `xsmall`, `small`, `medium`, `large
 and `xlarge`.
 
 The lines below are those of `generated/filled_button_defaults_m3e.g.dart`; the
-other three files have the same values in their own lines.
+other four files have the same values in their own lines.
 
 | Measured, by size | xsmall | small | medium | large | xlarge |
 |---|---|---|---|---|---|
@@ -264,11 +270,14 @@ other three files have the same values in their own lines.
   (lines 159-171). The outlined button's label is `onSurfaceVariant` and its
   side `outlineVariant` in every state, focused and disabled too
   (`generated/outlined_button_defaults_m3e.g.dart:74-113, 199-239`), 1 wide up
-  to medium, 2 for large and 3 for xlarge (lines 204-210).
+  to medium, 2 for large and 3 for xlarge (lines 204-210). The elevated button
+  has the elevation 1 in every state but disabled
+  (`generated/elevated_button_defaults_m3e.g.dart:159-171`).
 - The toggle button (`expressive_selected`): not selected, the filled button
   is `surfaceContainer` with `onSurfaceVariant` (lines 65, 98), the tonal one
-  as the plain one, the outlined one as the plain one; selected, `primary` with
-  `onPrimary`, tonal `secondary` with `onSecondary`
+  as the plain one, the outlined and the elevated one too; selected, `primary`
+  with `onPrimary`, the elevated one too
+  (`generated/elevated_button_defaults_m3e.g.dart:62, 86`), tonal `secondary` with `onSecondary`
   (`generated/filled_tonal_button_defaults_m3e.g.dart:62, 86`), outlined
   `inverseSurface` with `onInverseSurface` and no side
   (`generated/outlined_button_defaults_m3e.g.dart:64-66, 89, 201-203`), each a

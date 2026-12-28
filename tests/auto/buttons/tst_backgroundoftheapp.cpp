@@ -56,6 +56,7 @@ void tst_BackgroundOfTheApp::onlyTheAppsBackground_data()
         QTest::addRow("TextButton, %s", level) << QByteArray("TextButton") << expressive;
         QTest::addRow("FilledButton, %s", level) << QByteArray("FilledButton") << expressive;
         QTest::addRow("OutlinedButton, %s", level) << QByteArray("OutlinedButton") << expressive;
+        QTest::addRow("ElevatedButton, %s", level) << QByteArray("ElevatedButton") << expressive;
     }
 }
 

@@ -9,9 +9,9 @@
 import QtQuick
 import Material3
 
-// What a FilledButton or an OutlinedButton of Material 3 Expressive that is checkable tells
-// assistive technology, and nothing an app uses: a ButtonContainer makes it when its button
-// is first such a toggle button (ButtonContainer.needsToggle).
+// What a FilledButton, an OutlinedButton or an ElevatedButton of Material 3 Expressive that is
+// checkable tells assistive technology, and nothing an app uses: a ButtonContainer makes it
+// when its button is first such a toggle button (ButtonContainer.needsToggle).
 //
 // The source's toggle button is a button that is selected or not (Semantics(button: true,
 // selected: isSelected), button_style_button.dart:619-623), not a check box, which Qt Quick

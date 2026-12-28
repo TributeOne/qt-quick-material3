@@ -90,6 +90,7 @@ static const std::pair<const char *, const char *> controls[] = {
     { "TextButton", "TextButton { text: \"Text\" }" },
     { "FilledButton", "FilledButton { text: \"Text\" }" },
     { "OutlinedButton", "OutlinedButton { text: \"Text\" }" },
+    { "ElevatedButton", "ElevatedButton { text: \"Text\" }" },
     { "IconButton", "IconButton { icon.name: \"add\" }" },
     { "PopupMenuButton", "PopupMenuButton { }" },
     { "ListTile", "ListTile { width: 300; title: \"Text\" }" },

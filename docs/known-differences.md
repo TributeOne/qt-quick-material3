@@ -140,17 +140,18 @@ Each is stated where the code is, with its sources; the file is named here.
   (`iconButtonWidth`, `sizeVariant`, `shapeVariant`), not of an `IconButtonTheme` around it,
   so a component that holds icon buttons has them in the default size: the source's
   theme could give them another one.
-- **A checkable `FilledButton` or `OutlinedButton`** is selected by a click, as every
+- **A checkable `FilledButton`, `OutlinedButton` or `ElevatedButton`** is selected by a
+  click, as every
   checkable button of Qt; the source's toggle button is selected by its app only. With
   `Theme.Material3Expressive` iOS is told that it is selected, the other platforms that it
   is checked. With `Theme.Material3`, and a checkable `TextButton` in both levels, it is what
   Qt Quick Controls makes of it, a check box for assistive technology when it is made
   checkable: the source's Material 3 buttons have no toggle form to see, and its
   `TextButton` cannot be a toggle button.
-- **The toggle button of Material 3 Expressive is the original's**, a checkable `FilledButton`
-  or `OutlinedButton`, also where Compose Material 3, which has it as a component of its own,
+- **The toggle button of Material 3 Expressive is the original's**, a checkable `FilledButton`,
+  `OutlinedButton` or `ElevatedButton`, also where Compose Material 3, which has it as a component of its own,
   does otherwise: its shape goes to the next over 200 ms and not by a spring, its disabled
-  label is `onSurface` and not `onSurfaceVariant`, it has no shadow under a mouse, it is at
+  label is `onSurface` and not `onSurfaceVariant`, it has no more shadow under a mouse than at rest, it is at
   least 64 wide, and it is a button that is selected, not a check box. See "The toggle button
   of Material 3 Expressive" under [Components](components.md#components).
 - **`MaterialButtonGroup`** is from Compose Material 3; what is otherwise than there is under
@@ -259,6 +260,12 @@ Each is stated where the code is, with its sources; the file is named here.
   is disabled, as in the source. That the app gave one is seen by its difference from the
   default, so with Material 3 Expressive an app that assigns the default's own color has
   the disabled fill of the defaults.
+- **The fill of a button that is disabled:** the source keeps an opaque fill until the
+  elevation is 0 and shows the translucent one then. An `ElevatedButton` does the same. A
+  `FilledButton`, which has an elevation under a mouse only, changes its fill at once. In the
+  source anything that builds the button anew during these 200 ms ends the wait and shows the
+  fill of that moment; here only another fill does (another theme or level, another color of
+  the app).
 - **CheckBox:** a mouse's hover shows on every platform. On ios and android the source
   shows it only after a key was pressed (or with a mouse connected from the start): its
   focus highlight mode, which the style does not have (`src/material3/checkbox/CheckBox.qml`).

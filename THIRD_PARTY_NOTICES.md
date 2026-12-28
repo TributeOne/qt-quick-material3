@@ -74,7 +74,8 @@ carry a header saying so:
 - `src/material3/sidesheet/SideSheet.qml` (the slops of its drag, from the framework) and
   `src/material3/sidesheet/sidesheetmotion.h` (the space between the actions, from
   `dialog.dart`); the rest of them comes from material-components-android, below
-- `src/material3/buttons/FloatingActionButton.qml`
+- `src/material3/buttons/ElevatedButton.qml`,
+  `src/material3/buttons/FloatingActionButton.qml`
 - `src/material3/buttons/buttonsizevariant.h`, `src/material3/buttons/buttonshapevariant.h`,
   `src/material3/buttons/iconbuttonwidthvariant.h`,
   `src/material3/buttons/expressivelabelbutton.h`,

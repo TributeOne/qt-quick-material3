@@ -7,7 +7,7 @@ in `src/material3/buttons/`, is tested against: the tables in
 replays on the port's buttons and compares number by number.
 
 The program repeats nothing of the original. It builds the original's `FilledButton` (also
-tonal), `TextButton` and `OutlinedButton` below a component theme of the variant
+tonal), `TextButton`, `OutlinedButton` and `ElevatedButton` below a component theme of the variant
 `StyleVariant.material3Expressive`, presses, releases and selects them, lets time pass with
 the test clock, and after every step reads two shapes from the widgets:
 
@@ -45,7 +45,8 @@ Two tables, each as the rows of an array in C++, between marker lines
     [decision 0034](../../docs/decisions/0034-no-step-at-the-end-of-a-shape.md), and its test
     says so for the three cases it concerns), selected while pressed,
     and a tap that selects;
-  - the text, the tonal and the outlined button, and an outlined toggle button.
+  - the text, the tonal, the outlined and the elevated button, and an outlined and an elevated
+    toggle button.
 - `steps`: for every case its steps in their order, each an event (`Press`, `Release`,
   `Select`, `Deselect`), after which one frame without time is drawn, or time that passes
   (`Wait`, in milliseconds), with the corner radius of the `Material` and that of the ink

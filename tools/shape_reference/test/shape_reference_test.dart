@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Writes the shape that the original's label buttons of Material 3 Expressive show at
-// moments of its motion: a FilledButton, a TextButton and an OutlinedButton under a theme of
-// the variant material3Expressive are pressed, released and selected, time is pumped, and
-// after every step the shape of the button's Material is read, the one its _MaterialInterior
-// animates (material.dart:870-927), with the shape the InkWell clips its ink to
-// (button_style_button.dart:596). Nothing of the original is repeated here: the program only
-// builds the widgets and reads them. The output, build/shape_reference.txt, is the reference
-// the port is tested against (tests/auto/buttons/tst_buttonshapemotion.cpp); see README.md.
+// Writes the shape that the original's label buttons of Material 3 Expressive show at moments
+// of its motion: a FilledButton, a TextButton, an OutlinedButton and an ElevatedButton under
+// a theme of the variant material3Expressive are pressed, released and selected, time is
+// pumped, and after every step the shape of the button's Material is read, the one its
+// _MaterialInterior animates (material.dart:870-927), with the shape the InkWell clips its
+// ink to (button_style_button.dart:596). Nothing of the original is repeated here: the
+// program only builds the widgets and reads them. The output, build/shape_reference.txt, is
+// the reference the port is tested against (tests/auto/buttons/tst_buttonshapemotion.cpp);
+// see README.md.
 //
 // A test file because widgets need the engine's dart:ui, which plain Dart does not have: it
 // is run by `flutter test`.
@@ -17,7 +18,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum Kind { filled, tonal, text, outlined }
+enum Kind { filled, tonal, text, outlined, elevated }
 
 // What a step does before the shape is read: an event, after which one frame without time is
 // pumped, or time that passes
@@ -227,6 +228,19 @@ final List<Case> cases = <Case>[
     selected: false,
     <Step>[select, ...quarters, press, ...quarters],
   ),
+  Case('elevated button', kind: Kind.elevated, <Step>[
+    press,
+    wait(50),
+    wait(50),
+    release,
+    ...quarters,
+  ]),
+  Case(
+    'elevated button, selected',
+    kind: Kind.elevated,
+    selected: false,
+    <Step>[select, ...quarters, press, ...quarters],
+  ),
 ];
 
 // The canvas a shape paints its interior on: what it is asked to draw is the shape as drawn
@@ -308,6 +322,18 @@ Widget button(Case c, bool? selected) {
         child: label,
       ),
     ),
+    Kind.elevated => ElevatedButtonTheme(
+      data: const ElevatedButtonThemeData(
+        variant: StyleVariant.material3Expressive,
+      ),
+      child: ElevatedButton(
+        key: buttonKey,
+        onPressed: onPressed,
+        isSelected: selected,
+        style: style,
+        child: label,
+      ),
+    ),
   };
 }
 
@@ -316,6 +342,7 @@ String kindName(Kind kind) => switch (kind) {
   Kind.tonal => 'Tonal',
   Kind.text => 'Text',
   Kind.outlined => 'Outlined',
+  Kind.elevated => 'Elevated',
 };
 
 String sizeName(ButtonSizeVariant size) => switch (size) {

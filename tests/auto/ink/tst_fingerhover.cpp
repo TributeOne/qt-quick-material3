@@ -167,6 +167,7 @@ void tst_FingerHover::everyControl_data()
     add("TextButton", "TextButton { text: \"Text\"; onClicked: {} }");
     add("FilledButton", "FilledButton { text: \"Text\"; onClicked: {} }");
     add("OutlinedButton", "OutlinedButton { text: \"Text\"; onClicked: {} }");
+    add("ElevatedButton", "ElevatedButton { text: \"Text\"; onClicked: {} }");
     add("IconButton", "IconButton { icon.name: \"add\"; onClicked: {} }");
     add("IconButton with a tooltip",
         "IconButton { icon.name: \"add\"; tooltip: \"Add\"; onClicked: {} }");

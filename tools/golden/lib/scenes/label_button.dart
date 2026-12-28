@@ -1,4 +1,4 @@
-// What the four buttons with a label have in common: a scene with the label
+// What the five buttons with a label have in common: a scene with the label
 // alone in the interactive states, one with a leading icon and one with the
 // icon at the end, and the scenes of their Material 3 Expressive form
 // (`expressive_...`), which a component theme of the variant

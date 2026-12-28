@@ -342,7 +342,7 @@ Label {
   whose `Theme.textScale` is clamped) at 1.34, the labels of `NavigationBar` and the text of a
   `Slider`'s value indicator at 1.3, the text of `MaterialBanner` and its one action beside it
   at 1.5. What follows the scale beyond the text, as in the original: the default paddings and
-  the gap to the icon of `TextButton`, `FilledButton`, `OutlinedButton` and the segments of
+  the gap to the icon of `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton` and the segments of
   `SegmentedButton` (the original's `ButtonStyleButton.scaledPadding`); the padding beside the
   label of a `FilterChip`, 8 that become 4 at 2, and the square of its avatar and its check
   mark, which is as high as its line, as is the room of its delete icon; the paddings to the

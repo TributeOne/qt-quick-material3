@@ -12,13 +12,14 @@ import QtQuick.Templates as T
 import Material3
 
 // The container of a button of the style: its fill, its outline, its shadow and its state
-// layer. Not for apps: a helper of TextButton, FilledButton, OutlinedButton, IconButton and
-// FloatingActionButton, which assign it as their background and give it the colors of their
-// state.
+// layer. Not for apps: a helper of TextButton, FilledButton, OutlinedButton, ElevatedButton,
+// IconButton and FloatingActionButton, which assign it as their background and give it the
+// colors of their state.
 //
 // It is the source's Material (button_style_button.dart:628-641) with the InkWell on it
 // (:583-600):
-// - The fill is the item's color. It changes at once (material.dart:550).
+// - The fill is the item's color. It changes at once (material.dart:550). That of an
+//   ElevatedButton that is disabled waits until the shadow is gone (ElevatedButton.qml).
 // - The shape is a stadium (text_button_defaults_m3.g.dart:103), but for a
 //   FloatingActionButton, whose radius is 16 (fab_defaults_m3.g.dart:55-57). The
 //   corner radii of Rectangle (topLeftRadius, ...) reach the outline, the shadow and the
@@ -61,24 +62,27 @@ import Material3
 //   of its own, is the app's (or that of a control which sets them where it declares its
 //   container), and stays. Nothing moves the shape of such a button, and its state layers
 //   have its corners. Who gives them back resets the four corners and calls retakeShape().
-// - A FilledButton or an OutlinedButton of Material 3 Expressive that is checkable is a
-//   toggle button (toggles). What tells assistive technology so (ButtonToggle) is made when
-//   such a button is first checkable; with Theme.Material3 a checkable button is what Qt
-//   Quick Controls makes of it. An IconButton tells of its selection by itself, in both
-//   levels, and does not set toggles.
+// - A FilledButton, an OutlinedButton or an ElevatedButton of Material 3 Expressive that is
+//   checkable is a toggle button (toggles). What tells assistive technology so
+//   (ButtonToggle) is made when such a button is first checkable; with Theme.Material3 a
+//   checkable button is what Qt Quick Controls makes of it. An IconButton tells of its
+//   selection by itself, in both levels, and does not set toggles.
 // - The control gives the container no id: a delegate with an id is made also where an app
 //   replaces it (Qt Quick Controls defers a delegate only while nothing names it), so the
 //   container watches by itself what it has to follow.
 //
 // Known deviations from the source: when an opaque fill becomes translucent while the
 // elevation falls to 0, the source changes the fill only after the elevation
-// (button_style_button.dart:535-560); here it changes at once. A missing outline fades
-// to transparent at its width, where the source also lets the width shrink. The source moves
-// the shape, the elevation and the side in one tween, which begins anew when any of them
-// changes (flutter: widgets/implicit_animations.dart:394-405); here each has its own way, of
-// the same duration and curve, and a change of one leaves the others on theirs. A change of
-// the level while the button is there shows the shape of the new level at once, where the
-// source's Material goes there over 200 ms.
+// (button_style_button.dart:535-560); here only an ElevatedButton does, and the fill of a
+// FilledButton, which has an elevation under a mouse only, changes at once. A
+// FloatingActionButton keeps the elevation it has at rest when it is disabled, which never
+// falls to 0, so the source has nothing to put off there. A missing outline fades to
+// transparent at its width, where the source also lets the width shrink. The source moves the
+// shape, the elevation and the side in one tween, which begins anew when any of them changes
+// (flutter: widgets/implicit_animations.dart:394-405); here each has its own way, of the same
+// duration and curve, and a change of one leaves the others on theirs. A change of the level
+// while the button is there shows the shape of the new level at once, where the source's
+// Material goes there over 200 ms.
 Rectangle {
     id: root
 

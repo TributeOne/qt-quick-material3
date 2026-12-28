@@ -4,16 +4,15 @@ import QtQuick
 import QtQuick.Layouts
 import Material3
 
-// The buttons: TextButton, FilledButton (also tonal), OutlinedButton, the four variants of
-// IconButton and, at the end, two of FloatingActionButton, with and without an icon. Each row of label buttons has the button with and without an icon,
-// enabled and disabled; the text buttons end with one whose icon stands after the label
-// (iconAlignment); below the outlined ones, one in the error color of the scheme
-// (foregroundColor and sideColor), and a row of label buttons that are toggle buttons: a
-// click checks them. The last row of icon buttons are toggle buttons too, and
-// below them one whose icon turns from play to pause (AnimatedIcon), its shape with it, with
-// a click. The line at the
-// top counts the clicks. The rows wrap when the window is narrower than a row, as on a
-// phone.
+// The buttons: TextButton, FilledButton (also tonal), OutlinedButton, ElevatedButton, the
+// four variants of IconButton and, at the end, two of FloatingActionButton, with and without
+// an icon. Each row of label buttons has the button with and without an icon, enabled and
+// disabled; the text buttons end with one whose icon stands after the label (iconAlignment);
+// below the outlined ones, one in the error color of the scheme (foregroundColor and
+// sideColor), and a row of label buttons that are toggle buttons: a click checks them. The
+// last row of icon buttons are toggle buttons too, and below them one whose icon turns from
+// play to pause (AnimatedIcon), its shape with it, with a click. The line at the top counts
+// the clicks. The rows wrap when the window is narrower than a row, as on a phone.
 //
 // The buttons have their Material 3 Expressive form where the window has that level, which
 // the start page chooses ("Material 3 Expressive"). The three segmented buttons at the top
@@ -366,9 +365,53 @@ Item {
 
             PageText {
                 Layout.topMargin: 8
+                text: qsTr("ElevatedButton")
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: 16
+
+                ElevatedButton {
+                    objectName: "elevatedButton"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
+                    text: qsTr("Label")
+                    onClicked: ++root.clicks
+                }
+
+                ElevatedButton {
+                    objectName: "elevatedButtonDisabled"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
+                    enabled: false
+                    text: qsTr("Label")
+                }
+
+                ElevatedButton {
+                    objectName: "elevatedButtonIcon"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
+                    text: qsTr("Label")
+                    icon.name: "add"
+                    onClicked: ++root.clicks
+                }
+
+                ElevatedButton {
+                    objectName: "elevatedButtonIconDisabled"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
+                    enabled: false
+                    text: qsTr("Label")
+                    icon.name: "add"
+                }
+            }
+
+            PageText {
+                Layout.topMargin: 8
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: qsTr("FilledButton, tonal, OutlinedButton, checkable (toggle buttons)")
+                text: qsTr("FilledButton, tonal, OutlinedButton, ElevatedButton, checkable (toggle buttons)")
             }
 
             Flow {
@@ -396,6 +439,15 @@ Item {
 
                 OutlinedButton {
                     objectName: "outlinedButtonToggle"
+                    sizeVariant: root.sizeVariant
+                    shapeVariant: root.shapeVariant
+                    checkable: true
+                    text: qsTr("Label")
+                    onClicked: ++root.clicks
+                }
+
+                ElevatedButton {
+                    objectName: "elevatedButtonToggle"
                     sizeVariant: root.sizeVariant
                     shapeVariant: root.shapeVariant
                     checkable: true

@@ -47,7 +47,7 @@ import Material3
 //   corners of 8 between the buttons, of 4 while a button is pressed, and a checked button
 //   is full all round (ButtonGroup.kt:196-275). A shape goes to the next by the same
 //   spring. The buttons do not grow unless a child says so (ButtonGroupItem.animateWidth).
-//   The buttons are checkable ones as a rule, FilledButton or OutlinedButton with
+//   The buttons are checkable ones as a rule, FilledButton, OutlinedButton or ElevatedButton with
 //   Theme.Material3Expressive, which then have the colors of a toggle button; that only one
 //   of them is checked is Qt's autoExclusive or ButtonGroup.group.
 // - A group that is given a width shows what fits into it. The rest is in the menu of an

@@ -12,8 +12,8 @@ import QtQuick.Templates as T
 import Material3
 
 // The sizes of a button of the style. Not for apps: a helper of TextButton, FilledButton,
-// OutlinedButton, IconButton and FloatingActionButton, which bind their implicit size, their
-// insets and their paddings to it.
+// OutlinedButton, ElevatedButton, IconButton and FloatingActionButton, which bind their
+// implicit size, their insets and their paddings to it.
 //
 // The source builds a button as tap target > constraints > container > padding > content
 // (button_style_button.dart:624-643, 563-573):
@@ -43,6 +43,7 @@ import Material3
 // of the source have their own (generated/text_button_defaults_m3e.g.dart:221, 224,
 // generated/filled_button_defaults_m3e.g.dart:328, 331,
 // generated/outlined_button_defaults_m3e.g.dart:374, 377,
+// generated/elevated_button_defaults_m3e.g.dart:328, 331,
 // generated/icon_button_defaults_m3e.g.dart:267, 270), where those of Material 3 take
 // the theme's (generated/text_button_defaults_m3.g.dart:109, 112). A FloatingActionButton
 // keeps the theme's tap target in that level (padded). The minimum size and the
@@ -69,14 +70,16 @@ QtObject {
 
     // The source's effectiveTextScale of a button: labelLarge's font size, scaled by
     // Theme.textScale, over 14 (text_button.dart:559-561, filled_button.dart:622-624,
-    // outlined_button.dart:535-536). With an icon the source takes the size of the style's
-    // own textStyle or 14 (text_button.dart:530-533, filled_button.dart:587-590,
-    // outlined_button.dart:508-511); the style has no textStyle, and labelLarge is 14 in
+    // outlined_button.dart:535-536, elevated_button.dart:596-597). With an icon the source
+    // takes the size of the style's own textStyle or 14 (text_button.dart:530-533,
+    // filled_button.dart:587-590, outlined_button.dart:508-511,
+    // elevated_button.dart:559-562); the style has no textStyle, and labelLarge is 14 in
     // every text theme of it (typography.h), so the two are the same.
     readonly property real fontSizeMultiplier: root.control.Theme.textTheme.labelLarge.fontSize * root.control.Theme.textScale / 14
 
     // The gap between the icon and the label: lerpDouble(8, 4, clamp(multiplier, 1, 2) - 1)
-    // (text_button.dart:597-611, filled_button.dart:663-668, outlined_button.dart:572-577)
+    // (text_button.dart:597-611, filled_button.dart:663-668, outlined_button.dart:572-577,
+    // elevated_button.dart:634-639)
     readonly property real iconSpacing: 8 + (4 - 8) * (Math.min(Math.max(root.fontSizeMultiplier, 1), 2) - 1)
 
     // ButtonStyleButton.scaledPadding for one side (button_style_button.dart:316-328): the

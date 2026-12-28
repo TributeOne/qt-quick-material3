@@ -69,6 +69,7 @@ void tst_ButtonsAccessible::roleAndName_data()
     QTest::newRow("filled") << QByteArray("FilledButton { text: \"Save\" }");
     QTest::newRow("tonal") << QByteArray("FilledButton { text: \"Save\"; tonal: true }");
     QTest::newRow("outlined") << QByteArray("OutlinedButton { text: \"Save\" }");
+    QTest::newRow("elevated") << QByteArray("ElevatedButton { text: \"Save\" }");
     // the text of an icon button is its name and nothing else
     QTest::newRow("icon") << QByteArray("IconButton { text: \"Save\"; icon.name: \"add\" }");
 }
@@ -130,10 +131,12 @@ void tst_ButtonsAccessible::toggleLabelButton_data()
     QTest::newRow("filled") << "FilledButton { " + tail;
     QTest::newRow("tonal") << "FilledButton { tonal: true; " + tail;
     QTest::newRow("outlined") << "OutlinedButton { " + tail;
+    QTest::newRow("elevated") << "ElevatedButton { " + tail;
 }
 
-// With Theme.Material3Expressive a FilledButton or an OutlinedButton that is checkable is the
-// source's toggle button, a button that is selected or not (button_style_button.dart:619-623).
+// With Theme.Material3Expressive a FilledButton, an OutlinedButton or an ElevatedButton that
+// is checkable is the source's toggle button, a button that is selected or not
+// (button_style_button.dart:619-623).
 // What tells so is made when the button is first checkable (ButtonToggle.qml), also when that
 // is after the button was made, and when it is no longer checkable it is a plain button again.
 void tst_ButtonsAccessible::toggleLabelButton()
@@ -201,6 +204,7 @@ void tst_ButtonsAccessible::checkableWithMaterialThree_data()
     QTest::newRow("filled") << QByteArray("FilledButton { text: \"Bold\" }");
     QTest::newRow("tonal") << QByteArray("FilledButton { tonal: true; text: \"Bold\" }");
     QTest::newRow("outlined") << QByteArray("OutlinedButton { text: \"Bold\" }");
+    QTest::newRow("elevated") << QByteArray("ElevatedButton { text: \"Bold\" }");
 }
 
 // With Theme.Material3 a checkable label button is what Qt Quick Controls makes of it, as it

@@ -623,6 +623,39 @@
       ]
     },
     {
+      "id": "animated_icon/play_pause",
+      "size": [
+        256,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "animated_icon/translucent",
+      "size": [
+        256,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
       "id": "text_button/label",
       "size": [
         160,

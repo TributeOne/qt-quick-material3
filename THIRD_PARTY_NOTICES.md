@@ -32,6 +32,12 @@ carry a header saying so:
 - `src/material3/icons/icondata.h`, `src/material3/icons/icondata.cpp`,
   `src/material3/icons/icontable.cpp` (generated from its `icons.dart`),
   `src/material3/icons/Icon.qml`
+- `src/material3/animatedicon/AnimatedIcon.qml`, `src/material3/animatedicon/animatedicons.h`,
+  `src/material3/animatedicon/animatediconframe.h`,
+  `src/material3/animatedicon/animatediconframe.cpp`,
+  `src/material3/animatedicon/animatedicondata_p.h`,
+  `src/material3/animatedicon/animatedicondata.cpp` (generated from its
+  `animated_icons/data/play_pause.g.dart`)
 - `src/material3/color/colorscheme.h`, `src/material3/color/colorscheme.cpp`,
   `src/material3/color/elevationoverlay.h`, `src/material3/color/elevationoverlay.cpp`,
   `tools/color_reference/bin/color_reference.dart`

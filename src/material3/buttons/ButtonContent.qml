@@ -115,7 +115,8 @@ Item {
 
     readonly property bool hasLabel: root.text !== ""
     readonly property bool hasLabelIcon: !root.hasLabel && root.labelIconName !== ""
-    readonly property bool hasIcon: root.iconName !== ""
+    // An IconButton with an AnimatedIcon says so without a name
+    property bool hasIcon: root.iconName !== ""
     // The side of the icon: the start of the row, or its end, as the layout has them
     readonly property bool iconOnRight: root.mirrored !== root.iconAtEnd
     readonly property real gap: (root.hasLabel || root.hasLabelIcon) && root.hasIcon ? root.spacing : 0

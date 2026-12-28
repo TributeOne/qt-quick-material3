@@ -50,7 +50,9 @@ struct ButtonShape
     // - a rounded rectangle to a stadium: its radius, and 1 - t of it (SB:48-54)
     // - from between to a stadium: what it has of the rectangle goes (SB:349-355)
     // - from between to a rounded rectangle: what it lacks of a rectangle comes, and the
-    //   radius it has stays, whatever the radius of that rectangle (SB:357-362)
+    //   radius it has stays (SB:357-362) where that rectangle has the same. Where it has
+    //   another one the source keeps the radius too and steps to the new one at the end;
+    //   here the drawn corner goes straight to it, on purpose (docs/decisions/0034)
     static ButtonShape lerp(const ButtonShape &a, const ButtonShape &b, double t);
 
     // The corner radius the shape is drawn with in a box whose shorter side is shortestSide:
@@ -75,9 +77,9 @@ struct ButtonShape
 //   Curves.fastOutSlowIn (M:544), which is Easings.legacy
 // - from the shape that is shown at that moment, which may lie between two (IA:394-405):
 //   there is no velocity, the way begins anew
-// - the ends are themselves, at 0 and from 200 ms on (TW:362-368). A way from between to a
-//   rounded rectangle of another radius therefore ends with a step: until its last moment
-//   the radius is the one the way began with (see ButtonShape::lerp).
+// - the ends are themselves, at 0 and from 200 ms on (TW:362-368). No way ends with a step:
+//   where the source's does, from between to a rounded rectangle of another radius, this one
+//   differs from it (see ButtonShape::lerp).
 // - the same shape again changes nothing (IA:428-431)
 //
 // What the source's Material moves in the same tween, the elevation and the side, moves here

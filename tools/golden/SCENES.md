@@ -166,6 +166,15 @@ the fit follows less closely.
 light and dark. `icon/sizes`: one icon at 18, 24, 36 and 48. An icon part is
 the box of the glyph, a square of the icon's size.
 
+### animated_icon
+
+`animated_icon/play_pause` (light and dark): `AnimatedIcons.play_pause` at 32
+and the progress 0, 0.25, 0.5, 0.75 and 1, in the color of the theme's icons;
+`animated_icon/translucent`: the same in black at 38 %, where the third of its
+three paths shows over the middle of the triangle at 0. An icon part is the
+box of the icon, `progress_<percent>`. The numbers of the paths are compared
+apart from the pictures, by `tools/animated_icons`.
+
 ## Buttons
 
 ### text_button, filled_button, filled_tonal_button, outlined_button

@@ -7,7 +7,7 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `FilterChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `FilterChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -238,6 +238,56 @@ Column {
     shapes and the colors; an `implicitWidth` the app gives a button holds in both levels,
     so a strip is as wide in one as in the other; a button with another `sizeVariant` or `iconButtonWidth` is the
     app's and measures what the level gives it.
+- **AnimatedIcon:** an icon that turns into another one, at a `progress` from 0 to 1, which is
+  kept within these; `icon` is a value of `AnimatedIcons`. Of the original's fourteen there is
+  `AnimatedIcons.PlayPause`, the triangle at 0 and the two bars at 1. `size` is 24 and `color`
+  that of an `Icon`. An `IconButton` takes one as its `animatedIcon`, in the place of
+  `icon.name`: it is drawn in the button's color, also while that fades and while the button is
+  disabled, in its `iconSize`, where the named icon would be. A button for play and pause:
+
+  ```qml
+  IconButton {
+      id: button
+
+      property bool playing: false
+
+      Theme.styleVariant: Theme.Material3Expressive
+      variant: IconButton.Filled
+      sizeVariant: ButtonSizeVariant.Medium
+      shapeVariant: button.playing ? ButtonShapeVariant.Square : ButtonShapeVariant.Round
+      text: button.playing ? qsTr("Pause") : qsTr("Play")
+      onClicked: button.playing = !button.playing
+
+      animatedIcon: AnimatedIcon {
+          icon: AnimatedIcons.PlayPause
+          progress: button.playing ? 1 : 0
+
+          Behavior on progress {
+              NumberAnimation {
+                  duration: Durations.short4
+                  easing.type: Easing.BezierSpline
+                  easing.bezierCurve: Easings.legacy
+              }
+          }
+      }
+  }
+  ```
+
+  The button takes the item over: its `parent`, `x` and `y` are the button's to set, and taken
+  out of the button it has no parent. An icon is for one button; given to a second one it moves
+  there, and the first shows none until its `animatedIcon` is set anew. An `IconButton` without
+  one takes about half a percent more work to make than before there was one; its file names the
+  type, so every app with an `IconButton` loads `QtQuick.Shapes`.
+
+  The icon moves nothing by itself and draws nothing anew while the progress stands still. The
+  original names no time and no curve for it: its `progress` is an animation of the app's, and
+  the example in its documentation lets one run to and fro in 2 s without a curve, to show it.
+  The 200 ms and the curve above are those with which the button's shape changes, so that both
+  move as one; they are this project's choice for the example. A change of mind on the way turns
+  round where the icon is, and a `NumberAnimation` takes its whole time for the way back, where
+  `reverse()` of the original's controller takes the share of it that is left. The icon tells
+  assistive technology nothing: the button's `text` says what a click does. Its two ends are the
+  signs `play_arrow` and `pause` of `Icon`, to a sixtieth of a pixel at the size 24.
 - **FloatingActionButton with Material 3 Expressive:** the original then builds the button
   on its `ButtonStyleButton` with Expressive defaults (origin: `material_ui`,
   `generated/fab_defaults_m3e.g.dart`). The extended button's padding is 16 at both ends,

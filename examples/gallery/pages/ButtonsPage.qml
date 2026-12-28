@@ -9,7 +9,9 @@ import Material3
 // enabled and disabled; the text buttons end with one whose icon stands after the label
 // (iconAlignment); below the outlined ones, one in the error color of the scheme
 // (foregroundColor and sideColor), and a row of label buttons that are toggle buttons: a
-// click checks them. The last row of icon buttons are toggle buttons too. The line at the
+// click checks them. The last row of icon buttons are toggle buttons too, and
+// below them one whose icon turns from play to pause (AnimatedIcon), its shape with it, with
+// a click. The line at the
 // top counts the clicks. The rows wrap when the window is narrower than a row, as on a
 // phone.
 //
@@ -433,6 +435,42 @@ Item {
             IconRow {
                 objectName: "iconButtonToggle"
                 checkable: true
+            }
+
+            PageText {
+                Layout.topMargin: 8
+                text: qsTr("IconButton with an AnimatedIcon")
+            }
+
+            IconButton {
+                id: playButton
+
+                property bool playing: false
+
+                objectName: "playButton"
+                variant: IconButton.Filled
+                sizeVariant: root.sizeVariant
+                iconButtonWidth: root.iconButtonWidth
+                shapeVariant: playButton.playing ? ButtonShapeVariant.Square : ButtonShapeVariant.Round
+                text: playButton.playing ? qsTr("Pause") : qsTr("Play")
+                onClicked: {
+                    playButton.playing = !playButton.playing;
+                    ++root.clicks;
+                }
+
+                animatedIcon: AnimatedIcon {
+                    icon: AnimatedIcons.PlayPause
+                    progress: playButton.playing ? 1 : 0
+
+                    // the time and the curve of the button's shape
+                    Behavior on progress {
+                        NumberAnimation {
+                            duration: Durations.short4
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Easings.legacy
+                        }
+                    }
+                }
             }
 
             PageText {

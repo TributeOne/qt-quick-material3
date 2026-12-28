@@ -128,6 +128,14 @@ Each is stated where the code is, with its sources; the file is named here.
 - **The outline of an outlined `IconButton` of Material 3 Expressive** that is selected or
   deselected comes and goes by its color, at its full width, as that of an `OutlinedButton`
   does.
+- **The shape of a button of Material 3 Expressive that is interrupted on its way** goes on
+  without a step, on purpose. A tap shorter than 200 ms that makes a round button square, by
+  `shapeVariant` or by selecting it, or a press while the shape is changing, ends in the source
+  with corners that jump by 4 in the default and the medium size
+  (`painting/stadium_border.dart:357-362` of the framework); here they go straight to the new
+  radius, in the same time and by the same curve
+  ([decision 0034](decisions/0034-no-step-at-the-end-of-a-shape.md),
+  `src/material3/buttons/buttonshapemotion.h`).
 - **The width of an `IconButton` and its size and shape** are properties of the button
   (`iconButtonWidth`, `sizeVariant`, `shapeVariant`), not of an `IconButtonTheme` around it,
   so a component that holds icon buttons has them in the default size: the source's
@@ -382,6 +390,15 @@ Each is stated where the code is, with its sources; the file is named here.
 - **RefreshIndicator:** over a plain `Flickable` the pull is the way of the content, half of the
   finger's, also on Android. Without `noSpinner`, `adaptive` and `triggerMode`
   (`src/material3/refreshindicator/RefreshIndicator.qml`).
+- **AnimatedIcon:** takes the color and the size of an `IconButton` it is the `animatedIcon` of;
+  in other places, a `ListTile` or a `FilterChip` for example, it has its own until the app
+  gives it others, where the original's takes them from the icon theme around it. In an
+  `IconButton` the original's icon is any widget, here a name or an `AnimatedIcon`, and that is
+  an item, which is in one place: given to a second button it moves there. Without
+  `textDirection`: the direction is the layout's. The original's icon is made of paths that lie
+  over each other, so a translucent color, a disabled button's among them, is darker across
+  the middle of the triangle, there as here. The edges are those of Qt's renderer for curves,
+  which gets the straight ones as lines, with six digits behind the point.
 - **LoadingIndicator:** without `indeterminate: true` it shows the value 0, a circle, as Qt's
   `ProgressBar` has a value; the original's indicator without arguments is indeterminate. An
   indicator that is hidden stands still and goes on from where it stood when it is seen

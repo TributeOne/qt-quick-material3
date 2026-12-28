@@ -88,7 +88,7 @@ gallery links the other project; the style and its tests never do.
 
 ### Checks against the source
 
-Three tests compare what was ported with the source itself and need it on the machine:
+Four tests compare what was ported with the source itself and need it on the machine:
 the archive named in `cmake/SourcePin.cmake`, unpacked. Without `MATERIAL3_SOURCE_DIR`
 CTest reports them as skipped.
 
@@ -96,11 +96,13 @@ CTest reports them as skipped.
 ~/Qt/6.11.3/macos/bin/qt-cmake -S . -B build-macos -G Ninja -DCMAKE_BUILD_TYPE=Debug \
   -DMATERIAL3_SOURCE_DIR=<directory of the unpacked material_ui>
 cmake --build build-macos
-ctest --test-dir build-macos -R 'icons/table|icons/drawings|tokens/source' --output-on-failure
+ctest --test-dir build-macos -R 'icons/table|icons/drawings|animatedicon/data|tokens/source' --output-on-failure
 ```
 
 - `icons/table`: the table of icon names is what `tools/icons/gen_icons.py` writes from
   the source's `icons.dart` and the lists of the icon fonts.
+- `animatedicon/data`: the data of the animated icons is what
+  `tools/animated_icons/gen_animated_icons.py` writes from the source's.
 - `icons/drawings`: every icon is measured against the original's drawing, and the result
   is what the lists in `tools/icons` say (`tools/icons/check_drawings.py`). Besides the
   source it needs the icon font of the Flutter SDK, which is not in this repository, named
@@ -121,7 +123,7 @@ ctest --test-dir build-macos -R 'icons/table|icons/drawings|tokens/source' --out
 | `src/material3` | The QML module `Material3`, made of parts: one directory each (`theme`, `controls`, ...) |
 | `tests/auto` | The automated tests, one directory per part |
 | `examples/gallery` | The gallery app: one page per subject in `pages/` |
-| `tools` | Tools that compare this port with the original: reference data (`color_reference`, `token_reference`, `spring_reference`, `shape_reference`, `polygon_reference`, `icons`), reference images (`golden`), the image comparison (`compare`), the counter gallery built from the original (`gallery_reference`) and the comparison of motion with Compose Material 3, step by step (`compose_reference`); and the check that the table of Material 3 Expressive answers for every part (`expressive_coverage`) |
+| `tools` | Tools that compare this port with the original: reference data (`color_reference`, `token_reference`, `spring_reference`, `shape_reference`, `polygon_reference`, `icons`, `animated_icons`), reference images (`golden`), the image comparison (`compare`), the counter gallery built from the original (`gallery_reference`) and the comparison of motion with Compose Material 3, step by step (`compose_reference`); and the check that the table of Material 3 Expressive answers for every part (`expressive_coverage`) |
 | `cmake/SourcePin.cmake` | The versions of the sources this project is ported from |
 | `third_party` | Copies of other projects' code, each with its license: the color library |
 | `docs/decisions` | Why things are the way they are |

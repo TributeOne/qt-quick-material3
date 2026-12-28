@@ -41,7 +41,9 @@ Two tables, each as the rows of an array in C++, between marker lines
   - the five sizes, round and square, pressed and released;
   - the toggle button: selected and deselected, round and square, deselected on the way,
     pressed while selected, pressed on the way to the selected shape (the corner of the way
-    stays until the last moment and then steps to the pressed one), selected while pressed,
+    stays until the last moment and then steps to the pressed one; the port smooths that,
+    [decision 0034](../../docs/decisions/0034-no-step-at-the-end-of-a-shape.md), and its test
+    says so for the three cases it concerns), selected while pressed,
     and a tap that selects;
   - the text, the tonal and the outlined button, and an outlined toggle button.
 - `steps`: for every case its steps in their order, each an event (`Press`, `Release`,

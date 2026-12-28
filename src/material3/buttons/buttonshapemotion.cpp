@@ -57,8 +57,19 @@ ButtonShape ButtonShape::lerp(const ButtonShape &a, const ButtonShape &b, double
         case Between:
             break;
         }
-        // SB:357-362
-        return { Between, a.radius, a.rectilinearity + (1.0 - a.rectilinearity) * t };
+        {
+            const double rectilinearity = a.rectilinearity + (1.0 - a.rectilinearity) * t;
+            if (a.radius == b.radius)
+                return { Between, a.radius, rectilinearity }; // SB:357-362
+            // Not the source's, which keeps a.radius (docs/decisions/0034): the radius that
+            // puts radiusIn() on the straight line from a to b, whatever the box. That line is
+            // (1 - t) * (a.radius * r + half * (1 - r)) + t * b.radius with r the
+            // rectilinearity of a, and its part with half is the one the source's
+            // rectilinearity gives already.
+            const double radius = ((1.0 - t) * a.rectilinearity * a.radius + t * b.radius)
+                    / rectilinearity;
+            return { Between, radius, rectilinearity };
+        }
     case Between:
         break;
     }

@@ -281,6 +281,7 @@ The existing parts:
 | `elevation` | The singleton `Elevations` |
 | `state` | The singleton `StateLayers` |
 | `icons` | `Icon`, the table of icon names and the icon fonts |
+| `animatedicon` | The extra type `AnimatedIcon`, an icon that turns into another one as its `progress` goes from 0 to 1, and `AnimatedIcons`, the names of those there are (`PlayPause`). An `IconButton` takes one as its `animatedIcon`. Not for apps: `AnimatedIconFrame` (`animatediconframe.h`), what is drawn at a progress, with its paths as functions; the data is generated (`tools/animated_icons`) |
 | `ink` | `StateLayer`, with the ripple (`rippleColor` for a splash color of its own); `HoverSensor`, the hover of a mouse and never of a finger. Not for apps: `InkOnNeed`, which makes a control's `ControlInk` (or a `ListTileInk`) with the first hover, focus or press |
 | `shadow` | `ElevationShadow` |
 | `buttons` | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton` (its four types by `type`: `FloatingActionButton.Regular`, `.Small`, `.Large`, `.Extended`); `ButtonSizeVariant`, `ButtonShapeVariant` and `IconButtonWidthVariant`, the values of a button's `sizeVariant` and `shapeVariant` and of an `IconButton`'s `iconButtonWidth` under Material 3 Expressive. Not for apps: `ButtonGeometry`, `ButtonContainer`, `ButtonInk` and `ButtonContent` (whose label a button may shift and whose icon it may scale and fade, as the segments of a `SegmentedButton` of Material 3 Expressive do), what the five are made of; `ExpressiveLabelButton` (`expressivelabelbutton.h`), what the label buttons of Material 3 Expressive have per size and shape, as functions, and `ExpressiveIconButton` (`expressiveiconbutton.h`), the same of an `IconButton` per size, width and shape; `ButtonShapeMotion` (`buttonshapemotion.h`), the shape of a container on its way from one to the next, with the rules as functions; `CornerShapeMotion` (`cornershapemotion.h`), a shape of four corners on its way as Compose Material 3 moves the shape of its toggle button, with its corner sizes, for the buttons of a connected `MaterialButtonGroup` and of a `SplitButton`; `ButtonToggle`, what a `FilledButton` or an `OutlinedButton` of Material 3 Expressive that is checkable tells assistive technology; `ButtonParts`, the components of what a container makes when it is first needed |
@@ -408,7 +409,7 @@ The existing parts:
 - Run them with `ctest --test-dir build-macos --output-on-failure`; one of them with
   `-R theme/theme`.
 - A test that needs the source is always added and skips itself
-  ([decision 0012](docs/decisions/0012-sources-pinned-in-one-file.md)). There are three,
+  ([decision 0012](docs/decisions/0012-sources-pinned-in-one-file.md)). There are four,
   and all read an unpacked `material_ui` named by the cache variable `MATERIAL3_SOURCE_DIR`
   (`-DMATERIAL3_SOURCE_DIR=<directory>`):
   - `tokens/source` (`tools/token_reference`) compares the token singletons with the
@@ -417,7 +418,10 @@ The existing parts:
   - `icons/table` (`src/material3/icons/part.cmake`) checks that the table of icon names
     is what `tools/icons/gen_icons.py` writes. When the variable is empty, the test
     prints a line that starts with `Skipped:`, which is its `SKIP_REGULAR_EXPRESSION`.
-  - `icons/drawings` (the same file) measures every icon against the original's drawing
+  - `animatedicon/data` (`src/material3/animatedicon/part.cmake`) checks that the data of the
+    animated icons is what `tools/animated_icons/gen_animated_icons.py` writes, and skips as
+    `icons/table` does.
+  - `icons/drawings` (the same file as `icons/table`) measures every icon against the original's drawing
     and checks the lists in `tools/icons` (`tools/icons/check_drawings.py`). It also needs
     the icon font of the Flutter SDK, which is never copied into the repo: the environment
     variable `MATERIAL3_SOURCE_ICON_FONT` names the file when `ctest` runs. Without the
@@ -444,9 +448,10 @@ The existing parts:
   `shadow/elevationshadow.qml` (shaders), `progress/progressanimation` (the edge of the arc
   drawn by Qt Quick Shapes), `icons/icon.qml` (the pixels of a mirrored glyph) and
   `textfield/textmagnifier.qml` (the lens). What they skip is tested in a window only.
-  Three tests read such pixels without a window and so run offscreen too:
+  Four tests read such pixels without a window and so run offscreen too:
   `checkbox/checkboxmarkpixels` and `chip/filterchipmarkpixels` (the check mark while it
-  draws itself, device pixel ratio 3) and `fabmenu/fabmenuitempixels` (an item of a
+  draws itself, device pixel ratio 3), `animatedicon/animatediconpixels` (its edges, and what
+  it covers on its way) and `fabmenu/fabmenuitempixels` (an item of a
   `FloatingActionButtonMenu` while it fades: one picture, at its width to the fraction of a
   pixel) never show their window, which Qt Quick then draws
   into a texture with the graphics card, and choose the platform offscreen themselves

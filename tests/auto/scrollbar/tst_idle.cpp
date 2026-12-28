@@ -1,37 +1,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#include "../ink/countingdriver.h"
+
 #include <QtQml/QQmlComponent>
 #include <QtQml/QQmlEngine>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickView>
 #include <QtTest/QTest>
 #include <QtGui/QGuiApplication>
-#include <QtCore/QAnimationDriver>
-#include <QtCore/QTimer>
 
 #include <memory>
-
-// Qt's animations at their own pace, and how often they were moved. A window that draws with the
-// graphics card draws a frame each time; the software renderer offscreen leaves out those in
-// which nothing changed, so the frames alone would not tell.
-class CountingDriver : public QAnimationDriver
-{
-public:
-    CountingDriver()
-    {
-        m_timer.setInterval(8);
-        connect(&m_timer, &QTimer::timeout, this, [this] {
-            ++ticks;
-            advance();
-        });
-        connect(this, &QAnimationDriver::started, &m_timer, qOverload<>(&QTimer::start));
-        connect(this, &QAnimationDriver::stopped, &m_timer, &QTimer::stop);
-    }
-
-    int ticks = 0;
-
-private:
-    QTimer m_timer;
-};
 
 static CountingDriver *driver = nullptr;
 

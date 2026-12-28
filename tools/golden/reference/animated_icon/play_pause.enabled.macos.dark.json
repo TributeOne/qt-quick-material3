@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "scene": "animated_icon/play_pause",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    256,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "progress_0": {
+      "kind": "icon",
+      "rect": [
+        16,
+        24,
+        32,
+        32
+      ]
+    },
+    "progress_25": {
+      "kind": "icon",
+      "rect": [
+        64,
+        24,
+        32,
+        32
+      ]
+    },
+    "progress_50": {
+      "kind": "icon",
+      "rect": [
+        112,
+        24,
+        32,
+        32
+      ]
+    },
+    "progress_75": {
+      "kind": "icon",
+      "rect": [
+        160,
+        24,
+        32,
+        32
+      ]
+    },
+    "progress_100": {
+      "kind": "icon",
+      "rect": [
+        208,
+        24,
+        32,
+        32
+      ]
+    }
+  }
+}

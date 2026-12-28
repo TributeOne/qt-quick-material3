@@ -7,6 +7,7 @@
 #include "buttons/expressiveiconbutton.h"
 #include "buttons/iconbuttonwidthvariant.h"
 #include "buttons/expressivelabelbutton.h"
+#include "motion/easings.h"
 #include "shape/shapes.h"
 
 #include <QtQuick/QQuickWindow>
@@ -411,6 +412,54 @@ const Step stepRows[] = {
         // shape_reference: steps end
 };
 
+// The one place where the port leaves the tables on purpose (docs/decisions/0034): a way that
+// begins between a stadium and a rounded rectangle and goes to a rounded rectangle of another
+// radius. The original keeps the radius it began with until 199 ms and then steps to the new
+// one; here the corner goes straight from what is drawn at the turn to the new one. The tables
+// stay the original's, and only these cases, from the named event on, are compared with that.
+struct SmoothWay
+{
+    const char *name;
+    Op turn;
+};
+
+const SmoothWay smoothWays[] = {
+    { "press on the way to selected, round", Press },
+    { "press on the way to selected, medium square", Press },
+    { "tap that selects, round", Select },
+};
+
+// What the container is drawn with after each step of a case: the original's number, or on a
+// smooth way the port's own
+class Expected
+{
+public:
+    double after(const Step &step)
+    {
+        const auto turns = [&step](const SmoothWay &way) {
+            return std::strcmp(way.name, step.name) == 0 && way.turn == step.op;
+        };
+        if (step.op != Wait) {
+            m_onWay = std::any_of(std::begin(smoothWays), std::end(smoothWays), turns);
+            m_begin = step.radius;
+            // the ink has the shape the container goes to
+            m_end = step.ink;
+            m_elapsed = 0;
+        }
+        m_elapsed += step.milliseconds;
+        if (!m_onWay || m_elapsed == 0 || m_elapsed >= 200)
+            return step.radius;
+        return m_begin
+                + (m_end - m_begin) * Material3::Easings::legacy.transform(m_elapsed / 200.0);
+    }
+
+private:
+    bool m_onWay = false;
+    double m_begin = 0;
+    double m_end = 0;
+    int m_elapsed = 0;
+};
+
 const char *typeOf(Kind kind)
 {
     switch (kind) {
@@ -552,12 +601,25 @@ void tst_ButtonShapeMotion::interpolation()
     QCOMPARE(back.kind, ButtonShape::Between);
     QCOMPARE(back.radius, 8.0);
     QCOMPARE(back.rectilinearity, 0.125);
-    // from between to another rounded rectangle: its own radius stays, the rest of the
-    // stadium goes
-    const ButtonShape on = ButtonShape::lerp(toEight, twelve, 0.5);
+    // from between to the rounded rectangle it was on the way to: its radius stays, the rest
+    // of the stadium goes
+    const ButtonShape on = ButtonShape::lerp(toEight, eight, 0.5);
     QCOMPARE(on.kind, ButtonShape::Between);
     QCOMPARE(on.radius, 8.0);
     QCOMPARE(on.rectilinearity, 0.625);
+    // from between to one of another radius: the rest of the stadium goes in the same way, but
+    // the radius does not stay at 8 until the last moment, as the original's does (SB:357-362):
+    // the corner that is drawn is in every box on the straight line between the two ends
+    // (docs/decisions/0034)
+    for (const double t : { 0.001, 0.25, 0.5, 0.75, 0.999 }) {
+        const ButtonShape other = ButtonShape::lerp(toEight, twelve, t);
+        QCOMPARE(other.kind, ButtonShape::Between);
+        QCOMPARE(other.rectilinearity, 0.25 + 0.75 * t);
+        for (const double side : { 40.0, 56.0, 136.0 }) {
+            const double begin = toEight.radiusIn(side);
+            QCOMPARE(other.radiusIn(side), begin + (12.0 - begin) * t);
+        }
+    }
     // the same shape stays
     QCOMPARE(ButtonShape::lerp(stadium, stadium, 0.3).kind, ButtonShape::Stadium);
 
@@ -599,6 +661,7 @@ void tst_ButtonShapeMotion::original()
     QVERIFY(!partOf(button, "shapeMotion"));
 
     int count = 0;
+    Expected expected;
     for (const Step &step : stepRows) {
         if (std::strcmp(step.name, row.name) != 0)
             continue;
@@ -629,7 +692,7 @@ void tst_ButtonShapeMotion::original()
             stage.step(step.milliseconds);
         SKIP_IF_ACTIVATION_LOST(stage);
         const QByteArray what = QByteArray::number(count) + " " + QByteArray(step.name);
-        QVERIFY2(near(drawnRadius(container, container), step.radius, what.constData()),
+        QVERIFY2(near(drawnRadius(container, container), expected.after(step), what.constData()),
                  what.constData());
         // the ink is made with the first press; it has the shape the button is going to
         if (const QQuickItem *layer = inkLayerOf(button))
@@ -919,6 +982,7 @@ void tst_ButtonShapeMotion::iconButton()
     QVERIFY(!partOf(item, "shapeMotion"));
 
     int count = 0;
+    Expected expected;
     for (const Step &step : stepRows) {
         if (std::strcmp(step.name, row.name) != 0)
             continue;
@@ -948,7 +1012,7 @@ void tst_ButtonShapeMotion::iconButton()
             stage.step(step.milliseconds);
         SKIP_IF_ACTIVATION_LOST(stage);
         const QByteArray what = QByteArray::number(count) + " " + QByteArray(step.name);
-        QVERIFY2(near(drawnRadius(container, container), step.radius, what.constData()),
+        QVERIFY2(near(drawnRadius(container, container), expected.after(step), what.constData()),
                  what.constData());
         if (const QQuickItem *layer = inkLayerOf(item))
             QVERIFY2(near(drawnRadius(layer, container), step.ink, what.constData()),

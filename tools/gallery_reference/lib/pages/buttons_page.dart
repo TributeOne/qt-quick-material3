@@ -5,7 +5,9 @@
 // enabled and disabled; the text buttons end with one whose icon stands after the label
 // (iconAlignment); below the outlined ones, one in the error color of the scheme
 // (foregroundColor and side), and a row of label buttons that are toggle buttons: a
-// click selects them. The last row of icon buttons are toggle buttons too. The line at the
+// click selects them. The last row of icon buttons are toggle buttons too, and
+// below them one whose icon turns from play to pause (AnimatedIcon), its shape with it, with
+// a click. The line at the
 // top counts the clicks. The rows wrap when the window is narrower than a row, as on a
 // phone.
 //
@@ -252,6 +254,8 @@ class _ButtonsPageState extends State<ButtonsPage> {
         const _IconRow(),
         const SectionTitle('IconButton, checkable (a toggle button)'),
         _IconRow(onClicked: _click, checkable: true),
+        const SectionTitle('IconButton with an AnimatedIcon'),
+        _PlayButton(onClicked: _click),
         const SectionTitle('FloatingActionButton'),
         ButtonRow(
           children: <Widget>[
@@ -344,6 +348,57 @@ class _IconRowState extends State<_IconRow> {
   Widget build(BuildContext context) {
     return ButtonRow(
       children: <Widget>[for (final _Variant v in _Variant.values) _button(v)],
+    );
+  }
+}
+
+/// The filled icon button whose icon turns from play to pause, and whose shape
+/// changes with it.
+class _PlayButton extends StatefulWidget {
+  const _PlayButton({required this.onClicked});
+
+  final VoidCallback onClicked;
+
+  @override
+  State<_PlayButton> createState() => _PlayButtonState();
+}
+
+class _PlayButtonState extends State<_PlayButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _progress = AnimationController(vsync: this);
+  bool _playing = false;
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    super.dispose();
+  }
+
+  void _toggle() {
+    setState(() => _playing = !_playing);
+    // the time and the curve of the button's shape
+    _progress.animateTo(
+      _playing ? 1 : 0,
+      duration: kThemeChangeDuration,
+      curve: Curves.fastOutSlowIn,
+    );
+    widget.onClicked();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton.filled(
+      style: ButtonStyle(
+        shapeVariant: _playing
+            ? ButtonShapeVariant.square
+            : ButtonShapeVariant.round,
+      ),
+      onPressed: _toggle,
+      icon: AnimatedIcon(
+        icon: AnimatedIcons.play_pause,
+        progress: _progress,
+        semanticLabel: _playing ? 'Pause' : 'Play',
+      ),
     );
   }
 }

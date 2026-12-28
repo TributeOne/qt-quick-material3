@@ -27,8 +27,9 @@ import Material3
 // a button that is not checkable is a plain button (isSelected: null), a checkable one is
 // a toggle button and has the toggle colors of its variant also while it is not checked
 // (icon_button.dart:1011). selectedIcon is shown instead of the icon while the button is
-// checkable and checked (icon_button.dart:821-822). The four paddings are the source's
-// padding, 8 on each side; an app may set them.
+// checkable and checked (icon_button.dart:821-822). animatedIcon, an AnimatedIcon, stands in
+// the place of the icon of icon.name. The four paddings are the source's padding, 8 on each
+// side; an app may set them.
 //
 // tooltip is the source's tooltip (icon_button.dart:570-574): a Tooltip with that message
 // around the button (button_style_button.dart:602-603), which a mouse resting on the
@@ -111,6 +112,16 @@ T.Button {
     // The name of the icon of the checked toggle button; empty: the same icon
     property string selectedIcon
 
+    // An AnimatedIcon in the place of the icon of icon.name, null for none: the source's icon is
+    // any widget (icon_button.dart:444, 820-823), and one that moves cannot be a name. It gets
+    // the button's color, at every moment of a change, and its iconSize, unless it has its own,
+    // and is where that icon would be. The button takes the item over: it puts it into the
+    // square of the icon, which gives it its parent, x and y, and what those were is not given
+    // back. Taken out, it has no parent, and so it is while selectedIcon is shown. One icon is
+    // for one button: given to a second one it moves there, and the first shows none until its
+    // animatedIcon is set anew.
+    property AnimatedIcon animatedIcon: null
+
     // The message of the button's tooltip; empty: no tooltip (icon_button.dart:574)
     property string tooltip
 
@@ -166,6 +177,24 @@ T.Button {
     onPressedChanged: {
         if (!control.pressed && control.checkable)
             ComposedText.commit();
+    }
+
+    // The bindings that an animated icon needs are made here, with the first one, so that a
+    // button without one has none of them. They ask for animatedIcon and hold for whatever it
+    // becomes, null too.
+    onAnimatedIconChanged: {
+        const place = content;
+        const item = control.animatedIcon;
+        place.iconName = Qt.binding(() => defaults.selected && control.selectedIcon !== "" ? control.selectedIcon : control.animatedIcon !== null ? "" : control.icon.name);
+        place.hasIcon = Qt.binding(() => place.iconName !== "" || control.animatedIcon !== null);
+        if (item === null)
+            return;
+        // in the square of the Icon that would draw the named one, whose color and size it takes
+        // (AnimatedIcon.themeIcon), and in its middle, between pixels too; let go of when another
+        // one comes or selectedIcon is shown
+        item.parent = Qt.binding(() => control.animatedIcon === item && place.iconName === "" ? place.iconItem : null);
+        item.x = Qt.binding(() => item.parent !== null && item.parent === place.iconItem ? (place.iconItem.width - item.width) / 2 : 0);
+        item.y = Qt.binding(() => item.parent !== null && item.parent === place.iconItem ? (place.iconItem.height - item.height) / 2 : 0);
     }
 
     // Return and Enter click it as Space does, and toggle a checkable button, which comes from the template: the source's

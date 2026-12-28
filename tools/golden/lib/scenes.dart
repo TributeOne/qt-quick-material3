@@ -5,6 +5,7 @@ import 'scene.dart';
 import 'scenes/alert_dialog.dart';
 import 'scenes/animated_icon.dart';
 import 'scenes/app_bar.dart';
+import 'scenes/autocomplete.dart';
 import 'scenes/badge.dart';
 import 'scenes/bottom_app_bar.dart';
 import 'scenes/bottom_sheet.dart';
@@ -100,6 +101,7 @@ final List<Scene> allScenes = <Scene>[
   ...multilineTextFieldScenes,
   ...selectableTextScenes,
   ...searchBarScenes,
+  ...autocompleteScenes,
   ...alertDialogScenes,
   ...simpleDialogScenes,
   ...bottomSheetScenes,

@@ -93,7 +93,8 @@ Each is stated where the code is, with its sources; the file is named here.
   shadow for a directional light, an ambient and a spot layer. The source's other
   renderer, Impeller, which draws on devices, uses another model and differs slightly
   ([decision 0008](decisions/0008-shadow-model.md),
-  `src/material3/shadow/physicalshadow.h`).
+  `src/material3/shadow/physicalshadow.h`). The shadow of a surface without rounded corners
+  has a miter at its corners, where the original's is round.
 - **`Icon`'s default color is not a role of the color scheme**: black at 87 % on a light
   theme (`#dd000000`) and white on a dark one, as the source sets it in Material 3 too
   (`theme_data.dart:622-624`, `constants.dart:63` and `:69`, cited in
@@ -342,7 +343,8 @@ Each is stated where the code is, with its sources; the file is named here.
   fades out assistive technology still finds it. A body too high or too wide for one texture
   fades piece by piece. The focus of an item in the body goes to the arrow when the panel closes; in the
   original to what had it before. With `canTapOnHeader` a `Label` in a `Row` as header is told
-  beside the button that is named after it, unless the app gives it `Accessible.ignored: true`
+  beside the button that is named after it, unless the app gives it `Accessible.ignored: true`.
+  An item that an app adds to a body while it closes takes the pointer until the body is gone
   (`src/material3/expansionpanel/ExpansionPanelList.qml`).
 - **Stepper:** it does not scroll itself where it is vertical: it is as high as its content, for
   the `Flickable` of the page. A content is as wide as its room, where the original puts a
@@ -438,6 +440,22 @@ Each is stated where the code is, with its sources; the file is named here.
   one, where Qt's own step hands the focus to the parent window, for which Qt has no public
   way. No search view, suggestions, `SearchBarTheme`, shape, side or padding as properties
   (`src/material3/searchbar/SearchBar.qml`).
+- **Autocomplete:** options that are there at once show at once, not just before the next frame,
+  and `optionsBuilder` is not asked when only the cursor moved. An answer that comes after an
+  option was selected is dropped, where the original opens the list again over the choice, and one
+  that comes while a press is on the options waits for its end. An item in the app's own options
+  that takes the focus gives it back at once, by which a word that is being composed becomes text;
+  in the original it gets no focus. Return selects and leaves the field the focus; `accepted()` of
+  the field does not come for it, a repeat of a key held down selects nothing, and a Return while a
+  word is being composed only ends that. A highlighted option far off the shown ones comes to the
+  middle of the list, where the original goes to the list's end. For assistive technology the
+  highlighted option is selected, as in the original, and tells of the change while the focus stays
+  in the field; whether a screen reader speaks that change is the platform's affair and not checked
+  on a device, and as in the original it is not announced. The two announcements are made on every
+  platform, where the original asks whether it supports them. A rejected Promise is a warning and
+  changes nothing. The list does not follow a field that is scaled or turned. The highlight, the
+  keys and the hiding are not open to the app as the original's `Intent`s are
+  (`src/material3/autocomplete/Autocomplete.qml`).
 - **Switch:** an app that handles `onPressAndHold` gets no toggle from a press that was held
   that long, also when the thumb is dragged afterwards: the thumb goes back (Qt 6.11.3:
   `qquickabstractbutton.cpp:189`). A mouse's hover and the keyboard focus show the circle on
@@ -825,7 +843,8 @@ Each is stated where the code is, with its sources; the file is named here.
   `BackButton` and `CloseButton`, "Show menu" of `PopupMenuButton`, "Delete" of the delete
   button of a chip, "Dismiss" of the
   bottom sheet's drag handle, "Expanded", "Collapsed", "double tap to collapse" and "double tap
-  to expand" of `ExpansionTile`, "Expand" and "Collapse" of `ExpansionPanel`, "Continue" and "Cancel" of `Stepper` (docs/decisions/0018). The source's "Popup menu", the
+  to expand" of `ExpansionTile`, "Expand" and "Collapse" of `ExpansionPanel`, "Continue" and "Cancel" of `Stepper`,
+  "Search results found" and "No results found", which `Autocomplete` announces (docs/decisions/0018). The source's "Popup menu", the
   "Dismiss" of the dialog's and the menu's barrier and the snack bar's "Close" are not
   added yet. An app sets `Accessible.name` or `text` where it needs them; the snack bar's
   close icon is named through the button that `closeIconItem` lies in.

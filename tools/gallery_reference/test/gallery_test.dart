@@ -466,6 +466,31 @@ void main() {
       expect(tester.getSize(find.byType(Card)).height, closed + 8 * 48);
     });
 
+    testWidgets('Autocomplete: an option comes into the field', (tester) async {
+      await pumpPage(tester, 'Autocomplete');
+      final Finder fields = find.byType(EditableText);
+      await tester.enterText(fields.at(0), 'ap');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Apricot'));
+      await tester.pumpAndSettle();
+      expect(find.text('Selected: Apricot'), findsOneWidget);
+      await tester.enterText(fields.at(1), 'example.org');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Charlie'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<EditableText>(fields.at(1)).controller.text,
+        'Charlie',
+      );
+      // a second until the options are there
+      await tester.enterText(fields.at(2), 'ki');
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(find.text('Kiwi'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      expect(find.text('Kiwi'), findsOneWidget);
+    });
+
     testWidgets('Stepper: the buttons and the steps go through it', (
       tester,
     ) async {

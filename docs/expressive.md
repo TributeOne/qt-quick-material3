@@ -108,7 +108,7 @@ origin, and what is open is in the table
   `Divider`, `CarouselView`, `LinearProgressIndicator` and `CircularProgressIndicator` (durations of their
   own), `ScrollBar` and `ScrollIndicator` (times of their own), and the elevation of every
   component, which Compose moves in durations of its own. `MaterialBanner`, `CircleAvatar`,
-  `ExpansionTile`, `ExpansionPanelList`, `DataTable`, `Stepper`
+  `Autocomplete`, `ExpansionTile`, `ExpansionPanelList`, `DataTable`, `Stepper`
   and `Wrap` have no counterpart in Compose Material 3.
 
   Not ported, although Compose moves it by the motion scheme: the scale of a `Tooltip` and of a
@@ -144,6 +144,7 @@ component (`tools/expressive_coverage/check_coverage.py`).
 |---|---|---|---|
 | `animatedicon` | no difference | The original has one form of it, whatever the variant, and neither it nor Compose Material 3 gives it a motion: an app moves its progress | |
 | `appbar` | open | Compose Material 3 moves the container color of its bar under a list that scrolls, and the snap of a collapsing bar, by its motion scheme; the style's `AppBar` has neither. `BackButton` and `CloseButton` follow the theme as the `IconButton`s they are | |
+| `autocomplete` | no difference | No Expressive form in the original, and no counterpart in Compose Material 3: its `ExposedDropdownMenuBox` is a menu at a field. The field is a `TextField` and has the form of that one | |
 | `badge` | no difference | The original has one set of defaults for it, whatever the variant, and Compose's `Badge` and `BadgedBox` read no motion scheme and move nothing (`Badge.kt`, `tokens/BadgeTokens.kt`) | |
 | `bottomappbar` | open | As `appbar`: what Compose moves of a bar under a list that scrolls, the style's `BottomAppBar` does not have | |
 | `bottomsheet` | ported | Compose Material 3: the modal `BottomSheet` rises, sinks and settles by springs, with its scrim | `StandardBottomSheet`: Compose's sheet of a scaffold shows, hides and settles by springs, which would replace the physics of the framework's widget that moves it. Compose's partially expanded sheet and its predictive back |

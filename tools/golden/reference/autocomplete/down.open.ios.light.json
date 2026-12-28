@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "scene": "autocomplete/down",
+  "state": "open",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    304
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "field": {
+      "kind": "surface",
+      "rect": [
+        16,
+        16,
+        328,
+        48
+      ]
+    },
+    "container": {
+      "kind": "surface",
+      "rect": [
+        16,
+        64,
+        328,
+        200
+      ]
+    },
+    "option_0": {
+      "kind": "surface",
+      "rect": [
+        16,
+        64,
+        328,
+        52
+      ]
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        32,
+        80,
+        296,
+        20
+      ],
+      "baseline": 94.795
+    },
+    "option_1": {
+      "kind": "surface",
+      "rect": [
+        16,
+        116,
+        328,
+        52
+      ]
+    },
+    "label_1": {
+      "kind": "text",
+      "rect": [
+        32,
+        132,
+        296,
+        20
+      ],
+      "baseline": 146.795
+    },
+    "option_2": {
+      "kind": "surface",
+      "rect": [
+        16,
+        168,
+        328,
+        52
+      ]
+    },
+    "label_2": {
+      "kind": "text",
+      "rect": [
+        32,
+        184,
+        296,
+        20
+      ],
+      "baseline": 198.795
+    }
+  }
+}

@@ -7,7 +7,7 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`, `Drawer`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -1133,6 +1133,37 @@ Column {
 
   With `Theme.Material3Expressive` its hint fades by a spring: see "SearchBar with Material 3
   Expressive" above.
+- **Autocomplete:** a text field that offers options for what is typed into it. `optionsBuilder` is
+  a function that gets the text and returns the options, an array of any values, or a Promise for
+  one where they come later; an answer to an older text, or one that comes after a selection, is
+  dropped. `displayStringForOption` gives an option's text, which the list shows and the field gets
+  when the option is selected; `selected(option)` says so. The list shows while the field has the
+  focus and there are options, below the field, above it or where there is more room
+  (`optionsViewOpenDirection`: `Autocomplete.Down`, `Up`, `MostSpace`), at most `optionsMaxHeight`
+  (200) high, and never behind the on-screen keyboard. The field keeps the focus: Up, Down, Page Up
+  and Page Down go through the options, Command (elsewhere Control) with Up and Down to the first
+  and the last, Return and Enter select the highlighted one, Escape hides the list; while the list
+  shows these keys end here, so a form around the field does not hear of them, and `accepted()` of
+  the field comes only for a Return without a list. Selecting writes the text of the field and so
+  ends a binding the app has on it: write `fieldItem.text` instead, and hear of the choice in
+  `selected()`. The field is a plain `TextField`, or the one in `fieldViewBuilder`, or one that
+  stands elsewhere and is named by `field`; `fieldItem` is the one in use. `initialValue` is the
+  text it begins with, and `optionsViewBuilder` a component of your own in the place of the list,
+  which calls `select(option)`; what it holds, a `Button` say, does not take the focus from the
+  field:
+
+  ```qml
+  Autocomplete {
+      width: parent.width
+      displayStringForOption: city => city.name
+      optionsBuilder: text => root.cities.filter(city => city.name.toLowerCase().includes(text.toLowerCase()))
+      onSelected: option => root.city = option
+
+      fieldViewBuilder: TextField {
+          labelText: qsTr("City")
+      }
+  }
+  ```
 - **ItemDelegate:** list rows can be Qt's own `ItemDelegate`: in the style `Material3` it
   is the row of a one-line `ListTile`, 56 high on touch platforms and 48 on the desktop.
   `text` and `icon.name` become the title and the leading icon, and `highlighted` shows the
@@ -1732,6 +1763,8 @@ Column {
   the role of a radio button that is checked or not, also where the app's model chooses, the
   header of a step of a `Stepper` a button named by its number (or "!"), its label and its title,
   with the subtitle as description, the
+  options of an `Autocomplete` buttons named by their text, of which the highlighted one is
+  selected (that there are options, or none any more, is announced), the
   parts of a `DataTable` a table with column headers, rows and cells, where a heading that sorts can
   be pressed and a row that reacts has a button named by its cells, the
   header of an `ExpansionTile` a button whose description says "Expanded" or "Collapsed", the

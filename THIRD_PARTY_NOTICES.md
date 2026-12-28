@@ -171,6 +171,10 @@ carry a header saying so:
 - `src/material3/stepper/stepmotion.h`, `src/material3/stepper/stepmotion.cpp` (from the framework)
 - `src/material3/textfield/SelectableText.qml`
 - `src/material3/searchbar/SearchBar.qml` (with the framework)
+- `src/material3/autocomplete/Autocomplete.qml` (with the framework),
+  `src/material3/autocomplete/AutocompleteOptions.qml`,
+  `src/material3/autocomplete/AutocompleteOption.qml`
+- `src/material3/autocomplete/AutocompletePopup.qml` (from the framework)
 - `src/material3/textfield/MultilineTextField.qml` (with the framework),
   `src/material3/textfield/TextFieldContainer.qml`
 - `src/material3/textfield/TextSelectionHandles.qml`,

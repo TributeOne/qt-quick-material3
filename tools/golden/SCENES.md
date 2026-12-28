@@ -1223,6 +1223,21 @@ barrier is in the picture only.
 - The platforms differ by the buttons only: 40 high on `ios`, 32 on `macos`,
   which makes the container 188 against 172 high in `actions`.
 
+## autocomplete
+
+`Autocomplete` with its default field, which has the focus, 328 wide and 16 from the edges; `ios`
+and `macos`, light and dark. `down` (360 x 304, eight options below the field; `open`,
+`option_hovered` with a mouse pointer on the second), `up` (360 x
+220, two options above a field at the lower edge; `open`).
+
+Parts: `field`, `container` (the `Material` of the list), `option_<i>` (the `InkWell` of an option)
+and `label_<i>`, its text.
+
+- The list is a `Material` without a radius in the theme's canvas color, `surface`, at the elevation
+  4 (`autocomplete.dart:246-247`), 200 high at most (`:98`), and a row 52: the line of `bodyMedium`
+  in a padding of 16 (`:334`).
+- The first option is the highlighted one: `focusColor`, 12 % black or white, over the ink (`:333`).
+
 ## simple_dialog
 
 Opened with `showDialog`, captured settled, in a scene of 400 x 320. `options`

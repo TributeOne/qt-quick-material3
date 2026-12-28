@@ -90,7 +90,13 @@ void tst_Focus::everyControlSaysIt()
     QFETCH(QString, text);
     static const QRegularExpression policy(QStringLiteral("^    focusPolicy: .*Qt\\.TabFocus\\b"),
                                            QRegularExpression::MultilineOption);
-    QVERIFY(policy.match(text).hasMatch());
+    // An option of an Autocomplete is the one that must never have the focus, not with the Tab
+    // key either: the field keeps it while the list is open (ExcludeFocus, flutter:
+    // widgets/autocomplete.dart:658)
+    static const QRegularExpression none(QStringLiteral("^    focusPolicy: Qt\\.NoFocus$"),
+                                         QRegularExpression::MultilineOption);
+    const bool isOption = qstrcmp(QTest::currentDataTag(), "AutocompleteOption.qml") == 0;
+    QVERIFY((isOption ? none : policy).match(text).hasMatch());
 }
 
 void tst_Focus::controls()

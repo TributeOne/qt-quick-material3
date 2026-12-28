@@ -4926,6 +4926,43 @@
       ]
     },
     {
+      "id": "autocomplete/down",
+      "size": [
+        360,
+        304
+      ],
+      "states": [
+        "open",
+        "option_hovered"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "autocomplete/up",
+      "size": [
+        360,
+        220
+      ],
+      "states": [
+        "open"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "alert_dialog/actions",
       "size": [
         360,

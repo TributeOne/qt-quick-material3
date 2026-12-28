@@ -13,6 +13,7 @@
 #pragma once
 
 #include "tabstrip.h"
+#include "reveal/flickablevelocity_p.h"
 
 #include <QtQml/qqml.h>
 #include <QtQuick/QQuickItem>
@@ -185,6 +186,7 @@ private:
     int m_goal = -1;
     // At the end of the drag, in points a second
     double m_velocity = 0.0;
+    FlickableVelocity m_release;
 
     // A finger that has come down on pages that were on their way
     bool m_held = false;

@@ -200,8 +200,8 @@ carry a header saying so:
   the framework and its engine)
 - `src/material3/reveal/reveal.h`, `src/material3/reveal/reveal.cpp`,
   `src/material3/reveal/caretreveal.h`, `src/material3/reveal/caretreveal.cpp`,
-  `src/material3/reveal/flickablescroll_p.h`, `src/material3/reveal/flickablescroll.cpp`
-  (from the framework)
+  `src/material3/reveal/flickablescroll_p.h`, `src/material3/reveal/flickablescroll.cpp`,
+  `src/material3/reveal/flickablevelocity_p.h` (from the framework)
 
 - `src/material3/scrollbar/scrollbargeometry.h`,
   `src/material3/scrollbar/scrollbargeometry.cpp`, `src/material3/scrollbar/scrollbarlook.h`,

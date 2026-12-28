@@ -449,8 +449,10 @@ Each is stated where the code is, with its sources; the file is named here.
   beyond the middle, as in the original (`src/material3/tabs/TabBar.qml`).
 - **TabBarView:** a tap on a page that is on its way is heard by what lies there. A finger that takes
   the pages on the way to a tab that is not beside takes the indicator along at once. In a plain
-  `Flickable` the pages come to rest on a curve and not with a spring
-  (`src/material3/tabs/TabBarView.qml`).
+  `Flickable` the pages come to rest on a curve and not with a spring, and the velocity of the finger
+  that lets go is that of the last step, where the original takes it over the last moves. A finger
+  that has rested for more than 40 ms has none in both, here counted from the last step of the pages,
+  up to a frame later (`src/material3/tabs/TabBarView.qml`).
 - **RefreshIndicator:** over a plain `Flickable` the pull is the way of the content, half of the
   finger's, also on Android. Without `noSpinner`, `adaptive` and `triggerMode`
   (`src/material3/refreshindicator/RefreshIndicator.qml`).

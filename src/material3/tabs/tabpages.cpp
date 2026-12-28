@@ -305,7 +305,7 @@ void TabPages::readMovement()
     const bool dragging = m_view->property("draggingHorizontally").toBool();
     const bool moving = m_view->property("movingHorizontally").toBool();
     if (m_dragging && !dragging) {
-        m_velocity = m_view->property("horizontalVelocity").toReal();
+        m_velocity = m_release.atRelease(m_view, Qt::Horizontal);
         if (m_mirrored)
             m_velocity = -m_velocity;
     }
@@ -447,6 +447,7 @@ void TabPages::viewMoved()
 {
     if (m_writing || width() <= 0.0)
         return;
+    m_release.moved();
     m_page = page();
     showSeen();
     if (!m_strip)

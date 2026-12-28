@@ -8,6 +8,7 @@
 #include <QtGui/QPointingDevice>
 #include <QtQuick/QQuickWindow>
 #include <QtTest/QSignalSpy>
+#include <QtCore/QElapsedTimer>
 
 #include <cmath>
 
@@ -30,6 +31,8 @@ private slots:
     void rests();
     void scrollableBar();
     void swipedByAFinger();
+    void restingFinger_data();
+    void restingFinger();
 
     void way();
     void wayToATabNotBeside();
@@ -264,6 +267,71 @@ void tst_TabBarView::swipedByAFinger()
         scene.step(16);
     QCOMPARE(view.contentX(), 300.0);
     QCOMPARE(view.index(), 1);
+}
+
+// A finger that rested for more than 40 ms before its lift has no velocity, and the pages go back to
+// the one they are nearest to (flutter: gestures/velocity_tracker.dart:142, 181, 350, 423). Read
+// from the source on Android, iOS and macOS, in both directions, for a drag of a quarter of a page
+// in steps of 20 every 16 ms: lifted after 0, 30 and 40 ms the next page comes, after 41, 60, 90
+// and 300 ms the one that was. The clock is the real one, as the source's: at most 40 ms are
+// counted from before the last move, more than that from after it, and a lift that this program
+// came to too late says nothing and is tried again.
+void tst_TabBarView::restingFinger_data()
+{
+    QTest::addColumn<bool>("mirrored");
+    QTest::addColumn<int>("rested");
+    for (const bool mirrored : { false, true }) {
+        for (const int rested : { 0, 30, 40, 41, 60, 90, 300 })
+            QTest::addRow("%s, %d ms", mirrored ? "mirrored" : "plain", rested)
+                    << mirrored << rested;
+    }
+}
+
+void tst_TabBarView::restingFinger()
+{
+    QFETCH(bool, mirrored);
+    QFETCH(int, rested);
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        SteppedScene scene(viewQml({}, "currentIndex: 1",
+                                   mirrored ? "LayoutMirroring.enabled: true\n"
+                                              "LayoutMirroring.childrenInherit: true"
+                                            : ""));
+        QVERIFY(scene.isValid());
+        const View view(scene);
+        QQuickWindow *window = scene.root()->window();
+        const qreal start = view.contentX();
+        QPoint at(280, 150);
+        QElapsedTimer beforeMove;
+        QElapsedTimer afterMove;
+        QTest::touchEvent(window, touchDevice()).press(0, at, window);
+        while (view.contentX() - start < 80 && at.x() > 0) {
+            QTest::qWait(2);
+            at.rx() -= 20;
+            beforeMove.start();
+            QTest::touchEvent(window, touchDevice()).move(0, at, window);
+            frame(scene);
+            afterMove.start();
+        }
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QVERIFY(view.pages->isDragging());
+        QCOMPARE(view.contentX() - start, 80.0);
+        // told as soon as it is asked for
+        qint64 asked = 0;
+        connect(view.pages, &TabPages::draggingChanged, scene.root(),
+                [&] { asked = beforeMove.elapsed(); });
+        // the lift takes most of a millisecond itself
+        while (rested > 40 ? afterMove.elapsed() < rested : beforeMove.elapsed() < rested - 1) { }
+        QTest::touchEvent(window, touchDevice()).release(0, at, window);
+        if (rested <= 40 && asked > 40)
+            continue;
+        QVERIFY(!view.pages->isDragging());
+        for (int i = 0; i < 60; ++i)
+            scene.step(16);
+        QCOMPARE(view.contentX() - start, rested > 40 ? 0.0 : 300.0);
+        QCOMPARE(view.index(), rested > 40 ? 1 : mirrored ? 0 : 2);
+        return;
+    }
+    QSKIP("The machine is too busy for a lift within 40 ms.");
 }
 
 // Bar and pages on one clock (_warpToAdjacentTab(), :2500-2512)

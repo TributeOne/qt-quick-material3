@@ -90,6 +90,22 @@ TestCase {
         }
     }
 
+    component AutocompleteDialog: Dialog {
+        readonly property alias auto: dialogAuto
+
+        width: 360
+        height: 500
+        modal: true
+        focus: true
+
+        Autocomplete {
+            id: dialogAuto
+
+            width: 300
+            optionsBuilder: text => testCase.animals.filter(animal => animal.includes(text))
+        }
+    }
+
     // What a key that is not the list's reaches
     component EscapeArea: Item {
         id: area
@@ -1138,24 +1154,20 @@ TestCase {
     function test_ownListTakesNoFocus_data(): var {
         return [
             {
-                tag: "press"
+                tag: "Tab",
+                way: "Tab",
+                scopes: 0
             },
             {
-                tag: "finger"
-            },
-            {
-                tag: "press on a field"
-            },
-            {
-                tag: "forceActiveFocus"
-            },
-            {
-                tag: "Tab"
-            },
-            {
-                tag: "Backtab"
+                tag: "Backtab",
+                way: "Backtab",
+                scopes: 0
             }
-        ];
+        ].concat(...["press", "finger", "press on a field", "forceActiveFocus", "option"].map(way => [0, 1, 2].map(scopes => ({
+                        tag: `${way}, ${scopes} focus scopes`,
+                        way: way,
+                        scopes: scopes
+                    }))));
     }
 
     function test_answerWhilePressed_data(): var {
@@ -1222,25 +1234,37 @@ TestCase {
     }
 
     // The source's ExcludeFocus (raw:658) with an app's own items, which take the focus elsewhere
-    // (the Tab key does not come into a popup of Qt from the page)
+    // (the Tab key does not come into a popup of Qt from the page), and with an option of the style's.
+    // The page may have focus scopes of its own, as one in a StackView has: the field hears of no
+    // loss there either, and the options stay.
     function test_ownListTakesNoFocus(data: var) {
         const stage = createStage();
         const auto = stage.auto;
-        auto.optionsViewBuilder = focusableListComponent;
+        if (data.way !== "option")
+            auto.optionsViewBuilder = focusableListComponent;
+        for (let i = 0; i < data.scopes; ++i)
+            auto.parent = createTemporaryObject(scopeComponent, auto.parent) as Item;
         const losses = createTemporaryObject(spyComponent, testCase, {
             target: auto.fieldItem,
             signalName: "activeFocusChanged"
         }) as SignalSpy;
         // the last field of the page, after which the overlay follows
-        if (data.tag === "Tab") {
+        if (data.way === "Tab") {
             auto.parent = null;
             auto.parent = stage;
         }
         open(stage);
         wait(50);
         losses.clear();
+        const shown = createTemporaryObject(spyComponent, testCase, {
+            target: auto,
+            signalName: "optionsItemChanged"
+        }) as SignalSpy;
         const list = auto.optionsItem as FocusableList;
-        switch (data.tag) {
+        switch (data.way) {
+        case "option":
+            optionOf(auto, 1).forceActiveFocus();
+            break;
         case "press":
             mouseClick(list.button);
             compare(list.clicks.length, 1);
@@ -1264,14 +1288,77 @@ TestCase {
             keyClick(Qt.Key_Backtab, Qt.ShiftModifier);
             break;
         }
-        if (data.tag.endsWith("ab")) {
+        if (data.way.endsWith("ab")) {
             verify(stage.other.activeFocus);
             compare(auto.optionsItem, null);
             return;
         }
         verify(auto.fieldItem.activeFocus);
         compare(losses.count, 0);
+        compare(shown.count, 0);
         verify(auto.optionsItem);
+    }
+
+    // In a dialog, whose popup is the outermost focus scope around the field: the focus goes neither
+    // to the options nor to the page under the dialog
+    function test_optionsInADialogTakeNoFocus() {
+        const stage = createStage();
+        stage.other.forceActiveFocus();
+        const dialog = createTemporaryObject(autocompleteDialogComponent, stage) as AutocompleteDialog;
+        dialog.open();
+        tryVerify(() => dialog.opened);
+        const auto = dialog.auto;
+        auto.forceActiveFocus();
+        verify(auto.optionsItem);
+        wait(50);
+        const losses = createTemporaryObject(spyComponent, testCase, {
+            target: auto.fieldItem,
+            signalName: "activeFocusChanged"
+        }) as SignalSpy;
+        const shown = createTemporaryObject(spyComponent, testCase, {
+            target: auto,
+            signalName: "optionsItemChanged"
+        }) as SignalSpy;
+        optionOf(auto, 1).forceActiveFocus();
+        verify(auto.fieldItem.activeFocus);
+        verify(dialog.activeFocus);
+        verify(!stage.other.activeFocus);
+        compare(losses.count, 0);
+        compare(shown.count, 0);
+        verify(dialog.opened);
+        // a press selects, and the field still has the focus
+        mouseClick(optionOf(auto, 1));
+        compare(auto.fieldItem.text, "bobcat");
+        verify(auto.fieldItem.activeFocus);
+        verify(dialog.opened);
+    }
+
+    function test_focusThatTheAppMoves_data(): var {
+        return [0, 1, 2].map(scopes => ({
+                    tag: `${scopes} focus scopes`,
+                    scopes: scopes
+                }));
+    }
+
+    // An app that puts the focus elsewhere from its options: the field does not take it back
+    function test_focusThatTheAppMoves(data: var) {
+        const stage = createStage();
+        const auto = stage.auto;
+        auto.optionsViewBuilder = focusableListComponent;
+        for (let i = 0; i < data.scopes; ++i)
+            auto.parent = createTemporaryObject(scopeComponent, auto.parent) as Item;
+        open(stage);
+        wait(50);
+        const list = auto.optionsItem as FocusableList;
+        list.button.clicked.connect(() => stage.other.forceActiveFocus());
+        mouseClick(list.button);
+        verify(stage.other.activeFocus);
+        verify(!auto.fieldItem.activeFocus);
+        compare(auto.optionsItem, null);
+        wait(300);
+        verify(stage.other.activeFocus);
+        verify(!auto.fieldItem.activeFocus);
+        compare(auto.optionsItem, null);
     }
 
     function test_hover() {
@@ -1477,6 +1564,21 @@ TestCase {
             validator: RegularExpressionValidator {
                 regularExpression: /[a-z]{4,}/
             }
+        }
+    }
+
+    Component {
+        id: autocompleteDialogComponent
+
+        AutocompleteDialog {}
+    }
+
+    Component {
+        id: scopeComponent
+
+        FocusScope {
+            width: 400
+            height: 600
         }
     }
 

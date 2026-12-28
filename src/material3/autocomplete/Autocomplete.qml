@@ -560,7 +560,7 @@ Item {
         // raw:658: before the field hears that it lost the focus, which would close the options
         function onActiveFocusItemChanged() {
             if (inner.inOptions(control.Window.activeFocusItem))
-                control.fieldItem?.forceActiveFocus(Qt.OtherFocusReason);
+                KeptFocus.giveBack(control.fieldItem);
         }
     }
 

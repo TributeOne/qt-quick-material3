@@ -76,6 +76,16 @@ Item {
             backdrop: ways.Theme.colorScheme.surface
         }
 
+        // the lens of iOS: its shader, which also draws the shadow of the iOS toolbars and clips
+        // the segments of a SegmentedButton, and in the layer with what it shows the picture of
+        // an item, a way of its own there. Shown here: it is transparent until it comes.
+        CupertinoTextMagnifier {
+            shown: true
+            progress: 1
+            sources: [square]
+            backdrop: ways.Theme.colorScheme.surface
+        }
+
         // a shape filled with a picture, as the image of a CircleAvatar. Of a layer, which is
         // there with the first picture: an image is loaded beside the program.
         Shape {

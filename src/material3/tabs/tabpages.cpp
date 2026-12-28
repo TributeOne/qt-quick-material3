@@ -8,6 +8,7 @@
 #include "tabpages.h"
 
 #include "reveal/flickablescroll_p.h"
+#include "reveal/hiddenfocus_p.h"
 
 #include <QtQuick/QQuickWindow>
 #include <QtCore/QScopedValueRollback>
@@ -219,17 +220,7 @@ void TabPages::showSeen()
     for (const QPointer<QQuickItem> &page : std::as_const(hidden)) {
         if (!page)
             continue;
-        // A hidden item keeps the focus in Qt, and a text field the keyboard
-        QQuickItem *focused = window() ? window()->activeFocusItem() : nullptr;
-        if (focused && (focused == page || page->isAncestorOf(focused))) {
-            // the outermost scope in the page, which still knows its item when it is back
-            QQuickItem *holder = focused;
-            for (QQuickItem *item = focused; item && item != m_row; item = item->parentItem()) {
-                if (item->isFocusScope())
-                    holder = item;
-            }
-            holder->setFocus(false, Qt::OtherFocusReason);
-        }
+        giveUpFocus(page);
         if (page)
             page->setVisible(false);
     }

@@ -45,6 +45,7 @@ private slots:
     void resized();
     void madeBeforeTheyAreSeen();
     void focusIsLost();
+    void pageGoesAsItLosesTheFocus();
 };
 
 static bool near(double a, double b, double tolerance = 0.01)
@@ -555,6 +556,33 @@ void tst_TabBarView::focusIsLost()
     QVERIFY(input->hasActiveFocus());
     scene.step(150);
     QVERIFY(!input->hasActiveFocus());
+}
+
+// Whoever hears that the focus is gone may take the page away, and its tab with it
+void tst_TabBarView::pageGoesAsItLosesTheFocus()
+{
+    SteppedScene scene(viewQml());
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    const QPointer<QQuickItem> page = view.page("Artists");
+    auto *input = page->childItems().last();
+    input->forceActiveFocus();
+    if (!input->hasActiveFocus())
+        QSKIP("The window is not active.");
+    connect(input, &QQuickItem::activeFocusChanged, scene.root(), [&](bool focused) {
+        if (!focused)
+            QMetaObject::invokeMethod(scene.root(), "removeTab", Q_ARG(QVariant, 0));
+    });
+    view.choose(1);
+    scene.step(0);
+    scene.step(300);
+    frame(scene);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(!page);
+    frame(scene);
+    QCOMPARE(view.pages->count(), 3);
+    QCOMPARE(view.seen(), QStringList { "Albums" });
+    QCOMPARE(view.index(), 0);
 }
 
 int main(int argc, char *argv[])

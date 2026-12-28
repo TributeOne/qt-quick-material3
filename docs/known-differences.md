@@ -281,6 +281,16 @@ Each is stated where the code is, with its sources; the file is named here.
   being around it; the original keeps it from that one. Another elevation, another radius and
   another outline (its color with the theme, or the line itself with `variant`) are shown at
   once, where the original takes 200 ms (`src/material3/card/Card.qml`).
+- **Badge:** a press and the hover on it go to what is below it. The original's badge takes them
+  from its child where it lies over it, so that one around an `IconButton` covers a corner of
+  the button, and leaves them to what is around both. Qt Quick offers them to every item under
+  the point: the badge could take them from all of these, a list or a card around it included,
+  or from none. In a button the original's label becomes a part of the button's name, here it
+  stays a text of its own for assistive technology: say it in the button's name. The label is a
+  text, not any widget, and an empty one is no label. The original clips the label to the
+  stadium, here nothing is clipped; it shows only where a badge without an item is given a size
+  smaller than its label. An `alignment` that stays left or right in both layout directions
+  cannot be given (`src/material3/badge/Badge.qml`).
 - **ExpansionTile:** `enabled: false` disables the content too, as Qt Quick's `enabled` does; the
   original's disables the header only. Whether the tile is open is told as text in the
   description, since Qt Quick's `Accessible` has no expanded state, and Android hears no text

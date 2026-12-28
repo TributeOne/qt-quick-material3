@@ -7,7 +7,7 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `FilterChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Badge`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `FilterChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -687,6 +687,42 @@ Column {
   by default. The card is as high as its one child asks for, so several rows go into a
   `Column`. It clips nothing, takes no tap, and lets a press that its rows do not take go on to
   the list it is in.
+- **Badge:** a dot or a short text on the corner of an item, the one declared in it, typically an
+  `Icon`; it is as large as that item, and what it draws reaches out of it. Without a `label` it
+  is a dot of 6 (`smallSize`), with one a stadium 16 high (`largeSize`) that grows to the right
+  with its text, from right to left too, as the original's. `count` writes the label, "999+"
+  above `maxCount`; `isLabelVisible: false` draws no badge. `alignment` is a `Qt.Alignment`, the
+  top and the end by default, and `offset` moves the large badge only. `backgroundColor`,
+  `textColor`, `textStyle`, `horizontalPadding` and `verticalPadding` are the rest. Of several
+  items the first counts, and without one it is the badge alone. It takes no press; assistive
+  technology reads the label as a text after the item, and nothing of the dot. In an
+  `IconButton`, whose icon is no item of the app's, the badge is put on the button's `iconItem`,
+  with an empty item in it and with `z: 1`, above an `animatedIcon`; so it is on the `iconItem`
+  of a `NavigationDestination` or a `NavigationRailDestination`:
+
+  ```qml
+  Badge {
+      label: qsTr("3")
+
+      Icon { name: "mail" }
+  }
+
+  IconButton {
+      id: button
+
+      icon.name: "mail"
+
+      Badge {
+          parent: button.iconItem
+          anchors.fill: parent
+          z: 1
+          count: page.unread
+
+          Item {}
+      }
+  }
+  ```
+
 - **ExpansionTile:** a `ListTile` with an arrow that shows its `content` below it and hides it
   again, in 200 ms. `content` is one item with everything in it; it is made when the tile opens
   and goes when it has closed, and the tile makes it as wide as itself. A tap turns `expanded`
@@ -732,6 +768,7 @@ Column {
   property as missing.
 - The read-only properties whose names end in `Item` (`labelItem`, `iconItem`, ...) are
   the parts the image comparison measures.
+  `iconItem` is also the place for a `Badge`.
 - **TextField:** the style's `TextField` with the source's `InputDecoration` laid flat on it:
   `labelText`, `helperText`, `errorText`, `prefixIcon`, `suffixIcon` (icon names), `filled`,
   `border` (`TextField.Underline`, the default, or `TextField.Outline`), `fillColor`,

@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "scene": "badge/icon_button",
+  "state": "hovered",
+  "platform": "ios",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    96,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "box_0": {
+      "kind": "surface",
+      "rect": [
+        36,
+        28,
+        24,
+        24
+      ]
+    },
+    "container_0": {
+      "kind": "surface",
+      "rect": [
+        48,
+        24,
+        16,
+        16
+      ]
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        52.624,
+        24,
+        6.752,
+        16
+      ],
+      "baseline": 35.735
+    },
+    "icon_0": {
+      "kind": "icon",
+      "rect": [
+        36,
+        28,
+        24,
+        24
+      ]
+    },
+    "tap_target": {
+      "kind": "surface",
+      "rect": [
+        24,
+        16,
+        48,
+        48
+      ]
+    }
+  }
+}

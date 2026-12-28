@@ -852,6 +852,22 @@ margin), `container` (the `Material` inside it), `title_0`, `title_1`.
   (`generated/outlined_card_defaults_m3.g.dart:12-29`), painted over the ink of the tiles
   (`material.dart:943-949`).
 
+## badge
+
+`Badge` on icons. `icon` (the small one, one with "3", one with the count 1000; light and dark)
+and `mirrored` (the same from right to left; light and dark), `placed` (three other alignments,
+the middle and an offset of its own; light), `own` (colors, sizes, a text style and a padding of
+its own, and a badge without a child; light and dark); `macos`. `icon_button` (around the icon in
+an `IconButton`; `enabled`, `hovered`; light and dark; `ios` and `macos`). Parts `box_<n>` (the
+badge, as large as its child), `container_<n>` (the dot or the stadium), `label_<n>`,
+`icon_<n>`, `tap_target`.
+
+- Dot 6, stadium 16, padding 4 at the sides, top end, `error` with `onError`, `labelSmall`
+  (`generated/badge_defaults_m3.g.dart:13-30`).
+- The place (`badge.dart:234-253, 350-367`): in x as if the badge were a square of its least
+  size, so "999+" grows to the right in both directions; the offset (4, -4), from right to left
+  (-4, -4), and 8 more in y hold for a badge with a label only.
+
 ## divider
 
 `horizontal` (light and dark), `indented` (indent 16, end indent 24),

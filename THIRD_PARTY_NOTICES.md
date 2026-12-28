@@ -81,6 +81,7 @@ carry a header saying so:
   `src/material3/buttons/expressiveiconbutton.h`, `src/material3/buttons/ButtonToggle.qml`,
   `src/material3/buttons/buttonshapemotion.h`, `src/material3/buttons/buttonshapemotion.cpp`
   (the last two with the framework)
+- `src/material3/badge/Badge.qml`
 - `src/material3/card/Card.qml`
 - `src/material3/chip/FilterChip.qml`, `src/material3/chip/ChipContainer.qml`,
   `src/material3/chip/ChipInk.qml`, `src/material3/chip/ChipContent.qml`,

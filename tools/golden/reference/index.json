@@ -3078,6 +3078,104 @@
       ]
     },
     {
+      "id": "badge/icon",
+      "size": [
+        200,
+        64
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "badge/mirrored",
+      "size": [
+        200,
+        64
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "badge/placed",
+      "size": [
+        320,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "badge/own",
+      "size": [
+        240,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "badge/icon_button",
+      "size": [
+        96,
+        80
+      ],
+      "states": [
+        "enabled",
+        "hovered"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "divider/horizontal",
       "size": [
         240,

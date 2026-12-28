@@ -297,6 +297,7 @@ The existing parts:
 | `radio` | The style's `RadioButton`: the ring, the dot and the radial reaction, and the keyboard of a group. Parts of `RadioIndicator`: `ringItem`, `dotItem`, `reactionItem` (the last two null until they are first seen). Not for apps: `RadioLook` (`radiolook.h`), what a radio button shows at a moment, and `RadioChoice` (`radiochoice.h`), the arrow keys and the one stop of the Tab key |
 | `itemdelegate` | The style's `ItemDelegate`: the row of a one-line `ListTile` with the template's `text` and `icon.name` (container `ListTileSurface`, content `ListTileContent` of the part `listtile`). Parts: `background`, `labelItem`, `iconItem` (both null when an app replaced `contentItem`) |
 | `expansiontile` | The extra type `ExpansionTile`. Parts: `headerItem` (its `ListTile`, with the parts of one; `trailingItem` is the arrow), `bodyItem` (the box of the content, null while closed). Not for apps: `ExpansionFrame` (`expansionframe.h`), its size, its content and its motion, with the curves as functions |
+| `badge` | The extra type `Badge` on `Item`. Parts: `background` (the dot or the stadium), `labelItem`, both null while they are not drawn |
 | `card` | The extra type `Card` on `T.Pane`, in three kinds (`variant`). Parts: `background` (the surface, without the margin), `outlineItem` (the line of the outlined card, null for the others) |
 | `divider` | `Divider` and `VerticalDivider` |
 | `progress` | `LinearProgressIndicator` and `CircularProgressIndicator`, with what they paint as functions of time (`progressmotion.h`) |

@@ -12,6 +12,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'pages/app_bar_page.dart';
+import 'pages/badge_page.dart';
 import 'pages/bottom_app_bar_page.dart';
 import 'pages/bottom_sheet_page.dart';
 import 'pages/buttons_page.dart';
@@ -77,6 +78,7 @@ class GalleryPage {
 
 final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('App Bar', (_) => const AppBarPage()),
+  GalleryPage('Badge', (_) => const BadgePage()),
   GalleryPage('Bottom App Bar', (_) => const BottomAppBarPage()),
   GalleryPage('Bottom Sheet', (_) => const BottomSheetPage()),
   GalleryPage.absent('Button Group'),

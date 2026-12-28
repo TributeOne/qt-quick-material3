@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "scene": "badge/placed",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    320,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "box_0": {
+      "kind": "surface",
+      "rect": [
+        36,
+        28,
+        24,
+        24
+      ]
+    },
+    "container_0": {
+      "kind": "surface",
+      "rect": [
+        36,
+        28,
+        6,
+        6
+      ]
+    },
+    "icon_0": {
+      "kind": "icon",
+      "rect": [
+        36,
+        28,
+        24,
+        24
+      ]
+    },
+    "box_1": {
+      "kind": "surface",
+      "rect": [
+        92,
+        28,
+        24,
+        24
+      ]
+    },
+    "container_1": {
+      "kind": "surface",
+      "rect": [
+        101,
+        52,
+        6,
+        6
+      ]
+    },
+    "icon_1": {
+      "kind": "icon",
+      "rect": [
+        92,
+        28,
+        24,
+        24
+      ]
+    },
+    "box_2": {
+      "kind": "surface",
+      "rect": [
+        148,
+        28,
+        24,
+        24
+      ]
+    },
+    "container_2": {
+      "kind": "surface",
+      "rect": [
+        160,
+        48,
+        21.504,
+        16
+      ]
+    },
+    "label_2": {
+      "kind": "text",
+      "rect": [
+        164,
+        48,
+        13.504,
+        16
+      ],
+      "baseline": 59.735
+    },
+    "icon_2": {
+      "kind": "icon",
+      "rect": [
+        148,
+        28,
+        24,
+        24
+      ]
+    },
+    "box_3": {
+      "kind": "surface",
+      "rect": [
+        204,
+        28,
+        24,
+        24
+      ]
+    },
+    "container_3": {
+      "kind": "surface",
+      "rect": [
+        212,
+        36,
+        16,
+        16
+      ]
+    },
+    "label_3": {
+      "kind": "text",
+      "rect": [
+        216.624,
+        36,
+        6.752,
+        16
+      ],
+      "baseline": 47.735
+    },
+    "icon_3": {
+      "kind": "icon",
+      "rect": [
+        204,
+        28,
+        24,
+        24
+      ]
+    },
+    "box_4": {
+      "kind": "surface",
+      "rect": [
+        260,
+        28,
+        24,
+        24
+      ]
+    },
+    "container_4": {
+      "kind": "surface",
+      "rect": [
+        278,
+        20,
+        16,
+        16
+      ]
+    },
+    "label_4": {
+      "kind": "text",
+      "rect": [
+        282.624,
+        20,
+        6.752,
+        16
+      ],
+      "baseline": 31.735
+    },
+    "icon_4": {
+      "kind": "icon",
+      "rect": [
+        260,
+        28,
+        24,
+        24
+      ]
+    }
+  }
+}

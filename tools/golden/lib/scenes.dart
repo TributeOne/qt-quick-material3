@@ -5,6 +5,7 @@ import 'scene.dart';
 import 'scenes/alert_dialog.dart';
 import 'scenes/animated_icon.dart';
 import 'scenes/app_bar.dart';
+import 'scenes/badge.dart';
 import 'scenes/bottom_app_bar.dart';
 import 'scenes/bottom_sheet.dart';
 import 'scenes/card.dart';
@@ -70,6 +71,7 @@ final List<Scene> allScenes = <Scene>[
   ...sliderScenes,
   ...tabsScenes,
   ...cardScenes,
+  ...badgeScenes,
   ...dividerScenes,
   ...scrollbarScenes,
   ...textFieldScenes,

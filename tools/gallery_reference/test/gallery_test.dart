@@ -281,6 +281,29 @@ void main() {
       expect(find.text('Taps: 1'), findsOneWidget);
     });
 
+    testWidgets('Badge: the count follows the buttons, the switch hides', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Badge');
+      expect(find.byType(Badge), findsNWidgets(12));
+      expect(find.text('98'), findsOneWidget);
+      await tester.tap(find.text('More'));
+      await tester.pump();
+      expect(find.text('99'), findsOneWidget);
+      await tester.tap(find.text('More'));
+      await tester.pump();
+      expect(find.text('99+'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Notifications'));
+      await tester.pump();
+      expect(find.text('Taps: 1'), findsOneWidget);
+
+      expect(find.text('new'), findsNWidgets(2));
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(find.text('new'), findsOneWidget);
+    });
+
     testWidgets('Card: a tile in it takes a tap, the card none', (
       tester,
     ) async {

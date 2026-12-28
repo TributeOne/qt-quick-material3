@@ -39,7 +39,7 @@ item of a button of 64 x 48 with paddings of 12 was 40 x 24, the line of its lab
   `PopupMenuButton`, `SnackBar`,
   `SnackBarMessenger` (the snack bars of the original's `ScaffoldMessenger`), `MaterialBanner`, `SegmentedButton`, `FilterChip`, `AppBar`, `BackButton`,
   `CloseButton`, `BottomAppBar`, `Tooltip`, `Wrap`, `RefreshIndicator`, `TabBarView`,
-  `SelectableText`; `MultilineTextField` is the original's `TextField`
+  `SelectableText`, `Badge`; `MultilineTextField` is the original's `TextField`
   with more than one line, for which Qt has another template), built on the template that gives it behavior, keyboard handling and
   accessibility (`T.Button`, `T.ItemDelegate`, `T.SwitchDelegate`, `T.CheckDelegate`,
   `T.RadioDelegate`, `T.ProgressBar`, `T.Dialog`, `T.Popup`, `T.ToolBar`, `T.Pane`, `T.TextArea`,

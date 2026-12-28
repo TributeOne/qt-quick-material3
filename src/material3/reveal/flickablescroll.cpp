@@ -157,8 +157,9 @@ void FlickableScroll::moved()
     // Somebody else moves it: the user, through a scroller of the app's. But a Flickable
     // also puts its content on a whole pixel when its size, its content's or a margin
     // changes (Qt 6.11.3: QQuickFlickablePrivate::fixup() in qquickflickable.cpp).
+    // And whoever hears of that may put it back.
     const qreal now = place();
-    if (std::abs(now - m_written) < 1 && now == std::round(now))
+    if (now == m_written || (std::abs(now - m_written) < 1 && now == std::round(now)))
         return;
     if (!springsBack(now))
         stop();

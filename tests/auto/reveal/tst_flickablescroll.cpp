@@ -22,6 +22,9 @@ private slots:
     void fromRest();
     void withAVelocity_data();
     void withAVelocity();
+    void putBack();
+    void movedBySomebodyElse_data();
+    void movedBySomebodyElse();
 };
 
 static const SpringDescription spring = SpringDescription::withDampingRatio(1.0, 100.0, 1.0);
@@ -103,6 +106,53 @@ void tst_FlickableScroll::withAVelocity()
     }
     list.scene.step(3000);
     QCOMPARE(list.place(), 300.0);
+}
+
+// A Flickable puts its content on a whole pixel when its size or its content's changes, and whoever
+// hears of that may put it back: the scroll goes on, as without the two
+void tst_FlickableScroll::putBack()
+{
+    List list(Qt::Vertical);
+    QVERIFY(list.scene.isValid());
+    const SpringSimulation way(spring, 40.0, 300.0, 0.0, true);
+    QVERIFY(list.scroll.scrollTo(300.0, spring));
+    list.scene.step(0);
+    list.scene.step(50);
+    const qreal at = list.place();
+    QVERIFY(at != std::round(at));
+    list.move(std::round(at));
+    list.move(at);
+    list.scene.step(50);
+    QCOMPARE(list.place(), way.x(0.1));
+    list.scene.step(3000);
+    QCOMPARE(list.place(), 300.0);
+}
+
+void tst_FlickableScroll::movedBySomebodyElse_data()
+{
+    QTest::addColumn<double>("by");
+    QTest::newRow("far") << 25.5;
+    QTest::newRow("back") << -12.25;
+    QTest::newRow("less than a pixel, not to a whole one") << 0.3;
+    QTest::newRow("next to nothing") << -0.01;
+}
+
+// Who moves the content wins, also by less than a pixel
+void tst_FlickableScroll::movedBySomebodyElse()
+{
+    QFETCH(double, by);
+    List list(Qt::Vertical);
+    QVERIFY(list.scene.isValid());
+    QVERIFY(list.scroll.scrollTo(300.0, spring));
+    list.scene.step(0);
+    list.scene.step(50);
+    const qreal place = list.place() + by;
+    QVERIFY(place != std::round(place));
+    list.move(place);
+    list.scene.step(50);
+    QCOMPARE(list.place(), place);
+    list.scene.step(3000);
+    QCOMPARE(list.place(), place);
 }
 
 int main(int argc, char *argv[])

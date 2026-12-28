@@ -637,7 +637,10 @@ Each is stated where the code is, with its sources; the file is named here.
   The arrow keys stop at the last destination, where the source's go on to what lies there.
   Return and Enter choose without a picture of the press, which the source holds for 100 ms. The
   desktop's scrollbar of a rail that scrolls is the app's to attach (`flickable`), and Android's
-  stretch beyond the end is not there. A model that only moves rows needs `forceLayout()`
+  stretch beyond the end is not there. A change of the destinations' order ends a choice under
+  way at once, where the source's controllers stay with their index and run on; the extension
+  goes on. A model that only moves rows needs `forceLayout()`; without it the next choice is
+  shown at once, without its animation, since the late layout applies the move then
   (`NavigationRail.qml`, `NavigationRailDestination.qml`).
 - **The on-screen keyboard:** by default `ViewInsets.bottom` takes the keyboard's height
   from Qt and assumes it docked at the screen's lower edge; it changes when Qt reports

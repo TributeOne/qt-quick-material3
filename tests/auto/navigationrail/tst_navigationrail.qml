@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Templates as T
 import QtTest
 import Material3
 
@@ -618,6 +619,87 @@ TestCase {
         fuzzyCompare(rectOf(stage.trailing, stage.rail).y, firstY + 132 + data.between, 1e-6);
     }
 
+    // The layers of the ink that are on: the hover, the focus and the press are in one place
+    function focusLayerOf(destination: NavigationRailDestination): StateLayer {
+        for (const child of iconBoxOf(destination).children) {
+            const layer = child as StateLayer;
+            if (layer !== null && layer.focusOpacity > 0 && layer.objectName === "")
+                return layer;
+        }
+        return null;
+    }
+
+    // The same place for the focus, and the ripple begins where the press is
+    function test_inkOfFocusAndPressBesideAHighLabel() {
+        const stage = createStage({
+            extended: true
+        });
+        stage.second.text = "a\nb\nc\nd\ne";
+        testCase.polished(stage.rail);
+        tryCompare(stage.rail, "extendedProgress", 1);
+        stage.second.forceActiveFocus(Qt.TabFocusReason);
+        const focus = focusLayerOf(stage.second);
+        verify(focus.focused);
+        compare(rectOf(focus, stage.second), Qt.rect(12, 6, 56, 32));
+        const ink = findChild(stage.second, "pressLayer") as StateLayer;
+        mousePress(stage.second, 40, 30);
+        verify(ink.pressed);
+        compare(ink.pressX, 40 - 12);
+        compare(ink.pressY, 30 - 6);
+        mouseRelease(stage.second, 40, 30);
+    }
+
+    // The source's column gives a destination the height it asks for (navigation_rail.dart:
+    // 526-530); where an app gives it more, the ink begins where the icon box does
+    // (navigation_rail.dart:772-775). It is 32 high also without the indicator (:1050).
+    function test_inkInAHigherDestination_data(): var {
+        return [
+            {
+                tag: "icon",
+                property: "height",
+                extended: false,
+                useIndicator: true,
+                y: (72 - 32) / 2
+            },
+            {
+                tag: "icon, implicitHeight",
+                property: "implicitHeight",
+                extended: false,
+                useIndicator: true,
+                y: (72 - 32) / 2
+            },
+            {
+                tag: "extended",
+                property: "height",
+                extended: true,
+                useIndicator: true,
+                y: (72 - 32) / 2
+            },
+            {
+                tag: "no indicator",
+                property: "height",
+                extended: false,
+                useIndicator: false,
+                y: (72 - 24) / 2
+            }
+        ];
+    }
+
+    function test_inkInAHigherDestination(data: var) {
+        const stage = createStage({
+            extended: data.extended,
+            useIndicator: data.useIndicator
+        });
+        stage.second[data.property] = 72;
+        testCase.polished(stage.rail);
+        tryCompare(stage.rail, "extendedProgress", data.extended ? 1 : 0);
+        compare(stage.second.height, 72);
+        const icon = rectOf(stage.second.iconItem, stage.second);
+        compare(icon.y + icon.height / 2, 36);
+        for (const layer of [findChild(stage.second, "pressLayer"), findChild(stage.second, "hoverLayer"), focusLayerOf(stage.second)])
+            compare(rectOf(layer, stage.second), Qt.rect(12, data.y, 56, 32));
+    }
+
     // A group higher than its room (navigation_rail.dart:570-572)
     function test_scrollable() {
         const stage = createStage({
@@ -690,6 +772,60 @@ TestCase {
         stage.rail.scrollable = false;
         compare(rectOf(stage.first, stage.rail).y, 8);
         verify(!stage.rail.scrollsNow);
+    }
+
+    // The same while a flick is running
+    function test_noLongerScrollableWhileItFlicks() {
+        const stage = createStage({
+            scrollable: true
+        });
+        stage.rail.height = 60;
+        testCase.polished(stage.rail);
+        const view = stage.rail.flickable;
+        view.flick(0, -900);
+        tryVerify(() => view.contentY > 0);
+        verify(view.flicking);
+        stage.rail.scrollable = false;
+        verify(!view.flicking);
+        compare(view.contentY, 0);
+        wait(100);
+        compare(view.contentY, 0);
+    }
+
+    function test_wheel() {
+        const stage = createStage({
+            scrollable: true
+        });
+        stage.rail.height = 100;
+        testCase.polished(stage.rail);
+        const view = stage.rail.flickable;
+        mouseWheel(stage.rail, 40, 50, 0, -120);
+        tryVerify(() => view.contentY > 0);
+        stage.rail.scrollable = false;
+        mouseWheel(stage.rail, 40, 50, 0, -120);
+        wait(100);
+        compare(view.contentY, 0);
+        compare(stage.rail.currentIndex, 0);
+    }
+
+    // An app's ScrollBar scrolls what scrolls only (navigation_rail.dart:570-572)
+    function test_scrollBar() {
+        const stage = createStage({});
+        stage.rail.height = 100;
+        testCase.polished(stage.rail);
+        const view = stage.rail.flickable;
+        const bar = createTemporaryObject(scrollBarComponent, stage) as T.ScrollBar;
+        view.T.ScrollBar.vertical = bar;
+        compare(bar.size, 1);
+        bar.increase();
+        bar.increase();
+        compare(view.contentY, 0);
+        compare(rectOf(stage.first, stage.rail).y, 8);
+        stage.rail.scrollable = true;
+        testCase.polished(stage.rail);
+        verify(bar.size < 1);
+        bar.increase();
+        verify(view.contentY > 0);
     }
 
     // padding (navigation_rail.dart:1189): around a destination without a label, and instead of
@@ -918,6 +1054,12 @@ TestCase {
         id: stageComponent
 
         Stage {}
+    }
+
+    Component {
+        id: scrollBarComponent
+
+        T.ScrollBar {}
     }
 
     Component {

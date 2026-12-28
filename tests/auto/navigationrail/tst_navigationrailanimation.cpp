@@ -284,12 +284,16 @@ void tst_NavigationRailAnimation::nothingMovesWithAnotherOrder_data()
     QTest::addColumn<QByteArray>("change");
     QTest::addColumn<QString>("chosen");
     QTest::addColumn<qreal>("progress");
+    // and 20 ms after that
+    QTest::addColumn<qreal>("later");
     // the number changes, so the extension ends too (navigation_rail.dart:443-447)
-    QTest::newRow("one before the choice") << QByteArray("insert") << QStringLiteral("a") << 1.0;
+    QTest::newRow("one before the choice") << QByteArray("insert") << QStringLiteral("a") << 1.0
+                                           << 1.0;
     QTest::newRow("one before the choice gone") << QByteArray("remove") << QStringLiteral("After")
-                                                << 1.0;
+                                                << 1.0 << 1.0;
     // the order alone does not, so it goes on
-    QTest::newRow("moved") << QByteArray("move") << QStringLiteral("a") << 0.33298552;
+    QTest::newRow("moved") << QByteArray("move") << QStringLiteral("a") << 0.33298552
+                          << 0.5;
 }
 
 // The index names another destination then, which has the whole indicator and the whole label at
@@ -299,6 +303,7 @@ void tst_NavigationRailAnimation::nothingMovesWithAnotherOrder()
     QFETCH(QByteArray, change);
     QFETCH(QString, chosen);
     QFETCH(qreal, progress);
+    QFETCH(qreal, later);
     for (const bool labels : { false, true }) {
         SteppedScene scene("Item { id: root; width: 360; height: 400\n"
                            "function insert() { names.insert(0, { name: \"new\" }) }\n"
@@ -336,6 +341,7 @@ void tst_NavigationRailAnimation::nothingMovesWithAnotherOrder()
                     QCOMPARE(destination->height(), i == 2 ? 64.0 : 44.0);
             }
         }
+        QVERIFY(near(column->extendedProgress(), later));
         // and after it a choice moves again
         rail->setProperty("currentIndex", 0);
         scene.step(0);

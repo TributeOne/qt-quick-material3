@@ -64,7 +64,9 @@ import Material3
 // width, except beside a label, where it is at the icon box (applyXOffset, NR:811, 1041-1044);
 // with paddings that differ at the two sides that is not the place of the icon box, in the
 // source as here. Nor is it in y beside a label higher than the box: the box is in the middle of
-// that, the ink 6 below the padding (NR:772-775, 1047). Hover is primary at 0.04, the ripple primary at 0.12, both primary itself
+// that, the ink 6 below the padding (NR:772-775, 1048). In a destination that an app makes
+// higher than it asks to be, which the source's column never does (NR:526-530), the ink stays
+// on the icon box. Hover is primary at 0.04, the ripple primary at 0.12, both primary itself
 // where it is translucent (NR:969-975); while pressed the theme's highlightColor lies over it
 // (ink_well.dart:1076; theme_data.dart:597), and the focus is the theme's focusColor
 // (ink_well.dart:1077; theme_data.dart:563), since the source gives neither (NR:985-996). The
@@ -102,7 +104,7 @@ T.TabButton {
     readonly property Item labelItem: inner.below || inner.extension > 0 ? label : null
 
     implicitWidth: inner.below ? Math.max(inner.minWidth, Math.max(inner.iconWidth, label.implicitWidth) + control.leftPadding + control.rightPadding) : Math.max(inner.minWidth + (inner.minExtendedWidth - inner.minWidth) * inner.extension, inner.minWidth + (label.implicitWidth + 8) * inner.extension) + control.leftPadding + control.rightPadding
-    implicitHeight: control.topPadding + control.bottomPadding + (inner.below ? inner.iconHeight + inner.labelShare * (4 + label.height) + 12 : Math.max(12 + inner.iconHeight, inner.extension > 0 ? label.height : 0))
+    implicitHeight: control.topPadding + control.bottomPadding + (inner.below ? inner.iconHeight + inner.labelShare * (4 + label.height) + 12 : inner.besideHeight)
 
     padding: 0
     horizontalPadding: control.padding !== 0 || !inner.below ? control.padding : 8 // NR:797-798, 813, 886-888, 945-947, 1206
@@ -169,6 +171,9 @@ T.TabButton {
         // The icon with the indicator behind it or alone (_AddIndicator, NR:1081-1104)
         readonly property real iconWidth: inner.useIndicator ? motion.indicatorWidth : 24
         readonly property real iconHeight: inner.useIndicator ? motion.indicatorHeight : 24
+
+        // The height without a label below the icon: 6 above and below that, or a higher label's
+        readonly property real besideHeight: Math.max(12 + inner.iconHeight, inner.extension > 0 ? label.height : 0)
 
         // NR:969-975
         function inkOf(opacity: real): color {
@@ -246,8 +251,9 @@ T.TabButton {
             indicatorColor: inner.rail === null ? control.Theme.colorScheme.secondaryContainer : inner.rail.indicatorColor
             hasIndicator: inner.useIndicator
             inkShift: layout.inkMiddle - control.leftPadding - layout.iconMiddle
-            // 6 below the padding also where a higher label has the icon box lower (NR:772-775, 1047)
-            inkDrop: inner.below ? 0 : 6 - iconBox.y
+            // 6 below the padding also where a higher label has the icon box lower (NR:772-775,
+            // 1048), counted in the source's height, not in one that an app gives
+            inkDrop: inner.below ? 0 : 6 - (inner.besideHeight - inner.iconHeight) / 2
             hoverOpacity: 0 // the one of its own below
             highlightColor: control.Theme.dark ? "#40cccccc" : "#66bcbcbc" // theme_data.dart:597
             splashColor: inner.inkOf(0.12)

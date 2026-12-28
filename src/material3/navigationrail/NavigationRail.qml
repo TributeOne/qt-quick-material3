@@ -93,7 +93,9 @@ import Material3
 // rail below an app bar sets topPadding: 0, one above a bar at the lower edge bottomPadding: 0, as
 // the source's Scaffold takes those insets away from its body.
 //
-// Nothing moves when the number of destinations changes (NR:443-447), nor when their order does. A
+// Nothing moves when the number of destinations changes: a choice and an extension under way are
+// at their end at once (NR:443-447). A change of their order ends a choice under way too, where
+// the source's controllers stay with their index and run on; the extension goes on, as there. A
 // model that only moves rows calls forceLayout() afterwards.
 //
 // Keyboard: every destination is a focus stop. Space, Return and Enter choose it; the up and
@@ -267,7 +269,8 @@ T.Pane {
             width: frame.width
             height: group.distributes ? frame.room : Math.min(group.contentHeight, frame.room)
             contentWidth: view.width
-            contentHeight: group.height
+            // without scrollable nothing is beyond it, for an app's ScrollBar either (NR:570-572)
+            contentHeight: control.scrollable ? group.height : view.height
             interactive: frame.overflows
             // A mouse does not drag (flutter 3.47.9: widgets/scroll_configuration.dart:29-38, 120)
             acceptedButtons: Qt.NoButton

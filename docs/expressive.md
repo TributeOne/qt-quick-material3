@@ -108,7 +108,7 @@ origin, and what is open is in the table
   `Divider`, `LinearProgressIndicator` and `CircularProgressIndicator` (durations of their
   own), `ScrollBar` and `ScrollIndicator` (times of their own), and the elevation of every
   component, which Compose moves in durations of its own. `MaterialBanner`, `CircleAvatar`,
-  `ExpansionTile`, `ExpansionPanelList`, `Stepper`
+  `ExpansionTile`, `ExpansionPanelList`, `DataTable`, `Stepper`
   and `Wrap` have no counterpart in Compose Material 3.
 
   Not ported, although Compose moves it by the motion scheme: the scale of a `Tooltip` and of a
@@ -154,6 +154,7 @@ component (`tools/expressive_coverage/check_coverage.py`).
 | `chip` | ported | Compose Material 3: the two rooms of a `FilterChip`, a `ChoiceChip` and an `InputChip` and what is in them by springs. `ActionChip` and `Chip`: no difference, since Compose's assist and suggestion chips move nothing by the motion scheme and Compose has no chip that takes no tap | The shapes of the second form of Compose's filter chip, elevated filter chip and input chip, which change when it is pressed or selected: its springs are marked there as to be replaced |
 | `circleavatar` | no difference | The original has one set of defaults for it, whatever the variant, and Compose Material 3 has no avatar: an avatar is there only an item an app puts into a chip or a list item | |
 | `controls` | no difference | A window, a page and a text have no form and no motion of their own in either origin | |
+| `datatable` | no difference | No counterpart in Compose Material 3, and no Expressive form in the original. The check boxes are `CheckBox`es and have the form of that one | |
 | `dialog` | no difference | Compose's dialog is the platform's window, without an animation of Compose Material 3. Its buttons follow the theme | |
 | `divider` | no difference | Nothing of it moves | |
 | `draggablescrollablesheet` | open | The framework's widget with its own physics; Compose's sheet of a scaffold settles by springs, which would replace those | |

@@ -116,6 +116,21 @@ carry a header saying so:
   `src/material3/chip/chipmotion.h`, `src/material3/chip/chipmotion.cpp` (the last two with
   the framework), `src/material3/chip/ChipDeleteButton.qml` (with the framework),
   `src/material3/chip/ChipDeleteInk.qml`
+- `src/material3/datatable/DataTable.qml`, `src/material3/datatable/DataColumn.qml`,
+  `src/material3/datatable/DataRow.qml`, `src/material3/datatable/DataCell.qml`,
+  `src/material3/datatable/DataTableButton.qml`, `src/material3/datatable/DataTableInk.qml`,
+  `src/material3/datatable/DataTableCheckBox.qml`,
+  `src/material3/datatable/DataTableDivider.qml`, `src/material3/datatable/SortArrow.qml`,
+  `src/material3/datatable/datatablelayout.h`, `src/material3/datatable/datatablelayout.cpp`,
+  `src/material3/datatable/datatablepart.h`, `src/material3/datatable/datatablepart.cpp`,
+  `src/material3/datatable/datacolumnframe.h`, `src/material3/datatable/datacolumnframe.cpp`,
+  `src/material3/datatable/datarowframe.h`, `src/material3/datatable/datarowframe.cpp`,
+  `src/material3/datatable/datacellframe.h`, `src/material3/datatable/datacellframe.cpp`,
+  `src/material3/datatable/tablelabel.h`, `src/material3/datatable/tablelabel.cpp`,
+  `src/material3/datatable/statecolors.h` (datacolumnframe.cpp with the framework)
+- `src/material3/datatable/tablecolumnwidth.h`, `src/material3/datatable/tablecolumnwidth.cpp`,
+  `src/material3/datatable/tableborder.h`, `src/material3/datatable/TableBorderLines.qml` (from
+  the framework)
 - `src/material3/dialog/SimpleDialog.qml`, `src/material3/dialog/SimpleDialogOption.qml`
 - `src/material3/dialog/simpledialogrows.h`, `src/material3/dialog/simpledialogrows.cpp` (from
   the framework)

@@ -21,6 +21,7 @@ import 'pages/checkbox_page.dart';
 import 'pages/chips_page.dart';
 import 'pages/circle_avatar_page.dart';
 import 'pages/color_scheme_page.dart';
+import 'pages/data_table_page.dart';
 import 'pages/density_page.dart';
 import 'pages/dialog_page.dart';
 import 'pages/divider_page.dart';
@@ -95,6 +96,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Chips', (_) => const ChipsPage()),
   GalleryPage('Circle Avatar', (_) => const CircleAvatarPage()),
   GalleryPage('Color Scheme', (_) => const ColorSchemePage()),
+  GalleryPage('Data Table', (_) => const DataTablePage()),
   GalleryPage('Density', (_) => const DensityPage()),
   GalleryPage('Dialog', (_) => const DialogPage()),
   GalleryPage('Divider', (_) => const DividerPage()),

@@ -205,6 +205,13 @@ void tst_ComposedText::isThereWhenClicked_data()
             << false;
     QTest::newRow("Stepper")
             << QByteArray("Stepper { width: 320; Step { title: \"Label\" } }") << false;
+    QTest::newRow("DataColumn, a heading that sorts")
+            << QByteArray("DataTable { width: 320; DataColumn { label: \"Label\"; sortable: true } }")
+            << false;
+    QTest::newRow("DataRow, one that can be selected")
+            << QByteArray("DataTable { width: 320; DataColumn { label: \"Label\" }"
+                          " DataRow { selectable: true; DataCell { text: \"Text\" } } }")
+            << false;
 }
 
 void tst_ComposedText::isThereWhenClicked()

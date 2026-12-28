@@ -13,6 +13,7 @@ import 'scenes/checkbox.dart';
 import 'scenes/chips.dart';
 import 'scenes/circle_avatar.dart';
 import 'scenes/color_roles.dart';
+import 'scenes/data_table.dart';
 import 'scenes/divider.dart';
 import 'scenes/drawer.dart';
 import 'scenes/elevated_button.dart';
@@ -90,6 +91,7 @@ final List<Scene> allScenes = <Scene>[
   ...cardScenes,
   ...badgeScenes,
   ...circleAvatarScenes,
+  ...dataTableScenes,
   ...dividerScenes,
   ...scrollbarScenes,
   ...textFieldScenes,

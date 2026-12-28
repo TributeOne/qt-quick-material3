@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "scene": "data_table/mirrored",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    480,
+    216
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        8,
+        8,
+        305.546,
+        200
+      ]
+    },
+    "heading_0": {
+      "kind": "text",
+      "rect": [
+        251.938,
+        26,
+        37.608,
+        20
+      ],
+      "baseline": 40.795
+    },
+    "heading_1": {
+      "kind": "text",
+      "rect": [
+        140.106,
+        26,
+        37.831,
+        20
+      ],
+      "baseline": 40.795
+    },
+    "heading_2": {
+      "kind": "text",
+      "rect": [
+        35.628,
+        26,
+        30.478,
+        20
+      ],
+      "baseline": 40.795
+    },
+    "arrow": {
+      "kind": "icon",
+      "rect": [
+        235.938,
+        26.5,
+        16,
+        16
+      ]
+    },
+    "cell_0_0": {
+      "kind": "text",
+      "rect": [
+        252.585,
+        78,
+        36.961,
+        20
+      ],
+      "baseline": 92.795
+    },
+    "cell_0_1": {
+      "kind": "text",
+      "rect": [
+        161.715,
+        78,
+        16.223,
+        20
+      ],
+      "baseline": 92.795
+    },
+    "cell_0_2": {
+      "kind": "text",
+      "rect": [
+        37.191,
+        78,
+        28.915,
+        20
+      ],
+      "baseline": 92.795
+    },
+    "cell_1_0": {
+      "kind": "text",
+      "rect": [
+        251.938,
+        126,
+        37.608,
+        20
+      ],
+      "baseline": 140.795
+    },
+    "cell_1_1": {
+      "kind": "text",
+      "rect": [
+        140.106,
+        126,
+        37.831,
+        20
+      ],
+      "baseline": 140.795
+    },
+    "cell_1_2": {
+      "kind": "text",
+      "rect": [
+        32,
+        126,
+        34.106,
+        20
+      ],
+      "baseline": 140.795
+    },
+    "cell_2_0": {
+      "kind": "text",
+      "rect": [
+        238.988,
+        174,
+        50.558,
+        20
+      ],
+      "baseline": 188.795
+    },
+    "cell_2_1": {
+      "kind": "text",
+      "rect": [
+        145.492,
+        174,
+        32.445,
+        20
+      ],
+      "baseline": 188.795
+    },
+    "cell_2_2": {
+      "kind": "text",
+      "rect": [
+        32.892,
+        174,
+        33.215,
+        20
+      ],
+      "baseline": 188.795
+    },
+    "edit_0": {
+      "kind": "icon",
+      "rect": [
+        233.938,
+        127,
+        18,
+        18
+      ]
+    },
+    "edit_1": {
+      "kind": "icon",
+      "rect": [
+        122.106,
+        127,
+        18,
+        18
+      ]
+    }
+  }
+}

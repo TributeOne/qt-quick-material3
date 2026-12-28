@@ -7,7 +7,7 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`, `Drawer`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `Card`, `Badge`, `CircleAvatar`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `Card`, `Badge`, `CircleAvatar`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -935,6 +935,43 @@ Column {
       }
   }
   ```
+- **DataTable:** a table whose columns are as wide as what is in them. Its children are the
+  columns, `DataColumn` with a `label`, and the rows, `DataRow` with one `DataCell` for each
+  column; a `Repeater` makes the rows from a model. `numeric` puts a column on the right. A row
+  with `selectable: true` has a check box and turns its `selected` with a tap, which it tells with
+  `toggled(selected)`; the box in the heading selects all rows (`selectAll(checked)`). A column
+  with `sortable: true` gives `sort(columnIndex, ascending)`: the app sorts and says with
+  `sortColumnIndex` and `sortAscending` where the arrow is. A cell has `placeholder`,
+  `showEditIcon` and its own `tapped()`, `doubleTapped()` and `longPressed()`, or an item as its
+  `content`. `columnWidth` is one of `TableColumnWidths`: `intrinsic(flex)`, `fixed(width)`,
+  `fraction(part)`, `flex(share)`, `max(a, b)`, `min(a, b)`. Rows are 48 high; `dataRowMaxHeight:
+  Infinity` lets them grow with their texts. `dataRowColor`, `headingRowColor` and a row's `color`
+  are colors by state (`base`, `selected`, `disabled`, `hovered`, `focused`, `pressed`), and
+  `border` is a grid with lines of their own widths. The table does not scroll, and all of its rows
+  are there at once: it goes into a `Flickable`. A column or a row with `visible: false` has no
+  place, and such a row is not selected with the others. After a model has only moved its rows,
+  call `forceLayout()`.
+
+  ```qml
+  DataTable {
+      DataColumn { label: qsTr("Name") }
+      DataColumn { label: qsTr("Count"); numeric: true }
+
+      Repeater {
+          model: items
+
+          DataRow {
+              id: row
+
+              required property string name
+              required property int count
+
+              DataCell { text: row.name }
+              DataCell { text: row.count }
+          }
+      }
+  }
+  ```
 - **Wrap:** its children side by side, and in a further line where the width is used up, with
   `spacing` between two of a line and `runSpacing` between the lines, both 0. Qt's `Flow` has one
   spacing for both. Right to left with `LayoutMirroring`. A model that only moves rows of a
@@ -1645,6 +1682,8 @@ Column {
   the role of a radio button that is checked or not, also where the app's model chooses, the
   header of a step of a `Stepper` a button named by its number (or "!"), its label and its title,
   with the subtitle as description, the
+  parts of a `DataTable` a table with column headers, rows and cells, where a heading that sorts can
+  be pressed and a row that reacts has a button named by its cells, the
   header of an `ExpansionTile` a button whose description says "Expanded" or "Collapsed", the
   arrow of an `ExpansionPanel` a button "Expand" or "Collapse", or with `canTapOnHeader` its
   header one button named after the header item, or the texts in it, with that text as

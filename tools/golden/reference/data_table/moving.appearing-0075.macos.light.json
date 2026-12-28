@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "scene": "data_table/moving",
+  "state": "appearing-0075",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    160,
+    120
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        8,
+        8,
+        144,
+        104
+      ]
+    },
+    "heading_0": {
+      "kind": "text",
+      "rect": [
+        32,
+        26,
+        37.608,
+        20
+      ],
+      "baseline": 40.795
+    },
+    "cell_0_0": {
+      "kind": "text",
+      "rect": [
+        32,
+        78,
+        36.961,
+        20
+      ],
+      "baseline": 92.795
+    },
+    "arrow": {
+      "kind": "icon",
+      "rect": [
+        69.608,
+        26.5,
+        16,
+        16
+      ]
+    }
+  }
+}

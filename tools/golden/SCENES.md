@@ -997,6 +997,27 @@ Parts `container_<n>` (the whole avatar), `label_<n>`, `icon_<n>`, `title`, `chi
 - `change`: 200 ms, linear, so half of both (line 239).
 - The slot of a chip's avatar makes it 20 (`chip.dart:1861-1863`).
 
+## data_table
+
+`DataTable`, 8 from the edges, on `ios` and `macos`. `plain` (three columns, two that sort, the
+second numeric; two edit icons and a placeholder; light and dark), `mirrored` (the same from
+right to left; light), `selectable` (four rows, two selected and one of the others that cannot be;
+`enabled`, `hovered` and `pressed-0150` on the first row, `focused` on its check box's cell, which
+colors the row; light and dark), `flexible` (wider than its content, so that the only text column
+grows, with lines of 2 below the rows and colors of rows and heading; light and dark), `border` (a
+grid of 2 with rounded corners, with margins and heights of its own; light and dark), `narrow`
+(less room than the texts want, rows that grow with them; light), `alignment` (a column for each
+of four alignments and four kinds of width; light) and `moving` (`appearing-0075` and
+`turning-0075`, 75 ms after the arrow began to come or to turn; light).
+
+Parts: `container` (the table), `heading_<column>` and `cell_<row>_<column>` (the texts), `arrow`,
+`edit_<i>`, `check_all` and `check_<row>` (the boxes of the check boxes).
+
+- The widths of the columns are those of the texts and not whole numbers.
+- The arrow stands 1.5 above the middle of the heading (`data_table.dart:1503`).
+- A row's hover and focus are below its own color and without a fade
+  (`data_table.dart:871-877`).
+
 ## divider
 
 `horizontal` (light and dark), `indented` (indent 16, end indent 24),

@@ -125,6 +125,37 @@ void main() {
       expect(primarySwatch(tester), isNot(baseline));
     });
 
+    testWidgets('Data Table: a heading sorts, a row is selected, a cell taps', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Data Table');
+      final Finder table = find.byType(DataTable).first;
+      double at(String name) => tester
+          .getTopLeft(find.descendant(of: table, matching: find.text(name)))
+          .dy;
+      expect(at('Alpha'), lessThan(at('Beta')));
+      await tester.tap(find.text('Name').first);
+      await tester.pumpAndSettle();
+      expect(at('Alpha'), greaterThan(at('Beta')));
+
+      Checkbox box(int index) => tester.widget<Checkbox>(
+        find.descendant(of: table, matching: find.byType(Checkbox)).at(index),
+      );
+      expect(box(0).value, isNull);
+      await tester.tap(find.byType(Checkbox).first);
+      await tester.pump();
+      expect(box(0).value, isTrue);
+
+      await tester.tap(find.text('Tap to add'));
+      await tester.pump();
+      expect(find.text('A note'), findsOneWidget);
+
+      // the grid has its width from the page
+      await tester.binding.setSurfaceSize(const Size(320, 1600));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byType(DataTable).last).width, 288);
+    });
+
     testWidgets('Density: the values of the theme', (tester) async {
       await pumpPage(tester, 'Density');
       expect(find.text('visualDensity'), findsOneWidget);

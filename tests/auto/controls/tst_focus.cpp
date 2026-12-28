@@ -133,6 +133,11 @@ void tst_Focus::controls()
             << QByteArray("ExpansionPanelList { width: 320; ExpansionPanel { canTapOnHeader: true;"
                           " header: Text { text: \"Label\" } body: Text { text: \"Body\" } } }");
     QTest::newRow("Stepper") << QByteArray("Stepper { width: 320; Step { title: \"Label\" } }");
+    QTest::newRow("DataColumn, a heading that sorts")
+            << QByteArray("DataTable { width: 320; DataColumn { label: \"Label\"; sortable: true } }");
+    QTest::newRow("DataRow, one that can be selected")
+            << QByteArray("DataTable { width: 320; DataColumn { label: \"Label\" }"
+                          " DataRow { selectable: true; DataCell { text: \"Text\" } } }");
 }
 
 static QQuickItem *buttonIn(QQuickItem *item)

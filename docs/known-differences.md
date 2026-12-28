@@ -333,6 +333,14 @@ Each is stated where the code is, with its sources; the file is named here.
   Colors of another theme are there at once. Of a `StepStyle` only the colors and the thickness of
   the connector are ported; `margin`, which the original takes and uses nowhere, is not
   (`src/material3/stepper/Stepper.qml`).
+- **DataTable:** a row is one stop of the keyboard, where in the original each of its cells is one.
+  When the row with the focus goes, nobody has the focus, where the original gives it back to what
+  had it before. An item of the app in a cell has its own font and color and not those of the
+  table. The splash has the pressed color, whatever other states the row has at that moment. Qt
+  6.11's `Accessible` has nothing for the place of a cell in its row and column, so a heading is
+  not told with the cells below it. One color holds for all lines of `border`. There is no table
+  theme, and headings do not fade when their text style changes
+  (`src/material3/datatable/DataTable.qml`).
 - **RadioButton:** what is said of `CheckBox` about the hover. In a group whose chosen button
   is disabled the Tab key stops at the first one that is not; the original seems to leave such
   a group out (read, not tried). Qt gives a tap on the chosen button a `clicked()`, where the

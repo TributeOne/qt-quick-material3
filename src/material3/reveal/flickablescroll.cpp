@@ -69,21 +69,20 @@ bool FlickableScroll::scrollTo(qreal place, bool animated)
     return true;
 }
 
-bool FlickableScroll::scrollTo(qreal place, const SpringDescription &spring)
+bool FlickableScroll::scrollTo(qreal place, const SpringDescription &spring, qreal velocity)
 {
     if (!m_flickable || m_flickable->property("dragging").toBool())
         return false;
     stop();
     m_from = m_written = this->place();
     m_to = place;
-    // This animation ends by a time that is fixed when it begins: the spring's own, from
-    // rest (flickablescroll_p.h)
-    const int rest = SpringMotion::restTime(spring, m_from, m_to, 0.0);
+    // This animation ends by a time that is fixed when it begins: the spring's own
+    const int rest = SpringMotion::restTime(spring, m_from, m_to, velocity);
     if (rest <= 0) {
         write(m_to);
         return true;
     }
-    m_spring.emplace(spring, m_from, m_to, 0.0, true);
+    m_spring.emplace(spring, m_from, m_to, velocity, true);
     m_animation.setDuration(rest);
     listen();
     m_animation.start();

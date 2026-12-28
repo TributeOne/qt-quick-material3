@@ -55,8 +55,9 @@ public:
     // Compose ends the one before and begins anew (compose foundation 1.12.0: Scroll.kt:203-205,
     // gestures/ScrollExtensions.kt:35-46); to the place itself; and never beyond the ends of
     // the Flickable, as its scroll state takes no more than it has and goes on when the
-    // spring comes back (Scroll.kt:148, gestures/ScrollExtensions.kt:42)
-    bool scrollTo(qreal place, const SpringDescription &spring);
+    // spring comes back (Scroll.kt:148, gestures/ScrollExtensions.kt:42). With a velocity, in
+    // units a second, it goes on with that one, a finger's say, instead of from rest
+    bool scrollTo(qreal place, const SpringDescription &spring, qreal velocity = 0.0);
     // Has a scroller of the app's hear that the place is written by somebody else now. After
     // an animated scrollTo(), once no place is told from this Flickable any more
     void takeOver();

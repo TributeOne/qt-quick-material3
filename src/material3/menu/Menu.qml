@@ -204,6 +204,13 @@ T.Menu {
 
     property int colors: Menu.Standard
 
+    // Whether the MenuGroups of the menu are set apart, with either level and in a menu that is
+    // shown natively. While it is false their entries stand in the menu as if they had no group:
+    // no divider and no room between two groups, no title, one surface. The menu has no
+    // separators of its own then, so count and itemAt() are those of its entries alone. It may
+    // change while the menu is open; the current entry stays the current one.
+    property bool grouped: true
+
     // The upper right corner of the surface stays where it is while the menu opens, and
     // the surface grows to the left
     property bool growsFromRight: control.mirrored
@@ -518,6 +525,10 @@ T.Menu {
         control.closing = true;
         control.aim(0);
     }
+    onGroupedChanged: {
+        if (control.completed)
+            entries.apart = control.grouped;
+    }
     onExpressiveChanged: {
         if (control.completed)
             control.takeLevel();
@@ -546,6 +557,8 @@ T.Menu {
 
     Component.onCompleted: {
         control.completed = true;
+        if (!control.grouped)
+            entries.apart = false;
         if (control.expressive)
             control.takeLevel();
         entries.takeGroups(control);

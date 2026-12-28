@@ -34,6 +34,7 @@ private slots:
     void aGroupThatComesLater();
     void looseEntriesBehindAGroup();
     void triggeredClosesTheMenu();
+    void notSetApart();
 };
 
 // The menu of a scene
@@ -399,6 +400,55 @@ void tst_MenuGroup::triggeredClosesTheMenu()
     scene.step(400);
     scene.step(0);
     QVERIFY(!menu.popup->property("visible").toBool());
+}
+
+// Menu.grouped false: the menu is the one its entries make without a group, and it changes
+// while it is open, where the current entry stays the current one
+void tst_MenuGroup::notSetApart()
+{
+    SteppedScene loose(sceneOf("MenuItem { text: \"a\" } MenuItem { text: \"b\" } MenuItem { text: \"c\" }"));
+    const Menu plain(loose);
+    plain.call("open");
+    loose.step(0);
+    loose.step(1500);
+    const QVariant height = plain.popup->property("height");
+    const QVariant width = plain.popup->property("width");
+
+    SteppedScene scene(sceneOf("grouped: root.apart\n"
+                               "MenuGroup { title: \"A title that is wide\"; objectName: \"first\"; MenuItem { text: \"a\" } MenuItem { text: \"b\" } }\n"
+                               "MenuGroup { title: \"t\"; id: second; MenuItem { text: \"c\" } }",
+                               "property bool apart: false\n"
+                               "function toggle() { root.apart = !root.apart }\n"
+                               "function add() { second.addItem(entry.createObject(root, { text: \"d\" })) }"));
+    QVERIFY(scene.isValid());
+    const Menu menu(scene);
+    QCOMPARE(menu.texts(), QStringLiteral("a b c"));
+    menu.call("open");
+    scene.step(0);
+    scene.step(1500);
+    scene.step(0);
+    QCOMPARE(menu.popup->property("height"), height);
+    QCOMPARE(menu.popup->property("width"), width);
+
+    menu.popup->setProperty("currentIndex", 2);
+    menu.call("toggle");
+    scene.step(0);
+    QCOMPARE(menu.texts(), QStringLiteral("a b | c"));
+    QCOMPARE(menu.at(menu.popup->property("currentIndex").toInt()), menu.at(3));
+    QVERIFY(menu.popup->property("height").toDouble() > height.toDouble());
+    menu.call("toggle");
+    deleteDeferred();
+    scene.step(0);
+    QCOMPARE(menu.texts(), QStringLiteral("a b c"));
+    QCOMPARE(menu.popup->property("currentIndex").toInt(), 2);
+    QVERIFY(menu.at(2)->property("highlighted").toBool());
+    QCOMPARE(menu.popup->property("height"), height);
+    QCOMPARE(menu.popup->property("width"), width);
+    // the groups go on taking entries
+    menu.call("add");
+    QCOMPARE(menu.texts(), QStringLiteral("a b c d"));
+    menu.call("toggle");
+    QCOMPARE(menu.texts(), QStringLiteral("a b | c d"));
 }
 
 int main(int argc, char *argv[])

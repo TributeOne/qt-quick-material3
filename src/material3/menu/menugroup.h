@@ -41,6 +41,8 @@ class MenuGroups;
 // Theme.Material3, whose menu has no groups, the entries of all groups lie on the one surface
 // with a divider between two groups, and the title is not shown.
 //
+// With Menu.grouped false the entries of all groups stand in the menu as if they had none.
+//
 // It is no item: the entries are the menu's, one after the other, so that the keys, the closing
 // on a chosen entry and what assistive technology is told are those of any menu. The menu
 // takes the groups that are declared in it when it is complete, and those that come to its

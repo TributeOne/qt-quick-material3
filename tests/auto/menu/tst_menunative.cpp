@@ -116,6 +116,7 @@ private slots:
     void entriesInsertedInAGroup();
     void groupsThatEmptyAndGo();
     void nativeForOneOpening();
+    void withoutGroups();
 
 private:
     std::unique_ptr<NativeTheme> m_theme;
@@ -269,6 +270,32 @@ void tst_MenuNative::nativeForOneOpening()
     menu.call("native");
     menu.call("open");
     QCOMPARE(menu.texts(), QStringLiteral("a b - c"));
+}
+
+// Menu.grouped false: the native menu is that of the entries alone, and it may change
+void tst_MenuNative::withoutGroups()
+{
+    SteppedScene scene(sceneOf("grouped: root.apart\nMenuItem { text: \"x\" }\n" + twoGroups
+                                       + "MenuSeparator {} MenuItem { text: \"y\" }",
+                               "property bool apart: false\n"
+                               "function groups() { root.apart = true }\n"
+                               "function none() { root.apart = false }"));
+    QVERIFY(scene.isValid());
+    const Menu menu(scene);
+    menu.call("open");
+    QCOMPARE(menu.texts(), QStringLiteral("x a b c - y"));
+    QCOMPARE(menu.own(), menu.texts());
+    // Changed while it is open: Qt tells the platform what an entry is that has come to an open
+    // native menu, any entry, when the menu is shown the next time (6.11.3, found by test)
+    menu.call("groups");
+    QCOMPARE(NativeMenu::last->items.size(), 9);
+    menu.call("close");
+    menu.call("open");
+    // the app's own separator stays beside the menu's
+    QCOMPARE(menu.texts(), QStringLiteral("x - a b - c - - y"));
+    QCOMPARE(menu.own(), menu.texts());
+    menu.call("none");
+    QCOMPARE(menu.texts(), QStringLiteral("x a b c - y"));
 }
 
 int main(int argc, char *argv[])

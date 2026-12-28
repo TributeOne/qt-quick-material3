@@ -60,6 +60,10 @@ public:
     // in the middle of what the template does with it
     void updateSoon();
 
+    // Whether the groups are set apart (Menu.grouped). While they are not there is no edge, and
+    // the entries of all groups are one run with the others.
+    void setApart(bool apart);
+
     // For MenuGroup
     void insertEntry(MenuGroup *group, int index);
     void takeFromMenu(QQuickItem *item);
@@ -95,6 +99,7 @@ private:
     QList<QPointer<QQuickItem>> m_edges;
     bool m_updating = false;
     bool m_updateIsDue = false;
+    bool m_apart = true;
 };
 
 } // namespace Material3

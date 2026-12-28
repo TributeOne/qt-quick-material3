@@ -582,6 +582,12 @@ Column {
     has the platform's separator between two groups, and no titles.
     With `Theme.Material3` the groups are one menu with a divider between two of them, and the
     title is not shown.
+  - `Menu.grouped` false, with either level, puts the entries of all groups into the menu as if
+    they had none: no divider, no room and no separator of a native menu between two groups, no
+    title, and with this level one surface with the corners of one group. `count` and `itemAt()`
+    are those of the entries alone then: the separators between the groups are gone, not
+    hidden. It may be bound to a setting and change while the menu is open, for example
+    `grouped: Theme.styleVariant === Theme.Material3Expressive`.
   - A `MenuItem` is 48 high with a container of 44, 4 from the sides (`Menu.kt:2060,
     2381-2383`), and higher with more lines: its container has 12 around the content, and an
     entry with a `supportingText` 2 more above and below that. It has the corners 12 at the ends of its group and 4 elsewhere

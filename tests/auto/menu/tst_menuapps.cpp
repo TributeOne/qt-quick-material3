@@ -54,6 +54,7 @@ private slots:
     void refillOfALargeGroup();
     void filledEntryAtTheRoundedCorner();
     void widthsOfTexts();
+    void groupsNotSetApart();
 };
 
 static const QByteArray level = "Theme.styleVariant: Theme.Material3Expressive; ";
@@ -640,6 +641,36 @@ void tst_MenuApps::widthsOfTexts()
             for (const QFont &font : { small, large })
                 QCOMPARE(MenuMotion::textWidth(text, font), fresh(text, font));
         }
+    }
+}
+
+// Menu.grouped false: one surface, and the corners of the entries of one group. Changed while
+// the menu is open, the places follow, and so does the title of the first group.
+void tst_MenuApps::groupsNotSetApart()
+{
+    SteppedScene scene(sceneOf("MenuGroup { title: \"t\"; MenuItem { text: \"a\" } MenuItem { text: \"b\" } }\n"
+                               "MenuGroup { MenuItem { text: \"c\" } MenuItem { text: \"d\" } }"));
+    QVERIFY(scene.isValid());
+    const Menu menu(scene);
+    menu.popup->setProperty("grouped", false);
+    menu.open();
+    for (int round = 0; round < 2; ++round) {
+        QCOMPARE(menu.popup->property("groupCount").toInt(), 1);
+        QCOMPARE(boxOf(menu.group(0)), QRectF(20, 20, menu.number("width"), 4 + 4 * 48));
+        QCOMPARE(cornersOf(menu.group(0)), (Corners { 16, 16, 16, 16 }));
+        QCOMPARE(boxOf(menu.at(0)).top(), 22.0);
+        QCOMPARE(cornersOf(containerOf(menu.at(0))), (Corners { 12, 12, 4, 4 }));
+        QCOMPARE(cornersOf(containerOf(menu.at(1))), (Corners { 4, 4, 4, 4 }));
+        QCOMPARE(cornersOf(containerOf(menu.at(2))), (Corners { 4, 4, 4, 4 }));
+        QCOMPARE(cornersOf(containerOf(menu.at(3))), (Corners { 4, 4, 12, 12 }));
+        menu.popup->setProperty("grouped", true);
+        menu.settle();
+        QCOMPARE(menu.popup->property("groupCount").toInt(), 2);
+        QCOMPARE(menu.number("height"), (4 + 32 + 96) + 2.0 + 100);
+        QCOMPARE(boxOf(menu.at(0)).top(), 20.0 + 2 + 32);
+        QCOMPARE(cornersOf(containerOf(menu.at(1))), (Corners { 4, 4, 12, 12 }));
+        menu.popup->setProperty("grouped", false);
+        menu.settle();
     }
 }
 

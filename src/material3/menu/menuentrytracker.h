@@ -37,6 +37,8 @@ class MenuEntryTracker : public QObject
     // What Menu.qml needs with Material 3 Expressive: with expressive the groups and the places
     // are found too, and followed. Without it they are empty.
     Q_PROPERTY(bool expressive READ isExpressive WRITE setExpressive NOTIFY expressiveChanged FINAL)
+    // Whether the MenuGroups of the menu are set apart (Menu.grouped)
+    Q_PROPERTY(bool apart READ isApart WRITE setApart NOTIFY apartChanged FINAL)
     // Whether the places are not known to be seen (MenuItemContainer.qml): every entry is one in
     // the middle then
     Q_PROPERTY(bool plain READ isPlain WRITE setPlain NOTIFY plainChanged FINAL)
@@ -88,6 +90,8 @@ public:
     bool isExpressive() const { return m_expressive; }
     bool isPlain() const { return m_plain; }
     void setPlain(bool plain);
+    bool isApart() const { return m_apart; }
+    void setApart(bool apart);
     void setExpressive(bool expressive);
     // Where the surface of each group begins and ends, measured from the top of the first
     // entry: 2 above its first entry, or its title, and 2 below its last one, with 2 between
@@ -115,6 +119,7 @@ signals:
     void implicitWidthChanged();
     void expressiveChanged();
     void plainChanged();
+    void apartChanged();
     void groupsChanged();
     void leadingGroupChanged();
     void groupedChanged();
@@ -143,6 +148,7 @@ private:
     qreal m_implicitWidth = 0.0;
     bool m_expressive = false;
     bool m_plain = false;
+    bool m_apart = true;
     QList<qreal> m_groupTops;
     QList<qreal> m_groupBottoms;
     qreal m_length = 0.0;

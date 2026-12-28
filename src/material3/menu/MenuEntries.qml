@@ -48,6 +48,8 @@ ListView {
     // Whether the menu has a contentItem of the app's own, and this list is only asked for what
     // its entries are
     property alias plain: tracker.plain
+    // Whether the MenuGroups of the menu are set apart (Menu.grouped)
+    property alias apart: tracker.apart
     readonly property alias groupTops: tracker.groupTops
     readonly property alias groupBottoms: tracker.groupBottoms
     // The title of the group the menu begins with, which is no entry (menugroups.h): it lies

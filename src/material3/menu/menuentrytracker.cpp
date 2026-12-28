@@ -93,6 +93,7 @@ void MenuEntryTracker::takeGroups(QObject *menu, QQmlComponent *edge)
 {
     if (!m_groups) {
         m_groups = new MenuGroups(menu, edge, this);
+        m_groups->setApart(m_apart);
         emit groupedChanged();
     }
     m_groups->adopt();
@@ -151,7 +152,8 @@ void MenuEntryTracker::updateEdges()
     }
     // the first run: no edge is before it
     MenuGroup *leading = nullptr;
-    for (qsizetype i = 0; i < m_entries.size() && !m_groups->isEdge(m_entries.at(i)); ++i) {
+    for (qsizetype i = 0;
+         m_apart && i < m_entries.size() && !m_groups->isEdge(m_entries.at(i)); ++i) {
         if (isHidden(m_entries.at(i)))
             continue;
         leading = m_groups->groupOf(m_entries.at(i));
@@ -184,6 +186,19 @@ void MenuEntryTracker::place(QQuickItem *entry, int place)
     const QMetaProperty property = entry->metaObject()->property(index);
     if (property.read(entry).toInt() != place)
         property.write(entry, place);
+}
+
+void MenuEntryTracker::setApart(bool apart)
+{
+    if (m_apart == apart)
+        return;
+    m_apart = apart;
+    emit apartChanged();
+    if (!m_groups)
+        return;
+    m_groups->setApart(apart);
+    // the title of the first group, also where no edge came or went
+    update();
 }
 
 void MenuEntryTracker::setPlain(bool plain)

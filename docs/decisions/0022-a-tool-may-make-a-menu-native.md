@@ -47,5 +47,7 @@ when using native menus", Qt 6.11.3):
   `visible` says, and an item that is neither a `MenuItem` nor a `MenuSeparator` is not (found
   by test with Qt 6.11.3, `tests/auto/menu/tst_menunative.cpp`). So a menu with `MenuGroup`s
   has a separator of its own between two groups that have entries and none elsewhere; the
-  titles of the groups are not shown.
+  titles of the groups are not shown. With `Menu.grouped` false it has no separator of its
+  own. Changed to true while a native menu is open, the separators are seen at its next
+  opening, as any entry that is inserted meanwhile.
 - A sub-menu follows its root menu: a native root menu shows its sub-menus natively.

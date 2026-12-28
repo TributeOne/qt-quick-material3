@@ -289,6 +289,21 @@ void MenuGroups::updateSoon()
     }, Qt::QueuedConnection);
 }
 
+void MenuGroups::setApart(bool apart)
+{
+    if (m_apart == apart)
+        return;
+    m_apart = apart;
+    if (!m_menu)
+        return;
+    // The template keeps the number of its current entry when edges before it come or go (Qt
+    // 6.11.3, found by test): it is the entry that stays
+    const QPointer<QQuickItem> current = entries().value(m_menu->property("currentIndex").toInt());
+    update();
+    if (m_menu && current)
+        m_menu->setProperty("currentIndex", int(entries().indexOf(current)));
+}
+
 void MenuGroups::update()
 {
     if (!m_menu || m_updating)
@@ -390,7 +405,7 @@ void MenuGroups::updateEdges()
             }
             continue;
         }
-        const bool wanted = any && runs.at(i) != before;
+        const bool wanted = m_apart && any && runs.at(i) != before;
         if (edge && !wanted) {
             drop(edge, edgeAt);
         } else if (edge) {

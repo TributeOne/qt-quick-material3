@@ -155,7 +155,7 @@ T.Popup {
     // while a pointer holds it (D:680-683)
     function open(): void {
         if (!control.visible || inner.closing) {
-            control.visible = true;
+            motion.write(control, "visible", true);
             return;
         }
         inner.held = false;
@@ -193,10 +193,10 @@ T.Popup {
         property bool held: false
         // The last press went further than a tap may
         property bool tapLost: false
-        // The app's width is more than the window has
+        // The width without the window's limit, whether that is more than the window has, and
+        // whether the limit is written
+        property real wantedWidth: 0
         property bool tooWide: false
-        // The width that was laid over it
-        property real laid: 0
         property bool fitting: false
         property int enterTime: 1
         property int exitTime: 1
@@ -251,19 +251,25 @@ T.Popup {
         }
 
         // The width of the app, or the window's when that is less (D:302, in the constraints of the
-        // window). The Binding below lays it over the app's and gives that back.
+        // window). It is written over the app's, whose binding stays (DrawerMotion.write()). A
+        // width of the app that becomes exactly the window's while that is laid over it changes
+        // nothing and gives no signal: when the window grows, the app's width before that counts.
         function fit(): void {
-            if (inner.fitting || inner.roomWidth <= 0)
+            const tooWide = inner.roomWidth > 0 && inner.wantedWidth > inner.roomWidth;
+            if (!tooWide && !inner.tooWide)
                 return;
+            inner.tooWide = tooWide;
             inner.fitting = true;
-            const width = control.width;
-            const written = inner.tooWide && width !== inner.roomWidth && width !== inner.laid;
-            inner.tooWide = false;
-            if (written)
-                control.width = width;
-            inner.tooWide = control.width > inner.roomWidth;
-            inner.laid = control.width;
+            motion.write(control, "width", tooWide ? inner.roomWidth : inner.wantedWidth);
             inner.fitting = false;
+        }
+
+        // The width changed, by the app unless fit() did it
+        function widthWritten(): void {
+            if (inner.fitting)
+                return;
+            inner.wantedWidth = control.width;
+            inner.fit();
         }
 
         function tellName(): void {
@@ -288,6 +294,7 @@ T.Popup {
         z: -1
         anchors.fill: parent
         reach: Math.max(inner.roomWidth, inner.roomHeight)
+        rivals: inner.popupItem
         handling: inner.drags && control.visible
         onPressed: inner.pressed()
         onReleased: inner.released()
@@ -347,6 +354,7 @@ T.Popup {
         height: inner.roomHeight
         visible: strip.waiting || strip.dragging
         handling: strip.waiting || strip.dragging
+        rivals: strip.parent
         onStarted: inner.take()
         onMoved: delta => inner.moved(delta)
         onEnded: velocity => inner.letGo(velocity)
@@ -364,13 +372,6 @@ T.Popup {
         property: "childrenInherit"
         value: true
         when: inner.parentMirrored
-    }
-
-    Binding {
-        target: control
-        property: "width"
-        value: inner.roomWidth
-        when: inner.tooWide
     }
 
     Binding {
@@ -393,9 +394,11 @@ T.Popup {
     closePolicy: !control.drawerBarrierDismissible ? T.Popup.NoAutoClose : inner.tapLost ? T.Popup.CloseOnEscape : T.Popup.CloseOnEscape | T.Popup.CloseOnReleaseOutside
 
     onSemanticLabelChanged: inner.tellName()
-    onWidthChanged: inner.fit()
+    onWidthChanged: inner.widthWritten()
     Component.onCompleted: {
         inner.tellName();
+        if (!inner.tooWide)
+            inner.wantedWidth = control.width;
         inner.fit();
     }
 

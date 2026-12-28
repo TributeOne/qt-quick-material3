@@ -19,6 +19,8 @@
 
 #include <QtQml/qqmlregistration.h>
 #include <QtCore/QObject>
+#include <QtCore/QString>
+#include <QtCore/QVariant>
 
 #include <optional>
 
@@ -95,6 +97,10 @@ public:
     Q_INVOKABLE bool settle(qreal velocity, qreal width);
     // Closed and at rest: the drawer was hidden
     Q_INVOKABLE void reset();
+
+    // Writes a property of the drawer as Qt's own C++ does, open() among it: a binding that an
+    // app gave the property stays, where a write from QML would remove it
+    Q_INVOKABLE static void write(QObject *drawer, const QString &property, const QVariant &value);
 
 signals:
     void valueChanged();

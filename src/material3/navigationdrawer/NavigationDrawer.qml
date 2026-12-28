@@ -210,6 +210,9 @@ Drawer {
                 contentHeight: list.height
                 bottomMargin: content.overlay ? content.overlay.SafeArea.margins.bottom : 0
                 clip: true
+                // A mouse does not drag (flutter 3.47.9:
+                // widgets/scroll_configuration.dart:29-38, 120)
+                acceptedButtons: Qt.NoButton
                 flickableDirection: Flickable.VerticalFlick
                 // BouncingScrollPhysics on iOS and macOS, ClampingScrollPhysics elsewhere
                 // (flutter: widgets/scroll_configuration.dart:243-257)

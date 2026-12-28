@@ -24,11 +24,31 @@ import Material3
 // the way since the last one and ended() with the pointer's velocity to the right, in pixels a
 // second, as the source's tracker has it (gesture/pointervelocity.h), or released() for a press
 // that was no drag.
+//
+// The slop counts sideways, however far the pointer went up or down, as in the source
+// (gestures/monodrag.dart:1033). A drag that goes more up or down than sideways begins with the
+// first move after 18 px sideways, also with a mouse: until then a list or a control that is
+// dragged up and down has taken it. A list that is at its end takes no drag beyond it (Qt 6.11.3:
+// qquickflickable.cpp:1261-1270), but the source's has the drag all the same
+// (AlwaysScrollableScrollPhysics, widgets/scroll_view.dart:140-147). So a press that goes up or
+// down by the slop first, or in the same move, begins no such drag where a Flickable in rivals is
+// under it that may be flicked up and down with this device. One with
+// Flickable.VerticalFlick counts also when its content fits, as the source's ListView; the
+// source's SingleChildScrollView does not then, which is Flickable.AutoFlickIfNeeded here.
+//
+// Known deviation from the source: a second finger ends the drag, as if the first one had been
+// lifted. The source goes on until the last one is: with the latest finger, and on iOS with the
+// mean of the outermost ones (widgets/scroll_configuration.dart:127-139,
+// gestures/monodrag.dart:450-460). Qt's handler stops when the number of points changes (Qt
+// 6.11.3: qquickmultipointhandler.cpp, wantsPointerEvent()); the two rules would need a handler
+// of their own.
 Item {
     id: root
 
     property bool handling: true
     property real reach: 0
+    // The item that holds what may scroll up and down under the pointer
+    required property Item rivals
     readonly property bool dragging: preciseDrag.active || touchDrag.active
 
     signal pressed
@@ -40,6 +60,10 @@ Item {
     function grabChanged(handler: DragHandler, transition: int): void {
         if (transition === PointerDevice.GrabPassive) {
             state.dragged = false;
+            state.far = false;
+            state.slants = false;
+            state.vertical = false;
+            state.scrolls = false;
             root.pressed();
         } else if ((transition === PointerDevice.UngrabPassive || transition === PointerDevice.CancelGrabPassive) && !handler.active && !state.dragged)
             root.released();
@@ -56,13 +80,56 @@ Item {
     }
 
     function centroidChanged(handler: DragHandler): void {
-        if (!handler.active)
-            return;
         const sceneX = handler.centroid.scenePosition.x;
+        if (!handler.active) {
+            // This comes before the handler decides about the same move (Qt 6.11.3:
+            // qquickdraghandler.cpp, handlePointerEventImpl())
+            const press = handler.centroid.scenePressPosition;
+            state.slants = state.far;
+            if (!state.far && !state.vertical && Math.abs(handler.centroid.scenePosition.y - press.y) > handler.dragThreshold) {
+                state.vertical = true;
+                state.scrolls = root.scrollsAt(root.rivals, press, handler === preciseDrag);
+            }
+            if (!state.scrolls && Math.abs(sceneX - press.x) > 18)
+                state.far = true;
+            return;
+        }
         const delta = sceneX - state.lastX;
         state.lastX = sceneX;
         if (delta !== 0)
             root.moved(delta);
+    }
+
+    // Whether a Flickable in the item, at that point of the scene, may be flicked up and down
+    // (Qt 6.11.3: qquickflickable.cpp:2895-2904, yflick())
+    function scrollsAt(item: Item, at: point, mouse: bool): bool {
+        if (item === null || !item.visible || !item.enabled)
+            return false;
+        const inside = item.contains(item.mapFromItem(null, at));
+        if (!inside && item.clip)
+            return false;
+        const view = item as Flickable;
+        if (inside && view !== null && view.interactive && (!mouse || (view.acceptedButtons & Qt.LeftButton))) {
+            const content = view.contentItem.height + view.topMargin + view.bottomMargin;
+            switch (view.flickableDirection) {
+            case Flickable.VerticalFlick:
+            case Flickable.HorizontalAndVerticalFlick:
+                return true;
+            case Flickable.AutoFlickDirection:
+                if (Math.abs(content - view.height) >= 1)
+                    return true;
+                break;
+            case Flickable.AutoFlickIfNeeded:
+                if (content > view.height)
+                    return true;
+                break;
+            }
+        }
+        for (const child of item.children) {
+            if (root.scrollsAt(child, at, mouse))
+                return true;
+        }
+        return false;
     }
 
     QtObject {
@@ -71,6 +138,13 @@ Item {
         // The pointer's x in the scene at the last move, and whether its press became a drag
         property real lastX: 0
         property bool dragged: false
+        // The press has gone sideways by more than 18 px, and it had already at the move before.
+        // With both axes on, Qt's handler begins a drag also when it goes more up or down.
+        property bool far: false
+        property bool slants: false
+        // It has gone up or down by the slop first, and what is under it scrolls that way
+        property bool vertical: false
+        property bool scrolls: false
     }
 
     // The press is followed wherever the handlers take it
@@ -108,7 +182,7 @@ Item {
         margin: root.reach
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         dragThreshold: 1
-        yAxis.enabled: false
+        yAxis.enabled: state.slants
         onGrabChanged: transition => root.grabChanged(preciseDrag, transition)
         onActiveChanged: root.activeChanged(preciseDrag)
         onCentroidChanged: root.centroidChanged(preciseDrag)
@@ -122,7 +196,7 @@ Item {
         margin: root.reach
         acceptedDevices: PointerDevice.TouchScreen | PointerDevice.Stylus
         dragThreshold: 18
-        yAxis.enabled: false
+        yAxis.enabled: state.slants
         onGrabChanged: transition => root.grabChanged(touchDrag, transition)
         onActiveChanged: root.activeChanged(touchDrag)
         onCentroidChanged: root.centroidChanged(touchDrag)

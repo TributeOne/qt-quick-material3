@@ -973,4 +973,313 @@ TestCase {
         compare(page.presses, 1);
         openFully(page.drawer);
     }
+
+    component Bound: Item {
+        id: page
+
+        property alias drawer: boundDrawer
+        property bool menuOpen: false
+        property real wanted: 300
+
+        width: 500
+        height: 600
+
+        Drawer {
+            id: boundDrawer
+
+            Theme.platform: Theme.Android
+            visible: page.menuOpen
+            width: page.wanted
+        }
+    }
+
+    Component {
+        id: boundComponent
+
+        Bound {}
+    }
+
+    function test_boundVisible_data(): var {
+        return [
+            {
+                tag: "open()",
+                show: drawer => drawer.open()
+            },
+            {
+                tag: "drag from the edge",
+                show: () => swipe(5, 150, false)
+            }
+        ];
+    }
+
+    // A binding of visible stays, as with Qt's own open() and close()
+    function test_boundVisible(row: var): void {
+        const page = createTemporaryObject(boundComponent, testCase) as Bound;
+        const drawer = page.drawer;
+        row.show(drawer);
+        verify(drawer.visible);
+        tryCompare(drawer, "position", 1);
+        page.menuOpen = true;
+        verify(drawer.isDrawerOpen);
+        page.menuOpen = false;
+        verify(!drawer.isDrawerOpen);
+        tryCompare(drawer, "visible", false);
+        page.menuOpen = true;
+        verify(drawer.visible);
+        tryCompare(drawer, "position", 1);
+        // closed by the drawer itself, and opened again by the app
+        drawer.close();
+        tryCompare(drawer, "visible", false);
+        page.menuOpen = false;
+        page.menuOpen = true;
+        verify(drawer.visible);
+        tryCompare(drawer, "position", 1);
+    }
+
+    // A binding of width stays too, also while the window is narrower
+    function test_boundWidth(): void {
+        const page = createTemporaryObject(boundComponent, testCase) as Bound;
+        const drawer = page.drawer;
+        page.wanted = 700;
+        openFully(drawer);
+        const window = testCase.Window.window;
+        const width = window.width;
+        compare(drawer.width, width);
+        page.wanted = 200;
+        compare(drawer.width, 200);
+        page.wanted = 800;
+        compare(drawer.width, width);
+        window.width = width + 100;
+        tryCompare(drawer, "width", width + 100);
+        page.wanted = width + 50;
+        compare(drawer.width, width + 50);
+        window.width = width;
+        tryCompare(drawer, "width", width);
+        page.wanted = 250;
+        compare(drawer.width, 250);
+        compare(leftOf(drawer), 0);
+    }
+
+    function test_slantingDrag_data(): var {
+        return [
+            {
+                tag: "finger",
+                finger: true
+            },
+            {
+                tag: "mouse",
+                finger: false
+            }
+        ];
+    }
+
+    // Only the way sideways counts (flutter: gestures/monodrag.dart:1033)
+    function test_slantingDrag(row: var): void {
+        const below = make({});
+        const drawer = below.drawer;
+        const go = row.finger ? drag : dragMouse;
+        go(5, 100, 210, 280, true);
+        verify(drawer.isDrawerOpen);
+        tryCompare(drawer, "position", 1);
+        go(250, 200, -210, 280, true);
+        verify(!drawer.isDrawerOpen);
+        tryCompare(drawer, "visible", false);
+    }
+
+    component Scrolling: Item {
+        id: scrolling
+
+        property alias drawer: scrollingDrawer
+        property alias list: list
+
+        width: 500
+        height: 600
+
+        Flickable {
+            id: list
+
+            anchors.fill: parent
+            contentHeight: 2000
+            flickableDirection: Flickable.VerticalFlick
+            boundsBehavior: Flickable.StopAtBounds
+        }
+
+        Drawer {
+            id: scrollingDrawer
+
+            Theme.platform: Theme.Android
+        }
+    }
+
+    Component {
+        id: scrollingComponent
+
+        Scrolling {}
+    }
+
+    function test_edgeOverAListAtItsEnd_data(): var {
+        return [
+            {
+                tag: "list at the top, down",
+                contentHeight: 2000,
+                byX: 80,
+                byY: 300,
+                opens: false
+            },
+            {
+                tag: "short list, down",
+                contentHeight: 200,
+                byX: 80,
+                byY: 300,
+                opens: false
+            },
+            {
+                tag: "sideways, list at the top",
+                contentHeight: 2000,
+                byX: 210,
+                byY: 60,
+                opens: true
+            },
+            {
+                tag: "sideways, short list",
+                contentHeight: 200,
+                byX: 210,
+                byY: 60,
+                opens: true
+            }
+        ];
+    }
+
+    // The page's list has a drag that goes up or down first, also where it cannot go that way
+    // (flutter: widgets/scroll_view.dart:140-147)
+    function test_edgeOverAListAtItsEnd(row: var): void {
+        const page = createTemporaryObject(scrollingComponent, testCase) as Scrolling;
+        const drawer = page.drawer;
+        page.list.contentHeight = row.contentHeight;
+        waitForRendering(testCase);
+        let furthest = 0;
+        drawer.positionChanged.connect(() => furthest = Math.max(furthest, drawer.position));
+        const touch = touchEvent(testCase);
+        touch.press(0, testCase, 5, 100).commit();
+        for (let i = 1; i <= 40; ++i) {
+            wait(8);
+            touch.move(0, testCase, 5 + row.byX * i / 40, 100 + row.byY * i / 40).commit();
+        }
+        wait(60);
+        touch.release(0, testCase, 5 + row.byX, 100 + row.byY).commit();
+        compare(page.list.contentY, 0);
+        if (row.opens) {
+            verify(furthest > 0.5);
+            verify(drawer.isDrawerOpen);
+            tryCompare(drawer, "position", 1);
+        } else {
+            compare(furthest, 0);
+            verify(!drawer.visible);
+        }
+    }
+
+    // Not the source's, which goes on until the last finger is lifted (flutter:
+    // widgets/scroll_configuration.dart:127-139): the drag ends with a second one, and
+    // the drawer goes to its nearer end (DrawerDrag.qml)
+    function test_secondFinger(): void {
+        const below = make({});
+        const drawer = below.drawer;
+        const touch = touchEvent(testCase);
+        touch.press(0, testCase, 5, 300).commit();
+        for (let x = 20; x <= 230; x += 15) {
+            wait(8);
+            touch.move(0, testCase, x, 300).commit();
+        }
+        wait(60);
+        verify(drawer.position > 0.5);
+        verify(drawer.position < 1);
+        touch.stationary(0).press(1, testCase, 100, 450).commit();
+        tryCompare(drawer, "position", 1);
+        verify(drawer.isDrawerOpen);
+        touch.release(0, testCase, 230, 300).release(1, testCase, 100, 450).commit();
+        wait(50);
+        verify(drawer.visible);
+    }
+
+    function test_mouseAcrossTheScrim_data(): var {
+        return [
+            {
+                tag: "phone, 2",
+                platform: Theme.Android,
+                by: -2,
+                closes: false
+            },
+            {
+                tag: "phone, 10",
+                platform: Theme.Android,
+                by: -10,
+                closes: false
+            },
+            {
+                tag: "phone, 18",
+                platform: Theme.IOS,
+                by: -18,
+                closes: false
+            },
+            {
+                tag: "desktop, 10",
+                platform: Theme.MacOS,
+                by: -10,
+                closes: true
+            }
+        ];
+    }
+
+    // Where the drawer can be dragged, its drag has a mouse after 1 px sideways (flutter:
+    // gestures/events.dart:2552-2555, gestures/constants.dart:103), which ends the tap on the scrim
+    // (drawer.dart:774-775), and the drawer goes back to its nearer end (drawer.dart:671-674);
+    // elsewhere there is the tap alone
+    function test_mouseAcrossTheScrim(row: var): void {
+        const below = make({});
+        const drawer = below.drawer;
+        drawer.Theme.platform = row.platform;
+        openFully(drawer);
+        mousePress(testCase, 420, 300);
+        for (let x = -2; x >= row.by; x -= 2)
+            mouseMove(testCase, 420 + x, 300, 8);
+        wait(60);
+        mouseRelease(testCase, 420 + row.by, 300);
+        compare(drawer.isDrawerOpen, !row.closes);
+        if (!row.closes)
+            tryCompare(drawer, "position", 1);
+        else
+            tryCompare(drawer, "visible", false);
+    }
+
+    function test_destroyedWhileItMoves_data(): var {
+        return [
+            {
+                tag: "opening",
+                closing: false
+            },
+            {
+                tag: "closing",
+                closing: true
+            }
+        ];
+    }
+
+    function test_destroyedWhileItMoves(row: var): void {
+        const page = make({});
+        const above = belowComponent.createObject(testCase) as Below;
+        if (row.closing) {
+            openFully(above.drawer);
+            above.drawer.close();
+            tryVerify(() => above.drawer.position < 0.9);
+        } else {
+            above.drawer.open();
+            tryVerify(() => above.drawer.position > 0.1);
+        }
+        verify(above.drawer.position > 0 && above.drawer.position < 1);
+        above.destroy();
+        wait(50);
+        mouseClick(testCase, 450, 300);
+        compare(page.presses, 1);
+        openFully(page.drawer);
+    }
 }

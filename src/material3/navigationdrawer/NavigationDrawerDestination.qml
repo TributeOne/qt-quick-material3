@@ -63,8 +63,8 @@ import Material3
 //
 // Known deviations from the source: a label that is longer than the tile ends in an ellipsis,
 // where the source's runs out of it (its Row overflows). The ripple of a mouse begins at
-// once everywhere; the source's waits as a finger's does where the drawer can be dragged. Space presses the destination while it is held, as
-// with the buttons.
+// once everywhere; the source's waits as a finger's does where the drawer can be dragged. Space
+// presses the destination while it is held, as with the buttons.
 // Not ported: the source's icon, selectedIcon and label of any widget; Compose's badge.
 T.AbstractButton {
     id: control

@@ -370,6 +370,134 @@ TestCase {
         compare(drawer.flickable.contentY, 0);
     }
 
+    // A mouse does not drag the list (flutter 3.47.9: widgets/scroll_configuration.dart:29-38,
+    // 120), its wheel scrolls it, and the drawer has its drag sideways (drawer.dart:802-811)
+    function test_mouseOnTheList(): void {
+        const menu = make();
+        menu.extra.model = 20;
+        openFully(menu);
+        const flickable = menu.drawer.flickable;
+        mousePress(testCase, 200, 400);
+        for (let y = 390; y >= 200; y -= 10)
+            mouseMove(testCase, 200, y, 8);
+        compare(flickable.contentY, 0);
+        mouseRelease(testCase, 200, 200);
+        wait(50);
+        compare(flickable.contentY, 0);
+        compare(menu.told, []);
+        verify(menu.drawer.isDrawerOpen);
+        mouseWheel(testCase, 200, 400, 0, -120);
+        tryVerify(() => flickable.contentY > 0);
+        mousePress(testCase, 200, 300);
+        for (let x = 190; x >= 20; x -= 10)
+            mouseMove(testCase, x, 300, 8);
+        mouseRelease(testCase, 20, 300);
+        verify(!menu.drawer.isDrawerOpen);
+        compare(menu.told, []);
+        tryCompare(menu.drawer, "visible", false);
+    }
+
+    // A drag that goes more up than sideways is the list's
+    function test_slantingDragOfTheList(): void {
+        const menu = make();
+        menu.extra.model = 20;
+        openFully(menu);
+        const drawer = menu.drawer;
+        let lowest = 1;
+        drawer.positionChanged.connect(() => lowest = Math.min(lowest, drawer.position));
+        drag(200, 400, -150, -200);
+        verify(drawer.flickable.contentY > 100);
+        compare(lowest, 1);
+        verify(drawer.isDrawerOpen);
+        // also when a list at rest has it in one move
+        tryCompare(drawer.flickable, "moving", false);
+        const before = 100;
+        drawer.flickable.contentY = before;
+        const touch = touchEvent(testCase);
+        touch.press(0, testCase, 200, 400).commit();
+        for (let i = 1; i <= 3; ++i) {
+            wait(20);
+            touch.move(0, testCase, 200 - 60 * i, 400 - 80 * i).commit();
+        }
+        touch.release(0, testCase, 20, 160).commit();
+        verify(drawer.flickable.contentY > before);
+        compare(lowest, 1);
+        verify(drawer.isDrawerOpen);
+    }
+
+    function test_dragAtTheEndOfTheList_data(): var {
+        const rows = [];
+        for (const [place, extra, atEnd, up] of [["top, down", 20, false, false], ["bottom, up", 20, true, true], ["short, down", 0, false, false], ["short, up", 0, false, true]]) {
+            rows.push({
+                tag: "list " + place,
+                extra: extra,
+                atEnd: atEnd,
+                byX: -80,
+                byY: up ? -300 : 300,
+                y: up ? 450 : 100,
+                moves: false
+            }, {
+                tag: "sideways, " + place,
+                extra: extra,
+                atEnd: atEnd,
+                byX: -190,
+                byY: up ? -60 : 60,
+                y: up ? 450 : 100,
+                moves: true
+            });
+        }
+        return rows;
+    }
+
+    // The source's list has a drag that goes up or down first also where it cannot go that way
+    // (navigation_drawer.dart:205; flutter 3.47.9: widgets/scroll_view.dart:140-147), where Qt's
+    // takes none; one that goes sideways moves the drawer there too
+    function test_dragAtTheEndOfTheList(row: var): void {
+        const menu = make();
+        menu.extra.model = row.extra;
+        openFully(menu);
+        const drawer = menu.drawer;
+        const flickable = drawer.flickable;
+        compare(flickable.boundsBehavior, Flickable.StopAtBounds);
+        compare(flickable.contentHeight > flickable.height, row.extra > 0);
+        if (row.atEnd)
+            flickable.contentY = flickable.contentHeight - flickable.height;
+        const before = flickable.contentY;
+        let lowest = 1;
+        drawer.positionChanged.connect(() => lowest = Math.min(lowest, drawer.position));
+        const touch = touchEvent(testCase);
+        touch.press(0, testCase, 200, row.y).commit();
+        for (let i = 1; i <= 40; ++i) {
+            wait(8);
+            touch.move(0, testCase, 200 + row.byX * i / 40, row.y + row.byY * i / 40).commit();
+        }
+        wait(60);
+        touch.release(0, testCase, 200 + row.byX, row.y + row.byY).commit();
+        compare(flickable.contentY, before);
+        compare(menu.told, []);
+        if (row.moves) {
+            verify(lowest < 0.6);
+            verify(!drawer.isDrawerOpen);
+            tryCompare(drawer, "visible", false);
+        } else {
+            compare(lowest, 1);
+            verify(drawer.isDrawerOpen);
+        }
+    }
+
+    // The source's list is not dragged by a mouse, so the drawer has every drag of one
+    function test_slantingMouseOnTheList(): void {
+        const menu = make();
+        openFully(menu);
+        mousePress(testCase, 250, 200);
+        for (let i = 1; i <= 20; ++i)
+            mouseMove(testCase, 250 - 10.5 * i, 200 + 14 * i, 8);
+        mouseMove(testCase, 40, 480, 60);
+        mouseRelease(testCase, 40, 480);
+        verify(!menu.drawer.isDrawerOpen);
+        tryCompare(menu.drawer, "visible", false);
+    }
+
     // SafeArea(bottom: false) (navigation_drawer.dart:197-198), the list's own inset
     function test_insets(): void {
         const menu = make();

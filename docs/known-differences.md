@@ -771,7 +771,12 @@ Each is stated where the code is, with its sources; the file is named here.
   and which goes no further than open. Each drawer is a popup of its own: opening one does not
   close another that is open, as the source's `Scaffold` does with its two. A drag from the
   edge shows the popup when it begins, so `opened()` comes then; `isDrawerOpen` follows the
-  half as the source's `onDrawerChanged`, in every drag. The scrim has no name for assistive
+  half as the source's `onDrawerChanged`, in every drag. A drag that goes more up or down than
+  sideways begins after 18 px sideways also with a mouse, where the source's begins after 1. One
+  that first goes up or down over a list at its end, and then further sideways than that, still
+  moves the drawer, where the source's list keeps it. A second finger ends a drag, and the drawer
+  goes on as if it was let go; the source's goes on until the last finger is lifted
+  (`DrawerDrag.qml`). The scrim has no name for assistive
   technology; the content is not cut at the round corners; no `DrawerHeader` and no
   `UserAccountsDrawerHeader`, no `DrawerTheme`, no drawer that is open from the start. The
   content stays while the drawer is closed and keeps its state, where the source builds it
@@ -785,7 +790,9 @@ Each is stated where the code is, with its sources; the file is named here.
 - **NavigationDrawer:** destinations are icons by name and a text, not any widget; a label
   that is too long ends in an ellipsis, where the source's runs out of the tile; the ink of a
   mouse begins at once, where the source's waits 100 ms on the platforms on which the drawer
-  is dragged; the arrow keys go from destination to destination
+  is dragged; the arrow keys go from destination to destination; the desktop's scrollbar of the
+  list is the app's to attach (`flickable`); no `indicatorShape`, no `tilePadding` of each side by
+  itself and no `NavigationDrawerTheme`
   (`src/material3/navigationdrawer/NavigationDrawer.qml`, `NavigationDrawerDestination.qml`).
 - **SideSheet** (against mdc-android, its origin): the scrim follows the sheet's progress,
   since neither origin says how it fades (Android's window manager dims the window); the

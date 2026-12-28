@@ -111,6 +111,12 @@ void DrawerMotion::reset()
         emit movingChanged();
 }
 
+void DrawerMotion::write(QObject *drawer, const QString &property, const QVariant &value)
+{
+    if (drawer)
+        drawer->setProperty(property.toUtf8().constData(), value);
+}
+
 void DrawerMotion::fling(bool opening, double velocity)
 {
     const double end = opening ? 1.0 : 0.0;

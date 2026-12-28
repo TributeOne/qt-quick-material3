@@ -296,6 +296,13 @@ Each is stated where the code is, with its sources; the file is named here.
   description, since Qt Quick's `Accessible` has no expanded state, and Android hears no text
   for what a tap does. When the content goes with the focus in it, the header gets the focus;
   in the original what had it before (`src/material3/expansiontile/ExpansionTile.qml`).
+- **Stepper:** it does not scroll itself where it is vertical: it is as high as its content, for
+  the `Flickable` of the page. A content is as wide as its room, where the original puts a
+  narrower one in the middle of a vertical stepper. Whether the two buttons can be pressed is said
+  with `continueEnabled` and `cancelEnabled`, where the original asks whether there is a callback.
+  Colors of another theme are there at once. Of a `StepStyle` only the colors and the thickness of
+  the connector are ported; `margin`, which the original takes and uses nowhere, is not
+  (`src/material3/stepper/Stepper.qml`).
 - **RadioButton:** what is said of `CheckBox` about the hover. In a group whose chosen button
   is disabled the Tab key stops at the first one that is not; the original seems to leave such
   a group out (read, not tried). Qt gives a tap on the chosen button a `clicked()`, where the
@@ -693,7 +700,7 @@ Each is stated where the code is, with its sources; the file is named here.
   `BackButton` and `CloseButton`, "Show menu" of `PopupMenuButton`, "Delete" of the delete
   button of a `FilterChip`, "Dismiss" of the
   bottom sheet's drag handle, "Expanded", "Collapsed", "double tap to collapse" and "double tap
-  to expand" of `ExpansionTile` (docs/decisions/0018). The source's "Popup menu", the
+  to expand" of `ExpansionTile`, "Continue" and "Cancel" of `Stepper` (docs/decisions/0018). The source's "Popup menu", the
   "Dismiss" of the dialog's and the menu's barrier and the snack bar's "Close" are not
   added yet. An app sets `Accessible.name` or `text` where it needs them; the snack bar's
   close icon is named through the button that `closeIconItem` lies in.

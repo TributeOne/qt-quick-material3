@@ -33,7 +33,8 @@ item of a button of 64 x 48 with paddings of 12 was 40 x 24, the line of its lab
 - Every other component is an **extra type named like the original's widget**
   (`TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`,
   `FloatingActionButton`, `ListTile`,
-  `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Divider`, `VerticalDivider`,
+  `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`,
+  `Stepper` (with `Step`, a description of a step), `Card`, `Divider`, `VerticalDivider`,
   `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`,
   `SimpleDialogOption`, `BottomSheet`,
   `PopupMenuButton`, `SnackBar`,

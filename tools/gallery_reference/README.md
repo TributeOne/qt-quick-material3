@@ -94,7 +94,7 @@ is enough to check that it builds: `flutter build ios --release --no-codesign`.
 - A QML page that declares an inline component `Heading` or `SectionTitle` marks its
   section headings with it (App Bar, Badge, Bottom App Bar, Bottom Sheet, Card, Checkbox,
   Expansion Tile, Filter Chip, Radio,
-  Segmented Button, Slider). There a heading and a text are two kinds: a QML heading is a `SectionTitle` in Dart, a QML
+  Segmented Button, Slider, Stepper). There a heading and a text are two kinds: a QML heading is a `SectionTitle` in Dart, a QML
   `PageText` a `PageText`, and both kinds keep their order together, so a heading is never
   matched with a body text. The other pages have their headings as `PageText`s; there a
   Dart `SectionTitle` or `PageText` stands for a QML `PageText`. A text the QML page shows

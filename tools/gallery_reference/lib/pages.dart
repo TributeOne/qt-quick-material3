@@ -49,6 +49,7 @@ import 'pages/snack_bar_messenger_page.dart';
 import 'pages/snack_bar_page.dart';
 import 'pages/standard_bottom_sheet_page.dart';
 import 'pages/state_layer_page.dart';
+import 'pages/stepper_page.dart';
 import 'pages/tab_bar_view_page.dart';
 import 'pages/tabs_page.dart';
 import 'pages/text_field_page.dart';
@@ -124,6 +125,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage.absent('Split Button'),
   GalleryPage('Standard Bottom Sheet', (_) => const StandardBottomSheetPage()),
   GalleryPage('State Layer', (_) => const StateLayerPage()),
+  GalleryPage('Stepper', (_) => const StepperPage()),
   GalleryPage.absent('Swipeable List Item'),
   GalleryPage('Tab Bar View', (_) => const TabBarViewPage()),
   GalleryPage('Tabs', (_) => const TabsPage()),

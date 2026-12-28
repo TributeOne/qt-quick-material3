@@ -122,6 +122,7 @@ void tst_Focus::controls()
             << QByteArray("RadioListTile { width: 320; title: \"Label\" }");
     QTest::newRow("SwitchListTile") << QByteArray("SwitchListTile { width: 320; title: \"Label\" }");
     QTest::newRow("ExpansionTile") << QByteArray("ExpansionTile { width: 320; title: \"Label\" }");
+    QTest::newRow("Stepper") << QByteArray("Stepper { width: 320; Step { title: \"Label\" } }");
 }
 
 static QQuickItem *buttonIn(QQuickItem *item)

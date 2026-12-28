@@ -370,6 +370,24 @@ void main() {
       expect(tester.getSize(find.byType(Card)).height, closed + 8 * 48);
     });
 
+    testWidgets('Stepper: the buttons and the steps go through it', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Stepper');
+      await tester.tap(find.text('Continue').hitTestable().first);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('It is brought to the door.').hitTestable(),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Address'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('It is brought to the door.').hitTestable(),
+        findsNothing,
+      );
+    });
+
     testWidgets(
       'Filter Chip: a tap selects a chip, a disabled one takes none',
       (tester) async {

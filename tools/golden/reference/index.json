@@ -2391,6 +2391,80 @@
       ]
     },
     {
+      "id": "stepper/vertical",
+      "size": [
+        360,
+        496
+      ],
+      "states": [
+        "enabled",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "stepper/horizontal",
+      "size": [
+        420,
+        232
+      ],
+      "states": [
+        "enabled",
+        "pressed-0150",
+        "disabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "stepper/horizontal_labels",
+      "size": [
+        420,
+        264
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "stepper/moving",
+      "size": [
+        360,
+        340
+      ],
+      "states": [
+        "opening-0100"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
       "id": "checkbox/unchecked",
       "size": [
         96,

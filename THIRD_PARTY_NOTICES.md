@@ -100,6 +100,16 @@ carry a header saying so:
 - `src/material3/expansiontile/ExpansionTile.qml`,
   `src/material3/expansiontile/expansionframe.h`,
   `src/material3/expansiontile/expansionframe.cpp` (with the framework)
+- `src/material3/stepper/Stepper.qml`, `src/material3/stepper/StepButton.qml`,
+  `src/material3/stepper/StepControls.qml`, `src/material3/stepper/StepHeader.qml`,
+  `src/material3/stepper/StepIcon.qml`, `src/material3/stepper/StepTab.qml`,
+  `src/material3/stepper/StepTabInk.qml`, `src/material3/stepper/StepTexts.qml`,
+  `src/material3/stepper/step.h`, `src/material3/stepper/step.cpp`,
+  `src/material3/stepper/stepbody.h`, `src/material3/stepper/stepbody.cpp`,
+  `src/material3/stepper/steplook.h`, `src/material3/stepper/steplook.cpp`,
+  `src/material3/stepper/stepperframe.h`, `src/material3/stepper/stepperframe.cpp` (stepbody,
+  steplook and stepperframe with the framework)
+- `src/material3/stepper/stepmotion.h`, `src/material3/stepper/stepmotion.cpp` (from the framework)
 - `src/material3/textfield/SelectableText.qml`
 - `src/material3/searchbar/SearchBar.qml` (with the framework)
 - `src/material3/textfield/MultilineTextField.qml` (with the framework),

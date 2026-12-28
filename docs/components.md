@@ -7,7 +7,7 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Card`, `Badge`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `FilterChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Stepper`, `Step`, `Card`, `Badge`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `FilterChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -759,6 +759,39 @@ Column {
   a name or a press action of the app's own for assistive technology is set there, and a test
   taps it. Not ported: the source's controller, `maintainState`, an item of the app's own in
   place of the arrow, colors, shapes and paddings as properties.
+- **Stepper:** a sequence of steps, `Stepper.Vertical` (the default) or `Stepper.Horizontal`. Its
+  children are `Step` declarations with `title`, `subtitle`, `label` (horizontal), `state`
+  (`Step.Indexed`, `Editing`, `Complete`, `Disabled`, `Error`), `isActive` and `content`, an item
+  that stays with everything typed into it. The app owns `currentStep`: a tap gives
+  `stepTapped(step)`, the buttons below the content `stepContinue()` and `stepCancel()`, which
+  `continueEnabled` and `cancelEnabled` switch off; `controls` puts an own component in their
+  place. A vertical stepper is as high as its content and belongs into the `Flickable` of the
+  page, which a tap scrolls to the step; below the header of a horizontal one the content scrolls
+  when the stepper is given less height than it wants:
+
+  ```qml
+  Stepper {
+      id: stepper
+
+      width: parent.width
+      onStepTapped: step => stepper.currentStep = step
+      onStepContinue: stepper.currentStep += 1
+      onStepCancel: stepper.currentStep -= 1
+      continueEnabled: stepper.currentStep < 1
+      cancelEnabled: stepper.currentStep > 0
+
+      Step {
+          title: qsTr("Address")
+          isActive: stepper.currentStep >= 0
+          content: TextField { labelText: qsTr("Street") }
+      }
+      Step {
+          title: qsTr("Payment")
+          isActive: stepper.currentStep >= 1
+          content: Label { text: qsTr("By invoice") }
+      }
+  }
+  ```
 - **Wrap:** its children side by side, and in a further line where the width is used up, with
   `spacing` between two of a line and `runSpacing` between the lines, both 0. Qt's `Flow` has one
   spacing for both. Right to left with `LayoutMirroring`. A model that only moves rows of a
@@ -1360,6 +1393,8 @@ Column {
   `NavigationDestination` the role of a tab that is selected in the same way and can be
   pressed, with "Tab 1 of 3" as the description, a `RadioButton` and a `RadioListTile`
   the role of a radio button that is checked or not, also where the app's model chooses, the
+  header of a step of a `Stepper` a button named by its number (or "!"), its label and its title,
+  with the subtitle as description, the
   header of an `ExpansionTile` a button whose description says "Expanded" or "Collapsed", any
   other tile has the role
   of a list item with its title as name (an `ItemDelegate` its `text`, selected while

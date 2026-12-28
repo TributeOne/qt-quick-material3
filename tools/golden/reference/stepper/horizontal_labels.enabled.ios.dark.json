@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "scene": "stepper/horizontal_labels",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    420,
+    264
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "header": {
+      "kind": "surface",
+      "rect": [
+        0,
+        0,
+        420,
+        104
+      ]
+    },
+    "circle_0": {
+      "kind": "surface",
+      "rect": [
+        32.574,
+        40,
+        24,
+        24
+      ]
+    },
+    "circle_1": {
+      "kind": "surface",
+      "rect": [
+        165.563,
+        40,
+        24,
+        24
+      ]
+    },
+    "error": {
+      "kind": "text",
+      "rect": [
+        326.905,
+        43.5,
+        3.338,
+        17
+      ],
+      "baseline": 56.182
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        24,
+        72,
+        41.148,
+        24
+      ],
+      "baseline": 89.469
+    },
+    "label_2": {
+      "kind": "text",
+      "rect": [
+        312.18,
+        72,
+        32.789,
+        24
+      ],
+      "baseline": 89.469
+    },
+    "title_0": {
+      "kind": "text",
+      "rect": [
+        77.148,
+        40,
+        34.117,
+        24
+      ],
+      "baseline": 57.469
+    },
+    "title_1": {
+      "kind": "text",
+      "rect": [
+        201.563,
+        40,
+        56.32,
+        24
+      ],
+      "baseline": 57.469
+    },
+    "title_2": {
+      "kind": "text",
+      "rect": [
+        356.969,
+        40,
+        39.031,
+        24
+      ],
+      "baseline": 57.469
+    },
+    "content": {
+      "kind": "surface",
+      "rect": [
+        24,
+        128,
+        372,
+        40
+      ]
+    }
+  }
+}

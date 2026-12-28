@@ -100,7 +100,7 @@ origin, and what is open is in the table
   the platform's window, which Compose Material 3 gives no animation of its own), `Badge`, `Card`,
   `Divider`, `LinearProgressIndicator` and `CircularProgressIndicator` (durations of their
   own), `ScrollBar` and `ScrollIndicator` (times of their own), and the elevation of every
-  component, which Compose moves in durations of its own. `MaterialBanner`, `ExpansionTile`
+  component, which Compose moves in durations of its own. `MaterialBanner`, `ExpansionTile`, `Stepper`
   and `Wrap` have no counterpart in Compose Material 3.
 
   Not ported, although Compose moves it by the motion scheme: the scale of a `Tooltip` and of a
@@ -169,6 +169,7 @@ component (`tools/expressive_coverage/check_coverage.py`).
 | `slider` | no difference | Compose moves it without its motion scheme: the thumb and the track follow the value at once | |
 | `snackbar` | ported | Compose Material 3: the rise and the opacity of a `SnackBar` by springs | The scale of the bar as a scale |
 | `splitbutton` | ported | Compose Material 3: `SplitButton`, its `SplitButtonLayout` with the leading and the trailing button of `SplitButtonDefaults` in their four kinds and five sizes; the original has none. The same in both levels | A content of an app's own in the two buttons; shapes, colors, elevation, border and paddings as arguments of each button; its scenes for the comparison with the running original |
+| `stepper` | no difference | No counterpart in Compose Material 3; the original keeps its buttons in their Material 3 form (`stepper.dart:646-650`), and so does the part | |
 | `swipeablelistitem` | no difference | Its origin, Material's Android library, has no Expressive form of it. The `IconButton`s of a `ListItemRevealLayout` take the shapes and the colors of the level | |
 | `switch` | ported | Compose Material 3: the thumb's place and size by a spring | |
 | `tabs` | ported | Compose Material 3: the indicator, the colors and the scrolling of a `TabBar` by springs. The pages of a `TabBarView` keep their time: Compose's tab row has none | |

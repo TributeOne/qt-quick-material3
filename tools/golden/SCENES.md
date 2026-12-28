@@ -665,6 +665,27 @@ and in `in_card` `card`, the card's surface.
   The content stands in the middle of what is shown of it (framework
   `widgets/expansible.dart:466-468`).
 
+## stepper
+
+`Stepper` with `Step`, on `ios` and `macos`. `vertical` (360 wide; five steps, one in each state,
+the second is the current one; `enabled` and `pressed-0150` with the press on the third),
+`horizontal` (420 x 232, three steps; `enabled`, `pressed-0150` on the second, `disabled` without
+the callbacks of the two buttons), `horizontal_labels` (labels below the first and the last icon),
+all in light and dark; `moving` (`opening-0100`, 100 ms after the current step went from the
+first to the second; light).
+
+Parts: `container` (the whole), `header` (the surface of a horizontal one), `circle_<i>`, `check`,
+`edit`, `number`, `error` (what is in the icons; the triangle is no part), `title_<i>`,
+`subtitle_<i>`, `label_<i>`, `content`, `continue_button`, `cancel_button` and their texts (`continue_text`,
+`cancel_text`; in `vertical` those of the current step, the source has the two for every one).
+
+- The list of `vertical` takes no drags (`NeverScrollableScrollPhysics`): the part is no scroller,
+  and a list that takes them holds a press back for 100 ms.
+- The icons, the errors and the disabled texts are no colors of the color scheme but constants
+  (`stepper.dart:117-123`).
+- A step whose state changes shows its new icon at once; only a second change in a row fades
+  (`stepper.dart:592-612`). No scene shows that; the part's tests do.
+
 ## checkbox
 
 `unchecked` (value false) and `checked` (value true): states `enabled`,

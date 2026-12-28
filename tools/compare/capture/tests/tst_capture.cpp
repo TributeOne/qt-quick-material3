@@ -5,11 +5,14 @@
 // The windowed runs show small windows for a moment.
 
 #include <QtCore/QDir>
+#include <QtCore/QElapsedTimer>
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
+#include <QtCore/QHash>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
+#include <QtCore/QLockFile>
 #include <QtCore/QProcess>
 #include <QtCore/QTemporaryDir>
 #include <QtCore/QtEndian>
@@ -18,8 +21,14 @@
 #include <QtGui/QImage>
 #include <QtTest/QTest>
 
+#include <algorithm>
 #include <memory>
+#include <utility>
 #include <vector>
+
+#ifdef Q_OS_UNIX
+#  include <signal.h>
+#endif
 
 using namespace Qt::StringLiterals;
 
@@ -248,7 +257,12 @@ private slots:
     void applicationDeactivatedDuringPress_data();
     void applicationDeactivatedDuringPress();
     void focusTakenAway();
+    void windowCovered_data();
+    void windowCovered();
     void focusInRunsThatOverlap();
+    void windowOfARunThatEnded();
+    void windowThatStaysOpen();
+    void runsLongerThanTheWait();
     void popup_data();
     void popup();
     void notImplemented();
@@ -274,6 +288,7 @@ private slots:
     void seriesGesture();
     void seriesStill();
     void seriesFocusTakenAway();
+    void seriesWindowCovered();
     void seriesOnly();
     void seriesThatCannotStart();
 
@@ -288,7 +303,8 @@ private:
     // The program in its series mode, on tracks written for the run.
     SeriesRun series(const QList<TrackSpec> &tracks, const QStringList &arguments = {},
                      const QString &outDir = {},
-                     const QString &scenesDir = QStringLiteral(SELFTEST_SCENES));
+                     const QString &scenesDir = QStringLiteral(SELFTEST_SCENES),
+                     const QStringList &environment = {});
     static void prepare(QProcess *process, const QStringList &environment);
     static bool waitFor(QProcess *process, QString *output);
     QString newDir();
@@ -1054,6 +1070,36 @@ void tst_Capture::applicationDeactivatedDuringPress()
     QCOMPARE(run.rect(id, u"released-0050"_s, u"clickMark"_s).value(2), 20.0);
 }
 
+void tst_Capture::windowCovered_data()
+{
+    animationTime_data();
+}
+
+// A window that another one covers for a moment is exposed again when the picture is taken,
+// but a component may have ended its motion meanwhile, since nobody saw it. Such a capture is
+// taken again, and fails when that happens every time. With the variable set, the program
+// itself reports to Qt what the platform plugin reports then.
+void tst_Capture::windowCovered()
+{
+    QFETCH(QStringList, arguments);
+    const QString id = u"selftest/timeline"_s;
+    const Run run = this->run({ { id, { u"pressed-0100"_s } },
+                                { u"selftest/rect"_s, { u"enabled"_s } } },
+                              arguments, QStringLiteral(SELFTEST_SCENES),
+                              { u"MATERIAL3_CAPTURE_SELFTEST=cover-during-capture"_s });
+    QCOMPARE(run.exitCode, 1);
+    for (const auto &[scene, state] : { std::pair(id, u"pressed-0100"_s),
+                                        std::pair(u"selftest/rect"_s, u"enabled"_s) }) {
+        QCOMPARE(run.status(scene, state), u"failed"_s);
+        QVERIFY2(run.capture(scene, state)["message"_L1].toString().contains(
+                         "the capture window was covered"_L1),
+                 qPrintable(run.output));
+        QVERIFY(run.file(scene, state, u"qt.json"_s).isEmpty());
+    }
+    // Each was taken three times.
+    QCOMPARE(run.output.count("is taken again"_L1), 4);
+}
+
 void tst_Capture::focusTakenAway()
 {
     // A capture during which another window took the focus is taken again,
@@ -1089,6 +1135,129 @@ void tst_Capture::focusInRunsThatOverlap()
         QCOMPARE(run.rect(control, u"focused"_s, u"focusMark"_s).value(2), 20.0);
         QVERIFY2(!run.output.contains("took the focus"_L1), qPrintable(run.output));
     }
+}
+
+// The file with which runs that overlap take turns; see Capturer::takeTurn().
+static QString turnFile()
+{
+    return QDir::temp().filePath(u"material3_capture.window.lock"_s);
+}
+
+// A run that is killed while its window is open leaves its lock file behind. The next one
+// takes it over.
+void tst_Capture::windowOfARunThatEnded()
+{
+#ifdef Q_OS_UNIX
+    const QString id = u"selftest/rect"_s;
+    QList<SceneSpec> scenes;
+    for (int i = 0; i < 5; ++i)
+        scenes.append({ id, { u"enabled"_s } });
+    qint64 holder = 0;
+    // The program may be between two windows when it is killed: once more then
+    for (int i = 0; i < 20 && holder == 0; ++i) {
+        QProcess process;
+        Run killed = start(&process, scenes, {}, QStringLiteral(SELFTEST_SCENES), {});
+        QString host;
+        QString name;
+        qint64 pid = 0;
+        // The program that has the window is a child of the one started here when it scales
+        // itself, so its number is read from the file
+        QElapsedTimer time;
+        time.start();
+        while (process.state() != QProcess::NotRunning && !time.hasExpired(30000)) {
+            if (QLockFile(turnFile()).getLockInfo(&pid, &host, &name)
+                && name.contains("material3_capture"_L1)) {
+                ::kill(pid_t(pid), SIGKILL);
+                break;
+            }
+            process.waitForFinished(1);
+        }
+        finish(&process, &killed);
+        qint64 left = 0;
+        if (pid != 0 && QLockFile(turnFile()).getLockInfo(&left, &host, &name) && left == pid)
+            holder = pid;
+    }
+    QVERIFY2(holder != 0, "no run was killed with its window open");
+    const Run run = this->run({ { id, { u"enabled"_s } } }, {}, QStringLiteral(SELFTEST_SCENES),
+                              { u"MATERIAL3_CAPTURE_SELFTEST=short-turn"_s });
+    QVERIFY2(run.exitCode == 0, qPrintable(run.output));
+    QCOMPARE(run.status(id, u"enabled"_s), u"captured"_s);
+    QVERIFY(!QFileInfo::exists(turnFile()));
+#else
+    QSKIP("ends a program with a signal");
+#endif
+}
+
+// A window that is never closed is not waited for without end, and only once in a run. A run
+// without a window on the desktop does not wait at all.
+void tst_Capture::windowThatStaysOpen()
+{
+    QLockFile other(turnFile());
+    QVERIFY(other.tryLock(30000));
+    const QString rect = u"selftest/rect"_s;
+    const QString control = u"selftest/control"_s;
+    const QList<SceneSpec> scenes { { rect, { u"enabled"_s } }, { control, { u"enabled"_s } } };
+    const QStringList soon { u"MATERIAL3_CAPTURE_SELFTEST=short-turn"_s };
+    const Run run = this->run(scenes, {}, QStringLiteral(SELFTEST_SCENES), soon);
+    QCOMPARE(run.exitCode, 1);
+    for (const QString &id : { rect, control }) {
+        QCOMPARE(run.status(id, u"enabled"_s), u"failed"_s);
+        QVERIFY2(run.capture(id, u"enabled"_s)["message"_L1].toString().contains(
+                         "another capture program kept its window open"_L1),
+                 qPrintable(run.output));
+    }
+    QVERIFY(!run.output.contains("is taken again"_L1));
+    const Run unseen = this->run(scenes, offscreen, QStringLiteral(SELFTEST_SCENES), soon);
+    QVERIFY2(unseen.exitCode == 0, qPrintable(unseen.output));
+    QVERIFY(other.isLocked());
+}
+
+// The turn is for one capture, not for a run: two runs that each take longer than one waits
+// both come through.
+void tst_Capture::runsLongerThanTheWait()
+{
+    QList<SceneSpec> scenes;
+    for (int i = 0; i < 20; ++i)
+        scenes.append({ u"selftest/rect"_s, { u"enabled"_s } });
+    QProcess processes[2];
+    Run runs[2];
+    for (int i = 0; i < 2; ++i) {
+        runs[i] = start(&processes[i], scenes, {}, QStringLiteral(SELFTEST_SCENES),
+                        { u"MATERIAL3_CAPTURE_SELFTEST=short-turn"_s });
+    }
+    // From the first to the last window of each program
+    QHash<qint64, std::pair<qint64, qint64>> seen;
+    QElapsedTimer time;
+    time.start();
+    while ((processes[0].state() != QProcess::NotRunning
+            || processes[1].state() != QProcess::NotRunning)
+           && !time.hasExpired(60000)) {
+        qint64 pid = 0;
+        QString host;
+        QString name;
+        if (QLockFile(turnFile()).getLockInfo(&pid, &host, &name)) {
+            const qint64 now = time.elapsed();
+            seen.insert(pid, { seen.value(pid, { now, now }).first, now });
+        }
+        processes[0].waitForFinished(1);
+        processes[1].waitForFinished(1);
+    }
+    for (int i = 0; i < 2; ++i) {
+        finish(&processes[i], &runs[i]);
+        QVERIFY2(runs[i].exitCode == 0, qPrintable(runs[i].output));
+        QCOMPARE(runs[i].summary["captures"_L1].toArray().size(), 20);
+    }
+    QCOMPARE(seen.size(), 2);
+    qint64 begin = 0;
+    qint64 end = time.elapsed();
+    for (const auto &[first, last] : std::as_const(seen)) {
+        // longer than the wait of short-turn, or this test shows nothing
+        QVERIFY2(last - first > 500, qPrintable(QString::number(last - first)));
+        begin = std::max(begin, first);
+        end = std::min(end, last);
+    }
+    // and at the same time
+    QVERIFY2(end - begin > 500, qPrintable(QString::number(end - begin)));
 }
 
 void tst_Capture::popup_data()
@@ -1386,7 +1555,8 @@ void tst_Capture::clipboardAfterAFailure()
 }
 
 SeriesRun tst_Capture::series(const QList<TrackSpec> &tracks, const QStringList &arguments,
-                              const QString &outDir, const QString &scenesDir)
+                              const QString &outDir, const QString &scenesDir,
+                              const QStringList &environment)
 {
     SeriesRun run;
     run.outDir = outDir.isEmpty() ? newDir() : outDir;
@@ -1415,7 +1585,7 @@ SeriesRun tst_Capture::series(const QList<TrackSpec> &tracks, const QStringList 
         file.write(QJsonDocument(header).toJson());
     }
     QProcess process;
-    prepare(&process, {});
+    prepare(&process, environment);
     process.start(QStringLiteral(CAPTURE_PROGRAM),
                   QStringList { u"--series"_s, tracksDir, u"--scenes"_s, scenesDir, u"--out"_s,
                                 run.outDir }
@@ -1791,6 +1961,21 @@ void tst_Capture::seriesFocusTakenAway()
              qPrintable(run.output));
     QVERIFY2(run.output.contains(id + " standard is taken again"_L1), qPrintable(run.output));
     QCOMPARE(run.status(u"selftest/series_slide"_s, u"standard"_s), u"captured"_s);
+}
+
+// A series during which the window was covered for a moment, as in windowCovered().
+void tst_Capture::seriesWindowCovered()
+{
+    const QString id = u"selftest/series_slide"_s;
+    const SeriesRun run = series({ { id, u"standard"_s } }, { u"-platform"_s, u"offscreen"_s }, {},
+                                 QStringLiteral(SELFTEST_SCENES),
+                                 { u"MATERIAL3_CAPTURE_SELFTEST=cover-during-capture"_s });
+    QCOMPARE(run.exitCode, 1);
+    QCOMPARE(run.status(id, u"standard"_s), u"failed"_s);
+    QVERIFY2(run.capture(id, u"standard"_s)["message"_L1].toString().contains(
+                     "the capture window was covered"_L1),
+             qPrintable(run.output));
+    QCOMPARE(run.output.count("is taken again"_L1), 2);
 }
 
 void tst_Capture::seriesOnly()

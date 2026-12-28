@@ -93,7 +93,10 @@ rectangles without a screen.
 While a run lasts, a small window is in the top left corner of the screen. It does not
 take the keyboard focus: the program gives its window the focus inside its own process
 only, so the focused states do not depend on which application is active on the desktop,
-and several runs can overlap.
+and several runs can be started at the same time. They show their windows one after the
+other, so that the window of one never covers that of another; a run fails when another
+one keeps its window open for more than a minute. With `-platform offscreen` there is no
+window and nothing to wait for.
 
 The module docstring of `compare.py` is the full manual of its options, files and
 tolerances. The capture program on its own:
@@ -366,4 +369,5 @@ material3_capture --series <tracks dir> --scenes <dir> --out <dir>
   counts as the active application inside the process whatever the desktop says. The
   window is still a window on the desktop: it has to be exposed (no locked or sleeping
   screen), and a scene that opens a window of its own which takes the focus fails its
-  capture.
+  capture. A capture during which the window was covered, for a moment only too, is taken
+  again, and fails when that happens three times in a row.

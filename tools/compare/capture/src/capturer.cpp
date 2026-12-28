@@ -9,10 +9,12 @@
 #include <QtCore/QFileInfo>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
+#include <QtCore/QLockFile>
 #include <QtCore/QMetaEnum>
 #include <QtCore/QRegularExpression>
 #include <QtCore/QSaveFile>
 #include <QtCore/QTextStream>
+#include <QtCore/QThread>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QScreen>
 #include <QtGui/QSurfaceFormat>
@@ -25,9 +27,11 @@
 
 #include <qpa/qwindowsysteminterface.h>
 #include <qpa/qwindowsysteminterface_p.h>
+#include <QtGui/private/qguiapplication_p.h>
 #include <QtGui/private/qhighdpiscaling_p.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #if __has_include(<execinfo.h>)
 #  include <execinfo.h>
@@ -37,6 +41,7 @@
 #include <utility>
 
 using namespace Qt::StringLiterals;
+using namespace std::chrono_literals;
 
 namespace {
 
@@ -166,6 +171,11 @@ public:
     void watchFocus() { m_watchFocus = true; }
     bool lostFocus() const { return m_lostFocus; }
 
+    // From now on the window has to stay exposed. What the desktop covers for a moment only is
+    // exposed again when the capture ends, so a loss is remembered.
+    void watchExposure(const QWindow *window) { m_watchedExposure = window; }
+    bool lostExposure() const { return m_lostExposure; }
+
 protected:
     bool eventFilter(QObject *object, QEvent *event) override
     {
@@ -182,6 +192,9 @@ private:
     {
         if (event->type() == QEvent::FocusOut && m_watchFocus)
             m_lostFocus = true;
+        // Before the event is dropped below: the window is told its state with this event
+        if (event->type() == QEvent::Expose && m_watchedExposure && !m_watchedExposure->isExposed())
+            m_lostExposure = true;
         const bool ownFrame = event->type() == QEvent::UpdateRequest
                 || event->type() == QEvent::Expose || event->type() == QEvent::Paint;
         if (ownFrame && m_holdFrames)
@@ -205,6 +218,8 @@ private:
     bool m_holdFrames = false;
     bool m_watchFocus = false;
     bool m_lostFocus = false;
+    const QWindow *m_watchedExposure = nullptr;
+    bool m_lostExposure = false;
 };
 
 // Makes the window forget where it last saw a pointer. Qt Quick hovers what
@@ -513,6 +528,8 @@ QString readMarkers(const QQuickItem *scene, const QJsonObject &expected, QJsonO
 // frames are the ones taken here.
 struct Capturer::Stage
 {
+    // Declared first: released when the window is gone.
+    std::unique_ptr<QLockFile> turn;
     // Declared in this order: the scene goes before the guard and the window.
     std::unique_ptr<QObject> hostObject;
     QQuickWindow *window = nullptr;
@@ -521,6 +538,7 @@ struct Capturer::Stage
     QQuickItem *scene = nullptr;
     QString frameError;
     QImage picture; // the last frame
+    bool reportsCovered = false; // for the self-test, see advance()
     // The finger of a gesture. Declared last: it is lifted before the scene goes.
     std::unique_ptr<Touch> touch;
 
@@ -541,8 +559,35 @@ struct Capturer::Stage
     {
         for (int elapsed = 0; elapsed < milliseconds && frameError.isEmpty(); elapsed += step) {
             driver->advanceBy(qMin(step, milliseconds - elapsed));
+            if (std::exchange(reportsCovered, false)) {
+                // What Qt is told of a window that another one covers for a moment. Qt asks
+                // the window of the platform plugin whether it is exposed and not the region,
+                // and this one is: so the report says itself that it is not.
+                const QRect all(QPoint(), window->size());
+                QWindowSystemInterfacePrivate::ExposeEvent covered(window, QRegion());
+                covered.isExposed = false;
+                QGuiApplicationPrivate::processWindowSystemEvent(&covered);
+                QWindowSystemInterfacePrivate::ExposeEvent uncovered(window, all);
+                uncovered.isExposed = true;
+                QGuiApplicationPrivate::processWindowSystemEvent(&uncovered);
+            }
             frame();
         }
+    }
+
+    // Why the capture is not what the scene looks like: empty when nothing disturbed it. A
+    // component may show a change at once where nobody sees it, and a covered window is that.
+    QString disturbance() const
+    {
+        if (guard->lostExposure()) {
+            return u"the capture window was covered during the capture: for a while it was not "
+                    "exposed on the desktop"_s;
+        }
+        if (guard->lostFocus()) {
+            return u"another window took the focus from the capture window during the "
+                    "capture"_s;
+        }
+        return {};
     }
 };
 
@@ -564,6 +609,10 @@ Capturer::Capturer(const CaptureOptions &options, const Index &index, StepDriver
     // For the self-test, see run().
     m_reportsDeactivation =
             qEnvironmentVariable("MATERIAL3_CAPTURE_SELFTEST") == "deactivate-during-press"_L1;
+    m_reportsCovered =
+            qEnvironmentVariable("MATERIAL3_CAPTURE_SELFTEST") == "cover-during-capture"_L1;
+    if (qEnvironmentVariable("MATERIAL3_CAPTURE_SELFTEST") == "short-turn"_L1)
+        m_turnTimeoutMs = 500;
     if (tracing()) {
         traceFilter = new TraceFilter(this);
         qApp->installEventFilter(traceFilter);
@@ -651,10 +700,10 @@ CaptureOutcome Capturer::captureSeries(const TrackEntry &track)
 CaptureOutcome Capturer::attempt(const QString &name, const std::function<QString()> &run,
                                  const std::function<QString()> &write)
 {
-    // A capture during which another window took the focus, or during which
-    // the press ended before the program lifted the touch, is not what the
-    // scene looks like in that state. It is taken again, a few times, and
-    // fails when it was disturbed every time.
+    // A capture during which another window took the focus or covered the
+    // capture window, or during which the press ended before the program
+    // lifted the touch, is not what the scene looks like in that state. It is
+    // taken again, a few times, and fails when it was disturbed every time.
     QString error;
     for (int attempt = 0; attempt < maxAttempts; ++attempt) {
         if (attempt > 0) {
@@ -807,12 +856,13 @@ QString Capturer::run(const SceneEntry &entry, const QString &state, const QStri
         trace(u"capture ends, at %1 ms of animation time"_s.arg(m_driver->elapsed()));
         traceTarget();
     }
+    // First: a covered window may be what a frame could not be grabbed for
+    if (const QString disturbance = stage.disturbance(); !disturbance.isEmpty()) {
+        m_interrupted = true;
+        return disturbance;
+    }
     if (!frameError.isEmpty())
         return frameError;
-    if (guard.lostFocus()) {
-        m_interrupted = true;
-        return u"another window took the focus from the capture window during the capture"_s;
-    }
     if (touch.lost()) {
         m_interrupted = true;
         return u"the press was given up before the program lifted the touch: the touch was "
@@ -843,6 +893,46 @@ QString Capturer::run(const SceneEntry &entry, const QString &state, const QStri
     return {};
 }
 
+// All capture windows stay on top in the same corner of the desktop, so the window of another
+// run would cover this one. Runs that overlap, of any build on this computer, take turns: one
+// window at a time. Without a desktop there is nothing to wait for.
+QString Capturer::takeTurn(Stage *stage)
+{
+    if (QGuiApplication::platformName() == "offscreen"_L1)
+        return {};
+    // One wait is enough: what holds the window for that long holds it for the next scene too
+    if (!m_turnError.isEmpty())
+        return m_turnError;
+    // Several times as long as a run that waits sleeps between two tries: it gets its turn
+    // between two captures of this one, however many there are
+    if (m_hadTurn)
+        QThread::sleep(10ms);
+    stage->turn = std::make_unique<QLockFile>(
+            QDir::temp().filePath(u"material3_capture.window.lock"_s));
+    // The lock of a program that is gone is taken over at once. The time is for a file without
+    // the number of its program, left by one that ended while it wrote it; no capture takes
+    // as long.
+    stage->turn->setStaleLockTime(5min);
+    QElapsedTimer waited;
+    waited.start();
+    while (!stage->turn->tryLock()) {
+        if (stage->turn->error() != QLockFile::LockFailedError) {
+            m_turnError = u"the lock file %1 of the capture window could not be made"_s.arg(
+                    stage->turn->fileName());
+        } else if (waited.hasExpired(m_turnTimeoutMs)) {
+            m_turnError = u"another capture program kept its window open for more than %1 s "
+                           "(lock file %2)"_s
+                                  .arg(m_turnTimeoutMs / 1000.0)
+                                  .arg(stage->turn->fileName());
+        }
+        if (!m_turnError.isEmpty())
+            return m_turnError;
+        QThread::sleep(2ms);
+    }
+    m_hadTurn = true;
+    return {};
+}
+
 QString Capturer::open(Stage *stage, QSize size, const QString &file, const QString &state,
                        const QVariantMap &hostProperties)
 {
@@ -851,6 +941,9 @@ QString Capturer::open(Stage *stage, QSize size, const QString &file, const QStr
         if (!m_driver->isRunning())
             return u"the animation driver is not running, time would follow the wall clock"_s;
     }
+
+    if (const QString turnError = takeTurn(stage); !turnError.isEmpty())
+        return turnError;
 
     // The host is a frameless window of exactly the scene's box: what the
     // window shows is the scene, together with the popups it opens in the
@@ -907,7 +1000,9 @@ QString Capturer::open(Stage *stage, QSize size, const QString &file, const QStr
     if (QGuiApplication::focusWindow() != &window)
         return u"the capture window did not get the focus inside the program"_s;
     guard.watchFocus();
+    guard.watchExposure(&window);
     guard.holdFrames();
+    stage->reportsCovered = m_reportsCovered;
 
     // An ApplicationWindow has a content item of its own below the window's.
     QQuickItem *content = window.property("contentItem").value<QQuickItem *>();
@@ -1019,9 +1114,9 @@ QString Capturer::runSeries(const TrackEntry &track, const QString &file, Series
         stage.advance(m_driver, track.stepMs, track.stepMs);
         error = keep();
     }
-    if (stage.guard->lostFocus()) {
+    if (const QString disturbance = stage.disturbance(); !disturbance.isEmpty()) {
         m_interrupted = true;
-        return u"another window took the focus from the capture window during the capture"_s;
+        return disturbance;
     }
     if (stage.touch && stage.touch->lost()) {
         m_interrupted = true;

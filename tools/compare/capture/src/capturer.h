@@ -92,6 +92,7 @@ private:
     QString write(const SceneEntry &scene, const QString &state, const Shot &shot) const;
     QString runSeries(const TrackEntry &track, const QString &file, Series *series);
     void drag(Stage *stage, const TrackEntry &track);
+    QString takeTurn(Stage *stage);
     QString trigger(Stage *stage, const TrackEntry &track);
     QString writeSeries(const TrackEntry &track, const Series &series) const;
     QString seriesDir(const TrackEntry &track) const;
@@ -109,7 +110,12 @@ private:
     QStringList m_warnings;
     QPointer<QObject> m_tracedTarget;
     bool m_reportsDeactivation = false; // the self-test's desktop
-    bool m_interrupted = false; // the last run() lost the window's focus or its press
+    bool m_reportsCovered = false; // the same, with a window that covers this one
+    int m_turnTimeoutMs = 60000; // how long another program's window is waited for
+    bool m_hadTurn = false;
+    QString m_turnError; // why there is no turn for the rest of the run
+    // The last run() lost the window's focus or its press, or the window was covered
+    bool m_interrupted = false;
 };
 
 #endif

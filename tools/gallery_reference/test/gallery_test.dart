@@ -1,11 +1,19 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material3_gallery_reference/main.dart';
 import 'package:material3_gallery_reference/pages.dart';
 
 // A page of the list on its own, in a phone-sized surface that is tall enough
-// for the longest of the pages
-Future<void> pumpPage(WidgetTester tester, String title) async {
+// for nearly all of the pages
+Future<void> pumpPage(
+  WidgetTester tester,
+  String title, {
+  ThemeData? theme,
+}) async {
   await tester.binding.setSurfaceSize(const Size(400, 1600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final GalleryPage page = galleryPages.singleWhere(
@@ -13,15 +21,37 @@ Future<void> pumpPage(WidgetTester tester, String title) async {
   );
   await tester.pumpWidget(
     MaterialApp(
+      theme: theme,
       home: Scaffold(body: Builder(builder: page.builder!)),
     ),
   );
 }
 
+// The font files of tools/golden under a family of their own: under the name
+// Roboto, the family of the default theme on Android, they would change the
+// texts of the tests that run after this too, some of which count on the wide
+// font of the tests.
+const String _robotoFamily = 'Roboto of tools/golden';
+
+Future<void> _loadRoboto() async {
+  final FontLoader roboto = FontLoader(_robotoFamily);
+  for (final String file in <String>[
+    'Roboto-Regular.ttf',
+    'Roboto-Medium.ttf',
+  ]) {
+    final Uint8List bytes = File('../golden/fonts/$file').readAsBytesSync();
+    roboto.addFont(Future<ByteData>.value(ByteData.sublistView(bytes)));
+  }
+  await roboto.load();
+}
+
 void main() {
   testWidgets('a page opens from the list and goes back', (tester) async {
-    // tall enough for the whole list
-    await tester.binding.setSurfaceSize(const Size(400, 1600));
+    // tall enough for the whole list, however many pages it has: a row with a
+    // second line is 72 high, and what is above the rows takes less than 300
+    await tester.binding.setSurfaceSize(
+      Size(400, 300 + 72.0 * galleryPages.length),
+    );
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const GalleryApp());
     expect(find.text('Material 3 gallery'), findsOneWidget);
@@ -55,7 +85,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.bookmark), findsNothing);
-    await tester.tap(find.byIcon(Icons.bookmark_border).last);
+    final Finder toggle = find.byIcon(Icons.bookmark_border).last;
+    await tester.ensureVisible(toggle);
+    await tester.pump();
+    await tester.tap(toggle);
     await tester.pump();
     expect(find.byIcon(Icons.bookmark), findsOneWidget);
     expect(find.text('Clicks: 1'), findsOneWidget);
@@ -513,11 +546,13 @@ void main() {
     testWidgets('Segmented Button: a tap selects a segment', (tester) async {
       await pumpPage(tester, 'Segmented Button');
       expect(find.text('Three segments'), findsOneWidget);
-      expect(find.text('Selected: Week'), findsNWidgets(3));
+      // "Three segments", "With icons", "Icons only" and "No check"
+      expect(find.text('Selected: Week'), findsNWidgets(4));
 
       await tester.tap(find.text('Month').first);
       await tester.pumpAndSettle();
       expect(find.text('Selected: Month'), findsOneWidget);
+      expect(find.text('Selected: Week'), findsNWidgets(3));
       expect(find.text('Selected: M, L'), findsOneWidget);
 
       await tester.tap(find.text('M'));
@@ -545,13 +580,31 @@ void main() {
     expect(find.text('Shown by a tap'), findsOneWidget);
   });
 
+  // In Roboto, the font of a phone with Android: every letter of the tests' own
+  // font is as wide as the font is high, so that a row overflows in it which
+  // fits on a phone
   testWidgets('no row overflows on a narrow phone', (tester) async {
-    for (final GalleryPage page in galleryPages) {
-      await pumpPage(tester, page.title);
-      await tester.binding.setSurfaceSize(const Size(320, 1600));
-      await tester.pump();
-      expect(tester.takeException(), isNull, reason: page.title);
+    await _loadRoboto();
+    final ThemeData theme = ThemeData(fontFamily: _robotoFamily);
+    // every error of every page, not the first alone
+    final List<String> errors = <String>[];
+    final FlutterExceptionHandler? onError = FlutterError.onError;
+    try {
+      // a page that the original lacks, or that is pending, has only a placeholder
+      for (final GalleryPage page in galleryPages.where(
+        (page) => page.builder != null,
+      )) {
+        FlutterError.onError = (FlutterErrorDetails details) =>
+            errors.add('${page.title}: ${details.exceptionAsString()}');
+        await pumpPage(tester, page.title, theme: theme);
+        await tester.binding.setSurfaceSize(const Size(320, 1600));
+        await tester.pump();
+      }
+    } finally {
+      // the framework's own, which the test's expectations need
+      FlutterError.onError = onError;
     }
+    expect(errors, isEmpty);
   });
 
   group('pages Motion to Typography', () {
@@ -788,8 +841,11 @@ void main() {
               .widgetList<TextField>(find.byType(TextField))
               .map((TextField field) => field.selectionControls);
           expect(controls(), everyElement(isNull), reason: title);
-          await tester.tap(find.byType(Switch).last);
+          // not the last one: the Text Field page has a third, for the look
+          final Finder second = find.byType(Switch).at(1);
+          await tester.tap(second);
           await tester.pumpAndSettle();
+          expect(tester.widget<Switch>(second).value, isTrue, reason: title);
           expect(
             controls(),
             everyElement(

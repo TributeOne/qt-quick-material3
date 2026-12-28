@@ -56,6 +56,9 @@ QtObject {
         property bool pending: false
         // Space pressed the control, not a pointer
         property bool key: false
+        // Bound, and not asked for at the press: the singleton hears of a finger only once it is
+        // there, and this makes it before the first press
+        readonly property bool finger: PointerWatch.finger
     }
 
     readonly property SequentialAnimation deadline: SequentialAnimation {
@@ -73,7 +76,7 @@ QtObject {
     readonly property Connections presses: Connections {
         function onDownChanged() {
             if (root.control.down) {
-                if (root.fingerWaits && PointerWatch.finger && !inner.key)
+                if (root.fingerWaits && inner.finger && !inner.key)
                     pressTimeout.restart();
                 else
                     inner.down = true;

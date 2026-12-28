@@ -104,6 +104,7 @@ static const std::pair<const char *, const char *> controls[] = {
     { "ActionChip", "ActionChip { text: \"Text\" }" },
     { "ChoiceChip", "ChoiceChip { text: \"Text\" }" },
     { "InputChip", "InputChip { text: \"Text\" }" },
+    { "TabButton", "TabButton { width: 160; text: \"Text\" }" },
 };
 
 void tst_ShortTap::rippleRunsOut_data()

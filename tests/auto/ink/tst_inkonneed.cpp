@@ -26,6 +26,9 @@ private slots:
     void secondIsTheSame();
     void disabled();
     void ownBackground();
+    void radius();
+    void pressOfATapDown_data();
+    void pressOfATapDown();
     void controlGoes();
     void goesBeforeTheControl();
 };
@@ -258,6 +261,90 @@ void tst_InkOnNeed::ownBackground()
     ink.setHovered(true);
     QCOMPARE(backgroundOf(button), own);
     QVERIFY(!ink.isBegun());
+}
+
+// Without a radius the layers have no corners, as before there was one
+void tst_InkOnNeed::radius()
+{
+    SteppedScene scene(buttonQml);
+    QVERIFY(scene.isValid());
+    auto *button = scene.find(QStringLiteral("button"));
+    InkOnNeed ink;
+    ink.setControl(button);
+    ink.setHovered(true);
+    const auto radii = [button] {
+        QList<qreal> values;
+        for (const char *name : { "stateLayer", "pressLayer" }) {
+            auto *layer = backgroundOf(button)->property(name).value<QQuickItem *>();
+            values << layer->property("radius").toReal();
+        }
+        return values;
+    };
+    QCOMPARE(radii(), (QList<qreal> { 0, 0 }));
+    ink.setRadius(12);
+    QCOMPARE(radii(), (QList<qreal> { 12, 12 }));
+}
+
+void tst_InkOnNeed::pressOfATapDown_data()
+{
+    QTest::addColumn<bool>("late");
+    QTest::addColumn<bool>("leaves");
+    QTest::newRow("the control's, a tap") << false << false;
+    QTest::newRow("the control's, the finger leaves") << false << true;
+    QTest::newRow("a TapDown's, a tap") << true << false;
+    QTest::newRow("a TapDown's, the finger leaves") << true << true;
+}
+
+// With a TapDown the ink shows its press, a finger's after 100 ms (TapDown.qml), without one the
+// control's at once. A tap leaves the ripple 225 ms before it fades, a press that is given up takes
+// it away in 75 (tst_shorttap.cpp).
+void tst_InkOnNeed::pressOfATapDown()
+{
+    QFETCH(bool, late);
+    QFETCH(bool, leaves);
+    static QPointingDevice *touch = QTest::createTouchDevice();
+    SteppedScene scene("import QtQuick.Templates as T\nimport Material3\n"
+                       "Item { width: 200; height: 120\n"
+                       "readonly property TapDown tapDown: TapDown { control: button }\n"
+                       "T.Button { id: button; objectName: \"button\"; x: 20; y: 20; width: 120;"
+                       " height: 60 } }");
+    QVERIFY(scene.isValid());
+    QQuickWindow *window = scene.root()->window();
+    auto *button = scene.find(QStringLiteral("button"));
+    InkOnNeed ink;
+    ink.setColors(overlay, pressed);
+    ink.setControl(button);
+    if (late)
+        ink.setTapDown(scene.root()->property("tapDown").value<QObject *>());
+
+    const QPoint at(45, 33);
+    const auto ripple = [button] {
+        const QVariantList shown = shownBy(button);
+        return shown.isEmpty() ? 0.0F : shown.at(8).value<QVector4D>().w();
+    };
+    QTest::touchEvent(window, touch).press(0, at, window);
+    scene.step(0);
+    scene.step(80);
+    QCOMPARE(ripple() > 0, !late);
+    scene.step(20);
+    scene.step(80);
+    QVERIFY(ripple() > 0);
+    if (leaves) {
+        for (int x = at.x(); x <= 185; x += 20) {
+            QTest::touchEvent(window, touch).move(0, QPoint(x, at.y()), window);
+            scene.step(0);
+        }
+        QTest::touchEvent(window, touch).move(0, QPoint(185, at.y()), window);
+        scene.step(0);
+        QVERIFY(!button->property("down").toBool());
+    } else {
+        QTest::touchEvent(window, touch).release(0, at, window);
+        scene.step(0);
+    }
+    SKIP_IF_ACTIVATION_LOST(scene);
+    scene.step(80);
+    QCOMPARE(ripple() > 0, !leaves);
+    QTest::touchEvent(window, touch).release(0, QPoint(185, at.y()), window);
 }
 
 // The ink is the control's and goes with it

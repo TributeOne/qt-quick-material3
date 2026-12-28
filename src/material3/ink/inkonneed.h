@@ -32,6 +32,8 @@ class InkOnNeed : public QObject
     Q_PROPERTY(bool hovered READ isHovered NOTIFY hoveredChanged FINAL)
     Q_PROPERTY(QColor overlayColor READ overlayColor NOTIFY colorsChanged FINAL)
     Q_PROPERTY(QColor pressedColor READ pressedColor NOTIFY colorsChanged FINAL)
+    Q_PROPERTY(qreal radius READ radius NOTIFY radiusChanged FINAL)
+    Q_PROPERTY(QObject *tapDown READ tapDown NOTIFY tapDownChanged FINAL)
     QML_ELEMENT
     QML_UNCREATABLE("Made by the C++ part of a control")
 
@@ -52,6 +54,12 @@ public:
     QColor overlayColor() const { return m_overlayColor; }
     QColor pressedColor() const { return m_pressedColor; }
     void setColors(const QColor &overlay, const QColor &pressed);
+    // The corners of a ControlInk, 0 by default
+    qreal radius() const { return m_radius; }
+    void setRadius(qreal radius);
+    // The TapDown whose press a ControlInk shows instead of the control's own, null by default
+    QObject *tapDown() const { return m_tapDown; }
+    void setTapDown(QObject *tapDown);
 
     // Whether the ink is in its place and shows the states
     bool isBegun() const { return m_begun; }
@@ -63,6 +71,8 @@ signals:
     void begunChanged();
     void hoveredChanged();
     void colorsChanged();
+    void radiusChanged();
+    void tapDownChanged();
 
 private slots:
     void makeIfNeeded();
@@ -70,10 +80,12 @@ private slots:
 private:
     QPointer<QQuickItem> m_control;
     QPointer<QQuickItem> m_ink;
+    QPointer<QObject> m_tapDown;
     const char *m_type = "ControlInk";
     QPointer<QQuickItem> m_parent;
     QColor m_overlayColor;
     QColor m_pressedColor;
+    qreal m_radius = 0.0;
     bool m_hovered = false;
     bool m_begun = false;
 };

@@ -9,8 +9,8 @@ import QtQuick
 import QtQuick.Templates as T
 import Material3
 
-// The ink that InkOnNeed makes for a control: hover, focus and press over the whole control,
-// without rounded corners. Not for apps.
+// The ink that InkOnNeed makes for a control: hover, focus and press over the whole control, with
+// the corners InkOnNeed was given, none by default. Not for apps.
 //
 // The press may have a color of its own, so it is a second layer, as in
 // buttons/ButtonContainer.qml.
@@ -19,6 +19,9 @@ Item {
 
     required property InkOnNeed ink
     readonly property T.AbstractButton control: root.ink.control as T.AbstractButton
+    // The press as the ink shows it, where a finger's is late
+    readonly property TapDown tapDown: root.ink.tapDown as TapDown
+    readonly property bool down: root.tapDown ? root.tapDown.down : root.control.down
 
     // The parts, for tests
     readonly property alias stateLayer: stateLayer
@@ -28,6 +31,7 @@ Item {
         id: stateLayer
 
         anchors.fill: parent
+        radius: root.ink.radius
         color: root.ink.overlayColor
         hoverOpacity: 0.08
         focusOpacity: 0.1
@@ -39,9 +43,10 @@ Item {
         id: pressLayer
 
         anchors.fill: parent
+        radius: root.ink.radius
         color: root.ink.pressedColor
         pressedOpacity: 0.1
-        pressed: root.ink.begun && root.control.down
+        pressed: root.ink.begun && root.down
         pressX: root.control.pressX - root.x
         pressY: root.control.pressY - root.y
     }
@@ -49,7 +54,8 @@ Item {
     Connections {
         // only a release is a tap (StateLayer.confirm)
         function onDownChanged() {
-            if (!root.control.down)
+            // asked anew: root.down may still say what it was
+            if (!(root.tapDown ? root.tapDown.down : root.control.down))
                 pressLayer.cancel();
         }
 
@@ -57,6 +63,12 @@ Item {
             pressLayer.confirm();
         }
 
-        target: root.control
+        function onConfirmed() {
+            pressLayer.confirm();
+        }
+
+        // a TapDown has no released, a control no confirmed
+        target: root.tapDown ?? root.control
+        ignoreUnknownSignals: true
     }
 }

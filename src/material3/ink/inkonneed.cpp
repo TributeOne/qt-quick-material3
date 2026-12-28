@@ -53,6 +53,22 @@ void InkOnNeed::setColors(const QColor &overlay, const QColor &pressed)
     emit colorsChanged();
 }
 
+void InkOnNeed::setRadius(qreal radius)
+{
+    if (m_radius == radius)
+        return;
+    m_radius = radius;
+    emit radiusChanged();
+}
+
+void InkOnNeed::setTapDown(QObject *tapDown)
+{
+    if (m_tapDown == tapDown)
+        return;
+    m_tapDown = tapDown;
+    emit tapDownChanged();
+}
+
 void InkOnNeed::makeIfNeeded()
 {
     if (m_ink || !m_control

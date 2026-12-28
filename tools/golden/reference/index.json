@@ -5016,6 +5016,196 @@
       ]
     },
     {
+      "id": "navigation_rail/icons",
+      "size": [
+        120,
+        160
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0100",
+        "released-0020",
+        "released-0060",
+        "released-0120"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "navigation_rail/labels",
+      "size": [
+        120,
+        220
+      ],
+      "states": [
+        "enabled",
+        "pressed-0100"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "navigation_rail/selected_label",
+      "size": [
+        120,
+        180
+      ],
+      "states": [
+        "enabled",
+        "released-0050",
+        "released-0120"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "navigation_rail/extended",
+      "size": [
+        280,
+        160
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "pressed-0100"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "navigation_rail/extending",
+      "size": [
+        280,
+        200
+      ],
+      "states": [
+        "released-0050",
+        "released-0100",
+        "released-0150"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "navigation_rail/disabled",
+      "size": [
+        120,
+        220
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "navigation_rail/no_indicator",
+      "size": [
+        120,
+        200
+      ],
+      "states": [
+        "enabled",
+        "pressed-0100"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "navigation_rail/slots",
+      "size": [
+        120,
+        320
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "navigation_rail/mirrored",
+      "size": [
+        280,
+        160
+      ],
+      "states": [
+        "enabled",
+        "pressed-0100"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "navigation_rail/inset",
+      "size": [
+        140,
+        220
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
       "id": "tooltip/below",
       "size": [
         240,

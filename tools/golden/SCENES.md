@@ -1467,6 +1467,46 @@ settled states (in `only_selected` in `enabled` only).
 - `inset`: the `SafeArea` lies around the 80 (`navigation_bar.dart:312`), the
   fill reaches to the edge, the destinations share the 340 beside the inset.
 
+## navigation_rail
+
+`NavigationRail` with the three destinations of `navigation_bar`, the first one chosen, at the
+left of a `Scaffold`'s body and as high as the scene; `ios` and `macos`. `icons` (120 x 160; light
+and dark): `enabled`, `hovered`, `focused`, `pressed-0100`, `released-0020`, `released-0060` and
+`released-0120` on the last destination, which is not chosen. `labels` (`labelType: all`; 120 x
+220; light and dark): `enabled`, `pressed-0100`. `selected_label` (`selected`; 120 x 180; light):
+`enabled`, `released-0050`, `released-0120`. `extended` (280 x 160; light and dark): `enabled`,
+`hovered`, `pressed-0100`. `extending` (280 x 200; light): the time since a tap on a leading box of
+56 x 40 that extends the rail, `released-0050`, `released-0100`, `released-0150`. `disabled`
+(`all`, the second destination disabled; light and dark), `no_indicator` (`all`, `useIndicator:
+false`; 120 x 200; light; also `pressed-0100`), `slots` (a leading box of 56 x 40, a trailing one of
+40 x 24 with `trailingAtBottom`, `groupAlignment: 0`, elevation 3; 120 x 320; light and dark),
+`mirrored` (`extended` from right to left; light; also `pressed-0100`) and `inset` (the window's
+insets 20, 24, 10 and 34 at the left, top, right and bottom; 140 x 220; light).
+
+Parts: `container` (the rail's box), `destination_<i>` (the box of a destination, its tap target),
+`icon_<i>`, `label_<i>` (where the labels are shown), `indicator`, the `Ink` of the first
+destination's indicator, in the settled states and in `extending`, `leading` and `trailing`.
+
+- 80 wide, 256 extended (`generated/navigation_rail_defaults_m3.g.dart:17-18`), fill `surface` (line
+  26), 8 free at the top (`navigation_rail.dart:588, 1209`).
+- A destination without a label: 6, the indicator's 56 x 32, 6 (`navigation_rail.dart:27-28,
+  767-794, 1211`). With one below it: the indicator, 4, the label in `labelMedium`, 12, and 8 at
+  each side of it (lines 920-965, 1206-1211). Extended: the label from the 80 on (lines 807-848).
+- Colors: icon `onSecondaryContainer` while chosen, else `onSurfaceVariant`; the label
+  `onSurface`; both `onSurface` at 0.38 while disabled (defaults, lines 28-46;
+  `navigation_rail.dart:742-753`).
+- The ink is in 56 x 32, in the middle of the destination or beside a label at the icon, clipped
+  to the stadium, or not rounded without an indicator (`navigation_rail.dart:1038-1052`). Hover is
+  `primary` at 0.04, the splash at 0.12 (lines 969-975); the focus and the highlight of the press
+  are the theme's (`ink_well.dart:1076-1077`, `theme_data.dart:563, 597`). It begins with the
+  press: no tooltip competes with the tap.
+- `released-<ms>`: both selections run 200 ms (`navigation_rail.dart:618`, `theme.dart:20`), the
+  indicators as in `navigation_bar`. In `selected_label` the label opens along `Curves.easeInOut`
+  and fades in an interval of the selection (lines 849-916). In `extending` the width and the label
+  go along `Curves.easeInOut` (lines 632, 808-843).
+- `inset`: the `SafeArea` takes the left inset from left to right, not the right one (lines
+  583-585).
+
 ## tooltip
 
 `Tooltip` with the message "Settings" around a box of 40 x 40 (the size of an

@@ -69,8 +69,13 @@ carry a header saying so:
 - `src/material3/bottomappbar/BottomAppBar.qml`
 - `src/material3/navigationbar/NavigationBar.qml`,
   `src/material3/navigationbar/NavigationDestination.qml`,
+  `src/material3/navigationbar/NavigationIcon.qml`,
   `src/material3/navigationbar/navigationmotion.h`,
   `src/material3/navigationbar/navigationmotion.cpp` (with the framework)
+- `src/material3/navigationrail/NavigationRail.qml`,
+  `src/material3/navigationrail/NavigationRailDestination.qml`,
+  `src/material3/navigationrail/navigationraildestinations.h`,
+  `src/material3/navigationrail/navigationraildestinations.cpp`
 - `src/material3/sidesheet/SideSheet.qml` (the slops of its drag, from the framework) and
   `src/material3/sidesheet/sidesheetmotion.h` (the space between the actions, from
   `dialog.dart`); the rest of them comes from material-components-android, below
@@ -733,6 +738,10 @@ below `commonMain/androidx/compose/material3/` of its sources jar:
   `src/material3/navigationbar/navigationmotion.cpp`,
   `src/material3/navigationbar/NavigationDestination.qml`: a destination of a navigation bar,
   from `NavigationBar.kt`, "Copyright 2021 The Android Open Source Project"
+- `src/material3/navigationbar/navigationmotion.h`,
+  `src/material3/navigationbar/navigationmotion.cpp`,
+  `src/material3/navigationrail/NavigationRailDestination.qml`: a destination of a navigation
+  rail, from `NavigationRail.kt`, "Copyright 2021 The Android Open Source Project"
 - `src/material3/bottomsheet/BottomSheet.qml`: the modal bottom sheet and its scrim, from
   `BottomSheet.kt` and `Scrim.kt`, "Copyright 2026 The Android Open Source Project",
   `ModalBottomSheet.kt`, "Copyright 2024 The Android Open Source Project", and

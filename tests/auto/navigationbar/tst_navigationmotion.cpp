@@ -23,6 +23,13 @@ private slots:
     void layoutValue();
     void shownAtOnceWhenMade();
     void dismissedAndCompleted();
+    void railConstants();
+    void railLayoutValue_data();
+    void railLayoutValue();
+    void railLabelValue_data();
+    void railLabelValue();
+    void placeOfTheDestination();
+    void settled();
 };
 
 static constexpr qreal computedTolerance = 1e-9;
@@ -149,6 +156,99 @@ void tst_NavigationMotion::dismissedAndCompleted()
     QCOMPARE(motion.layoutValue(), 0.0);
     motion.setLabelBehavior(NavigationMotion::OnlyShowSelected);
     QCOMPARE(motion.layoutValue(), 0.0);
+}
+
+// The NavigationRail's numbers (navigation_rail.dart:27, 618; theme.dart:20)
+void tst_NavigationMotion::railConstants()
+{
+    QCOMPARE(NavigationMotion::railSelectionDuration, 200.0);
+    QCOMPARE(NavigationMotion::railIndicatorWidth, 56.0);
+}
+
+void tst_NavigationMotion::railLayoutValue_data()
+{
+    QTest::addColumn<qreal>("value");
+    QTest::addColumn<qreal>("expected");
+    // Curves.easeInOut by the framework's bisection, computed outside of this project's code;
+    // it is its own flipped curve (navigation_rail.dart:712-718, 850)
+    QTest::newRow("0") << 0.0 << 0.0;
+    QTest::newRow("0.25") << 0.25 << 0.12868531;
+    QTest::newRow("0.4") << 0.4 << 0.33298552;
+    QTest::newRow("0.5") << 0.5 << 0.5;
+    QTest::newRow("0.75") << 0.75 << 0.87131469;
+    QTest::newRow("1") << 1.0 << 1.0;
+}
+
+void tst_NavigationMotion::railLayoutValue()
+{
+    QFETCH(qreal, value);
+    QFETCH(qreal, expected);
+    for (const bool reverseCurve : { false, true }) {
+        const double shown = NavigationMotion::railLayoutValueAt(value, reverseCurve);
+        QVERIFY2(qAbs(shown - expected) < 1e-8, qPrintable(QString::number(shown, 'g', 12)));
+    }
+}
+
+void tst_NavigationMotion::railLabelValue_data()
+{
+    QTest::addColumn<qreal>("value");
+    QTest::addColumn<qreal>("selected");
+    QTest::addColumn<qreal>("other");
+    // Interval(0.25, 0.75) and Interval(0.75, 1.0) (navigation_rail.dart:856-859)
+    QTest::newRow("0") << 0.0 << 0.0 << 0.0;
+    QTest::newRow("0.25") << 0.25 << 0.0 << 0.0;
+    QTest::newRow("0.5") << 0.5 << 0.5 << 0.0;
+    QTest::newRow("0.75") << 0.75 << 1.0 << 0.0;
+    QTest::newRow("0.875") << 0.875 << 1.0 << 0.5;
+    QTest::newRow("1") << 1.0 << 1.0 << 1.0;
+}
+
+void tst_NavigationMotion::railLabelValue()
+{
+    QFETCH(qreal, value);
+    QFETCH(qreal, selected);
+    QFETCH(qreal, other);
+    QCOMPARE(NavigationMotion::railLabelValueAt(value, true), selected);
+    QCOMPARE(NavigationMotion::railLabelValueAt(value, false), other);
+}
+
+void tst_NavigationMotion::placeOfTheDestination()
+{
+    NavigationMotion motion;
+    QCOMPARE(motion.place(), NavigationMotion::InBar);
+    QCOMPARE(motion.placedIndicatorWidth(), 64.0);
+    motion.setPlace(NavigationMotion::InRail);
+    QCOMPARE(motion.placedIndicatorWidth(), 56.0);
+}
+
+// _resetState (navigation_rail.dart:443-447, 638-641): what is on its way is at its end, and a
+// choice of the same moment has no way
+void tst_NavigationMotion::settled()
+{
+    NavigationMotion motion;
+    motion.classBegin();
+    motion.setPlace(NavigationMotion::InRail);
+    motion.setSelected(true);
+    motion.componentComplete();
+    // before it is done there is nothing to settle, and it stays as it is
+    motion.settle();
+    QCoreApplication::processEvents();
+    motion.setSelected(false);
+    QCOMPARE(motion.value(), 0.0);
+    motion.completed();
+    QCoreApplication::processEvents();
+    motion.setSelected(true);
+    QCOMPARE(motion.value(), 0.0);
+    motion.settle();
+    QCOMPARE(motion.value(), 1.0);
+    QCOMPARE(motion.indicatorScale(), 1.0);
+    motion.setSelected(false);
+    QCOMPARE(motion.value(), 0.0);
+    QVERIFY(!motion.isIndicatorShown());
+    QCoreApplication::processEvents();
+    motion.setSelected(true);
+    QCOMPARE(motion.value(), 0.0);
+    QVERIFY(motion.isForwardOrCompleted());
 }
 
 QTEST_GUILESS_MAIN(tst_NavigationMotion)

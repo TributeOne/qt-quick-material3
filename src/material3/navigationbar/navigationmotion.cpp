@@ -6,16 +6,17 @@
 // With Material 3 Expressive: which springs move a destination, from Material's library for
 // Jetpack Compose, Compose Material 3 1.5.0
 // (https://developer.android.com/jetpack/androidx/releases/compose-material3,
-// commonMain/androidx/compose/material3/NavigationBar.kt), see navigationmotion.h. Copyright
-// 2021 The Android Open Source Project. Used under the Apache License, Version 2.0, see
-// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
-// (BSD-3-Clause, see LICENSE).
+// commonMain/androidx/compose/material3/NavigationBar.kt and NavigationRail.kt), see
+// navigationmotion.h. Copyright 2021 The Android Open Source Project. Used under the Apache
+// License, Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part
+// of this project (BSD-3-Clause, see LICENSE).
 //
 // Short references: as in navigationmotion.h.
 
 #include "navigationmotion.h"
 
 #include "color/colormath.h"
+#include "motion/easings.h"
 #include "spring/springs.h"
 
 #include <QtCore/QMetaObject>
@@ -45,6 +46,25 @@ double NavigationMotion::layoutValueAt(int labelBehavior, double value, bool rev
     }
 }
 
+// Curves.easeInOut (flutter: animation/curves.dart:1735)
+static constexpr Cubic easeInOut { 0.42, 0.0, 0.58, 1.0 };
+
+// 1 - _positionAnimation (navigation_rail.dart:850), which runs along the curve of the
+// destination's reversed animation (:712-718): the destination's way there has the
+// reverseCurve, the flipped one, and 1 - flipped(1 - t) is the curve itself
+double NavigationMotion::railLayoutValueAt(double value, bool reverseCurve)
+{
+    return reverseCurve ? 1.0 - easeInOut.transform(1.0 - value) : easeInOut.transform(value);
+}
+
+// Interval (navigation_rail.dart:856-859; flutter: animation/curves.dart:158-194)
+double NavigationMotion::railLabelValueAt(double value, bool selected)
+{
+    const double begin = selected ? 0.25 : 0.75;
+    const double end = selected ? 0.75 : 1.0;
+    return std::clamp((value - begin) / (end - begin), 0.0, 1.0);
+}
+
 NavigationMotion::NavigationMotion(QObject *parent) : QObject(parent) { }
 
 NavigationMotion::~NavigationMotion() = default;
@@ -52,14 +72,34 @@ NavigationMotion::~NavigationMotion() = default;
 void NavigationMotion::componentComplete()
 {
     m_complete = true;
+    showAtOnce();
+    emit changed();
+}
+
+void NavigationMotion::showAtOnce()
+{
     m_selection.setValue(m_selected ? 1.0 : 0.0);
     m_fade.setValue(m_selected ? 1.0 : 0.0);
-    emit changed();
+    m_springs.reset();
 }
 
 void NavigationMotion::completed()
 {
-    QMetaObject::invokeMethod(this, [this] { m_ready = true; }, Qt::QueuedConnection);
+    ++m_moments;
+    QMetaObject::invokeMethod(this, [this] { m_ready = --m_moments == 0; },
+                              Qt::QueuedConnection);
+}
+
+// _resetState (navigation_rail.dart:638-641)
+void NavigationMotion::settle()
+{
+    // one that is still being made has no way yet
+    if (!m_complete || (!m_ready && m_moments == 0))
+        return;
+    m_ready = false;
+    showAtOnce();
+    completed();
+    emit changed();
 }
 
 // didUpdateWidget of _SelectableAnimatedBuilder (navigation_bar.dart:1288-1301): the
@@ -72,9 +112,7 @@ void NavigationMotion::setSelected(bool selected)
     m_selected = selected;
     if (m_complete) {
         if (!m_ready) {
-            m_selection.setValue(selected ? 1.0 : 0.0);
-            m_fade.setValue(selected ? 1.0 : 0.0);
-            m_springs.reset();
+            showAtOnce();
         } else {
             // animateFloatAsState of the two (CN:235-246), from what is shown
             if (const auto scheme = Springs::expressiveScheme(this)) {
@@ -119,6 +157,16 @@ void NavigationMotion::setSelected(bool selected)
     emit inputsChanged();
 }
 
+void NavigationMotion::setPlace(Place place)
+{
+    if (m_place == place)
+        return;
+    m_place = place;
+    m_selection.duration = place == InRail ? railSelectionDuration : selectionDuration;
+    emit inputsChanged();
+    emit changed();
+}
+
 void NavigationMotion::setLabelBehavior(int labelBehavior)
 {
     if (m_labelBehavior == labelBehavior)
@@ -156,6 +204,8 @@ qreal NavigationMotion::layoutValue() const
 {
     if (m_springs && m_labelBehavior == OnlyShowSelected)
         return std::max(0.0, m_springs->size.value()); // CN:556, 687
+    if (m_place == InRail && m_labelBehavior == OnlyShowSelected)
+        return railLayoutValueAt(m_selection.value, m_selection.usesReverseCurve());
     return layoutValueAt(m_labelBehavior, m_selection.value, m_selection.usesReverseCurve());
 }
 
@@ -163,6 +213,8 @@ qreal NavigationMotion::labelValue() const
 {
     if (m_springs && m_labelBehavior == OnlyShowSelected)
         return std::clamp(m_springs->alpha.value(), 0.0, 1.0); // CN:546
+    if (m_place == InRail && m_labelBehavior == OnlyShowSelected)
+        return railLabelValueAt(m_selection.value, m_selected);
     return layoutValue();
 }
 

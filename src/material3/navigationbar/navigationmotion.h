@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): the motion of a destination of its NavigationBar
-// (navigation_bar.dart), and from the Flutter framework 3.47.9
+// (navigation_bar.dart) and of its NavigationRail (navigation_rail.dart), and from the
+// Flutter framework 3.47.9
 // (https://github.com/flutter/flutter): its FlippedCurve (animation/curves.dart) of the
 // curve Curves.easeInOutCubicEmphasized (motion/curves.h).
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
@@ -9,14 +10,16 @@
 // part of this project (BSD-3-Clause, see LICENSE).
 //
 // With Material 3 Expressive, which the Material library does not have for its
-// NavigationBar: which springs of the motion scheme move a destination, from Material's
-// library for Jetpack Compose, Compose Material 3 1.5.0
+// NavigationBar and its NavigationRail: which springs of the motion scheme move a destination,
+// from Material's library for Jetpack Compose, Compose Material 3 1.5.0
 // (https://developer.android.com/jetpack/androidx/releases/compose-material3,
-// commonMain/androidx/compose/material3/NavigationBar.kt). Copyright 2021 The Android Open
-// Source Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md.
+// commonMain/androidx/compose/material3/NavigationBar.kt and NavigationRail.kt). Copyright
+// 2021 The Android Open Source Project. Used under the Apache License, Version 2.0, see
+// THIRD_PARTY_NOTICES.md.
 //
-// Short references: NB is navigation_bar.dart, CV flutter: animation/curves.dart, PB
-// flutter: rendering/proxy_box.dart, CN compose material3: NavigationBar.kt.
+// Short references: NB is navigation_bar.dart, NR navigation_rail.dart, CV flutter:
+// animation/curves.dart, PB flutter: rendering/proxy_box.dart, CN compose material3:
+// NavigationBar.kt, CR compose material3: NavigationRail.kt.
 
 #pragma once
 
@@ -34,9 +37,11 @@
 
 namespace Material3 {
 
-// What moves in one destination of a NavigationBar, and nothing an app uses:
-// NavigationDestination.qml gives it whether the destination is selected and the bar's label
-// behavior, and draws what it says. It may change with them at any time.
+// What moves in one destination of a NavigationBar or of a NavigationRail, and nothing an app
+// uses: NavigationDestination.qml and NavigationRailDestination.qml give it whether the
+// destination is selected and which labels are shown, and draw what it says. It may change with
+// them at any time. What is said of the bar here holds for the rail too, but for what is said of
+// place below.
 //
 // The two clocks of the source, each an AnimationController:
 // - the selection, 500 ms (NB:329) from 0, not selected, to 1, selected, and back; a change
@@ -66,6 +71,21 @@ namespace Material3 {
 // completed(): the objects made together with it have all had their componentComplete then, the
 // bar's among them, in which it chooses its destination, also when they are made over several
 // frames (an asynchronous Loader).
+//
+// place: where the destination is, InBar at first. InRail has the source's numbers of its
+// NavigationRail, whose indicator is the same widget (NR:1080-1104):
+// - the selection takes 200 ms (kThemeAnimationDuration, NR:618; theme.dart:20), the indicator
+//   is 56 wide (NR:27, 1097) and 32 high as in the bar (NR:28; NB:31, 816)
+// - the layout's value of OnlyShowSelected, the source's NavigationRailLabelType.selected, goes
+//   along Curves.easeInOut, on the way back along its flipped form, chosen as in the bar
+//   (NR:712-718, 850)
+// - the label's opacity is not that value but the selection itself in an interval: from 0.25
+//   to 0.75 of it for a destination that is selected, from 0.75 to 1 for one that is not,
+//   the interval of the choice at once (NR:856-859)
+// - settle(): no way at all when the number of the rail's destinations changes (NR:443-447)
+// Its springs with Material 3 Expressive are the same as in the bar, for the same two numbers:
+// CR:189-216 the colors, CR:235-246 the progress of the alpha and of the size, CR:289 the
+// indicator's opacity, CR:551-553 the label's, CR:562 and 704 the size and the places.
 //
 // Material 3 Expressive (docs/decisions/0032). The source's NavigationBar has no form of that
 // level; Compose's item has two numbers from 0, not selected, to 1, selected: the size's
@@ -104,6 +124,7 @@ class NavigationMotion : public QObject, public QQmlParserStatus, private Motion
     Q_OBJECT
     Q_INTERFACES(QQmlParserStatus)
     Q_PROPERTY(bool selected READ isSelected WRITE setSelected NOTIFY inputsChanged FINAL)
+    Q_PROPERTY(Place place READ place WRITE setPlace NOTIFY inputsChanged FINAL)
     Q_PROPERTY(int labelBehavior READ labelBehavior WRITE setLabelBehavior NOTIFY inputsChanged
                FINAL)
     Q_PROPERTY(qreal value READ value NOTIFY changed FINAL)
@@ -114,18 +135,25 @@ class NavigationMotion : public QObject, public QQmlParserStatus, private Motion
     Q_PROPERTY(qreal labelValue READ labelValue NOTIFY changed FINAL)
     Q_PROPERTY(qreal indicatorOpacity READ indicatorOpacity NOTIFY changed FINAL)
     Q_PROPERTY(bool blends READ blends NOTIFY changed FINAL)
-    Q_PROPERTY(qreal indicatorWidth MEMBER indicatorWidth CONSTANT FINAL)
+    Q_PROPERTY(qreal indicatorWidth READ placedIndicatorWidth NOTIFY inputsChanged FINAL)
     Q_PROPERTY(qreal indicatorHeight MEMBER indicatorHeight CONSTANT FINAL)
     QML_ELEMENT
 
 public:
     // The values of NavigationBar.labelBehavior (NB:363-380)
     enum LabelBehavior { AlwaysShow = 0, AlwaysHide = 1, OnlyShowSelected = 2 };
+    Q_ENUM(LabelBehavior)
+
+    // Where the destination is (see above)
+    enum Place { InBar, InRail };
+    Q_ENUM(Place)
 
     static constexpr double selectionDuration = 500.0; // NB:329
     static constexpr double fadeDuration = 100.0; // NB:894
     static constexpr qreal indicatorWidth = 64.0; // _kIndicatorWidth (NB:32)
     static constexpr qreal indicatorHeight = 32.0; // _kIndicatorHeight (NB:31)
+    static constexpr double railSelectionDuration = 200.0; // NR:618, theme.dart:20
+    static constexpr qreal railIndicatorWidth = 56.0; // _kCircularIndicatorDiameter (NR:27)
 
     explicit NavigationMotion(QObject *parent = nullptr);
     ~NavigationMotion() override;
@@ -136,9 +164,19 @@ public:
     // The layout's value for a label behavior (see above); reverseCurve: the flipped curve
     // (CV:1239-1250)
     static double layoutValueAt(int labelBehavior, double value, bool reverseCurve);
+    // The same in a rail for OnlyShowSelected (NR:712-718, 850), and the opacity of the label
+    // there (NR:856-859)
+    static double railLayoutValueAt(double value, bool reverseCurve);
+    static double railLabelValueAt(double value, bool selected);
 
     bool isSelected() const { return m_selected; }
     void setSelected(bool selected);
+    Place place() const { return m_place; }
+    void setPlace(Place place);
+    qreal placedIndicatorWidth() const
+    {
+        return m_place == InRail ? railIndicatorWidth : indicatorWidth;
+    }
     int labelBehavior() const { return m_labelBehavior; }
     void setLabelBehavior(int labelBehavior);
 
@@ -149,8 +187,9 @@ public:
     qreal indicatorScale() const;
     qreal layoutValue() const;
 
-    // The opacity of the label: the layout's value, and with Material 3 Expressive the
-    // alpha's progress where the layout's value moves
+    // The opacity of the label: the layout's value, in a rail a part of the selection's (see
+    // above), and with Material 3 Expressive the alpha's progress where the layout's value
+    // moves
     qreal labelValue() const;
     // The opacity of the indicator: 1, and with Material 3 Expressive the alpha's progress
     qreal indicatorOpacity() const;
@@ -165,6 +204,9 @@ public:
     void componentComplete() override;
     // The destination is made (see above)
     Q_INVOKABLE void completed();
+    // What is on its way is at its end now, and so is what is set until the events of this
+    // moment are handled
+    Q_INVOKABLE void settle();
 
 signals:
     void inputsChanged();
@@ -173,10 +215,14 @@ signals:
 private:
     void advance(double milliseconds) override;
     bool isRunning() const override;
+    void showAtOnce();
 
     bool m_complete = false;
     bool m_ready = false;
+    // The calls of completed() that are still to be answered
+    int m_moments = 0;
     bool m_selected = false;
+    Place m_place = InBar;
     int m_labelBehavior = AlwaysShow;
 
     AnimationController m_selection { selectionDuration };

@@ -582,6 +582,19 @@ Each is stated where the code is, with its sources; the file is named here.
   or padding, and no theme. Behind the on-screen keyboard the bar keeps the lower inset, which
   is the source's `maintainBottomViewPadding: true`, not its default (`NavigationBar.qml`,
   `NavigationDestination.qml`).
+- **NavigationRail:** destinations are icons by name and a text, not any widget, and have no
+  indicator color or shape of their own, which the source has and never reads
+  (`navigation_rail.dart:550-551`); no label styles, icon themes, indicator shape and no theme.
+  Its elevation changes at once, where the source's shadow takes 200 ms. A rail that is
+  `extended` with labels below the icons shows them below, where the source asserts. A
+  destination's `padding` of 0 is the source's null, which is 8 at the sides with the labels
+  below the icons; `horizontalPadding: 0` is none. The rail takes a press that nothing in it
+  takes. One that is narrower than its destinations makes them narrower, and their labels wrap.
+  The arrow keys stop at the last destination, where the source's go on to what lies there.
+  Return and Enter choose without a picture of the press, which the source holds for 100 ms. The
+  desktop's scrollbar of a rail that scrolls is the app's to attach (`flickable`), and Android's
+  stretch beyond the end is not there. A model that only moves rows needs `forceLayout()`
+  (`NavigationRail.qml`, `NavigationRailDestination.qml`).
 - **The on-screen keyboard:** by default `ViewInsets.bottom` takes the keyboard's height
   from Qt and assumes it docked at the screen's lower edge; it changes when Qt reports
   the keyboard, not frame by frame with the keyboard's animation as in the source, so what
@@ -620,6 +633,13 @@ Each is stated where the code is, with its sources; the file is named here.
     Compose marks as the Expressive one is another component, `ShortNavigationBar`, with
     other sizes and places and the default spatial spring for its indicator; it is not
     ported.
+  - `NavigationRail`: the indicator grows from 0.4 of its width, the original's least, where
+    Compose's grows from none, and its colors and its fade are as with `NavigationBar`. With
+    `NavigationRail.Selected` the label's height, its distance and the places below follow the
+    size's progress, as the original's layout has them, where Compose moves the icon within an
+    item of a fixed height. Compose's component has no wide form: the way between the rail's two
+    widths is the original's 200 ms. The rail that Compose marks as the Expressive one,
+    `WideNavigationRail`, is another component and is not ported.
   - `BottomSheet`: the sheet's spring counts the share of the sheet above the edge, where
     Compose's counts pixels, so it rests within a thousandth of the sheet's height; where a
     drag settles is the original's rule (700 px/s, or below the half), where Compose has a

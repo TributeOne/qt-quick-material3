@@ -149,6 +149,8 @@ insets themselves, `BottomSheet` with `useSafeArea` those at the top and the sid
 content minds the one at the bottom. An `AppBar` takes the window's insets wherever it is:
 a bar that is not at the window's top has `primary: false`. A `BottomAppBar` and a
 `NavigationBar` do the same at the lower edge.
+A `NavigationRail` does it at the top, at the bottom and at its side; it has `topPadding: 0` below
+an app bar and `bottomPadding: 0` above a bar at the lower edge.
 
 A bar takes the insets at the sides too. One that lies in the window's content and not in its
 `header` or `footer`, in a page of a stack for example, needs a window without paddings: else

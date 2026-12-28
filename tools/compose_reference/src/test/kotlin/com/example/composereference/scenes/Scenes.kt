@@ -8,6 +8,7 @@ val scenes: List<Scene> =
     switchScenes +
         bottomSheetScenes +
         navigationBarScenes +
+        navigationRailScenes +
         filterChipScenes +
         checkboxScenes +
         radioScenes +

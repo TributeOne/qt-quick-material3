@@ -7,12 +7,12 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Stepper`, `Step`, `Card`, `Badge`, `CircleAvatar`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Stepper`, `Step`, `Card`, `Badge`, `CircleAvatar`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
-| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `ElevatedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `Switch` and `SwitchListTile`, `FilterChip`, `ChoiceChip` and `InputChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" in [Material 3 Expressive](expressive.md), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
+| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `ElevatedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `Switch` and `SwitchListTile`, `FilterChip`, `ChoiceChip` and `InputChip`, `NavigationBar`, `NavigationRail`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" in [Material 3 Expressive](expressive.md), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
 | Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library; `MenuGroup`, a group of entries of a `Menu`, `MaterialButtonGroup` with the attached type `ButtonGroupItem`, `SplitButton`, `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`, `FloatingActionButtonMenu` with `FloatingActionButtonMenuItem` and `ToggleFloatingActionButton`, and `HorizontalFloatingToolbar` and `VerticalFloatingToolbar` with `FloatingToolbarFloatingActionButton` and `FloatingToolbarVerticalNestedScroll`, and `FlexibleBottomAppBar`, components of Material 3 Expressive, from Compose Material 3: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
@@ -1456,6 +1456,51 @@ Column {
   }
   ```
 
+- **NavigationRail:** the rail of an app's main destinations at its side, for a window that is
+  wider than high, with `NavigationRailDestination`s as its children or those of a `Repeater`: 80
+  wide (`minWidth`), in `surface` (`backgroundColor`), its destinations one below the other,
+  each with its icon (`icon.name`, `selectedIcon` while chosen) in the middle of a stadium
+  indicator of 56 x 32 (`indicatorColor`, `useIndicator`). `currentIndex` is the chosen one, -1
+  is none; a tap, Space, Return or Enter chooses, the up and down arrow keys move the focus.
+  `labelType` shows no labels (`NavigationRail.None`, the default), the chosen one's
+  (`NavigationRail.Selected`) or all (`NavigationRail.All`) below the icons. `extended` makes
+  the rail `minExtendedWidth` wide, 256, in 200 ms and shows the labels (`text`) beside the
+  icons; `extendedProgress` goes from 0 to 1 with it, for what an app moves along. `leading` and
+  `trailing` are two items above and below the destinations: `leadingAtTop` and
+  `trailingAtBottom` say whether they stay at the rail's ends or go with the destinations, which
+  `groupAlignment` places from the top (-1) to the bottom (1) and `mainAxisAlignment` spreads.
+  With `scrollable` what has no room scrolls (`flickable`, for a `ScrollBar`). After a model only
+  moved rows, call `forceLayout()`. A destination has the label as its name for
+  assistive technology also where it is not shown; there is no tooltip. While `primary` the
+  window's insets at the top, the bottom and the rail's side are added around it; below an app
+  bar it has `topPadding: 0`. The indicator, and with Material 3 Expressive its springs, are as
+  with `NavigationBar` (origin: Compose Material 3, `NavigationRail.kt`), in 200 ms; with
+  `NavigationRail.Selected` the label opens by the spatial spring and fades by the effects
+  spring. The way between the two widths is the original's in both levels:
+
+  ```qml
+  RowLayout {
+      anchors.fill: parent
+      spacing: 0
+
+      NavigationRail {
+          id: rail
+
+          Layout.fillHeight: true
+          leading: IconButton {
+              icon.name: "menu"
+              text: qsTr("Menu")
+              onClicked: rail.extended = !rail.extended
+          }
+
+          NavigationRailDestination { text: qsTr("Songs"); icon.name: "library_music" }
+          NavigationRailDestination { text: qsTr("Search"); icon.name: "search" }
+      }
+
+      StackLayout { currentIndex: rail.currentIndex }
+  }
+  ```
+
 - **Tooltip:** declared in the item it explains (its `target`), with a `message`. A mouse
   shows it at once while it rests on the target and hides it 100 ms after it left
   (`waitDuration`, `exitDuration`); a finger shows it by a long press of 500 ms that does
@@ -1490,7 +1535,7 @@ Column {
   button, a `Chip` and an `InputChip` that is not `interactive` a text, a
   `TabButton` and a
   `NavigationDestination` the role of a tab that is selected in the same way and can be
-  pressed, with "Tab 1 of 3" as the description, a `RadioButton` and a `RadioListTile`
+  pressed, with "Tab 1 of 3" as the description, as has a `NavigationRailDestination`, a `RadioButton` and a `RadioListTile`
   the role of a radio button that is checked or not, also where the app's model chooses, the
   header of a step of a `Stepper` a button named by its number (or "!"), its label and its title,
   with the subtitle as description, the

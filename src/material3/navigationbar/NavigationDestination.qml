@@ -61,10 +61,12 @@ import Material3
 // icon, as ink on the bar's Material is. A disabled destination has none (onTap null,
 // NB:627). The ripple of a finger begins 100 ms after it went down, or with its lift when that
 // comes first: the tap competes with the tooltip's long press until the tap recognizer's
-// deadline (see inkPress below); that of a mouse begins at once. Space, Return and Enter, the
-// source's ActivateIntent, start a ripple from the middle of the destination at once
-// (ink_well.dart:921-926, 1253-1259), and so does the press of assistive technology, whose tap
-// is a tap down in the middle (flutter 3.47.9: widgets/gesture_detector.dart:1730-1747).
+// deadline (flutter 3.47.9: widgets/raw_tooltip.dart:632-650, its device kinds, a finger's and
+// not a mouse's, at 634-641; NavigationIcon.qml, inkPress); that of a mouse begins at once.
+// Space, Return and Enter, the source's ActivateIntent, start a ripple from the middle of the
+// destination at once (ink_well.dart:921-926, 1253-1259), and so does the press of assistive
+// technology, whose tap is a tap down in the middle (flutter 3.47.9:
+// widgets/gesture_detector.dart:1730-1747).
 // Return, Enter and that press confirm it at once, as the source does.
 //
 // The tooltip (NB:620, 1060-1085): a mouse resting on the destination or a long press of a
@@ -76,6 +78,9 @@ import Material3
 // (NB:1048-1052, material_localizations.dart:1172-1176); the source merges the two into one
 // label (NB:324). Pressing it chooses it, as with TabButton (see there): Qt gives the role of
 // a tab no such action, the style does.
+//
+// The icon box with its indicator and its ink is NavigationIcon.qml, which the destination
+// shares with NavigationRailDestination.
 //
 // Parts, read-only, for measuring and tests: indicatorItem, the indicator as drawn (null while
 // it is not drawn; it is scaled in its width by a transform, so its own box is the whole
@@ -97,8 +102,8 @@ T.TabButton {
     property string tooltip: control.text
 
     // The parts, for measuring and tests
-    readonly property Item indicatorItem: motion.indicatorShown ? indicator : null
-    readonly property Item iconItem: iconPart
+    readonly property Item indicatorItem: iconBox.indicatorItem
+    readonly property Item iconItem: iconBox.iconItem
     readonly property Item labelItem: label
 
     implicitWidth: Math.max(motion.indicatorWidth, label.implicitWidth)
@@ -138,6 +143,7 @@ T.TabButton {
     // (navigationmotion.h)
     Component.onCompleted: motion.completed()
 
+    Keys.onPressed: event => iconBox.notePress(event)
     // Return and Enter click it as Space does, which comes from the template: the source's
     // ActivateIntent (flutter 3.47.9: widgets/app.dart:1265-1267, 1346-1348, chosen at
     // 1392-1403)
@@ -189,11 +195,6 @@ T.TabButton {
         labelBehavior: inner.bar === null ? NavigationBar.AlwaysShow : inner.bar.labelBehavior
     }
 
-    // The hover of a mouse, never that of a finger; the control's own hovered is not used
-    HoverSensor {
-        id: sensor
-    }
-
     // NB:1076-1082
     AttachedTooltip {
         target: control
@@ -201,81 +202,6 @@ T.TabButton {
         verticalOffset: 42
         preferBelow: false
         excludeFromSemantics: true
-    }
-
-    // The press the ink shows: the source's tap down. The InkResponse's GestureDetector calls
-    // handleTapDown on it (ink_well.dart:1471), which starts the splash (ink_well.dart:1212-1214,
-    // 1249-1271). A finger's tap down is late: the tooltip around the destination puts a long
-    // press for fingers, not for a mouse, into the same gesture arena (flutter 3.47.9:
-    // widgets/raw_tooltip.dart:632-650, its device kinds at 634-641), so the arena is not
-    // decided at the press, and the tap recognizer tells of the tap down at its deadline
-    // (gestures/tap.dart:212, didExceedDeadline and _checkDown at 343-345 and 370-376),
-    // kPressTimeout, 100 ms (gestures/constants.dart:14). A finger lifted before the deadline
-    // sweeps the arena (gestures/binding.dart:542), whose first member, the tap, wins
-    // (gestures/arena.dart:157-177) and tells of the tap down and the tap together
-    // (gestures/tap.dart:348-354, 370-385). A mouse has the tap down at once; the keys and
-    // the press of assistive technology press the destination in its middle, where the template
-    // puts their press, and start the splash at once (ink_well.dart:921-926).
-    QtObject {
-        id: inkPress
-
-        // Whether the ink shows the press
-        property bool down: false
-        // A finger was lifted before the deadline: the tap down comes with the release
-        property bool pending: false
-        // Space pressed the control, not a pointer
-        property bool key: false
-    }
-
-    SequentialAnimation {
-        id: pressTimeout
-
-        PauseAnimation {
-            duration: 100 // kPressTimeout (flutter 3.47.9: gestures/constants.dart:14)
-        }
-
-        ScriptAction {
-            script: inkPress.down = true
-        }
-    }
-
-    Keys.onPressed: event => {
-        if (event.key === Qt.Key_Space && !event.isAutoRepeat)
-            inkPress.key = true;
-        event.accepted = false;
-    }
-
-    // Only a release is a tap (StateLayer.confirm)
-    Connections {
-        function onDownChanged() {
-            if (control.down) {
-                if (PointerWatch.finger && !inkPress.key)
-                    pressTimeout.restart();
-                else
-                    inkPress.down = true;
-                return;
-            }
-            inkPress.pending = pressTimeout.running;
-            pressTimeout.stop();
-            inkPress.key = false;
-            inkPress.down = false;
-            pressLayer.cancel();
-        }
-
-        function onReleased() {
-            if (inkPress.pending) {
-                inkPress.pending = false;
-                inkPress.down = true;
-                inkPress.down = false;
-            }
-            pressLayer.confirm();
-        }
-
-        function onCanceled() {
-            inkPress.pending = false;
-        }
-
-        target: control
     }
 
     background: null
@@ -290,74 +216,22 @@ T.TabButton {
         readonly property real iconBoxY: layout.height / 2 - (iconBox.height / 2 + motion.layoutValue * layout.labelHeight / 2)
 
         // The icon's Stack (NB:480-501): as large as the indicator
-        Item {
+        NavigationIcon {
             id: iconBox
 
             x: (layout.width - iconBox.width) / 2
             y: layout.iconBoxY
-            width: motion.indicatorWidth
-            height: motion.indicatorHeight
-
-            // NavigationIndicator (NB:858-913): scaled in x about its middle
-            Rectangle {
-                id: indicator
-
-                anchors.fill: parent
-                radius: Shapes.full // StadiumBorder (DEF:49)
-                color: inner.bar === null ? control.Theme.colorScheme.secondaryContainer : inner.bar.indicatorColor
-                visible: motion.indicatorShown
-                // 1; with Material 3 Expressive it fades (navigationmotion.h)
-                opacity: motion.indicatorOpacity
-                // The source's paints are antialiased (flutter 3.47.9:
-                // engine/src/flutter/lib/ui/painting.dart:1381-1387)
-                antialiasing: true
-                transform: Scale {
-                    origin.x: indicator.width / 2
-                    xScale: motion.indicatorScale
-                }
-            }
-
-            // Hover and focus (ink_well.dart:1076-1078)
-            StateLayer {
-                anchors.fill: parent
-                radius: Shapes.full
-                enabled: control.enabled
-                // theme_data.dart:563-564
-                color: control.Theme.dark ? "#ffffff" : "#000000"
-                hoverOpacity: 0.04 // theme_data.dart:564
-                focusOpacity: 0.12 // theme_data.dart:563
-                hovered: sensor.hovered
-                focused: control.visualFocus
-            }
-
-            // The press: no highlight (NB:653), the ripple in splashColor (theme_data.dart:598;
-            // ink_well.dart:1132-1135); its alpha is the opacity
-            StateLayer {
-                id: pressLayer
-
-                objectName: "pressLayer"
-                anchors.fill: parent
-                radius: Shapes.full
-                enabled: control.enabled
-                color: "#00000000"
-                rippleColor: control.Theme.dark ? "#40cccccc" : "#66c8c8c8"
-                pressedOpacity: 1
-                pressed: inkPress.down
-                pressX: control.pressX - layout.x - iconBox.x
-                pressY: control.pressY - layout.y - iconBox.y
-            }
-
-            Icon {
-                id: iconPart
-
-                x: (iconBox.width - iconPart.width) / 2
-                y: (iconBox.height - iconPart.height) / 2
-                size: 24 // DEF:35
-                name: motion.forwardOrCompleted && control.selectedIcon !== "" ? control.selectedIcon : control.icon.name
-                // DEF:36-40; with Material 3 Expressive on its way between the two
-                // (navigationmotion.h)
-                color: !control.enabled ? Qt.rgba(control.Theme.colorScheme.onSurfaceVariant.r, control.Theme.colorScheme.onSurfaceVariant.g, control.Theme.colorScheme.onSurfaceVariant.b, 0.38) : motion.blends ? motion.blend(control.Theme.colorScheme.onSurfaceVariant, control.Theme.colorScheme.onSecondaryContainer) : motion.forwardOrCompleted ? control.Theme.colorScheme.onSecondaryContainer : control.Theme.colorScheme.onSurfaceVariant
-            }
+            control: control
+            motion: motion
+            indicatorColor: inner.bar === null ? control.Theme.colorScheme.secondaryContainer : inner.bar.indicatorColor // DEF:46
+            // No highlight (NB:653), the ripple in the theme's splashColor (theme_data.dart:598)
+            splashColor: control.Theme.dark ? "#40cccccc" : "#66c8c8c8"
+            // The tooltip's long press (flutter 3.47.9: widgets/raw_tooltip.dart:632-650)
+            fingerWaits: true
+            iconName: motion.forwardOrCompleted && control.selectedIcon !== "" ? control.selectedIcon : control.icon.name
+            // DEF:36-40; with Material 3 Expressive on its way between the two
+            // (navigationmotion.h)
+            iconColor: !control.enabled ? Qt.rgba(control.Theme.colorScheme.onSurfaceVariant.r, control.Theme.colorScheme.onSurfaceVariant.g, control.Theme.colorScheme.onSurfaceVariant.b, 0.38) : motion.blends ? motion.blend(control.Theme.colorScheme.onSurfaceVariant, control.Theme.colorScheme.onSecondaryContainer) : motion.forwardOrCompleted ? control.Theme.colorScheme.onSecondaryContainer : control.Theme.colorScheme.onSurfaceVariant
         }
 
         // The label (NB:503-536), below the icon box; faded with the layout's value (NB:963)

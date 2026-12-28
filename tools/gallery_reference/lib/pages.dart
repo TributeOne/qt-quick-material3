@@ -37,6 +37,7 @@ import 'pages/menu_page.dart';
 import 'pages/motion_page.dart';
 import 'pages/multiline_text_field_page.dart';
 import 'pages/navigation_bar_page.dart';
+import 'pages/navigation_rail_page.dart';
 import 'pages/progress_indicators_page.dart';
 import 'pages/radio_page.dart';
 import 'pages/refresh_indicator_page.dart';
@@ -113,6 +114,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Motion', (_) => const MotionPage()),
   GalleryPage('Multiline Text Field', (_) => const MultilineTextFieldPage()),
   GalleryPage('Navigation Bar', (_) => const NavigationBarPage()),
+  GalleryPage('Navigation Rail', (_) => const NavigationRailPage()),
   GalleryPage('Progress Indicators', (_) => const ProgressIndicatorsPage()),
   GalleryPage('Radio', (_) => const RadioPage()),
   GalleryPage('Refresh Indicator', (_) => const RefreshIndicatorPage()),

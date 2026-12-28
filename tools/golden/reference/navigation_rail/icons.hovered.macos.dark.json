@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "scene": "navigation_rail/icons",
+  "state": "hovered",
+  "platform": "macos",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    120,
+    160
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        0,
+        80,
+        160
+      ]
+    },
+    "destination_0": {
+      "kind": "surface",
+      "rect": [
+        0,
+        8,
+        80,
+        44
+      ]
+    },
+    "icon_0": {
+      "kind": "icon",
+      "rect": [
+        28,
+        18,
+        24,
+        24
+      ]
+    },
+    "destination_1": {
+      "kind": "surface",
+      "rect": [
+        0,
+        52,
+        80,
+        44
+      ]
+    },
+    "icon_1": {
+      "kind": "icon",
+      "rect": [
+        28,
+        62,
+        24,
+        24
+      ]
+    },
+    "destination_2": {
+      "kind": "surface",
+      "rect": [
+        0,
+        96,
+        80,
+        44
+      ]
+    },
+    "icon_2": {
+      "kind": "icon",
+      "rect": [
+        28,
+        106,
+        24,
+        24
+      ]
+    },
+    "indicator": {
+      "kind": "surface",
+      "rect": [
+        12,
+        14,
+        56,
+        32
+      ]
+    }
+  }
+}

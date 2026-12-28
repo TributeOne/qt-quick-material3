@@ -750,7 +750,10 @@ Each is stated where the code is, with its sources; the file is named here.
   anew for every opening; the list of a `NavigationDrawer` begins at its top again. With
   Material 3 Expressive only `open()` and `close()` move by Compose's springs; a drawer let go
   by a drag has the source's rule (365 px/s, or the half) and its fling, where Compose has
-  thresholds of its own and no spring either (`src/material3/drawer/Drawer.qml`).
+  thresholds of its own and no spring either. Beyond open the surface still begins at the
+  window's edge, whatever the drawer's width, as Compose means it to
+  (`NavigationDrawer.kt:906-907`): its own leaves a gap there with a drawer narrower than 360
+  (`src/material3/drawer/Drawer.qml`).
 - **NavigationDrawer:** destinations are icons by name and a text, not any widget; a label
   that is too long ends in an ellipsis, where the source's runs out of the tile; the ink of a
   mouse begins at once, where the source's waits 100 ms on the platforms on which the drawer

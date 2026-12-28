@@ -3022,6 +3022,62 @@
       ]
     },
     {
+      "id": "card/filled",
+      "size": [
+        240,
+        120
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "card/outlined",
+      "size": [
+        240,
+        120
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "card/outlined_rows",
+      "size": [
+        360,
+        144
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "divider/horizontal",
       "size": [
         240,

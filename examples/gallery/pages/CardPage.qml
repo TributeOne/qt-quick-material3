@@ -5,8 +5,8 @@ import QtQuick.Layouts
 import Material3
 
 // Card: around a text, with a padding of its own; around list tiles, whose ink lies on the
-// card; and one with another color, elevation, radius and margin. A tap on the text's card does
-// nothing: a card takes none.
+// card; one with another color, elevation, radius and margin; and the filled and the outlined
+// card. A tap on the text's card does nothing: a card takes none.
 Item {
     id: root
 
@@ -101,6 +101,57 @@ Item {
                     width: parent.width
                     text: qsTr("Elevation 6")
                     color: ownCard.Theme.colorScheme.onSecondaryContainer
+                }
+            }
+
+            SectionTitle {
+                text: qsTr("Filled")
+            }
+
+            Card {
+                objectName: "filledCard"
+                Layout.fillWidth: true
+                variant: Card.Filled
+                padding: 16
+
+                PageText {
+                    width: parent.width
+                    text: qsTr("A stronger color and no shadow.")
+                    wrapMode: Text.Wrap
+                }
+            }
+
+            SectionTitle {
+                text: qsTr("Outlined")
+            }
+
+            Card {
+                objectName: "outlinedCard"
+                Layout.fillWidth: true
+                variant: Card.Outlined
+
+                Column {
+                    width: parent.width
+
+                    ListTile {
+                        width: parent.width
+                        title: qsTr("Playlist")
+                        onClicked: ++root.taps
+
+                        leading: Icon {
+                            name: "queue_music"
+                        }
+                    }
+
+                    ListTile {
+                        width: parent.width
+                        title: qsTr("History")
+                        onClicked: ++root.taps
+
+                        leading: Icon {
+                            name: "history"
+                        }
+                    }
                 }
             }
         }

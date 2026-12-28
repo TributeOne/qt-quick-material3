@@ -1,8 +1,8 @@
 // The counterpart of examples/gallery/pages/CardPage.qml.
 //
 // Card: around a text, with a padding of its own; around list tiles, whose ink lies on the
-// card; and one with another color, elevation, radius and margin. A tap on the text's card does
-// nothing: a card takes none.
+// card; one with another color, elevation, radius and margin; and the filled and the outlined
+// card. A tap on the text's card does nothing: a card takes none.
 
 import 'package:material_ui/material_ui.dart';
 
@@ -78,6 +78,33 @@ class _CardPageState extends State<CardPage> {
                 child: const PageText('Elevation 6'),
               ),
             ),
+          ),
+        ),
+        const SectionTitle('Filled', topMargin: 16, titleSmall: true),
+        const SizedBox(
+          width: double.infinity,
+          child: Card.filled(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: PageText('A stronger color and no shadow.'),
+            ),
+          ),
+        ),
+        const SectionTitle('Outlined', topMargin: 16, titleSmall: true),
+        Card.outlined(
+          child: Column(
+            children: <Widget>[
+              ListTile(
+                leading: const Icon(Icons.queue_music),
+                title: const Text('Playlist'),
+                onTap: _tap,
+              ),
+              ListTile(
+                leading: const Icon(Icons.history),
+                title: const Text('History'),
+                onTap: _tap,
+              ),
+            ],
           ),
         ),
       ],

@@ -834,7 +834,8 @@ from the label or the tab as the painter does (`tabs.dart:609-648`).
 
 ## card
 
-`Card`, the elevated one. `box` (around an empty box of 160 x 72; light and
+`Card`, the elevated one unless a scene says otherwise.
+`box` (around an empty box of 160 x 72; light and
 dark), `raised` (the same with `secondaryContainer`, elevation 6, radius 28 and
 margin 12; light and dark) and `rows` (360 wide with two list tiles; `enabled`, and the first one
 `hovered` and `pressed-0150`; light); `ios` and `macos`. Parts `card` (with the
@@ -844,6 +845,12 @@ margin), `container` (the `Material` inside it), `title_0`, `title_1`.
   (`generated/card_defaults_m3.g.dart:12-28`).
 - Nothing is clipped (line 12): the ink of the first row covers the card's
   upper corners.
+- `filled` and `outlined` (the other two kinds around the box of `box`; light and dark) and
+  `outlined_rows` (an outlined card with the tiles and the states of `rows`; light and dark):
+  elevation 0; `surfaceContainerHighest` (`generated/filled_card_defaults_m3.g.dart:12-28`);
+  `surface` with a side of 1 in `outlineVariant`
+  (`generated/outlined_card_defaults_m3.g.dart:12-29`), painted over the ink of the tiles
+  (`material.dart:943-949`).
 
 ## divider
 

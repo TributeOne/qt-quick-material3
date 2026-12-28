@@ -285,7 +285,7 @@ void main() {
       tester,
     ) async {
       await pumpPage(tester, 'Card');
-      expect(find.byType(Card), findsNWidgets(3));
+      expect(find.byType(Card), findsNWidgets(5));
       expect(tester.getSize(find.byType(Card).at(1)).width, 368);
       await tester.tap(find.text('Artist'));
       await tester.pumpAndSettle();

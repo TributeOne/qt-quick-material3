@@ -17,6 +17,7 @@ private slots:
     void initTestCase();
     void init();
     void barePressGoesOn();
+    void outlineTakesNoPress();
     void rowsTakeTheirPress();
     void dragsTheList();
     void inkOnTheSurface();
@@ -97,6 +98,35 @@ void tst_CardSurface::barePressGoesOn()
         QTest::qWait(5);
     }
     QCOMPARE(scene.root()->property("rows").toInt(), 0);
+}
+
+// The outline lies over what is in the card and lets every press through (material.dart:943-949:
+// a painter), on its line too
+void tst_CardSurface::outlineTakesNoPress()
+{
+    SteppedScene scene(QByteArray(tappedCard)
+                               .replace("objectName: \"card\";",
+                                        "objectName: \"card\"; variant: Card.Outlined;"));
+    QVERIFY(scene.isValid());
+    scene.grab();
+    QVERIFY(scene.find("card")->property("outlineItem").value<QQuickItem *>());
+    // the row, at its middle and under the line at the left edge
+    int rows = 0;
+    for (const QPoint &place : { QPoint(150, 30), QPoint(4, 30) }) {
+        tap(scene, m_touch, place);
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QCOMPARE(scene.root()->property("rows").toInt(), ++rows);
+        QTest::qWait(5);
+    }
+    // the surface, and the line at its lower edge
+    int around = 0;
+    for (const QPoint &place : { QPoint(150, 180), QPoint(150, 195) }) {
+        QVERIFY(!takesPress(scene.find("card"), place));
+        tap(scene, m_touch, place);
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QCOMPARE(scene.root()->property("around").toInt(), ++around);
+        QTest::qWait(5);
+    }
 }
 
 void tst_CardSurface::rowsTakeTheirPress()

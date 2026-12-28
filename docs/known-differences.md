@@ -278,8 +278,9 @@ Each is stated where the code is, with its sources; the file is named here.
   `reuseItems` that comes back with the same title and becomes the current one in the same step
   may fade once (`src/material3/listtile/listtiletexts.h`).
 - **Card:** a press on the bare surface reaches also an item that lies behind the card without
-  being around it; the original keeps it from that one. Another elevation is shown at once
-  (`src/material3/card/Card.qml`).
+  being around it; the original keeps it from that one. Another elevation, another radius and
+  another outline (its color with the theme, or the line itself with `variant`) are shown at
+  once, where the original takes 200 ms (`src/material3/card/Card.qml`).
 - **ExpansionTile:** `enabled: false` disables the content too, as Qt Quick's `enabled` does; the
   original's disables the header only. Whether the tile is open is told as text in the
   description, since Qt Quick's `Accessible` has no expanded state, and Android hears no text

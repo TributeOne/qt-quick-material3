@@ -677,13 +677,16 @@ Column {
   `buttons`, and goes by its parent then. With `Theme.Material3Expressive` the dot and the
   color move by springs: see "RadioButton with Material 3 Expressive" above. Not ported:
   `toggleable`, own colors and radii, `radioScaleFactor`, the adaptive constructors.
-- **Card:** the original's elevated card, a surface in `surfaceContainerLow` with the radius
-  12 and the elevation 1 around what is in it (`color`, `radius`, `elevation`). `margin`, 4 on
+- **Card:** a surface with the radius 12 around what is in it (`color`, `radius`,
+  `elevation`). `variant` chooses the kind: `Card.Elevated`, the default, in
+  `surfaceContainerLow` with the elevation 1; `Card.Filled` in `surfaceContainerHighest`
+  without a shadow; `Card.Outlined` in `surface` without a shadow, with a line of 1 in
+  `outlineVariant` that lies in front of what is in the card. `margin`, 4 on
   every side, is the room around the surface and part of the card's size; one side is set with
   Qt's `topInset`, `leftInset`, `rightInset` or `bottomInset`. `padding` is the room inside, 0
   by default. The card is as high as its one child asks for, so several rows go into a
   `Column`. It clips nothing, takes no tap, and lets a press that its rows do not take go on to
-  the list it is in. Only the elevated card is ported.
+  the list it is in.
 - **ExpansionTile:** a `ListTile` with an arrow that shows its `content` below it and hides it
   again, in 200 ms. `content` is one item with everything in it; it is made when the tile opens
   and goes when it has closed, and the tile makes it as wide as itself. A tap turns `expanded`

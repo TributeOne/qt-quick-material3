@@ -40,6 +40,7 @@ before changing it.
 | [0032](0032-material-3-expressive-as-a-second-level.md) | Material 3 Expressive is a second level, switched on by the theme |
 | [0033](0033-compose-parts-against-the-running-original.md) | A part from Compose is compared with the running original, step by step |
 | [0034](0034-no-step-at-the-end-of-a-shape.md) | A button's shape does not step at the end of an interrupted way |
+| [0035](0035-the-rest-of-the-component-library.md) | The rest of the component library enters before an app needs it |
 
 ## Adding a record
 

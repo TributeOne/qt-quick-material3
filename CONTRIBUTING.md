@@ -15,8 +15,9 @@ messages, issues and pull requests.
 
 - A component (a control, a token set, an extra type) enters the repo when a real app
   needs it. Nothing in advance; the exceptions are written down in
-  [decision 0025](docs/decisions/0025-parts-the-source-lacks.md) and
-  [decision 0032](docs/decisions/0032-material-3-expressive-as-a-second-level.md).
+  [decision 0025](docs/decisions/0025-parts-the-source-lacks.md),
+  [decision 0032](docs/decisions/0032-material-3-expressive-as-a-second-level.md) and
+  [decision 0035](docs/decisions/0035-the-rest-of-the-component-library.md).
 - Material 3, and Material 3 Expressive as a second level of every component, which
   `Theme.styleVariant` switches on. The default is Material 3, and with it a component is
   what it is without the second level. An Expressive part comes from the source where the

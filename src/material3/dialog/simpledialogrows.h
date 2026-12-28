@@ -7,24 +7,21 @@
 
 #pragma once
 
+#include "pointermask.h"
 #include "wrap/childlayout.h"
 
 #include <QtQml/qqmlregistration.h>
 #include <QtCore/QList>
 #include <QtCore/QPointer>
 
-#include <utility>
-
 namespace Material3 {
 
 // The rows of a SimpleDialog: one below the other, each as wide as this item and as high as it
 // is at that width. The implicit width is that of the widest. Not for apps.
 //
-// With a mask (a NoPointer) none of the rows, nor anything in them, is found under the pointer:
-// every item gets it as its containmentMask, and its own one back when the mask goes. One mask on
-// what is around the rows does not do: Qt goes on to the children of an item that does not
-// contain the place, and leaves them out by the rectangle alone (Qt 6.11.3:
-// qquickdeliveryagent.cpp:2183, qquickitem.cpp:6887).
+// While mask is set, none of the rows, nor anything in them, is found under the pointer. Whatever
+// object it is, it means "no pointer" and nothing else: its own contains() is never asked, since
+// every item gets a mask of PointerMask, which contains nothing. SimpleDialog gives a NoPointer.
 class SimpleDialogRows : public ChildLayout
 {
     Q_OBJECT
@@ -44,11 +41,8 @@ protected:
     void arrange(const QList<QQuickItem *> &children) override;
 
 private:
-    void maskBelow(const QQuickItem *item);
-
     QPointer<QObject> m_mask;
-    // what has the mask, and what it had before
-    QList<std::pair<QPointer<QQuickItem>, QPointer<QObject>>> m_masked;
+    PointerMask m_pointerMask;
 };
 
 } // namespace Material3

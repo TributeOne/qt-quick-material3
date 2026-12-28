@@ -16,25 +16,12 @@ void SimpleDialogRows::setMask(QObject *mask)
 {
     if (m_mask == mask)
         return;
-    for (const auto &[item, own] : std::as_const(m_masked)) {
-        if (item)
-            item->setContainmentMask(own);
-    }
-    m_masked.clear();
     m_mask = mask;
     if (mask)
-        maskBelow(this);
+        m_pointerMask.put(this);
+    else
+        m_pointerMask.take();
     emit maskChanged();
-}
-
-void SimpleDialogRows::maskBelow(const QQuickItem *item)
-{
-    const QList<QQuickItem *> children = item->childItems();
-    for (QQuickItem *child : children) {
-        m_masked.append({ child, child->containmentMask() });
-        child->setContainmentMask(m_mask);
-        maskBelow(child);
-    }
 }
 
 void SimpleDialogRows::arrange(const QList<QQuickItem *> &children)

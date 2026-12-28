@@ -7,7 +7,7 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Stepper`, `Step`, `Card`, `Badge`, `CircleAvatar`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `Card`, `Badge`, `CircleAvatar`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -855,6 +855,18 @@ Column {
   a name or a press action of the app's own for assistive technology is set there, and a test
   taps it. Not ported: the source's controller, `maintainState`, an item of the app's own in
   place of the arrow, colors, shapes and paddings as properties.
+- **ExpansionPanelList:** panels one below the other that are one piece of material while they
+  are closed, and of which an open one parts from its neighbors. Its children are
+  `ExpansionPanel`s with a `header` and a `body`, one item each; a `ListTile` as header has
+  `interactive: false`. A tap on the arrow, or with `canTapOnHeader` on the whole header, turns
+  the panel's `expanded` and gives the list's `toggled(panelIndex, expanded)`. With
+  `expandable: false` the app's model has it, and a tap only gives `toggled()`. With `radio`
+  at most one panel is open: the list has the state itself, by the `value` of each panel, and
+  `initialOpenPanelValue` is open at first; `toggled()` tells of the panel that closes before
+  the one that opens. `animationDuration` is that of the header's room and of the body; gaps,
+  corners, dividers and the arrow always take 200 ms. The body is made with the panel and stays
+  while the panel is closed. The list does not scroll. An app whose model only moves rows of a
+  `Repeater` in it calls `forceLayout()` afterwards.
 - **Stepper:** a sequence of steps, `Stepper.Vertical` (the default) or `Stepper.Horizontal`. Its
   children are `Step` declarations with `title`, `subtitle`, `label` (horizontal), `state`
   (`Step.Indexed`, `Editing`, `Complete`, `Disabled`, `Error`), `isActive` and `content`, an item
@@ -1539,7 +1551,10 @@ Column {
   the role of a radio button that is checked or not, also where the app's model chooses, the
   header of a step of a `Stepper` a button named by its number (or "!"), its label and its title,
   with the subtitle as description, the
-  header of an `ExpansionTile` a button whose description says "Expanded" or "Collapsed", any
+  header of an `ExpansionTile` a button whose description says "Expanded" or "Collapsed", the
+  arrow of an `ExpansionPanel` a button "Expand" or "Collapse", or with `canTapOnHeader` its
+  header one button named after the header item, or the texts in it, with that text as
+  description, any
   other tile has the role
   of a list item with its title as name (an `ItemDelegate` its `text`, selected while
   `highlighted`), a progress indicator the role of a progress bar

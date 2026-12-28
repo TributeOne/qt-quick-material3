@@ -195,6 +195,14 @@ void tst_ComposedText::isThereWhenClicked_data()
             << QByteArray("SwitchListTile { width: 320; title: \"Label\" }") << true;
     QTest::newRow("ExpansionTile")
             << QByteArray("ExpansionTile { width: 320; title: \"Label\" }") << false;
+    QTest::newRow("ExpansionPanel, the arrow")
+            << QByteArray("ExpansionPanelList { width: 320; ExpansionPanel {"
+                          " header: Text { text: \"Label\" } body: Text { text: \"Body\" } } }")
+            << false;
+    QTest::newRow("ExpansionPanel, the header")
+            << QByteArray("ExpansionPanelList { width: 320; ExpansionPanel { canTapOnHeader: true;"
+                          " header: Text { text: \"Label\" } body: Text { text: \"Body\" } } }")
+            << false;
     QTest::newRow("Stepper")
             << QByteArray("Stepper { width: 320; Step { title: \"Label\" } }") << false;
 }

@@ -685,6 +685,24 @@ one (`generated/checkbox_defaults_m3.g.dart:130`). The affinity: the default
 padding the check box starts at 0 and the title at 56 (`ios`) or 52
 (`macos`).
 
+## expansion_panel
+
+`ExpansionPanelList` 328 wide, 16 from the edges, with list tiles as headers ("First",
+"Second", "Third") and bodies ("Body", "Supporting text"); `ios` and `macos`. `closed` (states
+`enabled` and `pressed-0150`, the arrow of the second panel; light and dark), `open` (the second
+panel open; light and dark), `header_tap` (one panel with `canTapOnHeader`; `enabled`,
+`pressed-0150`, `focused`; light and dark), `moving` (`opening-0100` and `closing-0100`, 100 ms
+after the second panel began; light).
+
+Parts, by the index of the panel: `slice_<i>` (its material with the dividers), `header_<i>`
+(the `ListTile`), `title_<i>`, `arrow_<i>` (its glyph, on its way the box around it), and in `open` `body` and
+`body_title`.
+
+- A divider is 0.5 at the end of a slice and 0.5 at the start of the next, and has its room
+  (`mergeable_material.dart:554-574`): closed panels are 49 apart with headers of 48.
+- An open panel has 16 before and after it and 16 above and below its header
+  (`expansion_panel.dart:20-22, 203`).
+
 ## expansion_tile
 
 `ExpansionTile` 360 wide with a leading icon, the title "Title", the subtitle

@@ -109,6 +109,19 @@ carry a header saying so:
 - `src/material3/wrap/overflowrow.h`, `src/material3/wrap/overflowrow.cpp` (from the framework)
 - `src/material3/wrap/Wrap.qml`, `src/material3/wrap/wraplayout.h`,
   `src/material3/wrap/wraplayout.cpp` (from the framework)
+- `src/material3/expansionpanel/ExpansionPanelList.qml`,
+  `src/material3/expansionpanel/ExpansionPanel.qml`,
+  `src/material3/expansionpanel/ExpansionPanelHeader.qml`,
+  `src/material3/expansionpanel/ExpandIcon.qml`,
+  `src/material3/expansionpanel/expansionpanelslayout.h`,
+  `src/material3/expansionpanel/expansionpanelslayout.cpp`,
+  `src/material3/expansionpanel/expansionpanelframe.h`,
+  `src/material3/expansionpanel/expansionpanelframe.cpp`
+- `src/material3/expansionpanel/expansionpanelmotion.h`,
+  `src/material3/expansionpanel/expansionpanelmotion.cpp`,
+  `src/material3/expansionpanel/mergeablematerial.h`,
+  `src/material3/expansionpanel/mergeablematerial.cpp` (with the framework)
+- `src/material3/expansionpanel/implicitway.h` (from the framework)
 - `src/material3/expansiontile/ExpansionTile.qml`,
   `src/material3/expansiontile/expansionframe.h`,
   `src/material3/expansiontile/expansionframe.cpp` (with the framework)

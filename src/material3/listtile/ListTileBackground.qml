@@ -50,6 +50,12 @@ Rectangle {
     property real pressX: root.width / 2
     property real pressY: root.height / 2
 
+    // The colors of the press: the theme's highlightColor and splashColor (theme_data.dart:597,
+    // 598), which an InkWell may be given others for (the header of an ExpansionPanel). Their
+    // alpha is the opacity.
+    property color highlightColor: root.Theme.dark ? "#40cccccc" : "#66bcbcbc"
+    property color splashColor: root.Theme.dark ? "#40cccccc" : "#66c8c8c8"
+
     // The press was given up without a release (StateLayer.cancel)
     function cancel() {
         pressLayer.cancel();
@@ -84,10 +90,9 @@ Rectangle {
         id: pressLayer
 
         anchors.fill: parent
-        // highlightColor (theme_data.dart:597); its alpha is the opacity
-        color: root.Theme.dark ? "#40cccccc" : "#66bcbcbc"
-        // splashColor (theme_data.dart:598), for the ripple (ink_well.dart:1132-1135)
-        rippleColor: root.Theme.dark ? "#40cccccc" : "#66c8c8c8"
+        color: root.highlightColor
+        // for the ripple (ink_well.dart:1132-1135)
+        rippleColor: root.splashColor
         pressedOpacity: 1
         pressed: root.interactive && root.pressed
         pressX: root.pressX

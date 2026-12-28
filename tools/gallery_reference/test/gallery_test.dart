@@ -370,6 +370,29 @@ void main() {
       expect(find.text('Taps: 1'), findsOneWidget);
     });
 
+    testWidgets('Expansion Panel: one of the sizes is open, a panel goes', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Expansion Panel');
+      expect(find.byType(ExpansionPanelList), findsNWidgets(3));
+      final Finder radio = find.byType(ExpansionPanelList).at(1);
+      final double height = tester.getSize(radio).height;
+      await tester.tap(
+        find.descendant(of: radio, matching: find.byType(ExpandIcon)).at(1),
+      );
+      await tester.pumpAndSettle();
+      // the one in the middle has a gap on both sides
+      expect(tester.getSize(radio).height, greaterThan(height));
+
+      expect(find.text('Remove this panel'), findsNWidgets(4));
+      await tester.tap(find.byType(ExpandIcon).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove this panel').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Panel 1'), findsNothing);
+      expect(find.text('Panel 2'), findsOneWidget);
+    });
+
     testWidgets('Expansion Tile: one of the group is open, the card grows', (
       tester,
     ) async {

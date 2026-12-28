@@ -107,7 +107,7 @@ origin, and what is open is in the table
   `Divider`, `LinearProgressIndicator` and `CircularProgressIndicator` (durations of their
   own), `ScrollBar` and `ScrollIndicator` (times of their own), and the elevation of every
   component, which Compose moves in durations of its own. `MaterialBanner`, `CircleAvatar`,
-  `ExpansionTile`, `Stepper`
+  `ExpansionTile`, `ExpansionPanelList`, `Stepper`
   and `Wrap` have no counterpart in Compose Material 3.
 
   Not ported, although Compose moves it by the motion scheme: the scale of a `Tooltip` and of a
@@ -156,6 +156,7 @@ component (`tools/expressive_coverage/check_coverage.py`).
 | `dialog` | no difference | Compose's dialog is the platform's window, without an animation of Compose Material 3. Its buttons follow the theme | |
 | `divider` | no difference | Nothing of it moves | |
 | `draggablescrollablesheet` | open | The framework's widget with its own physics; Compose's sheet of a scaffold settles by springs, which would replace those | |
+| `expansionpanel` | no difference | No counterpart in Compose Material 3, and no Expressive form in the original. The arrow is an `IconButton` and has the shapes of that one | |
 | `expansiontile` | no difference | No counterpart in Compose Material 3, and no Expressive form in the original | |
 | `fabmenu` | ported | Compose Material 3: `FloatingActionButtonMenu`, its menu of a floating action button, with `FloatingActionButtonMenuItem` and `ToggleFloatingActionButton`; the original has none. The same in both levels | The scrolling of items that are higher than the room the menu is given; an item's and the button's content of an app's own; the button's size, corners and colors as functions of its progress; its scenes for the comparison with the running original |
 | `flexiblebottomappbar` | ported | Compose Material 3: `FlexibleBottomAppBar`, its docked toolbar, whose items share its width; the original has none. The same in both levels, and without a motion | `scrollBehavior`, by which the bar gets lower as the content scrolls and is dragged; other arrangements than the two of `BottomAppBarDefaults`, and what those do with items that do not fit |

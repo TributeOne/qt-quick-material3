@@ -3,8 +3,8 @@
 # code evaluates, and the framework's curves that C++ code of several parts evaluates
 # (curves.h). Not for apps: AnimationController (animationcontroller.h), the source's
 # controller on the clock of a control, MotionClock (motionclock.h), the one clock of small
-# motions, for the parts toggle, listtile, expansiontile and stepper, and itemseen.h, whether
-# somebody sees a change that would move.
+# motions, for the parts toggle, listtile, expansiontile, expansionpanel and stepper, and
+# itemseen.h, whether somebody sees a change that would move.
 material3_add_part(
     SOURCES
         durations.h easings.h easings.cpp

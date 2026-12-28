@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "scene": "expansion_panel/open",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    344
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "slice_0": {
+      "kind": "surface",
+      "rect": [
+        16,
+        16,
+        328,
+        48
+      ]
+    },
+    "header_0": {
+      "kind": "surface",
+      "rect": [
+        16,
+        16,
+        272,
+        48
+      ]
+    },
+    "title_0": {
+      "kind": "text",
+      "rect": [
+        32,
+        28,
+        232,
+        24
+      ],
+      "baseline": 45.469
+    },
+    "arrow_0": {
+      "kind": "icon",
+      "rect": [
+        300,
+        28,
+        24,
+        24
+      ]
+    },
+    "slice_1": {
+      "kind": "surface",
+      "rect": [
+        16,
+        80,
+        328,
+        144
+      ]
+    },
+    "header_1": {
+      "kind": "surface",
+      "rect": [
+        16,
+        96,
+        272,
+        48
+      ]
+    },
+    "title_1": {
+      "kind": "text",
+      "rect": [
+        32,
+        108,
+        232,
+        24
+      ],
+      "baseline": 125.469
+    },
+    "arrow_1": {
+      "kind": "icon",
+      "rect": [
+        300,
+        108,
+        24,
+        24
+      ]
+    },
+    "slice_2": {
+      "kind": "surface",
+      "rect": [
+        16,
+        240,
+        328,
+        48
+      ]
+    },
+    "header_2": {
+      "kind": "surface",
+      "rect": [
+        16,
+        240,
+        272,
+        48
+      ]
+    },
+    "title_2": {
+      "kind": "text",
+      "rect": [
+        32,
+        252,
+        232,
+        24
+      ],
+      "baseline": 269.469
+    },
+    "arrow_2": {
+      "kind": "icon",
+      "rect": [
+        300,
+        252,
+        24,
+        24
+      ]
+    },
+    "body": {
+      "kind": "surface",
+      "rect": [
+        16,
+        160,
+        328,
+        64
+      ]
+    },
+    "body_title": {
+      "kind": "text",
+      "rect": [
+        32,
+        171.868,
+        288,
+        24
+      ],
+      "baseline": 189.337
+    }
+  }
+}

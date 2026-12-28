@@ -126,6 +126,12 @@ void tst_Focus::controls()
             << QByteArray("RadioListTile { width: 320; title: \"Label\" }");
     QTest::newRow("SwitchListTile") << QByteArray("SwitchListTile { width: 320; title: \"Label\" }");
     QTest::newRow("ExpansionTile") << QByteArray("ExpansionTile { width: 320; title: \"Label\" }");
+    QTest::newRow("ExpansionPanel, the arrow")
+            << QByteArray("ExpansionPanelList { width: 320; ExpansionPanel {"
+                          " header: Text { text: \"Label\" } body: Text { text: \"Body\" } } }");
+    QTest::newRow("ExpansionPanel, the header")
+            << QByteArray("ExpansionPanelList { width: 320; ExpansionPanel { canTapOnHeader: true;"
+                          " header: Text { text: \"Label\" } body: Text { text: \"Body\" } } }");
     QTest::newRow("Stepper") << QByteArray("Stepper { width: 320; Step { title: \"Label\" } }");
 }
 

@@ -318,6 +318,14 @@ Each is stated where the code is, with its sources; the file is named here.
   description, since Qt Quick's `Accessible` has no expanded state, and Android hears no text
   for what a tap does. When the content goes with the focus in it, the header gets the focus;
   in the original what had it before (`src/material3/expansiontile/ExpansionTile.qml`).
+- **ExpansionPanelList:** a body narrower than its panel is made as wide as the panel, where the
+  original centers it, and the width follows the list at once, where the original moves it as it
+  moves the height. When `radio` is switched off the panels keep what they show. While a body
+  fades out assistive technology still finds it. A body too high or too wide for one texture
+  fades piece by piece. The focus of an item in the body goes to the arrow when the panel closes; in the
+  original to what had it before. With `canTapOnHeader` a `Label` in a `Row` as header is told
+  beside the button that is named after it, unless the app gives it `Accessible.ignored: true`
+  (`src/material3/expansionpanel/ExpansionPanelList.qml`).
 - **Stepper:** it does not scroll itself where it is vertical: it is as high as its content, for
   the `Flickable` of the page. A content is as wide as its room, where the original puts a
   narrower one in the middle of a vertical stepper. Whether the two buttons can be pressed is said
@@ -751,7 +759,7 @@ Each is stated where the code is, with its sources; the file is named here.
   `BackButton` and `CloseButton`, "Show menu" of `PopupMenuButton`, "Delete" of the delete
   button of a chip, "Dismiss" of the
   bottom sheet's drag handle, "Expanded", "Collapsed", "double tap to collapse" and "double tap
-  to expand" of `ExpansionTile`, "Continue" and "Cancel" of `Stepper` (docs/decisions/0018). The source's "Popup menu", the
+  to expand" of `ExpansionTile`, "Expand" and "Collapse" of `ExpansionPanel`, "Continue" and "Cancel" of `Stepper` (docs/decisions/0018). The source's "Popup menu", the
   "Dismiss" of the dialog's and the menu's barrier and the snack bar's "Close" are not
   added yet. An app sets `Accessible.name` or `text` where it needs them; the snack bar's
   close icon is named through the button that `closeIconItem` lies in.

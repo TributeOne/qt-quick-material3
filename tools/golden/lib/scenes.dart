@@ -16,6 +16,7 @@ import 'scenes/color_roles.dart';
 import 'scenes/divider.dart';
 import 'scenes/elevated_button.dart';
 import 'scenes/elevation.dart';
+import 'scenes/expansion_panel.dart';
 import 'scenes/expansion_tile.dart';
 import 'scenes/filled_button.dart';
 import 'scenes/filter_chip.dart';
@@ -74,6 +75,7 @@ final List<Scene> allScenes = <Scene>[
   ...choiceChipScenes,
   ...inputChipScenes,
   ...listTileScenes,
+  ...expansionPanelScenes,
   ...expansionTileScenes,
   ...stepperScenes,
   ...checkboxScenes,

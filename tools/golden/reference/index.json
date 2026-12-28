@@ -2791,6 +2791,81 @@
       ]
     },
     {
+      "id": "expansion_panel/closed",
+      "size": [
+        360,
+        208
+      ],
+      "states": [
+        "enabled",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "expansion_panel/open",
+      "size": [
+        360,
+        344
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "expansion_panel/header_tap",
+      "size": [
+        360,
+        96
+      ],
+      "states": [
+        "enabled",
+        "pressed-0150",
+        "focused"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "expansion_panel/moving",
+      "size": [
+        360,
+        344
+      ],
+      "states": [
+        "opening-0100",
+        "closing-0100"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
       "id": "expansion_tile/closed",
       "size": [
         360,

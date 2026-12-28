@@ -33,9 +33,9 @@
 //         parent: button.background
 //     }
 //
-// Used by button_group/MarkedConnectedGroup.qml, split_button/MarkedSplitButton.qml and
-// linear_wavy/MarkedLinear.qml, where what it shows is no corner: the stop indicator at the
-// end of the track and the round end of the line.
+// Used by button_group/MarkedConnectedGroup.qml, split_button/MarkedSplitButton.qml,
+// menu/group_hover_leave.qml and linear_wavy/MarkedLinear.qml, where in the last what it shows
+// is no corner: the stop indicator at the end of the track and the round end of the line.
 
 import QtQuick
 

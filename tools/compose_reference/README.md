@@ -960,6 +960,33 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   indicator of the scenes has none, so that the box of its line ends where the line does.
 - **The wavy progress indicators read no motion scheme**: the two tracks of each of their
   scenes are the same, number for number.
+- **A popup's picture ends at the popup's box.** Robolectric draws every window into a
+  picture of the size of its root view before it lays them over one another
+  (`ShadowUiAutomation.java`, `takeScreenshot`: "Bitmap window = Bitmap.createBitmap(
+  root.getRootView().getWidth(), root.getRootView().getHeight(),"), so what a popup draws
+  beyond its layout is not in the series, as the overshoot of `menu/open*.expressive`
+  ("Open"). A phone draws it: the popup sets "clipChildren = false" and an elevation of
+  8 dp (`AndroidPopup.android.kt`), and Android keeps twice the elevation around such a
+  window (`WindowManager.java`, `setSurfaceInsets`: "(int) Math.ceil(view.getZ() * 2)").
+- **What the scenes of `menu` leave out.** Both schemes play the grouped menu
+  (`DropdownMenuPopup`), since the port's theme is always the expressive one here and the
+  scheme is only that of the springs; the menu with `Theme.Material3` is not compared. The
+  opacity of the menu is not compared, only how long its surface is seen. The color of a
+  selected entry is read at one moment, half of the way, between two colors that lie close
+  together, so the known difference between sRGB and Oklab does not show
+  (`MenuScenes.kt`, `notSelected`). `group_hover_leave` has a mouse on an entry on the
+  original's side; the port's scene writes `wasHovered` of the group instead, since a
+  series has no mouse there. So it compares the corners after the mouse has left, and not
+  that the port takes a mouse on an entry for one on its group
+  (`tests/auto/menu/tst_menuselection.cpp`, `groupHoveredAndLeft`, does that). With the
+  standard scheme it still passes when the port is 10 percent slower. The scenes of the
+  entries put their own mix of marker colors in the place of the container's color, so
+  neither the port's binding of a selected entry's color nor the colors of the theme are
+  tested by them, and the icon of the last entry of `item_select` and `item_deselect` is
+  hidden (`MarkedEntries.qml` says why). Of an entry only the right corners are seen. The
+  place of a menu above or beside its anchor is set by the scene. Not seen either: the
+  corners between groups, three groups or more, and a menu that grows wider with the icon of
+  a selected entry, since these entries fit into the least width of 120.
 - **The opacity of a menu item is read at two moments, not followed.** In
   `fab_menu/menu_expand_3` and `fab_menu/menu_collapse_3` an item over the strip of its
   tint is in the picture from the first step of its opacity on, and the part `column`,
@@ -1310,6 +1337,49 @@ python3 -m unittest discover -s tools/compose_reference/tests -t tools/compose_r
   and `menu_item_added` (that an item more is there at once). So the readings of the
   port that rest on the order in which the original cancels are not compared with the
   running original yet.
+- `menu/open.expressive`, `menu/open_from_end.expressive` and
+  `menu/open_two_groups.expressive` deviate by the recording alone ("Limits", "A popup's
+  picture ends at the popup's box"). The scale goes beyond 1 on both sides, and the
+  original's picture is cut at the menu's box: in the picture 19 of `open` its lower right
+  corner is cut off straight. So its surface stays at 120 by 148 where the port's is 122.33
+  wide (its picture 18, the original's 21) and 150.67 high (its picture 19). The spring's
+  1.094 gives 122.26 and 150.78. In `open_two_groups` it is `second` that is cut below
+  (`second.height` 102.0 against 98.17, `second.y` 202.83 against 200.96). Up to the
+  port's picture 12 the numbers are the same to 0.00 in the scenes of one group and to 0.17
+  in `open_two_groups`. No entry is written. The overshoot is compared in one place, the
+  lower edge of the first of the two groups, which lies inside the menu's box:
+  `surface.height` goes to 101.92 in the original (its pictures 20 and 21), to 102.0 in the
+  port, 101.88 by the spring, and `surface.y` to 98.96 and 99.0; both rows pass. **A pass of
+  `open.expressive` or `open_from_end.expressive` after a change of the port is a warning:**
+  a port without the overshoot passes both, tried with the port's tracks held at their ends,
+  and then the two rows of `open_two_groups.expressive` are the ones to read. With the
+  standard scheme, whose spring goes 0.15 percent of its way beyond, 0.03 percent of the
+  scale, the three pairs pass.
+- `menu/open_two_groups.standard` passes by 0.003: `second.y` is 0.830 apart, against 0.833,
+  at the port's picture 15 and the original's 18. The original's spring ends at its estimated
+  duration and goes the rest of its way in one step, from 198.79 to 200.0; the port's is at
+  199.17 there and goes on to its end.
+- `menu/close.expressive` deviates by a fault of the port: the surface is gone at its
+  picture 13, 104 ms after the trigger, where the original still shows it (its picture 16;
+  its opacity is 0.012 there, green 126 of the page's 128). `src/material3/menu/Menu.qml`
+  shows the surfaces while "control.motionTime > 0", and `motionTime` is the time spring's
+  value kept above 0, which the expressive spring passes after 98 ms. The original has no
+  such condition: its scale goes on below 0.8 and it draws until its opacity has ended
+  (`Menu.kt:1884-1908`). The numbers before are the same to 0.00. With the fault mended the
+  pair is expected to deviate as the next one does, whose opacity has the same spring.
+- `menu/close.standard` deviates by the deliberate difference of
+  `fab_menu/menu_collapse_3.standard` above: the original's opacity ends after 107 ms, the
+  port's when it is nearer than a thousandth to 0. The port's surface is found in two
+  pictures more (its pictures 14 and 15, opacity 0.0079 and 0.0052), 97.0 and 96.67 wide
+  where the original's last is 97.33.
+- `menu`: of the scenes that the port's documentation listed (`docs/components.md`,
+  "Menu with Material 3 Expressive"), these are recorded:
+  `menu_open`, `menu_close`, `menu_open_from_end` and `menu_open_two_groups` as `open`,
+  `close`, `open_from_end` and `open_two_groups`, and
+  `item_select`, `item_deselect`, `item_select_icon` and `group_hover_leave` by their
+  names. `item_reselect_mid_way` (that the corners turn from rest and the icon with its
+  velocity) is not: it needs a second trigger, at a set time after the first, which a scene
+  has not.
 - `floating_toolbar/toolbar_fab_expand.expressive` and
   `floating_toolbar/toolbar_fab_expand_start_top.expressive` deviate by a deliberate
   difference of the port that no mode states: where the progress of a toolbar beside a

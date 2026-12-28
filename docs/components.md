@@ -613,14 +613,14 @@ Column {
     (`Menu.kt:1884-1908`), from the middle of what it has in common with the item it belongs
     to, or from the edge nearer to it (`Menu.kt:2216-2242`). `opened()` comes when the springs
     rest, `closed()` when the menu is not seen any more.
-  - The scenes of `tools/compose_reference` for this form are still to be recorded, and what
-    follows is unconfirmed against the running original until then: `menu_open`, `menu_close`,
-    `menu_open_from_end` (the pivot), `menu_open_two_groups`, `item_select`, `item_deselect`
-    (corners, color), `item_select_icon` (the icon that only a selected entry has),
-    `item_reselect_mid_way` (that the corners turn from rest and the icon with its velocity) and
-    `group_hover_leave` (that a mouse on an entry is one on its group). The scenes `open` and
-    `close` that are there show Compose's `DropdownMenu` against the growth the menu had
-    before.
+  - The scenes of `tools/compose_reference` for this form are recorded (its README, "Open",
+    has their names and the pairs that deviate). Still unconfirmed against the running
+    original: `item_reselect_mid_way` (that the corners turn from rest and the icon with its
+    velocity). How far the menu goes beyond its size when it opens is compared at the lower
+    edge of the first of two groups only; elsewhere the recording cuts it off. That a mouse on
+    an entry is one on its group is what the original's side of `group_hover_leave` shows; the
+    port's side has a test of its own for it (`tests/auto/menu/tst_menuselection.cpp`,
+    `groupHoveredAndLeft`) and no series.
 - **SnackBar with Material 3 Expressive** (origin of the springs: Compose Material 3,
   `SnackbarHost.kt`; so also the bar of a `SnackBarMessenger`): the share of its height by
   which the fixed bar rises and the floating bar is uncovered is the fast spatial spring's,

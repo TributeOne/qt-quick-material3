@@ -18,8 +18,8 @@
 //         }
 //     }
 //
-// Used by linear_wavy/MarkedLinear.qml, linear_wavy/indeterminate.qml and
-// circular_wavy/MarkedCircular.qml.
+// Used by linear_wavy/MarkedLinear.qml, linear_wavy/indeterminate.qml,
+// circular_wavy/MarkedCircular.qml and menu/MarkedEntries.qml.
 
 import QtQuick
 

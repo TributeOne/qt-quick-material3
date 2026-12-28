@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-// The series menu/*: the style's Menu of three entries without texts, 112 wide and 160
-// high, with its upper left corner at (16, 48) of the scene, where the original's side has
-// its menu. It is opened or closed with the trigger. The surface has its marker color, as
-// the original's side gives one to its menu: it is set on the menu's part surfaceItem, the
-// rectangle that is drawn in the surface color; a menu has no color properties of its own.
+// The series menu/open, menu/close and menu/open_from_end: the style's Menu with one group of
+// three entries without texts, 120 wide and 148 high. It is opened or closed with the trigger.
+// The surface of the group has the marker color, as the original's side gives one to its
+// group: it is set on the item groupItemAt(0), since a menu has no color properties of its own.
 //
-// The page below the menu has the color of the original's side too. The menu fades while
-// it changes its size, and over this color, just farther than a half from the marker, the
-// surface is found from an opacity of 1/128 on (m3series/measure.py, steps 1 and 3;
-// navigation_bar/MarkedBar.qml), where over white it would be found from half its opacity
-// on. The shadow, which the menu draws below the surface as the first child of the item
-// the surface is in and which is no part of its own, is not shown, as the original's side
-// has none: a shadow darkens the page around the surface, and what is darker than the page
-// is closer to the marker.
+// anchor is the box of the item the menu belongs to, in the scene, and menuX and menuY are
+// where the menu is in it, as in the original's scene (MenuScenes.kt): there the popup finds
+// its place by its anchor, here the scene says it. What stays where it is while the menu is
+// scaled follows from the two.
 //
-// Not compared by these scenes: the opacity of the menu. What is followed is where the
-// surface is and how large; the page is painted #FF80FF only so that the fading surface can
-// be measured from a low opacity on. Not covered either: the entries, their texts and
-// their ink, the shadow, a menu that scrolls or is moved away from an edge, and a menu that
-// is closed while it opens.
+// The page below the menu has the color of the original's side too. The menu fades while it is
+// scaled, and over this color, just farther than a half from the marker, the surface is found
+// from an opacity of 1/128 on (m3series/measure.py, steps 1 and 3; navigation_bar/
+// MarkedBar.qml), where over white it would be found from half its opacity on. The group's
+// shadow is not shown, as the original's side has none: a shadow darkens the page around the
+// surface, and what is darker than the page is closer to the marker.
+//
+// Not compared by these scenes: the opacity of the menu. Not covered either: the texts and the
+// ink of the entries, the corners, the shadow, a menu that scrolls or is moved away from an
+// edge, and a menu that is closed while it opens.
 
 import QtQuick
 import Material3
@@ -28,8 +28,11 @@ import Material3Compare
 Scene {
     id: scene
 
-    // The menu's shadow: the surface's sibling below it
-    readonly property Item shadow: menu.surfaceItem.parent.children[0]
+    property rect anchor: Qt.rect(16, 48, 0, 0)
+    // The group's surface, null until the menu is first opened
+    readonly property MenuGroupSurface group: (menu.groupCount > 0 ? menu.groupItemAt(0) : null) as MenuGroupSurface
+    property alias menuX: menu.x
+    property alias menuY: menu.y
     // Whether the menu is open at the start
     property bool shown: false
 
@@ -42,29 +45,40 @@ Scene {
         color: "#FF80FF"
     }
 
-    Menu {
-        id: menu
+    Item {
+        height: scene.anchor.height
+        width: scene.anchor.width
+        x: scene.anchor.x
+        y: scene.anchor.y
 
-        visible: scene.shown !== scene.triggered
-        x: 16
-        y: 48
+        Menu {
+            id: menu
 
-        MenuItem {}
+            visible: scene.shown !== scene.triggered
+            x: 0
+            y: 0
 
-        MenuItem {}
+            MenuGroup {
+                MenuItem {}
 
-        MenuItem {}
+                MenuItem {}
+
+                MenuItem {}
+            }
+        }
     }
 
     Binding {
         property: "visible"
-        target: scene.shadow
+        target: scene.group?.shadowItem ?? null
         value: false
+        when: scene.group !== null
     }
 
     Binding {
         property: "color"
-        target: menu.surfaceItem
+        target: scene.group
         value: scene.markers.surface
+        when: scene.group !== null
     }
 }

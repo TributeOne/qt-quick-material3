@@ -16,6 +16,7 @@ val scenes: List<Scene> =
         tabsScenes +
         textFieldScenes +
         menuScenes +
+        searchBarScenes +
         snackBarScenes +
         segmentedButtonScenes +
         buttonGroupScenes +

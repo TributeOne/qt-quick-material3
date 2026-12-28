@@ -170,6 +170,9 @@ carry a header saying so:
   steplook and stepperframe with the framework)
 - `src/material3/stepper/stepmotion.h`, `src/material3/stepper/stepmotion.cpp` (from the framework)
 - `src/material3/textfield/SelectableText.qml`
+- `src/material3/searchbar/SearchAnchor.qml`, `src/material3/searchbar/searchviewmotion.h`,
+  `src/material3/searchbar/searchviewmotion.cpp` (with the framework),
+  `src/material3/searchbar/SearchViewContent.qml`
 - `src/material3/searchbar/SearchBar.qml` (with the framework)
 - `src/material3/autocomplete/Autocomplete.qml` (with the framework),
   `src/material3/autocomplete/AutocompleteOptions.qml`,
@@ -840,6 +843,9 @@ below `commonMain/androidx/compose/material3/` of its sources jar:
 - `src/material3/textfield/TextFieldDecoration.qml`: the label, the border, the hint and the
   prefix of a text field, from `internal/TextFieldImpl.kt` and `TextField.kt`, both
   "Copyright 2022 The Android Open Source Project"
+- `src/material3/searchbar/SearchAnchor.qml`, `src/material3/searchbar/SearchViewContent.qml`:
+  the search view of that level, from `SearchBar.kt`, "Copyright 2022 The Android Open Source
+  Project"
 - `src/material3/searchbar/SearchBar.qml`: the hint of a search bar, from
   `internal/TextFieldImpl.kt`, "Copyright 2022 The Android Open Source Project"
 - `src/material3/segmentedbutton/SegmentedButtonSegment.qml`: the label and the icons of a

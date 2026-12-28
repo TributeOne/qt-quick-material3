@@ -48,6 +48,7 @@ import 'pages/progress_indicators_page.dart';
 import 'pages/radio_page.dart';
 import 'pages/refresh_indicator_page.dart';
 import 'pages/scrollbar_page.dart';
+import 'pages/search_anchor_page.dart';
 import 'pages/search_bar_page.dart';
 import 'pages/segmented_button_page.dart';
 import 'pages/selectable_text_page.dart';
@@ -131,6 +132,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Radio', (_) => const RadioPage()),
   GalleryPage('Refresh Indicator', (_) => const RefreshIndicatorPage()),
   GalleryPage('Scrollbar', (_) => const ScrollbarPage()),
+  GalleryPage('Search Anchor', (_) => const SearchAnchorPage()),
   GalleryPage('Search Bar', (_) => const SearchBarPage()),
   GalleryPage('Segmented Button', (_) => const SegmentedButtonPage()),
   GalleryPage('Selectable Text', (_) => const SelectableTextPage()),

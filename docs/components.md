@@ -7,7 +7,7 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`, `Drawer`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -673,6 +673,18 @@ Column {
   `internal/TextFieldImpl.kt`, the text field in its search bar): the hint of a bar without
   the focus that is emptied comes by the slow effects spring, in the place of the 20 ms; one
   with the focus has its hint back at once. Nothing else of the bar moves by a spring.
+- **SearchAnchor with Material 3 Expressive** (origin: Compose Material 3, `SearchBar.kt`,
+  `ExpandedFullScreenContainedSearchBar` and `ExpandedDockedSearchBarWithGap`, the two forms it
+  marks as expressive). In full screen the field stays a pill on a page in `surfaceContainerLow`,
+  without a line below it: it goes from its place in the page to the top, 8 from the sides, by the
+  fast spatial spring, there and back, a little beyond its width where the scheme swings, and the
+  page fades in with it. Docked, the field stays where it is, and the suggestions lie 2 below it on
+  a surface of their own, as high as they are, at most to half of the window's height, over a
+  scrim; where less than 240 is left below the anchor, the field moves up. The surface unrolls by
+  the default spatial spring and goes by the fast one, and what is on it slides in from half of the
+  height it has at first. In both the suggestions fade in 100 ms after 50 ms and out in 100 ms,
+  there is no shadow, and the bar below stays as it is. `shrinkWrap`, `dividerColor` and
+  `viewPadding` have no effect there.
 - `Slider` is the source's slider in its look of 2023, the source's default, with Qt's
   properties. A `stepSize` makes it discrete, with tick marks where they have room and with
   `label`, a text for the value, above the thumb while it is dragged. `secondaryTrackValue` is
@@ -1090,7 +1102,7 @@ Column {
       lineHeight: Theme.textTheme.bodyLarge.lineHeight
   }
   ```
-- **SearchBar:** the original's search bar, the pill alone, without the search view: a
+- **SearchBar:** the original's search bar, the pill alone; its search view is `SearchAnchor`: a
   stadium in `surfaceContainerHigh` with a shadow at the elevation 6, a `leading` item before
   the text and `trailing` items after it, 56 high. It is a text field itself, so `text`,
   `placeholderText` (the hint), `accepted()`, `textEdited()`, `inputMethodHints` and the
@@ -1131,7 +1143,54 @@ Column {
   }
   ```
 
+  `barPadding`, 8 by default, is the room at its start and its end.
+
   With `Theme.Material3Expressive` its hint fades by a spring: see "SearchBar with Material 3
+  Expressive" above.
+- **SearchAnchor:** a search bar with the search view it opens, or another item with one. With
+  no item in it, it is a `SearchBar` with a search icon; a `SearchBar` of the app's put into it
+  opens the view when it is tapped or typed into, and an `IconButton` in it calls `openView()`:
+
+  ```qml
+  SearchAnchor {
+      id: anchor
+
+      width: parent.width
+      viewHintText: qsTr("Search songs")
+      suggestionsBuilder: text => songs.filter(song => song.includes(text))
+      delegate: ListTile {
+          required property string modelData
+
+          width: ListView.view.width
+          title: modelData
+          onClicked: anchor.closeView(modelData)
+      }
+      onAccepted: anchor.closeView()
+  }
+  ```
+
+  `text` is what bar and view have in common, `isOpen` whether the view is open, `closeView(text)`
+  closes it and takes over a text. `suggestionsBuilder` gets the text, with the word that is still
+  being composed, and gives an array, or a `Promise` for one where the answer comes later: one to
+  an older text is dropped. Or give a model of your own as `suggestions` and let it follow `text`.
+  `delegate` is the row of either, and what a press on it does is up to it; `viewBuilder` puts
+  something else in the place of the list. All of it exists only while the view does. `accepted()`
+  and `textEdited()` tell what is submitted and typed; `accepted()` closes nothing.
+
+  `isFullScreen` is true on iOS and Android: the view fills the window, keeps its header out of
+  the safe area and lets its list scroll above the keyboard. Elsewhere it lies over the anchor, at
+  least 360 x 240 and two thirds of the window high (`viewConstraints`, `shrinkWrap`), inside the
+  window, and closes when the window changes its size, but not for an on-screen keyboard. It closes by its back button, Escape, the
+  back key of Android and a press beside it. `viewLeading` and `viewTrailing` take the place of the
+  back button and of the button that clears; `viewBackgroundColor`, `viewElevation`,
+  `viewSideColor`, `viewSideWidth`, `viewRadius`, `viewBarPadding`, `viewPadding`, `headerHeight`,
+  `headerFont`, `headerTextColor`, `headerHintColor` and `dividerColor` are its look,
+  `inputMethodHints` and `enterKeyType` its keyboard. When the view has closed, neither the
+  anchor nor the field that had it before has the focus back, as in the original. An item in the
+  anchor that is no control is a button for assistive technology, named by `viewHintText` unless
+  you set `Accessible.name`.
+
+  With `Theme.Material3Expressive` it has other forms: see "SearchAnchor with Material 3
   Expressive" above.
 - **Autocomplete:** a text field that offers options for what is typed into it. `optionsBuilder` is
   a function that gets the text and returns the options, an array of any values, or a Promise for

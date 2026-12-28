@@ -23,7 +23,7 @@ import Material3
 
 // A bar in the shape of a pill to type a search into: the source's SearchBar
 // (search_anchor.dart:1538), an extra type of this style (docs/decisions/0015) on the template
-// TextField, without the source's SearchAnchor and its search view.
+// TextField. The search view that opens from it is SearchAnchor's.
 //
 //     SearchBar {
 //         width: parent.width
@@ -61,7 +61,7 @@ import Material3
 // popup_menu.dart:1831); an icon's own color wins (flutter: widgets/icon.dart:294).
 //
 // The layout is the source's row (search_anchor.dart:1921-1971): 8 from the bar's start, leading,
-// 8, the text, 8, the trailing items, 8 from the end (padding,
+// 8, the text, 8, the trailing items, 8 from the end (barPadding,
 // generated/search_bar_defaults_m3.g.dart:53-54, given twice: around the row and around the
 // text). The text is bodyLarge's line in the vertical middle of the bar: the source's field is
 // dense, without a border and without a content padding (search_anchor.dart:1949-1955), so it is
@@ -147,11 +147,10 @@ import Material3
 //   hand the focus to the parent window.
 // - Those of the style's TextField (TextField.qml) that concern its text.
 //
-// Not ported: SearchAnchor, the search view and the suggestions; the controller and the focus
-// node (Qt's text and focus are the bar's own); onTapOutside (releaseFocusOnPressOutside, as in
-// TextField), surfaceTintColor, overlayColor, side, shape, padding, textStyle and
-// hintStyle as properties (the font and the colors are Qt's font, color and
-// placeholderTextColor), textCapitalization, contextMenuBuilder, smartDashesType,
+// Not ported: the controller and the focus node (Qt's text and focus are the bar's own);
+// onTapOutside (releaseFocusOnPressOutside, as in TextField), surfaceTintColor, overlayColor,
+// side, shape, textStyle and hintStyle as properties (the font and the colors are Qt's font,
+// color and placeholderTextColor), textCapitalization, contextMenuBuilder, smartDashesType,
 // smartQuotesType, SearchBarTheme, an icon theme that an app sets around the bar
 // (search_anchor.dart:1868-1875), and the 200 ms in which the source's Material goes over to
 // another elevation (material.dart:205).
@@ -164,6 +163,10 @@ T.TextField {
     property list<Item> trailing
     // generated/search_bar_defaults_m3.g.dart:22
     property real elevation: 6
+    // The padding around the row and around the text at the start and at the end, the source's
+    // padding (search_anchor.dart:1921-1929), by default
+    // generated/search_bar_defaults_m3.g.dart:53-54
+    property real barPadding: 8
     // The limits of the bar's size, the source's BoxConstraints (search_anchor.dart:1623), by
     // default generated/search_bar_defaults_m3.g.dart:67-68. Set as constraints.minHeight and
     // the like.
@@ -419,13 +422,11 @@ T.TextField {
     QtObject {
         id: geometry
 
-        // generated/search_bar_defaults_m3.g.dart:53-54
-        readonly property real padding: 8
         readonly property bool mirrored: control.LayoutMirroring.enabled
         // Where the text begins and ends, from the start and from the end: the padding around
         // the row, the slot, and the padding around the text (search_anchor.dart:1921-1929)
-        readonly property real startInset: 2 * geometry.padding + leadingSlot.width
-        readonly property real endInset: 2 * geometry.padding + trailingRow.width
+        readonly property real startInset: 2 * control.barPadding + leadingSlot.width
+        readonly property real endInset: 2 * control.barPadding + trailingRow.width
         // The line of bodyLarge, 24, and the same multiple for a font size of the app's
         // (generated/typography_defaults_m3.g.dart:135, :138; textleading.h)
         readonly property real lineHeight: control.Theme.textTheme.bodyLarge.pixelLineHeightFor(control.font.pixelSize)
@@ -448,10 +449,11 @@ T.TextField {
         // is emptied gets its hint slowly, and one with the focus has it back at once, where
         // the source's fades in. A theme that goes back to Material 3 while the spring is on
         // its way leaves it the hint until it rests; then the 20 ms have it again. Nothing
-        // else of the bar moves by the motion scheme: what Compose's search bar moves by it
-        // besides is its way into the search view and its colors and place under a list that
-        // scrolls, which this bar does not have. The spring is made with the first change of
-        // that level (SpringParts); a bar of Material 3 has none.
+        // else of the bar moves by the motion scheme: its way into the search view is the
+        // SearchAnchor's, and the colors and the place under a list that scrolls are those of
+        // Compose's AppBarWithSearch, an app bar of the plain level (compose material3:
+        // SearchBar.kt:341-590, 2822-2935), and not its search bar's. The spring is made with
+        // the first change of that level (SpringParts); a bar of Material 3 has none.
         property SpringMotion hintSpring: null
         property bool sprung: false
         // the 20 ms are off, a moment before and after the spring has the hint
@@ -725,7 +727,7 @@ T.TextField {
     Item {
         id: leadingSlot
 
-        x: geometry.mirrored ? control.width - geometry.padding - leadingSlot.width : geometry.padding
+        x: geometry.mirrored ? control.width - control.barPadding - leadingSlot.width : control.barPadding
         y: (control.height - leadingSlot.height) / 2
         // The item at its origin. The slot asks its own children and not the bar's properties:
         // the bindings run again while an item leaves a bar that is being destroyed, when the
@@ -762,7 +764,7 @@ T.TextField {
         id: trailingRow
 
         LayoutMirroring.enabled: geometry.mirrored
-        x: geometry.mirrored ? geometry.padding : control.width - geometry.padding - trailingRow.width
+        x: geometry.mirrored ? control.barPadding : control.width - control.barPadding - trailingRow.width
         y: (control.height - trailingRow.height) / 2
     }
 

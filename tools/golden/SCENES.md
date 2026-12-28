@@ -1158,6 +1158,39 @@ first line. `hint` is the hint's text.
 with the height 1.4, so that a line is 34 high (33.6 rounded); light and
 dark; `ios` and `macos`. Part `text`, the editable.
 
+## search_anchor
+
+The search view of `SearchAnchor.bar` and of a `SearchAnchor` with an `IconButton`, with the hint
+"Search" and three `ListTile`s as suggestions. `docked` (the bar 16 from the edges of a window of
+400 x 480; `macos`; light and dark), `icon` (the button 16 from the lower right corner; `macos`;
+light) and `full_screen` (the bar in a window of 360 x 480; `ios` and `android`; light and dark).
+States `open` (at rest), `text` (the text "Input text", with the button that clears it),
+`open-<ms>` and `closing-<ms>`, time points of the 600 ms (`search_anchor.dart:41`). Parts
+`container` (the view's `Material`), `back`, `input`, `cursor`, `hint`, `clear`,
+`title_<i>` and at rest `divider`. On its way the texts and icons are parts too: their places are
+compared, and their glyphs are kept out of the pixel comparison, since the reference renderer
+rounds a glyph's baseline to a whole device pixel (see `bottom_sheet`). `docked.open-0050` and `docked.closing-0150`, too low
+for all rows, have no `title_<i>`. `icon.open-0100` has no `title_2`: the third row is below the
+lower edge of the scene there, and a part has to be in it.
+
+- Docked it is as wide as the bar and two thirds of the window high (lines 850-859), 368 x 320; over
+  the button 360 wide, the least width, and moved into the window (lines 861-878).
+- The header is 56 high docked and 72 in full screen (`generated/search_view_defaults_m3.g.dart:18`),
+  the line below it `outline` and 1 high (line 52 there, `search_anchor.dart:1218`).
+- `open-<ms>`: the rectangle along `easeInOutCubicEmphasized` (lines 907-911), the whole in the
+  first half (line 44), what is in it from 1/6 to 2/6 of the curve (line 45).
+- `closing-<ms>` begins at the open view; the anchor comes back in 150 ms (line 43).
+- The text is not selected when the view takes the focus, on macOS neither: the cursor is behind
+  it, since the controller has no valid selection yet; a valid selection or place of the cursor
+  stays (`search_anchor.dart:1267`; framework `packages/flutter/lib/src/widgets/editable_text.dart`,
+  lines 3364-3371 and 4961-4980).
+- A cursor is a part of its own, `cursor`, since it lies in the rectangle of `input`, which the
+  pixel comparison leaves out, and only where it is painted: `debugDeterministicCursor`
+  (`tools/golden/lib/capture.dart`) keeps `showCursor` true also while the cursor's color is
+  transparent (flutter 3.47.9: `widgets/editable_text.dart:4806-4815`), as in a field without the
+  focus. So `closing-<ms>` has none: the header has lost the focus with the first frame of the
+  way back (`widgets/routes.dart:1221`).
+
 ## search_bar
 
 `SearchBar`, the pill bar alone, in a scene of 400 x 96; `ios` and `macos`.

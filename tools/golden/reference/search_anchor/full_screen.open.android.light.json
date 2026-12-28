@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "scene": "search_anchor/full_screen",
+  "state": "open",
+  "platform": "android",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    480
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        0,
+        360,
+        480
+      ]
+    },
+    "back": {
+      "kind": "icon",
+      "rect": [
+        16,
+        24,
+        24,
+        24
+      ]
+    },
+    "input": {
+      "kind": "text",
+      "rect": [
+        56,
+        24,
+        288,
+        24
+      ],
+      "baseline": 41.469
+    },
+    "cursor": {
+      "kind": "surface",
+      "rect": [
+        56,
+        24,
+        2,
+        24
+      ]
+    },
+    "hint": {
+      "kind": "text",
+      "rect": [
+        56,
+        24,
+        288,
+        24
+      ],
+      "baseline": 41.469
+    },
+    "divider": {
+      "kind": "surface",
+      "rect": [
+        0,
+        72,
+        360,
+        1
+      ]
+    },
+    "title_0": {
+      "kind": "text",
+      "rect": [
+        16,
+        89,
+        320,
+        24
+      ],
+      "baseline": 106.469
+    },
+    "title_1": {
+      "kind": "text",
+      "rect": [
+        16,
+        145,
+        320,
+        24
+      ],
+      "baseline": 162.469
+    },
+    "title_2": {
+      "kind": "text",
+      "rect": [
+        16,
+        201,
+        320,
+        24
+      ],
+      "baseline": 218.469
+    }
+  }
+}

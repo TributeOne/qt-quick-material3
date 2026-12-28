@@ -1,0 +1,7 @@
+{
+  "field.presence": {
+    "mode": "earlier",
+    "untilMs": 8,
+    "reason": "The port's field is there one picture before the original's, on purpose. What the source says: the original's expanded bar is composed only once the way has begun, and as a popup. SearchBar.kt, ExpandedDockedSearchBarImpl (compose material3 1.5.0): \"if (!state.isExpanded) return\" (line 911) and \"Popup(\" (line 926). The port's view is an item of the window the bar is in (docs/decisions/0010). The source does not say how many pictures the popup takes. What is measured, in pictures of 8 ms: the field is first seen in picture 6 of the original's series and in picture 2 of the port's, the surface of the suggestions, dropdown, in picture 7 and in picture 4, the first row in picture 17 and in picture 14. By the dropdown and the row the port's series is 3 pictures ahead as a whole, which is the original's latency after the trigger, and by the field it is 4: one picture more, the port's picture 2, beside the original's picture 5. The field lies on the collapsed bar then, with its size and shape. Why 8 ms: with an entry \"earlier\" the comparison also tries the original's earlier pictures as time zero, and its picture 4 fits best, beside the port's picture 1. These are the same pairs of pictures as with 5 and 2, counted from one picture earlier, so that the port's picture 2 is 8 ms after time zero."
+  }
+}

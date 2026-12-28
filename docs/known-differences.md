@@ -438,8 +438,27 @@ Each is stated where the code is, with its sources; the file is named here.
   the bar before its slots, and it cannot take the enabled bar out of the chain. At the end of
   the chain Tab in the text goes on to the window's first stop also in a window inside another
   one, where Qt's own step hands the focus to the parent window, for which Qt has no public
-  way. No search view, suggestions, `SearchBarTheme`, shape, side or padding as properties
+  way. No `SearchBarTheme`, shape or side as properties
   (`src/material3/searchbar/SearchBar.qml`).
+- **SearchAnchor:** `viewTrailing` left empty has the button that clears, where the original takes
+  it away for an empty list. A word that is still being composed in the bar does not open the
+  view, only what is committed. A view opened while it closes turns round, where the original lays
+  a second one over it. `closeView()` on a closed view only sets the text, where the original also
+  takes the route on top away (`search_anchor.dart:651`). A `text` that the app sets while the view
+  is open is not selected, the cursor goes behind it; on the desktops the original selects it
+  (flutter 3.47.9, `widgets/editable_text.dart:4918-4927, 4961-4980`). In QML it often comes from
+  a binding, in the middle of typing, and the next key would replace it. The text of
+  `closeView()` is selected as in the original. Assistive technology is told of the bar below an
+  open view, as of the page below every popup (see "The page below a dialog"). With
+  `viewPadding` the content is as wide as the surface, where the original's is cut off at its end.
+  Disabled, an item that is a control shows it by itself; only another one is drawn at 38 %. On
+  iOS, Android and Fuchsia a docked view stays open when the height of the window changes alone:
+  Qt may tell of it before it tells of the on-screen keyboard, whose coming and going closes
+  nothing in the original either. An own `suggestions` model that changes in place scrolls as
+  every `ListView` does; a new array or a new model keeps the place in the list.
+  With Qt Quick's software renderer the list is cut to the rectangle of a docked view and not to
+  its round corners. No `SearchViewTheme`, `surfaceTintColor`, and no shape but a radius
+  (`src/material3/searchbar/SearchAnchor.qml`).
 - **Autocomplete:** options that are there at once show at once, not just before the next frame,
   and `optionsBuilder` is not asked when only the cursor moved. An answer that comes after an
   option was selected is dropped, where the original opens the list again over the choice, and one
@@ -738,6 +757,13 @@ Each is stated where the code is, with its sources; the file is named here.
     Compose goes through the Oklab color space, and its state layer has the color of the new
     state at once. A `SnackBar`
     does not swing beyond its place, since its box is never higher than the bar.
+  - `SearchAnchor`: an anchor that is no `SearchBar`, which Compose does not have, begins with a
+    field of 56 in its middle. A docked view stays in the window, above the on-screen keyboard and
+    the safe area: where `viewConstraints.minHeight` (240, Compose's minimum too) does not fit
+    below the anchor, the field moves up until it does, as the docked view of Material 3 does,
+    and the list is as high as there is room. That is this style's own: Compose leaves its popup
+    where the bar is and lets it go over the edge of the window. The view does not follow the
+    finger of Android's predictive back gesture and closes when it is over.
   - `TextField`: a color that changes on its way goes on from the color shown and from rest,
     where Compose's keeps a velocity; Compose's label also changes its text style on the way,
     the original's is scaled. The hint, also a `SearchBar`'s, has Compose's opacities, so a

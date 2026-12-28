@@ -4852,6 +4852,72 @@
       ]
     },
     {
+      "id": "search_anchor/docked",
+      "size": [
+        400,
+        480
+      ],
+      "states": [
+        "open",
+        "text",
+        "open-0050",
+        "open-0100",
+        "open-0150",
+        "open-0300",
+        "closing-0050",
+        "closing-0150"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "search_anchor/icon",
+      "size": [
+        400,
+        480
+      ],
+      "states": [
+        "open",
+        "open-0100",
+        "open-0150",
+        "open-0300"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "search_anchor/full_screen",
+      "size": [
+        360,
+        480
+      ],
+      "states": [
+        "open",
+        "text",
+        "open-0050",
+        "open-0150",
+        "open-0300",
+        "closing-0150"
+      ],
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "search_bar/hint",
       "size": [
         400,

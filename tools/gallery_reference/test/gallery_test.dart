@@ -740,6 +740,20 @@ void main() {
       );
     });
 
+    testWidgets('Search Anchor: typing suggests, a choice closes the view', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Search Anchor');
+      await tester.tap(find.byType(SearchBar));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).last, 'ap');
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListTile, 'Banana'), findsNothing);
+      await tester.tap(find.widgetWithText(ListTile, 'Apricot'));
+      await tester.pumpAndSettle();
+      expect(find.text('Search: Apricot'), findsOneWidget);
+    });
+
     testWidgets('Segmented Button: a tap selects a segment', (tester) async {
       await pumpPage(tester, 'Segmented Button');
       expect(find.text('Three segments'), findsOneWidget);

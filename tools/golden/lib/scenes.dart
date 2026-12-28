@@ -42,6 +42,7 @@ import 'scenes/radio.dart';
 import 'scenes/range_slider.dart';
 import 'scenes/refresh_indicator.dart';
 import 'scenes/scrollbar.dart';
+import 'scenes/search_anchor.dart';
 import 'scenes/search_bar.dart';
 import 'scenes/segmented_button.dart';
 import 'scenes/selectable_text.dart';
@@ -100,6 +101,7 @@ final List<Scene> allScenes = <Scene>[
   ...textFieldScenes,
   ...multilineTextFieldScenes,
   ...selectableTextScenes,
+  ...searchAnchorScenes,
   ...searchBarScenes,
   ...autocompleteScenes,
   ...alertDialogScenes,

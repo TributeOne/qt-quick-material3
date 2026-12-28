@@ -43,11 +43,13 @@ foreach(file IN LISTS cpp_tests)
     qt_add_executable(${target} "${file}")
     target_link_libraries(${target} PRIVATE Qt6::Test Material3::Material3 material3_clipboardkeeper)
     # the swipeable list item's and the side sheet's touches at the times a test gives
-    # (QWindowSystemInterface), and the platform's menu, which the test of a native menu stands
-    # in for (QPlatformTheme)
+    # (QWindowSystemInterface), the platform's menu, which the test of a native menu stands
+    # in for (QPlatformTheme), and the on-screen keyboard of the search view's test
+    # (QPlatformInputContext)
     if(target STREQUAL "tst_swipeablelistitem_swipeablelistitem"
        OR target STREQUAL "tst_sidesheet_sidesheetanimation"
-       OR target STREQUAL "tst_menu_menunative")
+       OR target STREQUAL "tst_menu_menunative"
+       OR target STREQUAL "tst_searchbar_searchanchoraccessible")
         target_link_libraries(${target} PRIVATE Qt6::GuiPrivate)
     endif()
     # the gallery's own window, where the gallery is built; the test skips without it

@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "scene": "search_anchor/docked",
+  "state": "closing-0150",
+  "platform": "macos",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    400,
+    480
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        16,
+        16,
+        368,
+        116.326
+      ]
+    },
+    "back": {
+      "kind": "icon",
+      "rect": [
+        32,
+        32,
+        24,
+        24
+      ]
+    },
+    "input": {
+      "kind": "text",
+      "rect": [
+        72,
+        32,
+        296,
+        24
+      ],
+      "baseline": 49.469
+    },
+    "hint": {
+      "kind": "text",
+      "rect": [
+        72,
+        32,
+        296,
+        24
+      ],
+      "baseline": 49.469
+    }
+  }
+}

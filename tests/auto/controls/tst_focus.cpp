@@ -115,6 +115,9 @@ void tst_Focus::controls()
             << QByteArray("TabBar { width: 320; TabButton { text: \"One\" } "
                           "TabButton { text: \"Two\" } }");
     QTest::newRow("MenuItem") << QByteArray("MenuItem { text: \"Label\" }");
+    QTest::newRow("ActionChip") << QByteArray("ActionChip { text: \"Label\" }");
+    QTest::newRow("ChoiceChip") << QByteArray("ChoiceChip { text: \"Label\" }");
+    QTest::newRow("InputChip") << QByteArray("InputChip { text: \"Label\" }");
     QTest::newRow("ItemDelegate") << QByteArray("ItemDelegate { width: 320; text: \"Label\" }");
     QTest::newRow("ListTile") << QByteArray("ListTile { width: 320; title: \"Label\" }");
     QTest::newRow("CheckboxListTile")

@@ -50,7 +50,7 @@ Item {
         hoverOpacity: 0.04 // TD:564
         focusOpacity: 0.12 // TD:563
         hovered: root.begun && root.container.hovered
-        focused: root.begun && (root.container.control.visualFocus || root.container.deleteFocused)
+        focused: root.begun && root.container.focused
     }
 
     // the press

@@ -22,7 +22,7 @@ namespace Material3 {
 
 // The layout of a chip: how large its container is and where the label, the slot of the
 // avatar with the check mark and the slot of the delete icon stand in it. A helper of
-// FilterChip (ChipContent.qml), not an interface for apps.
+// RawChip (ChipContent.qml), not an interface for apps.
 //
 // The rules are those of _RenderChip._computeSizes and performLayout (C:1927-1968,
 // 1971-2071), as a function of numbers: compute(). The object around it is what QML binds

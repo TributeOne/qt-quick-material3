@@ -17,7 +17,8 @@
 namespace Material3 {
 
 // Keeps the presses from the button that a tile is in Qt's templates, and nothing an app
-// uses: it may change with ListTile.qml and ItemDelegate.qml at any time. Card keeps them from
+// uses: it may change with ListTile.qml, ItemDelegate.qml and chip/PassiveChip.qml at any
+// time. Card keeps them from
 // its Pane with it, always.
 //
 // The template accepts the left mouse button and touches from its construction on, and QML

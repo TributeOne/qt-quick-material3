@@ -13,13 +13,13 @@ import QtQuick.Templates as T
 import Material3
 
 // The container of a chip: its surface, its fill, its side, the shadow of its press and what
-// shows that it is hovered, focused or pressed. Not for apps: a helper of FilterChip, which assigns it as its
-// background and gives it the colors of its state. The references C, M and TD below are
+// shows that it is hovered, focused or pressed. Not for apps: a helper of RawChip, which assigns
+// it as its background and gives it the colors of its state. The references C, M and TD below are
 // chip.dart, material.dart and theme_data.dart.
 //
 // What the source paints, from the bottom to the top:
 // - The shadow of the Material's elevation in its shadow color (C:1386-1387; M:913-920),
-//   both of which the chip gives (FilterChip.qml). A change of either takes 75 ms along
+//   both of which the chip gives (ChipDefaults.qml). A change of either takes 75 ms along
 //   fastOutSlowIn (C:980, 1389; M:544-545, 877-887): animatedElevation and
 //   animatedShadowColor. Most chips never have a shadow, so the ElevationShadow is made when
 //   there is one to see, an elevation on its way together with a shadow color on its way,
@@ -66,6 +66,9 @@ Rectangle {
     // Whether a mouse hovers the chip: the hovered of the chip's HoverSensor, never the
     // control's own hovered, which a touch makes true as well
     property bool hovered: false
+    // Whether the chip takes a tap: the InkWell of one that does not shows nothing, also not the
+    // focus of its delete button (ink_well.dart:1180-1191)
+    property bool interactive: true
     // Whether the control is pressed by the keyboard and not by a pointer
     property bool keyPress: false
 
@@ -98,11 +101,11 @@ Rectangle {
     property ChipInk ink: null
     property ChipDeleteInk deleteInk: null
 
-    // Whether the delete button has the focus of the keyboard, which the chip shows too
-    // (ChipInk.qml)
-    readonly property bool deleteFocused: root.deleteButton?.visualFocus ?? false
+    // Whether the chip shows the focus of the keyboard, its own or its delete button's
+    // (ChipInk.qml): only when it takes a tap, also when an app gave a Chip the focus
+    readonly property bool focused: root.interactive && (root.control.visualFocus || (root.deleteButton?.visualFocus ?? false))
     readonly property bool needsShadow: (root.elevation > 0 || root.animatedElevation > 0) && (root.shadowColor.a > 0 || root.animatedShadowColor.a > 0)
-    readonly property bool needsInk: root.hovered || root.control.visualFocus || root.control.down || root.deleteFocused
+    readonly property bool needsInk: root.hovered || root.focused || root.control.down
     readonly property bool needsDeleteInk: root.deleteButton !== null && (root.deleteButton.mouseOver || root.deleteButton.visualFocus || root.deleteButton.inkDown)
 
     function makeNeeded(): void {

@@ -58,7 +58,7 @@ at the scale 0 and has no maximum.
   rounded, as before. A font does not say which style it is from, so the size decides: a font
   of the style's size, whatever its family, has the style's line. This holds for `Label`
   (bodyMedium), the label buttons, `FloatingActionButton`, `MenuItem`, `SegmentedButton`'s
-  segments and `FilterChip` (labelLarge), `TabButton` (titleSmall), `TextField`, `MultilineTextField` and
+  segments and the chips (labelLarge), `TabButton` (titleSmall), `TextField`, `MultilineTextField` and
   `SearchBar` (bodyLarge), and `SelectableText` while its `lineHeight` is bodyMedium's
   multiple. The editors of `MultilineTextField` and `SelectableText` lay out their lines
   themselves and are given the style as well (`EditorLines.textStyle`).
@@ -83,7 +83,7 @@ at the scale 0 and has no maximum.
     icon and the label, `lerpDouble(8, 4, clamp(scale, 1, 2) - 1)`, in `ButtonGeometry`
     (`fontSizeMultiplier`, `scaledPadding()`, `iconSpacing`). Paddings an app or another
     part sets (the buttons of the selection's toolbars) are not scaled, as in the source;
-  - the padding to each side of a `FilterChip`'s label,
+  - the padding to each side of a chip's label,
     `lerp(8, 4, clamp(scale(fontSize) / 14 - 1, 0, 1))`
     (`generated/filter_chip_defaults_m3.g.dart:111-119`), in `ChipLayout`
     (`labelPaddingFor()`). The slots of its avatar, with the check mark, and of its delete

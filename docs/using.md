@@ -344,7 +344,7 @@ Label {
   at 1.5. What follows the scale beyond the text, as in the original: the default paddings and
   the gap to the icon of `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton` and the segments of
   `SegmentedButton` (the original's `ButtonStyleButton.scaledPadding`); the padding beside the
-  label of a `FilterChip`, 8 that become 4 at 2, and the square of its avatar and its check
+  label of a chip, 8 that become 4 at 2, and the square of its avatar and its check
   mark, which is as high as its line, as is the room of its delete icon; the paddings to the
   sides
   and at the top of a dialog, a third at 2 and above; the room for the floated label of a

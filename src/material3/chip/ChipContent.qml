@@ -12,7 +12,7 @@ import QtQuick.Shapes
 import Material3
 
 // The content of a chip: the label, the slot of the avatar with the scrim and the check mark
-// of a selected chip, and the delete icon. Not for apps: a helper of FilterChip,
+// of a selected chip, and the delete icon. Not for apps: a helper of RawChip,
 // which assigns it as its contentItem and gives it its state, its colors and where its
 // container lies. The reference C below is chip.dart.
 //
@@ -32,12 +32,12 @@ import Material3
 //   as 2 in a slot of 24 (C:42, 2119-2149), with the butt caps and the miter joins of a Paint
 //   (flutter 3.47.9: engine/src/flutter/lib/ui/painting.dart:1490, 1525, 1535). The first
 //   stroke is drawn in the first half of the check mark's way, the second in the other.
-// - The delete icon of a chip that can be deleted, by its name, 18 (filter_chip.dart:261) in
-//   deleteIconColor, in the middle of its slot, a square of the content's height after the
-//   label (C:1256-1274, 1298-1301, 1875-1882). It is drawn while its drawer is not closed
-//   (C:1790, 2284-2286), and fades in and out over the 150 ms in which the drawer opens and
-//   closes (C:1439-1443; chipmotion.h). The button it belongs to is not here
-//   (ChipDeleteButton.qml).
+// - The delete icon of a chip that can be deleted, by its name, 18 (filter_chip.dart:261,
+//   chip.dart:1270-1274) in deleteIconColor, in the middle of its slot, a square of the
+//   content's height after the label (C:1256-1274, 1298-1301, 1875-1882). It is drawn while
+//   its drawer is not closed (C:1790, 2284-2286), and fades in and out over the 150 ms in
+//   which the drawer opens and closes (C:1439-1443; chipmotion.h). The button it belongs to is
+//   not here (ChipDeleteButton.qml).
 // - All of it through a layer whose opacity is 0x61 of 0xff while the chip is disabled, the
 //   label through one, the delete icon through one and the avatar with its scrim and its
 //   check mark through another (C:41, 2089-2101, 2177-2253). A layer is only needed where
@@ -59,7 +59,8 @@ Item {
     // The height of the label's line
     property real lineHeight: 20
 
-    // The chip's state
+    // The chip's state, and whether it is one that can be selected (chipmotion.h)
+    property alias selectable: motion.selectable
     property bool selected: false
     property bool interactive: true
     property bool mirrored: false

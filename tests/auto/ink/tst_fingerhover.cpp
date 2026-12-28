@@ -174,6 +174,9 @@ void tst_FingerHover::everyControl_data()
     add("PopupMenuButton", "PopupMenuButton { MenuItem { text: \"Entry\" } }");
     add("SegmentedButton", "SegmentedButton { selected: [0]; ButtonSegment { label: \"Day\" }\n"
                            "ButtonSegment { label: \"Week\" } }");
+    add("ActionChip", "ActionChip { text: \"Text\"; onClicked: {} }");
+    add("ChoiceChip", "ChoiceChip { text: \"Text\" }");
+    add("InputChip", "InputChip { text: \"Text\"; onClicked: {} }");
     add("CheckBox", "CheckBox { }");
     add("TextField", "TextField { width: 200 }");
     add("ListTile", "ListTile { width: 300; title: \"Row\"; onClicked: {} }");

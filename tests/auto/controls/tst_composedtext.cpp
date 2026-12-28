@@ -155,6 +155,11 @@ void tst_ComposedText::isThereWhenClicked_data()
             << QByteArray("IconButton { text: \"Label\"; checkable: true }") << true;
     QTest::newRow("FloatingActionButton")
             << QByteArray("FloatingActionButton { text: \"Label\" }") << false;
+    QTest::newRow("ActionChip") << QByteArray("ActionChip { text: \"Label\" }") << false;
+    QTest::newRow("ChoiceChip") << QByteArray("ChoiceChip { text: \"Label\" }") << true;
+    QTest::newRow("InputChip") << QByteArray("InputChip { text: \"Label\" }") << false;
+    QTest::newRow("InputChip, checkable")
+            << QByteArray("InputChip { text: \"Label\"; checkable: true }") << true;
     QTest::newRow("BackButton") << QByteArray("BackButton {}") << false;
     QTest::newRow("CheckBox") << QByteArray("CheckBox {}") << true;
     // a second click on a chosen radio button is no change

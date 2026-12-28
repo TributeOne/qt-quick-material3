@@ -506,7 +506,7 @@ check) or `icon_0..2`, `tap_target` (the button's box). Disabled is
 
 ### filter_chip
 
-`FilterChip` with the label "Albums", the flat one, 160 x 80; `ios` and
+`FilterChip` with the label "Albums", 160 x 80; `ios` and
 `macos`. `label` (not selected) and `selected` (selected, with the check mark):
 states `enabled`, `hovered`, `focused`, `pressed-0150`, `disabled`; light and
 dark. `select` (light): the chip is selected (`selecting-0060`,
@@ -515,7 +515,9 @@ frame. `avatar` (`Icon(Icons.album)` as the avatar; light and dark): `enabled`
 (not selected) and `selected`. `delete` (a chip with `onDeleted`; light and
 dark): `enabled` and `disabled`. `delete_button` (the same chip, the pointer
 and the focus on its delete icon, without the delete button's tooltip; light
-and dark): `hovered`, `focused`, `pressed-0150`.
+and dark): `hovered`, `focused`, `pressed-0150`. `elevated`
+(`FilterChip.elevated`; light and dark): `enabled`, `selected` and `disabled`;
+its values are those of `choice_chip/elevated` below.
 
 Parts: `container` (the chip's `Material`, `chip.dart:1385`), `label`, `avatar`
 (the glyph of the avatar's icon, 18), `checkmark` (the square the check mark is
@@ -611,6 +613,40 @@ the state `selected` of `avatar`. `delete_icon` (the glyph of the delete icon,
 | avatar's icon | 18 x 18, 10 from the container's left and top | 8 from its top |
 | container width with a delete icon | 102.561 | the same |
 | delete icon | 18 x 18, 74.56 from the container's left, 10 from its top | 8 from its top |
+
+### chip, action_chip, choice_chip, input_chip
+
+The other chips, each with the label "Albums", 160 x 80; `ios` and `macos`; light
+and dark. They are the `RawChip` of `filter_chip` with other defaults, so sizes,
+places, ink and parts are the ones described there.
+
+- `chip`: `Chip`. `label`, `avatar` (`Icon(Icons.album)`) and `delete`
+  (`onDeleted`): `enabled`. `delete_button` (the pointer and the focus on the
+  delete icon, without its tooltip): `hovered`, `focused`, `pressed-0150`. The
+  delete icon is `Icons.cancel` (`chip.dart:52, 879`). A `Chip` takes no tap
+  (`tapEnabled` false, `chip.dart:767`), so its `InkWell` is inactive: under a
+  hovered or focused delete button the chip shows nothing
+  (`ink_well.dart:1180-1191, 1379-1384`), and the delete button's tap has no
+  rival, so its tap down comes with the touch (framework:
+  `gestures/arena.dart:254-276`): `pressed-0150` is 150 ms of the splash.
+  Colors: `generated/chip_defaults_m3.g.dart:23-50`, those of a filter chip that
+  is not selected.
+- `action_chip`: `ActionChip`. `label` and `elevated` (`ActionChip.elevated`):
+  `enabled`, `hovered`, `focused`, `pressed-0150`, `disabled`. `avatar`:
+  `enabled`, `disabled`. The label is `onSurface`
+  (`generated/action_chip_defaults_m3.g.dart:34-35`). Elevated: the elevation 1,
+  disabled 0, the fill `surfaceContainerLow`, disabled `onSurface` at 0.12, no
+  side (lines 24-63).
+- `choice_chip`: `ChoiceChip`. `label`, `selected`, `elevated` and
+  `elevated_selected` (`ChoiceChip.elevated`), each in the five states. The
+  defaults (`choice_chip.dart:281-396`) are the filter chip's, value for value.
+- `input_chip`: `InputChip` with `onSelected`. `label` and `selected` in the five
+  states, `avatar` (`enabled`, `selected`) and `delete` (`enabled`, `selected`,
+  `disabled`). Disabled is `isEnabled: false`, which keeps `onDeleted`. The
+  check mark and an avatar's icon are `primary` when selected and the avatar's
+  icon `onSurfaceVariant` when not
+  (`generated/input_chip_defaults_m3.g.dart:54-59, 75-83`), and there is no
+  elevation, also not under a press (line 13; `chip.dart:1332-1333`).
 
 ## list_tile
 

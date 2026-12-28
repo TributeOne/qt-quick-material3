@@ -14,7 +14,7 @@ origin, and what is open is in the table
 
 | Part | State |
 |---|---|
-| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `ElevatedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](components.md#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `MaterialButtonGroup`, the button group of that level, standard and connected, and `SplitButton`, its split button, are from Compose Material 3, which alone has them, and are the same in both levels too, as are `FloatingActionButtonMenu`, its FAB menu, with `FloatingActionButtonMenuItem` and `ToggleFloatingActionButton`, and `HorizontalFloatingToolbar` and `VerticalFloatingToolbar`, its floating toolbars, with `FloatingToolbarFloatingActionButton`, the button beside one, and `FloatingToolbarVerticalNestedScroll`, which collapses and expands one with a list that scrolls, and `FlexibleBottomAppBar`, its docked toolbar, of which nothing moves. So are `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`, its wavy progress indicators, which move by durations and curves and by no spring. `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" below this table, which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](components.md#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
+| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `ElevatedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](components.md#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `MaterialButtonGroup`, the button group of that level, standard and connected, and `SplitButton`, its split button, are from Compose Material 3, which alone has them, and are the same in both levels too, as are `FloatingActionButtonMenu`, its FAB menu, with `FloatingActionButtonMenuItem` and `ToggleFloatingActionButton`, and `HorizontalFloatingToolbar` and `VerticalFloatingToolbar`, its floating toolbars, with `FloatingToolbarFloatingActionButton`, the button beside one, and `FloatingToolbarVerticalNestedScroll`, which collapses and expands one with a list that scrolls, and `FlexibleBottomAppBar`, its docked toolbar, of which nothing moves. So are `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`, its wavy progress indicators, which move by durations and curves and by no spring. `Switch` and `SwitchListTile`, `FilterChip`, `ChoiceChip` and `InputChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" below this table, which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](components.md#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
 
 - **Motion by springs with Material 3 Expressive:** under `Theme.styleVariant:
   Theme.Material3Expressive` a component moves by springs where Material 3 has a duration
@@ -27,7 +27,7 @@ origin, and what is open is in the table
   its end and comes back, a change on the way bends the motion without a stop, and what is
   drawn rests on the end itself. The sizes, colors and places at the ends stay the
   original's, and so does every motion that Compose does not move by its motion scheme. So
-  far `Switch` (and `SwitchListTile`), `FilterChip`, `NavigationBar`, the modal
+  far `Switch` (and `SwitchListTile`), `FilterChip`, `ChoiceChip`, `InputChip`, `NavigationBar`, the modal
   `BottomSheet`, `CheckBox` and `RadioButton` (and their list tiles), `TabBar`, `Menu` (and
   with it `PopupMenuButton`), `SnackBar`, `Tooltip`, `TextField` and `MultilineTextField`,
   the hint of `SearchBar`, `SegmentedButton` and the text colors of `ListTile` move so;
@@ -56,7 +56,8 @@ origin, and what is open is in the table
   that level carries for the other one is small: a pointer that stays empty in the motion
   object of a switch, a chip, a destination, a check box, a radio button (with the value
   before the last change beside it) and a tab bar, and a spring that stays empty in the
-  scroller of a tab bar that scrolls; some state in a `BottomSheet`; properties that stay
+  scroller of a tab bar that scrolls; in a chip a property with a binding, whether it is
+  one that can be selected; some state in a `BottomSheet`; properties that stay
   empty or false in a `Menu` (six) and in each of its entries (nine), which read the level
   by one binding and by two, a `SnackBar` (four), a `Tooltip` (three), a text
   field's decoration (thirteen) and a `SearchBar` (four); handlers that ask the level and
@@ -80,7 +81,10 @@ origin, and what is open is in the table
   not at all: the colors of a `Switch` (at once in Compose; the original's 300 ms stay), its
   press, hover and focus reactions and its drag; the check mark's own strokes and fade in a
   `FilterChip`, the fade of a disabled chip, the colors and the shadow of a chip (Compose's
-  elevation is a tween of its own); the icon of a `NavigationDestination`, which changes at
+  elevation is a tween of its own); the whole of an `ActionChip`, whose
+  counterparts, Compose's assist and suggestion chip, have what is in them there or not from
+  one frame to the next (`Chip.kt:3186-3231, 3355-3416`), and of a `Chip`, which has no
+  counterpart there: their rooms keep the original's 150 ms; the icon of a `NavigationDestination`, which changes at
   once, its ink and its tooltip, and everything of a destination whose label is always
   shown or always hidden but the indicator and the colors; the drag of a `BottomSheet`
   under the pointer and the rule by which a drag closes it; the shrinking of a check box by
@@ -143,7 +147,7 @@ component (`tools/expressive_coverage/check_coverage.py`).
 | `buttons` | ported | `material_ui`: `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `ElevatedButton`, `IconButton` in its four kinds and `FloatingActionButton` in its four types (regular, small, large, extended). The toggle button of that level is the original's checkable `FilledButton`, `OutlinedButton` and `ElevatedButton`: Compose's `ToggleButton` and `ElevatedToggleButton` are the same thing, with the same tokens | |
 | `card` | no difference | In its three kinds: the original has no Expressive defaults for a card, and Compose moves nothing of it by its motion scheme | |
 | `checkbox` | ported | Compose Material 3: the mark and the colors by springs | The bending of the check into the dash |
-| `chip` | ported | Compose Material 3: the two rooms of a `FilterChip` and what is in them by springs | The shapes of the second form of Compose's filter chip, which change when it is pressed or selected: its springs are marked there as to be replaced |
+| `chip` | ported | Compose Material 3: the two rooms of a `FilterChip`, a `ChoiceChip` and an `InputChip` and what is in them by springs. `ActionChip` and `Chip`: no difference, since Compose's assist and suggestion chips move nothing by the motion scheme and Compose has no chip that takes no tap | The shapes of the second form of Compose's filter chip, elevated filter chip and input chip, which change when it is pressed or selected: its springs are marked there as to be replaced |
 | `controls` | no difference | A window, a page and a text have no form and no motion of their own in either origin | |
 | `dialog` | no difference | Compose's dialog is the platform's window, without an animation of Compose Material 3. Its buttons follow the theme | |
 | `divider` | no difference | Nothing of it moves | |

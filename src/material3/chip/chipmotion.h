@@ -38,7 +38,7 @@
 
 namespace Material3 {
 
-// What moves in a chip, and nothing an app uses: FilterChip.qml gives it whether the chip is
+// What moves in a chip, and nothing an app uses: RawChip.qml gives it whether the chip is
 // selected, has an avatar, can be deleted and is enabled, and draws what it says. It may
 // change with them at any time.
 //
@@ -98,8 +98,9 @@ namespace Material3 {
 // - a change on the way bends the motion: each spring goes on with the velocity it has, and
 //   takes the spring of its new direction.
 // - they rest on the ends themselves (snapToEnd).
-// Compose has a second selectable chip, the one of the filter chip it marks as
-// material3expressive (CC:727, 3289-3347): its shape goes to another when it is pressed or
+// Compose has a second selectable chip, the one of its filter chip, its elevated filter chip
+// and its input chip with ChipShapes, all marked as material3expressive (CC:727-734, 1002-1009,
+// 1295-1302, 3289-3347): its shape goes to another when it is pressed or
 // selected, both ways of a slot are the fast spatial spring's and both fades the default
 // effects spring's, each with the note that the tokens are to be replaced (CC:3311, 3339).
 // The springs here are those of the chip without that note (CC:3234-3285), and the shapes
@@ -109,10 +110,16 @@ namespace Material3 {
 // once, so its motion scheme says nothing of them), and the enable fade of 75 ms (Compose
 // changes the colors of a disabled chip at once). The source's four controllers run as with
 // Material 3; the springs are beside them. With Material 3 none is made.
+// Nor is one made for a chip that is not selectable, an ActionChip or a Chip: the slots of
+// Compose's assist and suggestion chips are there or not from one frame to the next, in no
+// AnimatedVisibility (CC:3186-3231, 3355-3416), and every chip of Compose is one of these or a
+// selectable one. So its motion scheme moves nothing in them, and their slots have the source's
+// 150 ms at both levels.
 class ChipMotion : public QObject, public QQmlParserStatus, private MotionClock::Client
 {
     Q_OBJECT
     Q_INTERFACES(QQmlParserStatus)
+    Q_PROPERTY(bool selectable READ isSelectable WRITE setSelectable NOTIFY inputsChanged FINAL)
     Q_PROPERTY(bool selected READ isSelected WRITE setSelected NOTIFY inputsChanged FINAL)
     Q_PROPERTY(bool hasAvatar READ hasAvatar WRITE setHasAvatar NOTIFY inputsChanged FINAL)
     Q_PROPERTY(bool deletable READ isDeletable WRITE setDeletable NOTIFY inputsChanged FINAL)
@@ -159,6 +166,10 @@ public:
     // The alpha of _disabledColor (C:2089-2101) of the enable fade's value
     static double contentOpacityAt(double value);
 
+    // Whether the chip is one that can be selected, whose slots have the springs of Material 3
+    // Expressive (see above)
+    bool isSelectable() const { return m_selectable; }
+    void setSelectable(bool selectable);
     bool isSelected() const { return m_selected; }
     void setSelected(bool selected);
     bool hasAvatar() const { return m_hasAvatar; }
@@ -227,6 +238,7 @@ private:
     bool isRunning() const override;
 
     bool m_complete = false;
+    bool m_selectable = true;
     bool m_selected = false;
     bool m_hasAvatar = false;
     bool m_deletable = false;

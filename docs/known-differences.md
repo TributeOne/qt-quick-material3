@@ -269,7 +269,7 @@ Each is stated where the code is, with its sources; the file is named here.
 - **CheckBox:** a mouse's hover shows on every platform. On ios and android the source
   shows it only after a key was pressed (or with a mouse connected from the start): its
   focus highlight mode, which the style does not have (`src/material3/checkbox/CheckBox.qml`).
-- **The check mark of `CheckBox` and `FilterChip`** is drawn as the filled outline of its
+- **The check mark of `CheckBox` and of the chips** is drawn as the filled outline of its
   stroke, which Qt's renderer for curves smooths at its ends as along its sides, where it
   would cut the ends of a stroke hard along the pixels; that is about 0.7 % more ink than
   the stroke.
@@ -516,7 +516,8 @@ Each is stated where the code is, with its sources; the file is named here.
   layer, and only while a label or an icon reaches out of the stadium; the original clips every
   segment always (`segmented_button.dart:1087-1108`;
   `src/material3/segmentedbutton/SegmentedButton.qml`).
-- **FilterChip:** a label that does not fit ends in an ellipsis, where the original fades it
+- **FilterChip and the other chips:** a label that does not fit ends in an ellipsis, where
+  the original fades it
   out (`chip.dart:1427`). An avatar that is given or taken away while the chip is shown
   appears and goes at once, where the original fades it over 150 ms (`chip.dart:1434-1438`);
   its room opens and closes as in the original. The scrim under the check mark of a disabled
@@ -528,8 +529,14 @@ Each is stated where the code is, with its sources; the file is named here.
   in `clicked()` as the original's `onSelected` does. The splash of a chip with a `tooltip`
   begins with the press of a finger, where the original's begins 100 ms later or with the
   lift, since its tap competes with the tooltip's long press (as `NavigationDestination`
-  has it). No elevated chip
-  (`src/material3/chip/FilterChip.qml`, `src/material3/chip/ChipContent.qml`).
+  has it). A `Chip`, and an `InputChip` that takes no tap, lets a press through to what lies
+  behind it, where the original's keeps it; such an `InputChip` is a text for assistive
+  technology, where the original says a button that is not enabled. An `ActionChip` says
+  nothing of a selection, where the original says that it is not selected. Of a chip that
+  takes no tap Qt tells assistive technology that it can have the focus, as of every
+  text, where the original says that it cannot; no key and no tap focuses it here either
+  (`src/material3/chip/RawChip.qml`, `src/material3/chip/PassiveChip.qml`,
+  `src/material3/chip/ChipContent.qml`).
   The delete button: for assistive technology it is as large as the strip that takes its
   taps, the last 28 inside the chip's padding with the padding after them, as high as the
   chip, where the original gives it a square of 48, or 40 with shrunk tap targets, changed
@@ -580,14 +587,16 @@ Each is stated where the code is, with its sources; the file is named here.
   - `Switch`: the colors, the reactions, the size of a pressed thumb (28, grown in 100 ms;
     Compose's is 28 at once) and the drag are the original's; Compose's switch cannot be
     dragged.
-  - `FilterChip`: Compose's selectable chip has no check mark of its own (an app gives it a
+  - `FilterChip`, `ChoiceChip` and `InputChip`: Compose's selectable chip has no check mark
+    of its own (an app gives it a
     leading icon while it is selected), so the fade of the leading room is on the original's
     check mark, which is still drawn in its 195 ms, and on the avatar. Compose has a second
-    form of its filter chip, which it marks as the Expressive one: its shape changes by the
+    form of its filter chip, its elevated filter chip and its input chip (those with
+    `ChipShapes`), which it marks as the Expressive one: its shape changes by the
     fast spatial spring when it is pressed or selected, its two rooms open and close by that
     spring, and what is in them fades in and out by the default effects spring. Its springs
     carry a note in Compose's source that they are to be replaced, and its shapes are no
-    motion; here the springs are those of Compose's other filter chip, and the shapes are
+    motion; here the springs are those of the form without them, and the shapes are
     not ported.
   - `NavigationBar`: the indicator grows from 0.4 of its width, the original's least, where
     Compose's grows from none; the colors go through the original's color arithmetic, where
@@ -705,7 +714,7 @@ Each is stated where the code is, with its sources; the file is named here.
 - **Few texts of the library:** it carries the source's English texts, marked for
   translation, only where a part needs a name or a tooltip: "Back" and "Close" of
   `BackButton` and `CloseButton`, "Show menu" of `PopupMenuButton`, "Delete" of the delete
-  button of a `FilterChip`, "Dismiss" of the
+  button of a chip, "Dismiss" of the
   bottom sheet's drag handle, "Expanded", "Collapsed", "double tap to collapse" and "double tap
   to expand" of `ExpansionTile`, "Continue" and "Cancel" of `Stepper` (docs/decisions/0018). The source's "Popup menu", the
   "Dismiss" of the dialog's and the menu's barrier and the snack bar's "Close" are not

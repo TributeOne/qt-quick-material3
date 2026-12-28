@@ -14,7 +14,7 @@ import QtQuick.Templates as T
 import Material3
 
 // The delete button of a chip: a button of its own inside the chip, over the end of it. Not
-// for apps: a helper of FilterChip, which makes it while the chip can be deleted, lays it over
+// for apps: a helper of RawChip, which makes it while the chip can be deleted, lays it over
 // the strip of the chip where a tap is the delete icon's (ChipLayout::deleteButtonFor()) and
 // tells of its clicked() as deleted(). The reference C below is chip.dart.
 //
@@ -34,7 +34,10 @@ import Material3
 // (flutter: gestures/tap.dart:212, 343-345, 370-376), kPressTimeout, 100 ms (flutter:
 // gestures/constants.dart:14). A pointer that is lifted before the deadline has the tap down
 // and the tap together, with the lift (flutter: gestures/tap.dart:348-354). Space presses it
-// at once.
+// at once. In a chip that takes no tap itself (alone) nothing competes, and the press is a tap
+// down at once (flutter: gestures/arena.dart:254-276, gestures/tap.dart:348-355), but for a
+// finger on a button with a tooltip, whose long press competes then (flutter:
+// widgets/raw_tooltip.dart:632-650).
 //
 // The keyboard: a focus stop of its own after the chip (its InkWell is one, C:1291-1297),
 // for the keyboard and not for a click, as the chip; Space, Return and Enter click it, the
@@ -49,7 +52,7 @@ import Material3
 // with the tooltip of a disabled chip.
 //
 // Known deviations from the source: the focused state is the control's visualFocus, and
-// Return and Enter click without a press image, as with the chip (FilterChip.qml). For
+// Return and Enter click without a press image, as with the chip (RawChip.qml). For
 // assistive technology the button is as large as the strip it takes taps in, where the
 // source gives it a square of 48, 40 where the theme shrinks tap targets, changed by the
 // visual density, around the icon's middle (C:1276-1285, 2455-2462). The tooltip is around
@@ -61,6 +64,9 @@ T.AbstractButton {
     property string tooltip
     // The button's name for assistive technology
     property string name
+
+    // Whether the chip takes no tap itself (see above)
+    property bool alone: false
 
     // Whether a mouse is over the button
     readonly property bool mouseOver: sensor.hovered
@@ -77,12 +83,12 @@ T.AbstractButton {
     Accessible.role: Accessible.Button
     Accessible.name: control.name
 
-    // The keyboard gives the focus, a tap or a click does not (see FilterChip.qml)
+    // The keyboard gives the focus, a tap or a click does not (see RawChip.qml)
     focusPolicy: Qt.TabFocus
 
     onDownChanged: {
         if (control.down) {
-            if (inkPress.key)
+            if (inkPress.key || (control.alone && !(PointerWatch.finger && control.tooltip !== "")))
                 inkPress.down = true;
             else
                 pressTimeout.restart();

@@ -7,12 +7,12 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Stepper`, `Step`, `Card`, `Badge`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `FilterChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Stepper`, `Step`, `Card`, `Badge`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
-| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `ElevatedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" in [Material 3 Expressive](expressive.md), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
+| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `ElevatedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `Switch` and `SwitchListTile`, `FilterChip`, `ChoiceChip` and `InputChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" in [Material 3 Expressive](expressive.md), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
 | Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library; `MenuGroup`, a group of entries of a `Menu`, `MaterialButtonGroup` with the attached type `ButtonGroupItem`, `SplitButton`, `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`, `FloatingActionButtonMenu` with `FloatingActionButtonMenuItem` and `ToggleFloatingActionButton`, and `HorizontalFloatingToolbar` and `VerticalFloatingToolbar` with `FloatingToolbarFloatingActionButton` and `FloatingToolbarVerticalNestedScroll`, and `FlexibleBottomAppBar`, components of Material 3 Expressive, from Compose Material 3: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
@@ -371,7 +371,8 @@ Column {
   low for its lines, what reaches beyond the outline is cut there, as in the original. Not
   ported: the vertical direction, and the outline in two colors where only some segments
   are disabled.
-- **FilterChip:** the original's flat filter chip. `text` is its label and `checked` the
+- **FilterChip:** the original's filter chip, and with `elevated: true` its
+  `FilterChip.elevated`. `text` is its label and `checked` the
   original's `selected`; it is `checkable` from the start, so a tap toggles it and
   `toggled()` tells of it, where the original only calls `onSelected` and leaves the change
   to the app. A selected chip shows a check mark before its label and grows by its room
@@ -381,9 +382,9 @@ Column {
   without `onSelected`. Several chips stand in a `Wrap` or a row of the app's. A chip that
   is given a size keeps the container it wants, in its middle, as the original's does, and
   only one that is given less has a smaller one, with its label cut. A selected chip has a
-  slight shadow while a pointer presses it, as the original's has. Not ported:
-  `FilterChip.elevated`, and the properties for other colors, shapes and paddings of the
-  label.
+  slight shadow while a pointer presses it, as the original's has; an elevated one has it
+  always while it is enabled, so an item that clips its children has to leave room for it.
+  Not ported: the properties for other colors, shapes and paddings of the label.
 
   With Material 3 Expressive (origin of the springs: Compose Material 3, `Chip.kt`) the room
   of the check mark or the avatar and the room of the delete icon open by the fast spatial
@@ -425,6 +426,49 @@ Column {
           deletable: true
           onDeleted: genres.remove(text)
       }
+  }
+  ```
+- **Chip, ActionChip, ChoiceChip, InputChip:** the original's other chips. They share the
+  sizes, the `avatar`, the delete button and the springs or drawers of their two rooms with
+  `FilterChip` above.
+  - `Chip` only shows something: it takes no tap, no focus and no key, shows no state, and a
+    press on it goes to what lies behind it. With `deletable: true` its delete button is the
+    one thing in it that works; the icon is "cancel", a cross in a disc. For assistive
+    technology it is a text.
+  - `ActionChip` does something: `clicked()` is the original's `onPressed`. With an icon as
+    `avatar` it is Material 3's assist chip, without one its suggestion chip.
+    `elevated: true` is `ActionChip.elevated`.
+  - `ChoiceChip` is one choice of a set, and looks as a `FilterChip`. A tap toggles `checked`;
+    that only one of the set is chosen is the app's, with a `ButtonGroup` for example.
+    `elevated: true` is `ChoiceChip.elevated`.
+  - `InputChip` stands for something the person put in. A tap is `clicked()`; with
+    `checkable: true` it toggles `checked` (the original's `onSelected` in the place of
+    `onPressed`). `interactive: false` is a chip with neither: it takes no tap, keeps its
+    colors while it is `deletable`, and looks disabled otherwise. Its `tooltip` shows while it
+    is disabled too, as the original's does.
+
+  What a type does not have in the original (`checkable`, `checked`, `showCheckmark` and
+  `deletable` of an `ActionChip`, `deletable` of a `ChoiceChip`, `checkable`, `checked`,
+  `showCheckmark` and `tooltip` of a `Chip`) is there as a property of what the five are made
+  of and is not meant for it.
+
+  With Material 3 Expressive `ChoiceChip` and `InputChip` move as `FilterChip` does, the
+  counterparts of Compose's filter and input chip. `ActionChip`, Compose's assist and
+  suggestion chip, and `Chip`, which Compose does not have, are the same in both levels.
+
+  ```qml
+  ActionChip {
+      text: qsTr("Play all")
+      avatar: Icon {
+          name: "play_arrow"
+      }
+      onClicked: player.playAll()
+  }
+
+  InputChip {
+      text: qsTr("Ada")
+      deletable: true
+      onDeleted: people.remove(text)
   }
   ```
 - `Divider`, `ListTile` and `LinearProgressIndicator` have no width of their own; give
@@ -1387,7 +1431,8 @@ Column {
   is the target's `Accessible.description` unless `excludeFromSemantics`. Qt's attached
   `ToolTip` is not styled and stays Qt's. `IconButton`, `FloatingActionButton`,
   `PopupMenuButton` ("Show menu"
-  by default), `BackButton` ("Back"), `CloseButton` ("Close"), `ButtonSegment`, `FilterChip` and
+  by default), `BackButton` ("Back"), `CloseButton` ("Close"), `ButtonSegment`, `FilterChip`,
+  `ActionChip`, `ChoiceChip`, `InputChip` and
   `NavigationDestination` (its label by default, 42 above it) have a `tooltip` property that
   shows one. With
   `Theme.Material3Expressive` it fades by a spring: see "Tooltip with Material 3 Expressive"
@@ -1400,10 +1445,12 @@ Column {
   checkable `IconButton` is a button that is selected while checked, a segment of a
   `SegmentedButton` a button that is selected while its segment is (and, except on iOS,
   checked, since Qt tells the other platforms only that), named by its label or, without
-  one, its `tooltip`, a `FilterChip` a button that is selected while it is `checked`, told
+  one, its `tooltip`, a `FilterChip`, a `ChoiceChip` and an `InputChip` a button that is
+  selected while it is `checked`, told
   in the same way, with its `tooltip` as description, or as name while it has no text (the
   delete button of a chip that can be deleted is a button of its own inside it, named by
-  `deleteButtonTooltipMessage`, or "Delete" where that is empty), a
+  `deleteButtonTooltipMessage`, or "Delete" where that is empty), an `ActionChip` a plain
+  button, a `Chip` and an `InputChip` that is not `interactive` a text, a
   `TabButton` and a
   `NavigationDestination` the role of a tab that is selected in the same way and can be
   pressed, with "Tab 1 of 3" as the description, a `RadioButton` and a `RadioListTile`

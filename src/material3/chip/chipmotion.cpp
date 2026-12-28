@@ -18,6 +18,7 @@
 #include "spring/springs.h"
 
 #include <algorithm>
+#include <optional>
 
 namespace Material3 {
 
@@ -117,7 +118,8 @@ void ChipMotion::componentComplete()
 
 bool ChipMotion::prepareSprings(Theme::MotionScheme *scheme)
 {
-    const std::optional<Theme::MotionScheme> asked = Springs::expressiveScheme(this);
+    const std::optional<Theme::MotionScheme> asked =
+            m_selectable ? Springs::expressiveScheme(this) : std::nullopt;
     if (!asked) {
         // A way that began with springs ends with them, under the scheme they began with:
         // the level of Material 3 takes the chip at rest
@@ -151,6 +153,15 @@ void ChipMotion::changeInput()
         emit changed();
     }
     emit inputsChanged();
+}
+
+// Asked at the next way, as the level of the theme is
+void ChipMotion::setSelectable(bool selectable)
+{
+    if (m_selectable == selectable)
+        return;
+    m_selectable = selectable;
+    changeInput();
 }
 
 // didUpdateWidget (chip.dart:1210-1228)

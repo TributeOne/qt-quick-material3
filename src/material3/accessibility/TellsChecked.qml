@@ -3,7 +3,8 @@
 import QtQuick
 
 // How a button that is selected or not tells assistive technology so, and nothing an app
-// uses: the rule of SegmentedButtonSegment, TabButton, NavigationDestination and FilterChip,
+// uses: the rule of SegmentedButtonSegment, TabButton, NavigationDestination and of the chips
+// that can be selected (chip/RawChip.qml),
 // which the source gives the role of a button or a tab with the state selected, and of a
 // FilledButton, an OutlinedButton or an ElevatedButton of Material 3 Expressive that is checkable
 // (buttons/ButtonToggle.qml, which writes what the bindings below bind, since such a button

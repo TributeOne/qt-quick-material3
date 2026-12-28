@@ -101,6 +101,9 @@ static const std::pair<const char *, const char *> controls[] = {
     { "SegmentedButton", "SegmentedButton { selected: [0]\n"
                          "ButtonSegment { label: \"One\" }\n"
                          "ButtonSegment { label: \"Two\" } }" },
+    { "ActionChip", "ActionChip { text: \"Text\" }" },
+    { "ChoiceChip", "ChoiceChip { text: \"Text\" }" },
+    { "InputChip", "InputChip { text: \"Text\" }" },
 };
 
 void tst_ShortTap::rippleRunsOut_data()

@@ -10,6 +10,7 @@ import 'scenes/bottom_app_bar.dart';
 import 'scenes/bottom_sheet.dart';
 import 'scenes/card.dart';
 import 'scenes/checkbox.dart';
+import 'scenes/chips.dart';
 import 'scenes/color_roles.dart';
 import 'scenes/divider.dart';
 import 'scenes/elevated_button.dart';
@@ -66,6 +67,10 @@ final List<Scene> allScenes = <Scene>[
   ...floatingActionButtonScenes,
   ...segmentedButtonScenes,
   ...filterChipScenes,
+  ...chipScenes,
+  ...actionChipScenes,
+  ...choiceChipScenes,
+  ...inputChipScenes,
   ...listTileScenes,
   ...expansionTileScenes,
   ...stepperScenes,

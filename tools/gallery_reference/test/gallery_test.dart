@@ -389,6 +389,48 @@ void main() {
     });
 
     testWidgets(
+      'Chips: a tap counts, one is chosen, a deleted chip comes back',
+      (tester) async {
+        await pumpPage(tester, 'Chips');
+        expect(find.byType(Chip), findsNWidgets(5));
+        expect(find.byType(ActionChip), findsNWidgets(5));
+        expect(find.byType(ChoiceChip), findsNWidgets(7));
+        expect(find.byType(InputChip), findsNWidgets(4));
+
+        await tester.tap(find.text('Play all'));
+        await tester.tap(find.text('Shuffle'));
+        await tester.pumpAndSettle();
+        expect(find.text('Taps: 1'), findsOneWidget);
+
+        await tester.tap(find.text('Month').first);
+        await tester.pumpAndSettle();
+        expect(find.text('Chosen: Month'), findsOneWidget);
+
+        // a Chip does nothing when it is tapped; its delete icon is Icons.cancel
+        await tester.tap(find.text('Rock'));
+        await tester.pumpAndSettle();
+        expect(find.text('Rock'), findsOneWidget);
+        await tester.tap(find.byIcon(Icons.cancel).at(1));
+        await tester.pumpAndSettle();
+        expect(find.text('Rock'), findsNothing);
+        await tester.tap(find.text('Bring back the genres'));
+        await tester.pumpAndSettle();
+        expect(find.text('Rock'), findsOneWidget);
+
+        await tester.tap(find.text('Grace'));
+        await tester.tap(find.byIcon(Icons.clear).first);
+        await tester.pumpAndSettle();
+        expect(find.text('Ada'), findsNothing);
+        expect(
+          tester
+              .widget<InputChip>(find.widgetWithText(InputChip, 'Grace'))
+              .selected,
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
       'Filter Chip: a tap selects a chip, a disabled one takes none',
       (tester) async {
         await pumpPage(tester, 'Filter Chip');

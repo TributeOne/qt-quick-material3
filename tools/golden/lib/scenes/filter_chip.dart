@@ -1,4 +1,4 @@
-// FilterChip, the flat one, centered. `container` is the chip's Material
+// FilterChip, centered. `container` is the chip's Material
 // (lib/src/chip.dart:1385), `label` the line of its label, `tap_target` the
 // outer box of the chip with the padding of the tap target (chip.dart:
 // 1468-1483), `avatar` the glyph of the avatar's icon and `checkmark` the
@@ -27,6 +27,11 @@
 // (pressDelay). It has no tooltip there (an empty message, lib/src/
 // tooltip.dart:545-547): the "Delete" of the default would lie over the
 // picture of the hovered state.
+//
+// `elevated` is FilterChip.elevated, not selected (`enabled`), selected and
+// disabled.
+//
+// The parts are those of every chip; the other four are in chips.dart.
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,8 +39,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../scene.dart';
 
-const String _label = 'Albums';
-const List<String> _states = <String>[
+const String chipLabel = 'Albums';
+const List<String> chipStates = <String>[
   'enabled',
   'hovered',
   'focused',
@@ -67,7 +72,7 @@ final Finder _avatarSlot = inside(_chip, find.byType(AnimatedSwitcher)).first;
   );
 }
 
-final Part _checkmark = Part.computed(
+final Part chipCheckmark = Part.computed(
   'checkmark',
   PartKind.surface,
   _avatarSlot,
@@ -75,24 +80,25 @@ final Part _checkmark = Part.computed(
 );
 
 // The delete icon of a chip that can be deleted (filter_chip.dart:261)
-final Finder _deleteIcon = inside(_chip, find.byIcon(Icons.clear));
+Finder chipDeleteIcon(IconData glyph) => inside(_chip, find.byIcon(glyph));
 
 // The InkWell around it, which has the focus of the delete button
 // (chip.dart:1291-1297)
-final Finder _deleteButton = find
-    .ancestor(of: _deleteIcon, matching: find.byType(InkWell))
+Finder chipDeleteButton(IconData glyph) => find
+    .ancestor(of: chipDeleteIcon(glyph), matching: find.byType(InkWell))
     .first;
 
-List<Part> _parts({
+List<Part> chipParts({
   Part? checkmark,
   bool avatar = false,
   bool deleteIcon = false,
+  IconData deleteGlyph = Icons.clear,
 }) => <Part>[
   Part.surface('container', materialOf(_chip)),
-  Part.text('label', inside(_chip, find.text(_label))),
+  Part.text('label', inside(_chip, find.text(chipLabel))),
   if (avatar) Part.icon('avatar', inside(_chip, find.byIcon(Icons.album))),
   ?checkmark,
-  if (deleteIcon) Part.icon('delete_icon', _deleteIcon),
+  if (deleteIcon) Part.icon('delete_icon', chipDeleteIcon(deleteGlyph)),
   Part.tapTarget(),
 ];
 
@@ -105,7 +111,7 @@ Widget _filterChip({
   ValueChanged<bool>? onSelected,
 }) => FilterChip(
   key: targetKey,
-  label: const Text(_label),
+  label: const Text(chipLabel),
   avatar: avatar ? const Icon(Icons.album) : null,
   selected: selected,
   onSelected: enabled ? onSelected ?? (bool value) {} : null,
@@ -138,16 +144,16 @@ final List<Scene> filterChipScenes = <Scene>[
   Scene(
     id: 'filter_chip/label',
     size: const Size(160, 80),
-    states: _states,
-    parts: _parts(),
+    states: chipStates,
+    parts: chipParts(),
     builder: (SceneContext context) =>
         _filterChip(selected: false, enabled: !context.disabled),
   ),
   Scene(
     id: 'filter_chip/selected',
     size: const Size(160, 80),
-    states: _states,
-    parts: _parts(checkmark: _checkmark),
+    states: chipStates,
+    parts: chipParts(checkmark: chipCheckmark),
     builder: (SceneContext context) =>
         _filterChip(selected: true, enabled: !context.disabled),
   ),
@@ -160,7 +166,7 @@ final List<Scene> filterChipScenes = <Scene>[
       'deselecting-0030',
     ],
     themes: const <String>['light'],
-    parts: _parts(checkmark: _checkmark),
+    parts: chipParts(checkmark: chipCheckmark),
     builder: (SceneContext context) =>
         _Selecting(selects: context.state.startsWith('selecting')),
   ),
@@ -168,9 +174,9 @@ final List<Scene> filterChipScenes = <Scene>[
     id: 'filter_chip/avatar',
     size: const Size(160, 80),
     states: const <String>['enabled', 'selected'],
-    parts: _parts(
+    parts: chipParts(
       avatar: true,
-      checkmark: _checkmark.only(const <String>{'selected'}),
+      checkmark: chipCheckmark.only(const <String>{'selected'}),
     ),
     builder: (SceneContext context) =>
         _filterChip(selected: context.selected, avatar: true),
@@ -179,7 +185,7 @@ final List<Scene> filterChipScenes = <Scene>[
     id: 'filter_chip/delete',
     size: const Size(160, 80),
     states: const <String>['enabled', 'disabled'],
-    parts: _parts(deleteIcon: true),
+    parts: chipParts(deleteIcon: true),
     builder: (SceneContext context) => _filterChip(
       selected: false,
       enabled: !context.disabled,
@@ -190,13 +196,25 @@ final List<Scene> filterChipScenes = <Scene>[
     id: 'filter_chip/delete_button',
     size: const Size(160, 80),
     states: const <String>['hovered', 'focused', 'pressed-0150'],
-    parts: _parts(deleteIcon: true),
-    target: _deleteIcon,
-    focusTarget: _deleteButton,
+    parts: chipParts(deleteIcon: true),
+    target: chipDeleteIcon(Icons.clear),
+    focusTarget: chipDeleteButton(Icons.clear),
     // The tap of the delete button competes with the chip's (framework:
     // gestures/tap.dart:212, gestures/constants.dart:14)
     pressDelay: kPressTimeout,
     builder: (SceneContext context) =>
         _filterChip(selected: false, deletable: true, deleteTooltip: ''),
+  ),
+  Scene(
+    id: 'filter_chip/elevated',
+    size: const Size(160, 80),
+    states: const <String>['enabled', 'selected', 'disabled'],
+    parts: chipParts(checkmark: chipCheckmark.only(const <String>{'selected'})),
+    builder: (SceneContext context) => FilterChip.elevated(
+      key: targetKey,
+      label: const Text(chipLabel),
+      selected: context.selected,
+      onSelected: context.disabled ? null : (bool value) {},
+    ),
   ),
 ];

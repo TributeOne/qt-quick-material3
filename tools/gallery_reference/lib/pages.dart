@@ -18,6 +18,7 @@ import 'pages/bottom_sheet_page.dart';
 import 'pages/buttons_page.dart';
 import 'pages/card_page.dart';
 import 'pages/checkbox_page.dart';
+import 'pages/chips_page.dart';
 import 'pages/color_scheme_page.dart';
 import 'pages/density_page.dart';
 import 'pages/dialog_page.dart';
@@ -86,6 +87,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Buttons', (_) => const ButtonsPage()),
   GalleryPage('Card', (_) => const CardPage()),
   GalleryPage('Checkbox', (_) => const CheckboxPage()),
+  GalleryPage('Chips', (_) => const ChipsPage()),
   GalleryPage('Color Scheme', (_) => const ColorSchemePage()),
   GalleryPage('Density', (_) => const DensityPage()),
   GalleryPage('Dialog', (_) => const DialogPage()),

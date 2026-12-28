@@ -84,6 +84,8 @@ carry a header saying so:
   (the last two with the framework)
 - `src/material3/badge/Badge.qml`
 - `src/material3/card/Card.qml`
+- `src/material3/circleavatar/CircleAvatar.qml` (with the framework),
+  `src/material3/circleavatar/CircleAvatarImages.qml` (from the framework)
 - `src/material3/chip/RawChip.qml`, `src/material3/chip/ChipDefaults.qml`,
   `src/material3/chip/Chip.qml`, `src/material3/chip/ActionChip.qml`,
   `src/material3/chip/ChoiceChip.qml`, `src/material3/chip/InputChip.qml`,

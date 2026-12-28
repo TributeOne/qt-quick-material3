@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "scene": "circle_avatar/images",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    260,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container_0": {
+      "kind": "surface",
+      "rect": [
+        12,
+        20,
+        40,
+        40
+      ]
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        20.842,
+        28,
+        22.316,
+        24
+      ],
+      "baseline": 45.469
+    },
+    "container_1": {
+      "kind": "surface",
+      "rect": [
+        68,
+        20,
+        40,
+        40
+      ]
+    },
+    "label_1": {
+      "kind": "text",
+      "rect": [
+        76.842,
+        28,
+        22.316,
+        24
+      ],
+      "baseline": 45.469
+    },
+    "container_2": {
+      "kind": "surface",
+      "rect": [
+        124,
+        20,
+        60,
+        40
+      ]
+    },
+    "container_3": {
+      "kind": "surface",
+      "rect": [
+        200,
+        16,
+        48,
+        48
+      ]
+    }
+  }
+}

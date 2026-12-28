@@ -3725,6 +3725,122 @@
       ]
     },
     {
+      "id": "circle_avatar/text",
+      "size": [
+        240,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "circle_avatar/colors",
+      "size": [
+        200,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "circle_avatar/images",
+      "size": [
+        260,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "circle_avatar/list_tile",
+      "size": [
+        240,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "circle_avatar/chip",
+      "size": [
+        160,
+        80
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "circle_avatar/change",
+      "size": [
+        120,
+        80
+      ],
+      "states": [
+        "changing-0100"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
       "id": "divider/horizontal",
       "size": [
         240,

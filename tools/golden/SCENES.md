@@ -934,6 +934,25 @@ badge, as large as its child), `container_<n>` (the dot or the stadium), `label_
   size, so "999+" grows to the right in both directions; the offset (4, -4), from right to left
   (-4, -4), and 8 more in y hold for a badge with a label only.
 
+## circle_avatar
+
+`CircleAvatar`. `text` (initials, an icon, the radius 28 and the radius 10; light and dark),
+`colors` (a background color, a foreground color and both; light and dark), `images` (a
+background image below the initials, a foreground image over both, a background image in a box of
+60 x 40, a high image with the radius 24; light and dark) and `change` (`changing-0100`: 100 ms
+into a change of the radius from 16 to 30 and of the color; light and dark); `macos`. `list_tile`
+(as `leading`) and `chip` (as the avatar of a `FilterChip`; light and dark; `ios` and `macos`).
+Parts `container_<n>` (the whole avatar), `label_<n>`, `icon_<n>`, `title`, `chip`, `label`.
+
+- Radius 20 (`circle_avatar.dart:184-205`), `primaryContainer` with `onPrimaryContainer`, each
+  also where only the other one is given (lines 211-218), `titleMedium` (line 214).
+- The line of 24 does not fit into the circle of 20: it is cut to 20 from its top on.
+- An image covers the whole box from its middle and is cut to the circle of the shorter side
+  (`painting/box_decoration.dart:548-551`); the ends in purple show in the box of 60 x 40 only
+  where the circle reaches them, which is nowhere.
+- `change`: 200 ms, linear, so half of both (line 239).
+- The slot of a chip's avatar makes it 20 (`chip.dart:1861-1863`).
+
 ## divider
 
 `horizontal` (light and dark), `indented` (indent 16, end indent 24),

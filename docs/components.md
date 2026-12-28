@@ -7,7 +7,7 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Stepper`, `Step`, `Card`, `Badge`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `Stepper`, `Step`, `Card`, `Badge`, `CircleAvatar`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -778,6 +778,43 @@ Column {
           count: page.unread
 
           Item {}
+      }
+  }
+  ```
+
+- **CircleAvatar:** a circle that stands for a person: the initials (`text`), or an item in their
+  place (`child`), an `Icon` for example, on `backgroundColor`, in `foregroundColor`.
+  `foregroundImage` lies over it and `backgroundImage` below the text, each the URL of anything
+  that Qt Quick's `Image` loads, a relative one from the document the avatar is in, cut to the
+  circle and turned as the file says; until an image has loaded, and where it does not
+  (`foregroundImageError()`, `backgroundImageError()`), what lies below it shows. It is 40 large;
+  `radius` sets another size, `minRadius` and `maxRadius` its limits, and a width and a height
+  that are set win. An image is decoded at its full size, as in the original, and there is no
+  counterpart to its `ResizeImage`: give small pictures, not photos as the camera made them. A
+  `Label` given as the item keeps its own font and color, so initials go into `text`. The text
+  keeps its size at every `Theme.textScale`. Another radius, background color or image comes in
+  200 ms. It takes no press, and an image means nothing to assistive technology: say who it is in
+  the name of what the avatar stands in. As the `leading` of a `ListTile` it has its own size; in
+  a chip it is given the size of the chip's slot:
+
+  ```qml
+  ListTile {
+      width: parent.width
+      title: qsTr("Ada")
+
+      leading: CircleAvatar {
+          text: qsTr("A")
+          foregroundImage: page.pictureUrl
+      }
+  }
+
+  FilterChip {
+      text: qsTr("Ada")
+
+      avatar: CircleAvatar {
+          width: parent?.width ?? 0
+          height: width
+          text: qsTr("A")
       }
   }
   ```

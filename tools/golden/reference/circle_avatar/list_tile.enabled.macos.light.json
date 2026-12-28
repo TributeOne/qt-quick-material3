@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "scene": "circle_avatar/list_tile",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    240,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container_0": {
+      "kind": "surface",
+      "rect": [
+        16,
+        20,
+        40,
+        40
+      ]
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        30.601,
+        28,
+        10.798,
+        24
+      ],
+      "baseline": 45.469
+    },
+    "title": {
+      "kind": "text",
+      "rect": [
+        68,
+        28,
+        148,
+        24
+      ],
+      "baseline": 45.469
+    }
+  }
+}

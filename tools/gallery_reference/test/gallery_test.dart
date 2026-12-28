@@ -337,6 +337,25 @@ void main() {
       expect(find.text('new'), findsOneWidget);
     });
 
+    testWidgets('Circle Avatar: a button changes them, the places take a tap', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Circle Avatar');
+      expect(find.byType(CircleAvatar), findsNWidgets(14));
+      final Finder changing = find.byType(CircleAvatar).at(9);
+      expect(tester.getSize(changing), const Size.square(40));
+      await tester.ensureVisible(find.text('Change'));
+      await tester.tap(find.text('Change'));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(changing), const Size.square(80));
+
+      final Finder tile = find.widgetWithText(ListTile, 'Ada');
+      await tester.ensureVisible(tile);
+      await tester.tap(tile);
+      await tester.pump();
+      expect(find.text('Taps: 1'), findsOneWidget);
+    });
+
     testWidgets('Card: a tile in it takes a tap, the card none', (
       tester,
     ) async {

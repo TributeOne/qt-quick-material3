@@ -299,6 +299,7 @@ The existing parts:
 | `expansiontile` | The extra type `ExpansionTile`. Parts: `headerItem` (its `ListTile`, with the parts of one; `trailingItem` is the arrow), `bodyItem` (the box of the content, null while closed). Not for apps: `ExpansionFrame` (`expansionframe.h`), its size, its content and its motion, with the curves as functions |
 | `badge` | The extra type `Badge` on `Item`. Parts: `background` (the dot or the stadium), `labelItem`, both null while they are not drawn |
 | `card` | The extra type `Card` on `T.Pane`, in three kinds (`variant`). Parts: `background` (the surface, without the margin), `outlineItem` (the line of the outlined card, null for the others) |
+| `circleavatar` | The extra type `CircleAvatar` on `Item`. Parts: `background` (the circle), `labelItem` (null without a text), `backgroundImageItem` and `foregroundImageItem` (null without an image). Not for apps: `CircleAvatarImages`, an image cut to the circle and those it fades over |
 | `divider` | `Divider` and `VerticalDivider` |
 | `progress` | `LinearProgressIndicator` and `CircularProgressIndicator`, with what they paint as functions of time (`progressmotion.h`) |
 | `refreshindicator` | The extra type `RefreshIndicator`. Part: `indicatorItem` (the circle with its margin, null while there is none). Not for apps: `RefreshPull` (`refreshpull.h`), the states of a pull, on which it is built, `RefreshProgressIndicator`, the circle, and what that paints as functions (`refreshcircle.h`) |
@@ -451,10 +452,11 @@ The existing parts:
   `shadow/elevationshadow.qml` (shaders), `progress/progressanimation` (the edge of the arc
   drawn by Qt Quick Shapes), `icons/icon.qml` (the pixels of a mirrored glyph) and
   `textfield/textmagnifier.qml` (the lens). What they skip is tested in a window only.
-  Four tests read such pixels without a window and so run offscreen too:
+  Five tests read such pixels without a window and so run offscreen too:
   `checkbox/checkboxmarkpixels` and `chip/filterchipmarkpixels` (the check mark while it
   draws itself, device pixel ratio 3), `animatedicon/animatediconpixels` (its edges, and what
-  it covers on its way) and `fabmenu/fabmenuitempixels` (an item of a
+  it covers on its way), `circleavatar/circleavatarpixels` (an image cut to a circle, its edge
+  and its fade) and `fabmenu/fabmenuitempixels` (an item of a
   `FloatingActionButtonMenu` while it fades: one picture, at its width to the fraction of a
   pixel) never show their window, which Qt Quick then draws
   into a texture with the graphics card, and choose the platform offscreen themselves

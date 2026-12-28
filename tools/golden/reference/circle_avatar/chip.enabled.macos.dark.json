@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "scene": "circle_avatar/chip",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    160,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container_0": {
+      "kind": "surface",
+      "rect": [
+        49.453,
+        30,
+        20,
+        20
+      ]
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        54.054,
+        30,
+        10.798,
+        20
+      ],
+      "baseline": 47.469
+    },
+    "chip": {
+      "kind": "surface",
+      "rect": [
+        40.453,
+        23,
+        79.094,
+        34
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        77.453,
+        30,
+        25.094,
+        20
+      ],
+      "baseline": 44.795
+    }
+  }
+}

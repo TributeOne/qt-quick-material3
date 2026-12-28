@@ -298,6 +298,21 @@ Each is stated where the code is, with its sources; the file is named here.
   stadium, here nothing is clipped; it shows only where a badge without an item is given a size
   smaller than its label. An `alignment` that stays left or right in both layout directions
   cannot be given (`src/material3/badge/Badge.qml`).
+- **CircleAvatar:** a chip does not stretch its avatar to its slot as the original's does: the
+  avatar is bound to the size of the slot. In a `ListTile` a large one reaches out of the tile,
+  where the original limits its height: above the radius 28, or 24 where the density is that of
+  the desktops or the tile is `dense`, and 20 where both are. A child that is larger than the
+  avatar reaches out of it too, where the original makes it smaller, and any text given as the
+  child keeps its own font and color, where the original gives it `titleMedium` and the foreground
+  color. An image is named by a URL, and the signal for one that cannot be loaded does not say
+  why; it is decoded at its full size, as in the original, but nothing here does what an app
+  reaches there with a `ResizeImage`. An animated GIF or WebP shows its first picture. While a
+  translucent image fades over another one, a little more of the lower one is seen. An avatar in a
+  delegate that a view with `reuseItems` takes for another row fades from the picture and the
+  color of the row before. A radius that goes to or from a `maxRadius` without an end changes at
+  once. Qt Quick's software renderer draws no image of it, only what lies below
+  (`src/material3/circleavatar/CircleAvatar.qml`,
+  `src/material3/circleavatar/CircleAvatarImages.qml`).
 - **ExpansionTile:** `enabled: false` disables the content too, as Qt Quick's `enabled` does; the
   original's disables the header only. Whether the tile is open is told as text in the
   description, since Qt Quick's `Accessible` has no expanded state, and Android hears no text

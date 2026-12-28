@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "scene": "circle_avatar/change",
+  "state": "changing-0100",
+  "platform": "macos",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    120,
+    80
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container_0": {
+      "kind": "surface",
+      "rect": [
+        37,
+        17,
+        46,
+        46
+      ]
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        48.842,
+        28,
+        22.316,
+        24
+      ],
+      "baseline": 45.469
+    }
+  }
+}

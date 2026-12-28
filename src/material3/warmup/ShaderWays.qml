@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Shapes
 import Material3
 
 // What ShaderWarmup draws, not for apps: one item for each way of drawing that the style
@@ -73,6 +74,36 @@ Item {
             shown: true
             source: square
             backdrop: ways.Theme.colorScheme.surface
+        }
+
+        // a shape filled with a picture, as the image of a CircleAvatar. Of a layer, which is
+        // there with the first picture: an image is loaded beside the program.
+        Shape {
+            width: 16
+            height: 16
+            preferredRendererType: Shape.CurveRenderer
+
+            Rectangle {
+                id: filling
+
+                width: 16
+                height: 16
+                visible: false
+                color: ways.Theme.colorScheme.primary
+                layer.enabled: true
+            }
+
+            ShapePath {
+                fillItem: filling
+                strokeColor: "transparent"
+                strokeWidth: -1
+
+                PathRectangle {
+                    width: 16
+                    height: 16
+                    radius: 8
+                }
+            }
         }
 
         // Another size than its font's, as the label of a text field on its way: drawn by

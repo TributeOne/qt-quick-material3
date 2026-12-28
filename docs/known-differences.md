@@ -462,7 +462,15 @@ Each is stated where the code is, with its sources; the file is named here.
   `menu.currentIndex` is not updated when entries are inserted in front of the current
   one. No expanded state for the button. An entry's `background` and `contentItem` are null
   until its menu opens for the first time, as a tab's `background` is until its first hover,
-  focus or press: to have none, assign an empty `Item`, not null.
+  focus or press: to have none, assign an empty `Item`, not null. With
+  `Theme.Material3Expressive`: the menu closes when a checkable entry is chosen, where a Compose
+  app closes it itself; it scrolls when it does not fit, and of a group partly out of it the
+  part that is seen has the group's corners, while an entry that is cut there is cut straight:
+  the fill of a selected one reaches a little beyond the rounded corner of the surface; while it fades a selected entry shows a little of
+  what is below the menu, at most a quarter of the difference between the group's surface and
+  the page; a text that breaks into lines leaves what is at the end its room, where Compose's
+  text takes it; its place is the original's, not Compose's. A `Repeater` that makes items again
+  once a menu has been open puts them behind its first entry (Qt 6.11.3, in any menu).
 - **SnackBar:** it sits in the window's overlay, above other
   popups; the overflow rule uses the parent's width; no navigation bar or
   floating-button handling; its buttons are not in the window's Tab order (once focused,
@@ -589,16 +597,12 @@ Each is stated where the code is, with its sources; the file is named here.
   - `TabBar`: Compose's indicator does not follow the pages under a finger, and its tab row
     has no pages; a scroll that is begun anew on its way begins from rest, as in Compose,
     where the indicator keeps its velocity.
-  - `Menu`, `SnackBar`, `Tooltip`: not scaled (see above). Qt takes no opening of a menu
+  - `SnackBar`, `Tooltip`: not scaled (see above). `Menu`: Qt takes no opening of a menu
     while it closes (6.11.3), so only a `SnackBar` and a `Tooltip` turn round from closing.
-    The width and the height of a menu grow by the original's own functions of the time,
-    each over its own part of it (`popup_menu.dart:741-743, 768-770`): with unit =
-    1 / (entries + 1.5) the width over the time from 0 to unit and the height from 0 to
-    unit × entries, so a menu of n entries has its height when its time is n / (n + 1.5),
-    where Compose scales both alike up to the spring's rest. The original's closing over
-    the first two thirds of its time (`popup_menu.dart:45, 1000`) is that of Material 3
-    only. `closed()` comes when nothing of the menu is seen, which can be before Compose's
-    menu is gone. A `SnackBar`
+    A menu's `closed()` comes when nothing of it is seen, which can be before Compose's
+    menu is gone. The container of a selected entry goes to its color through sRGB, where
+    Compose goes through the Oklab color space, and its state layer has the color of the new
+    state at once. A `SnackBar`
     does not swing beyond its place, since its box is never higher than the bar.
   - `TextField`: a color that changes on its way goes on from the color shown and from rest,
     where Compose's keeps a velocity; Compose's label also changes its text style on the way,

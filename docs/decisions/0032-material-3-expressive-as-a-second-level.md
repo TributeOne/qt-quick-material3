@@ -68,6 +68,16 @@ Material 3 Expressive is part of the project, as a second level of every compone
      named in the file's header, in the README and in `THIRD_PARTY_NOTICES.md`. The pin, the
      form of the references and the notice enter with the first value taken from it.
   3. Nothing else. A third-party Flutter package is no origin, whatever it implements.
+
+  Added 2026-12-28: where Compose gives the Expressive form of a component to another function
+  than the plain one, the level alone still changes the component here. Compose's
+  `DropdownMenu` looks the same with every theme, and its Expressive menu is what an app builds
+  of `DropdownMenuPopup`, `DropdownMenuGroup` and the items made for them (`Menu.kt:208-307,
+  386-828`). With `Theme.Material3Expressive` the style's `Menu` has the form of the latter,
+  so the menus of an app change by the level alone, as its buttons do. What that form needs
+  and an app's menu does not say is the port's choice, written in `Menu.qml`: entries without
+  a `MenuGroup` are one group. The one new type, `MenuGroup`, works in both levels; with
+  `Theme.Material3` it is the entries of one menu with the source's divider between two groups.
 - **A part from Compose moves to the source** once the pin brings the source's own: the port
   from `material_ui` then replaces it, with the image comparison it makes possible.
 - **Motion.** The springs are the source's `Springs`, as the singleton `Springs`: two sets of

@@ -6,11 +6,11 @@
 // (https://github.com/flutter/flutter) were read at 3.41.7, not at the pinned 3.47.9.
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
 // BSD 3-Clause License, see THIRD_PARTY_NOTICES.md.
-// With Material 3 Expressive: which springs of the motion scheme open and close a menu, from
+// With Material 3 Expressive: the form of the menu and how it opens and closes, from
 // Material's library for Jetpack Compose, Compose Material 3 1.5.0
 // (https://developer.android.com/jetpack/androidx/releases/compose-material3,
-// commonMain/androidx/compose/material3/Menu.kt). Copyright 2022 The Android Open Source
-// Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt
+// commonMain/androidx/compose/material3/Menu.kt, MenuDefaults.kt). Copyright 2022 The Android
+// Open Source Project. Copyright 2025 The Android Open Source Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt
 // integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
 
 import QtQuick
@@ -80,26 +80,49 @@ import Material3
 // layout. The source decides it by the place of the button (popup_menu.dart:875-887):
 // something that opens the menu aligned with its own right edge sets growsFromRight.
 //
-// Material 3 Expressive (docs/decisions/0032). The source's menu has no form of that level.
-// Compose's is scaled from 0.8 to 1 by the fast spatial spring of the motion scheme and fades
-// by its fast effects spring (compose material3: Menu.kt:1829-1840, 2402-2405). Here, when the
-// menu's theme has that level at the moment it is opened or closed, with the numbers of
-// Springs for Theme.motionScheme:
-// - the time by which the source's surface grows and its entries come (motionTime) is the
-//   fast spatial spring's, from where it is to 1 or to 0, in the place of the progress over
-//   300 ms and its curves. What grows stays the source's, the surface from its corner and
-//   not a scaled picture. The time is kept between 0 and 1: the surface has no size beyond
-//   the menu's and none below nothing, so the expressive spring is not seen beyond its end.
-// - the opacity of the surface is the fast effects spring's, between 0 and 1, in the place of
-//   the first third of the time.
-// - a menu that is closed has no 100 ms in which nothing changes: they are the source's
-//   curve.
+// Material 3 Expressive (docs/decisions/0032). The source's menu has no form of that level;
+// Compose has one, its DropdownMenuPopup with the DropdownMenuGroup and the items made for it
+// (compose material3: Menu.kt:208-307, 386-828), beside its DropdownMenu, which looks the same
+// with every theme. Here the level alone gives every menu that form (a choice of the port's):
+// - The entries lie on the surfaces of their groups, 2 apart (MenuGroupSurface.qml,
+//   MenuGroupEdge.qml). A menu without a MenuGroup is one group; entries without a group beside
+//   groups are a group of their own (choices of the port's: Compose's items lie in a group). The
+//   title of the group the menu begins with lies above the first entry (MenuGroupTitle.qml) and
+//   is no entry; between two groups there is a separator of the menu's own (menugroups.h).
+// - Where the app gives the menu a contentItem of its own, the menu does not know where that has
+//   the entries: one surface with the corners 16 lies behind all of it, entries have their
+//   colors, a selected one its fill and its corners, and every other one the corners of one in
+//   the middle. Between two groups lies a line then, and the first title is not shown.
+// - A menu without an entry that is shown has a surface 16 high, as with Theme.Material3.
+// - The menu is as wide as its widest entry, 120 to 288, without the steps of 56
+//   (MenuMotion.expressiveWidth()). It has 2 above and below the entries of a group in the place
+//   of the 8 of the source's menu, and scrolls as that does, where Compose's popup does not.
+// - colors: Menu.Standard, the default, or Menu.Vibrant, for more emphasis (compose material3:
+//   MenuDefaults.kt:88-102), for all groups and entries of the menu. Nothing with
+//   Theme.Material3.
+// - The entries are those of MenuItem.qml.
+// - The place of the menu is the source's, as with Theme.Material3.
+// The surfaces are made when the menu first opens with that level; a menu of Material 3 has none.
+//
+// Its motion is taken at the moment the menu is opened or closed, with the numbers of Springs for
+// Theme.motionScheme:
+// - The whole menu is scaled from 0.8 to 1 and back by the fast spatial spring, beyond 1 too, and
+//   fades by the fast effects spring (compose material3: Menu.kt:1884-1908, 2402-2405). Nothing
+//   grows, no entry comes after another, and growsFromRight does nothing.
+// - What stays where it is while the menu is scaled follows from the box of parent, the item the
+//   menu belongs to: the middle of what the two have in common, or the edge that is nearer to
+//   it (MenuMotion.pivot()). A menu opened at a point of a large item is so scaled from the
+//   middle of itself, as in Compose.
 // - a menu closed while it opens goes on from what is shown: both springs turn round with
 //   the velocity they have. (Qt takes no opening of a menu while it closes, 6.11.3, with
 //   either level.)
 // - the time of a transition, which Qt wants when it begins, is the springs': opened() comes
-//   when both rest. closed() comes when the surface has no size and no opacity any more, if
-//   that is before the spatial spring rests: what it does around nothing nobody sees.
+//   when both rest, closed() when the menu has no opacity any more: what the scale does after
+//   that nobody sees.
+// While the menu fades its surfaces are one picture and its entries another, each with the
+// opacity of the menu: a selected entry then shows a little of what is below the menu through
+// both, at most a quarter of the difference between the surface and the page, for the tenth of a
+// second of the fade, where Compose fades one picture.
 // The springs are made when the menu first moves with that level (SpringParts); a menu of
 // Material 3 has none.
 //
@@ -157,6 +180,10 @@ import Material3
 //   "Dismiss menu" for the barrier (popup_menu.dart:1207-1216, 1231), are not added
 //   yet (docs/decisions/0018). The menu has the template's role, a popup menu, and no
 //   name.
+// - Not ported from Compose: its rules for the place of a menu beside its anchor and the 48 it
+//   keeps from the upper and the lower edge of the window, the sizes for a precise pointer
+//   (compose material3: PrecisionPointer.kt:33), the ring of a focus, which is not its default
+//   either (Ripple.kt:360), colors, shapes and paddings as arguments, colors for one group.
 // - Not ported: initialValue (popup_menu.dart:754-757, 1006-1012), constraints,
 //   clipBehavior, the display features of the position (popup_menu.dart:889-895), the
 //   scroll bar a desktop platform shows in a
@@ -164,9 +191,18 @@ import Material3
 //   arrow are the template's defaults and are not styled.
 //
 // For measuring and tests: background is the surface as it is at the moment (84 x 40
-// after 50 ms for three entries); the entries are itemAt(i), with their labelItem.
+// after 50 ms for three entries); the entries are itemAt(i), with their labelItem. With Material
+// 3 Expressive groupCount and groupItemAt(i) are the groups that are shown and their surfaces.
 T.Menu {
     id: control
+
+    // The colors of a menu with Material 3 Expressive (compose material3: MenuDefaults.kt:88-102)
+    enum Colors {
+        Standard,
+        Vibrant
+    }
+
+    property int colors: Menu.Standard
 
     // The upper right corner of the surface stays where it is while the menu opens, and
     // the surface grows to the left
@@ -195,10 +231,26 @@ T.Menu {
     property bool sprung: false
     property int springTime: 0
 
+    // Material 3 Expressive, the look: whether the menu's theme has that level, the surfaces of
+    // its groups (MenuSurfaces.qml) and the scale by which it opens and closes, null until the
+    // menu first opens with that level
+    readonly property bool expressive: control.Theme.styleVariant === Theme.Material3Expressive
+    property MenuSurfaces surfaces: null
+    property Scale scaling: null
+    // Whether the menu is complete and has told its entries of the level
+    property bool completed: false
+
+    // Not for apps: the list the entries ask about the menu, also where the app has a contentItem
+    // of its own
+    readonly property alias entryList: entries
+
+    // For measuring and tests: the groups that are shown; their surfaces are groupItemAt(i)
+    property int groupCount: 0
+
     // What is drawn follows from this (MenuMotion.time())
     readonly property real motionTime: control.sprung ? Math.max(0, Math.min(1, control.timeSpring.value)) : MenuMotion.time(control.openProgress, control.reverseCurve)
-    readonly property real widthFactor: MenuMotion.widthFactor(control.motionTime, entries.entryCount)
-    readonly property real heightFactor: MenuMotion.heightFactor(control.motionTime, entries.entryCount)
+    readonly property real widthFactor: control.sprung ? 1 : MenuMotion.widthFactor(control.motionTime, entries.entryCount)
+    readonly property real heightFactor: control.sprung ? 1 : MenuMotion.heightFactor(control.motionTime, entries.entryCount)
 
     // The height of the menu once it has opened: that of its entries, at most that of the
     // window less the margins, which the source takes as the largest size of its menu
@@ -209,6 +261,11 @@ T.Menu {
             return control.implicitHeight;
         const room = overlay.height - Math.max(0, control.topMargin) - Math.max(0, control.bottomMargin);
         return Math.min(control.implicitHeight, Math.max(0, room));
+    }
+
+    // The surface of a group, a part for measuring and tests; null with Theme.Material3
+    function groupItemAt(index: int): Item {
+        return control.surfaces?.visible ? control.surfaces.itemAt(index) : null;
     }
 
     // The menu is opened (to 1) or closed (to 0). With Material 3 Expressive the springs take
@@ -230,6 +287,7 @@ T.Menu {
         if (control.timeSpring === null) {
             control.timeSpring = SpringParts.motion.createObject(control) as SpringMotion;
             control.opacitySpring = SpringParts.motion.createObject(control) as SpringMotion;
+            control.makeScaling();
         }
         const time = control.timeSpring;
         const fade = control.opacitySpring;
@@ -248,10 +306,58 @@ T.Menu {
         let rest = Math.max(time.restTime(time.value, target, time.velocity), faded);
         // closed: over when nothing is seen any more (see above)
         if (target === 0)
-            rest = Math.min(rest, Math.max(time.passTime(time.value, 0, time.velocity), faded));
+            rest = faded;
         control.springTime = Math.max(1, rest);
         time.animateTo(target);
         fade.animateTo(target);
+    }
+
+    // The level is asked here, and not by a binding of each thing that differs: a menu of
+    // Material 3 has none of them
+    function takeLevel(): void {
+        if (entries.expressive === control.expressive)
+            return;
+        entries.vibrant = Qt.binding(() => control.colors === Menu.Vibrant);
+        entries.plain = control.contentItem !== entries;
+        entries.expressive = control.expressive;
+        if (control.visible)
+            control.makeSurfaces();
+    }
+
+    // What of the menu stays where it is while it is scaled, in shares of its size: by the box of
+    // the item it belongs to (compose material3: Menu.kt:2216-2242)
+    function pivot(): point {
+        const owner = control.parent as Item;
+        return MenuMotion.pivot(Qt.rect(0, 0, owner?.width ?? 0, owner?.height ?? 0), Qt.rect(control.x, control.y, control.width, control.height));
+    }
+
+    // Puts the scale of the time spring on the popup's own item, which holds the surfaces and the
+    // entries (compose material3: Menu.kt:1897-1908, 2402-2403)
+    function makeScaling(): void {
+        const item = control.contentItem.parent;
+        const scaling = MenuParts.scaling.createObject(control) as Scale;
+        const factor = () => control.sprung ? 0.8 + 0.2 * control.timeSpring.value : 1;
+        scaling.xScale = Qt.binding(factor);
+        scaling.yScale = Qt.binding(factor);
+        scaling.origin.x = Qt.binding(() => control.pivot().x * control.width);
+        scaling.origin.y = Qt.binding(() => control.pivot().y * control.height);
+        control.scaling = scaling;
+        item.transform = [scaling];
+    }
+
+    // The surfaces of the groups, behind the entries, unless the app has a background of its own
+    function makeSurfaces(): void {
+        if (control.surfaces !== null || !control.expressive || control.background !== ground)
+            return;
+        control.surfaces = MenuParts.surfaces.createObject(ground, {
+            entries: entries,
+            list: control.contentItem
+        }) as MenuSurfaces;
+        control.surfaces.anchors.fill = ground;
+        control.surfaces.visible = Qt.binding(() => control.expressive);
+        control.surfaces.vibrant = Qt.binding(() => control.colors === Menu.Vibrant);
+        control.groupCount = Qt.binding(() => control.surfaces.visible ? control.surfaces.count : 0);
+        control.surfaces.fading = Qt.binding(() => control.opacity < 1);
     }
 
     // The margin of an edge with an inset of the safe area; with margins below 0 the menu
@@ -265,7 +371,7 @@ T.Menu {
     // one, the list's with its margins; it does not read the paddings: the popup tells
     // verticalPadding changed whenever bottomPadding changes, which made a binding loop
     // of it (Qt 6.11.3, found by test).
-    implicitWidth: MenuMotion.width(entries.entryImplicitWidth) + leftPadding + rightPadding
+    implicitWidth: (control.expressive ? MenuMotion.expressiveWidth(entries.entryImplicitWidth) : MenuMotion.width(entries.entryImplicitWidth)) + leftPadding + rightPadding
     implicitHeight: implicitContentHeight
     // The surface of the moment (popup_menu.dart:770, 812), placed by Qt in every frame
     height: control.fullHeight * control.heightFactor
@@ -314,11 +420,13 @@ T.Menu {
         id: entries
 
         model: control.contentModel
-        time: control.motionTime
+        time: control.sprung ? 1 : control.motionTime
         closing: control.closing
     }
 
     background: Item {
+        id: ground
+
         // Not before the first step of the opening: Qt gives a popup that has closed the opacity
         // 1 (Qt 6.11.3: qquickpopup.cpp, finalizeExitTransition()), and a shadow without a size
         // is a faint dot
@@ -335,6 +443,7 @@ T.Menu {
             anchors.fill: parent
             anchors.margins: -8
             layer.enabled: control.opacity < 1
+            visible: !control.expressive
 
             ElevationShadow {
                 anchors.fill: parent
@@ -396,6 +505,10 @@ T.Menu {
 
     onAboutToShow: {
         control.closing = false;
+        entries.takeGroups(control);
+        entries.look();
+        control.makeSurfaces();
+        control.surfaces?.forgetHover();
         control.aim(1);
         // before the first picture, so that the menu has its width in it
         for (let i = 0; i < control.count; ++i)
@@ -405,8 +518,18 @@ T.Menu {
         control.closing = true;
         control.aim(0);
     }
+    onExpressiveChanged: {
+        if (control.completed)
+            control.takeLevel();
+    }
     onOpened: {
         control.closing = false;
+        // the transition may end a moment before the last step of the springs: an open menu has
+        // its size and its place to the last digit
+        if (control.sprung) {
+            control.timeSpring.value = 1;
+            control.opacitySpring.value = 1;
+        }
         // VoiceOver may have asked while the last entries were still invisible
         FadedIn.tell(control.contentItem);
     }
@@ -421,10 +544,17 @@ T.Menu {
         }
     }
 
+    Component.onCompleted: {
+        control.completed = true;
+        if (control.expressive)
+            control.takeLevel();
+        entries.takeGroups(control);
+    }
+
     // The current entry of a menu that scrolls is brought into view here; see
     // MenuEntries.qml for why the list does not follow currentIndex by a binding.
     onCurrentIndexChanged: {
         if (control.currentIndex >= 0)
-            entries.positionViewAtIndex(control.currentIndex, ListView.Contain);
+            entries.showEntry(control.currentIndex);
     }
 }

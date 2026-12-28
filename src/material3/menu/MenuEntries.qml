@@ -41,6 +41,20 @@ ListView {
     readonly property int entryCount: tracker.count
     readonly property real entryImplicitWidth: tracker.implicitWidth
 
+    // Material 3 Expressive: whether the menu has it and has the vibrant colors, which its
+    // entries ask here, and the groups of its entries (menuentrytracker.h)
+    property bool expressive: false
+    property bool vibrant: false
+    // Whether the menu has a contentItem of the app's own, and this list is only asked for what
+    // its entries are
+    property alias plain: tracker.plain
+    readonly property alias groupTops: tracker.groupTops
+    readonly property alias groupBottoms: tracker.groupBottoms
+    // The title of the group the menu begins with, which is no entry (menugroups.h): it lies
+    // above the first one, in the margin of the list. Null in a menu without a MenuGroup.
+    property MenuGroupTitle title: null
+    readonly property real titleRoom: root.title?.visible ? root.title.height : 0
+
     // The opacity of the entry that is the object index of the model: entry i of those
     // shown fades in over its own stretch of the time (MenuMotion.entryOpacity()).
     function entryOpacity(index: int): real {
@@ -48,12 +62,71 @@ ListView {
         return MenuMotion.entryOpacity(root.time, shown, tracker.count);
     }
 
+    // Puts the entries of the menu's MenuGroups among its own (menugroups.h)
+    function takeGroups(menu: QtObject): void {
+        if (!tracker.hasNewGroups(menu))
+            return;
+        tracker.takeGroups(menu, MenuParts.edge);
+        root.makeTitle();
+    }
+
+    // The menu is shown: what is hidden can be told now (menuentrytracker.h)
+    function look(): void {
+        if (root.expressive)
+            tracker.update();
+    }
+
+    function makeTitle(): void {
+        if (root.title !== null || !root.expressive || root.plain || !tracker.grouped)
+            return;
+        const title = MenuParts.title.createObject(root.contentItem) as MenuGroupTitle;
+        title.group = Qt.binding(() => tracker.leadingGroup);
+        title.vibrant = Qt.binding(() => root.vibrant);
+        title.visible = Qt.binding(() => root.expressive && title.implicitHeight > 0);
+        title.width = Qt.binding(() => root.width);
+        title.height = Qt.binding(() => title.implicitHeight);
+        title.y = Qt.binding(() => root.originY - title.height);
+        root.title = title;
+    }
+
+    // Brings an entry into view, with the title of its group where it is the first of it
+    function showEntry(index: int): void {
+        root.positionViewAtIndex(index, ListView.Contain);
+        if (!root.expressive)
+            return;
+        const lead = tracker.leadOf(index);
+        if (lead === 0) {
+            root.contentY = Math.min(root.contentY, root.originY - root.topMargin);
+        } else if (lead < index) {
+            root.positionViewAtIndex(lead, ListView.Contain);
+            root.positionViewAtIndex(index, ListView.Contain);
+        }
+    }
+
     // The padding above and below the entries scrolls with them: the source's
     // SingleChildScrollView puts it into its scrolled content (popup_menu.dart:784-787;
     // flutter 3.47.9: widgets/single_child_scroll_view.dart:250-252)
+    // With Material 3 Expressive it is that of a group (compose material3:
+    // MenuDefaults.kt:886-887; Menu.kt:2378-2379): written when the level is, so that a menu of
+    // Material 3 has no binding for it
     topMargin: 8 // popup_menu_defaults_m3.g.dart:46
     bottomMargin: 8 // popup_menu_defaults_m3.g.dart:46
-    implicitHeight: root.contentHeight + root.topMargin + root.bottomMargin
+    // A menu of Material 3 without an entry that is shown is these margins high; so is one of
+    // Material 3 Expressive, whose own are 4 together: an open menu is seen.
+    implicitHeight: root.expressive ? (tracker.groupTops.length > 0 ? tracker.length + root.topMargin + root.bottomMargin : 16) : root.contentHeight + root.topMargin + root.bottomMargin
+
+    onExpressiveChanged: {
+        tracker.expressive = root.expressive;
+        root.makeTitle();
+        root.topMargin = root.expressive ? Qt.binding(() => 2 + root.titleRoom) : 8;
+        root.bottomMargin = root.expressive ? 2 : 8;
+    }
+
+    // A list that does not scroll stays at its beginning
+    onTopMarginChanged: {
+        if (root.expressive && !root.interactive)
+            root.contentY = root.originY - root.topMargin;
+    }
 
     // Scrolling only when the entries do not fit (the source's SingleChildScrollView)
     interactive: root.implicitHeight > root.height

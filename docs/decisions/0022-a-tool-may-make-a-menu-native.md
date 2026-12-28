@@ -43,4 +43,9 @@ when using native menus", Qt 6.11.3):
   platforms: `popup()` returns only after the menu has closed.
 - The tests and the image comparison capture the window; a native menu is not in the
   picture and is not tested by this project.
+- Added 2026-12-28: every separator of the menu is shown, and every entry, whatever its
+  `visible` says, and an item that is neither a `MenuItem` nor a `MenuSeparator` is not (found
+  by test with Qt 6.11.3, `tests/auto/menu/tst_menunative.cpp`). So a menu with `MenuGroup`s
+  has a separator of its own between two groups that have entries and none elsewhere; the
+  titles of the groups are not shown.
 - A sub-menu follows its root menu: a native root menu shows its sub-menus natively.

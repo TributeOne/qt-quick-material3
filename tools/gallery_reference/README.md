@@ -100,6 +100,10 @@ is enough to check that it builds: `flutter build ios --release --no-codesign`.
   Dart `SectionTitle` or `PageText` stands for a QML `PageText`. A text the QML page shows
   in another component (Divider's `RowText`) is not compared, and the Dart page shows it
   in a widget of its own too.
+- The Menu page ends with parts that this page does not have: groups, icons, selected entries
+  and the vibrant colors of a menu with Material 3 Expressive, which the original's menu has
+  not (Compose Material 3, decision 0032). Their texts are `ExpressiveText`s in QML, which are
+  not compared.
 - Pages without a fixed `PageText` or heading are checked for their title and file only:
   Density and Typography (their headings are `Label`s), List Tile, Elevation and Shapes
   (no headings).

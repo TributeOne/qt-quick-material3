@@ -70,7 +70,8 @@ import Material3
 // indicator, where the origin's has no height then. The indicator is no wider than what is
 // left for it (ButtonGroup.kt:711-713), so it ends with the group; the origin counts its full
 // width for the row all the same and moves the whole row by half of what that is too much.
-// An entry of the menu has no icon, which the style's MenuItem does not have. Not ported:
+// An entry of the menu has the icon of its button with Theme.Material3Expressive only, as the
+// style's MenuItem has icons with that level alone. Not ported:
 // horizontalArrangement but for its spacing, a menu entry of an app's own for a child
 // (customItem's menuContent), an overflow indicator of an app's own.
 ButtonGroupLayout {
@@ -163,6 +164,8 @@ ButtonGroupLayout {
 
             // a button that is gone leaves an empty entry until the menu opens again
             text: root.nameOf(entry.button)
+            // drawn with Material 3 Expressive only (MenuItem.qml)
+            icon.name: entry.button?.icon.name ?? ""
             enabled: entry.button !== null && entry.button.enabled
             onTriggered: {
                 if (entry.button !== null)

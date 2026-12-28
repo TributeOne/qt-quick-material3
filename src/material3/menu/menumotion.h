@@ -6,14 +6,21 @@
 // https://github.com/flutter/flutter, animation/curves.dart; the pinned 3.47.9 was not
 // at hand).
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
-// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are
-// part of this project (BSD-3-Clause, see LICENSE).
+// BSD 3-Clause License, see THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: the width of a menu and the point it is scaled from, from
+// Material's library for Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/Menu.kt). Copyright 2022 The Android Open Source
+// Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt
+// integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
 
 #pragma once
 
 #include <QtQml/qqmlregistration.h>
 #include <QtGui/QFont>
 #include <QtCore/QObject>
+#include <QtCore/QPointF>
+#include <QtCore/QRectF>
 
 namespace Material3 {
 
@@ -82,6 +89,17 @@ public:
     // rendering/proxy_box.dart:664-670), and no less than the smallest and no more than
     // the largest width (popup_menu.dart:772-775).
     Q_INVOKABLE static qreal width(qreal entryWidth);
+
+    // With Material 3 Expressive a menu is as wide as its widest entry asks, without steps, and
+    // the container of an entry is between 112 and 280 wide, with 4 on either side (compose
+    // material3: Menu.kt:1897, 2057-2061, 2381, 2388-2391).
+    Q_INVOKABLE static qreal expressiveWidth(qreal entryWidth);
+
+    // The point of a menu that stays where it is while the menu is scaled, as shares of its
+    // width and its height: the middle of what an anchor and the menu have in common, and the
+    // edge that is nearer to the anchor where they have nothing in common (compose material3:
+    // Menu.kt:2216-2242). Both boxes in the coordinates of one item.
+    Q_INVOKABLE static QPointF pivot(const QRectF &anchor, const QRectF &menu);
 
     // The implicit width of a Text with this text and font, without a Text: so a menu has its
     // width before it has ever been open, when its entries have no labels yet. An app places

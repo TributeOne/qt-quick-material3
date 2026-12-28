@@ -72,6 +72,11 @@ specification's measurements are the only numbers there are.
   children is `ButtonGroupItem`, as the origin calls a child of its group
   (`ButtonGroup.kt:1061`) and as `TabPage` is the attached type of the pages of a
   `TabBarView`.
+
+  Added 2026-12-28: a part of a component that stands for a control of Qt is named like that
+  control's parts. The group of entries of Compose's menu, `DropdownMenuGroup`, is `MenuGroup`:
+  the style's `Menu` and `MenuItem` are its `DropdownMenu` and `DropdownMenuItem`, and Qt Quick
+  Controls has no type of the name.
 - **Source references.**
   - A value of the Android library is written with the library's short name and the path
     below its root: `mdc-android: lib/java/com/google/android/material/listitem/ListItemLayout.java:212`,

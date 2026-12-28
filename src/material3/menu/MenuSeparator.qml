@@ -2,8 +2,13 @@
 // Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its PopupMenuDivider (popup_menu.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
-// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
-// (BSD-3-Clause, see LICENSE).
+// THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive: the room around the line, from Material's library for Jetpack
+// Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3,
+// commonMain/androidx/compose/material3/MenuDefaults.kt). Copyright 2025 The Android Open Source
+// Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt
+// integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
 
 import QtQuick
 import QtQuick.Templates as T
@@ -19,6 +24,10 @@ import Material3
 // example, it is a plain line with the opacity 1; it has no width of its own, so give it
 // one (Layout.fillWidth).
 //
+// With Theme.Material3Expressive the line has 12 at its sides and 2 above and below, as in the
+// groups of Compose's menu (compose material3: MenuDefaults.kt:179-180, and its use in the
+// library's sample). It stays a line in its group: two groups are made with MenuGroup.
+//
 // Not ported: the arguments thickness, indent, endIndent, radius and color of the source's
 // PopupMenuDivider (popup_menu.dart:122-160). An app that needs them replaces contentItem
 // with a Divider of its own.
@@ -28,6 +37,7 @@ T.MenuSeparator {
     id: control
 
     readonly property Item dividerItem: divider.lineItem
+    readonly property bool expressive: control.Theme.styleVariant === Theme.Material3Expressive
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
@@ -38,6 +48,11 @@ T.MenuSeparator {
     contentItem: Divider {
         id: divider
 
-        implicitHeight: 16 // _kMenuDividerHeight, popup_menu.dart:46
+        // _kMenuDividerHeight, popup_menu.dart:46; with Material 3 Expressive the padding of 2
+        // above and below the line and 12 at its sides (compose material3:
+        // MenuDefaults.kt:179-180)
+        implicitHeight: control.expressive ? 5 : 16
+        indent: control.expressive ? 12 : 0
+        endIndent: control.expressive ? 12 : 0
     }
 }

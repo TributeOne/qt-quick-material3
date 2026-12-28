@@ -7,12 +7,15 @@
 
 #include "menumotion.h"
 
+#include <QtGui/QGuiApplication>
 #include <QtGui/QTextLayout>
 #include <QtGui/QTextOption>
 
+#include <QtCore/QList>
 #include <QtCore/QtGlobal>
 
 #include <cmath>
+#include <utility>
 
 namespace Material3 {
 
@@ -79,12 +82,30 @@ qreal MenuMotion::width(qreal entryWidth)
     return qBound(minWidth, stepped, maxWidth); // popup_menu.dart:772-775
 }
 
+qreal MenuMotion::expressiveWidth(qreal entryWidth)
+{
+    return qBound(112.0 + 2.0 * 4.0, entryWidth, 280.0 + 2.0 * 4.0);
+}
+
+QPointF MenuMotion::pivot(const QRectF &anchor, const QRectF &menu)
+{
+    const auto along = [](qreal anchorBegin, qreal anchorEnd, qreal begin, qreal end) {
+        if (begin >= anchorEnd)
+            return 0.0;
+        if (end <= anchorBegin)
+            return 1.0;
+        if (end == begin)
+            return 0.0;
+        return ((qMax(anchorBegin, begin) + qMin(anchorEnd, end)) / 2.0 - begin) / (end - begin);
+    };
+    return QPointF(along(anchor.left(), anchor.right(), menu.left(), menu.right()),
+                   along(anchor.top(), anchor.bottom(), menu.top(), menu.bottom()));
+}
+
 // As Qt's Text does it (Qt 6.11.3: qquicktext.cpp, setupTextLayout()): the widest line, each
 // laid out without a limit, by the font's own metrics
-qreal MenuMotion::textWidth(const QString &text, const QFont &font)
+static qreal measuredWidth(const QString &text, const QFont &font)
 {
-    if (text.isEmpty())
-        return 0.0;
     QString lines = text;
     lines.replace(QLatin1Char('\n'), QChar::LineSeparator);
     QTextLayout layout(lines, font);
@@ -99,6 +120,43 @@ qreal MenuMotion::textWidth(const QString &text, const QFont &font)
         width = qMax(width, line.naturalTextWidth());
     }
     layout.endLayout();
+    return width;
+}
+
+// An entry asks for its width again whenever a padding, a font or its icon changes, several
+// times while it is made, and most of the times for the same text: the last few are kept. A
+// font that is loaded or goes may be what a family of the same name means from then on.
+qreal MenuMotion::textWidth(const QString &text, const QFont &font)
+{
+    if (text.isEmpty())
+        return 0.0;
+    struct Measured
+    {
+        QString text;
+        QFont font;
+        qreal width = 0.0;
+    };
+    static QList<Measured> last;
+    static qsizetype oldest = 0;
+    static const bool watched = qGuiApp
+            && QObject::connect(qGuiApp, &QGuiApplication::fontDatabaseChanged, qGuiApp, [] {
+                   last.clear();
+                   oldest = 0;
+               });
+    if (!watched)
+        return measuredWidth(text, font);
+    for (const Measured &measured : std::as_const(last)) {
+        if (measured.text == text && measured.font == font)
+            return measured.width;
+    }
+    constexpr qsizetype kept = 8;
+    const qreal width = measuredWidth(text, font);
+    if (last.size() < kept) {
+        last.append(Measured { text, font, width });
+    } else {
+        last[oldest] = Measured { text, font, width };
+        oldest = (oldest + 1) % kept;
+    }
     return width;
 }
 

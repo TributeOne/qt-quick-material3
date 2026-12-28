@@ -33,9 +33,8 @@ origin, and what is open is in the table
   the hint of `SearchBar`, `SegmentedButton` and the text colors of `ListTile` move so;
   each says in its entry "… with Material 3 Expressive" under
   [Components](components.md#components) what its springs are. Where Compose's
-  component is built otherwise than the original's (it scales a menu, a snack bar and a
-  tooltip, where the original's menu grows from a corner, its snack bar rises and its
-  tooltip only fades), the spring takes the original's number that does the same work, and
+  component is built otherwise than the original's (it scales a snack bar and a
+  tooltip, where the original's snack bar rises and its tooltip only fades), the spring takes the original's number that does the same work, and
   what Compose moves that the original's component does not have is not ported; each entry
   says which. A component that Material 3 Expressive brought and that has no form without a
   spring, `MaterialButtonGroup`, `SplitButton`, `FloatingActionButtonMenu` with its button or
@@ -58,7 +57,8 @@ origin, and what is open is in the table
   object of a switch, a chip, a destination, a check box, a radio button (with the value
   before the last change beside it) and a tab bar, and a spring that stays empty in the
   scroller of a tab bar that scrolls; some state in a `BottomSheet`; properties that stay
-  empty or false in a `Menu` (four), a `SnackBar` (four), a `Tooltip` (three), a text
+  empty or false in a `Menu` (six) and in each of its entries (nine), which read the level
+  by one binding and by two, a `SnackBar` (four), a `Tooltip` (three), a text
   field's decoration (thirteen) and a `SearchBar` (four); handlers that ask the level and
   return: one more for the closing of a `SnackBar`, more work in those a `Menu` and a
   `Tooltip` had, six in a text field's decoration (for its focus, its text, its being
@@ -87,7 +87,7 @@ origin, and what is open is in the table
   a pixel on its way, the radial reactions of a check box and a radio button and their
   colors, and a radio button's color at a hover; the ink, the hover and the divider of a
   `TabBar`, and the pages of a `TabBarView`, which Compose's tab row does not have and
-  which keep their 300 ms; the label colors, the ink and the keyboard of a `MenuItem`; the
+  which keep their 300 ms; the label colors and the keyboard of a `MenuItem`; the
   time a `SnackBar` stays, its action and its close icon; the times after which a `Tooltip`
   comes and goes and its place; in a text field the hover over the fill, the shake of the
   label, the fade between the helper and the error text, the cursor and the selection.
@@ -103,10 +103,8 @@ origin, and what is open is in the table
   component, which Compose moves in durations of its own. `MaterialBanner`, `ExpansionTile`
   and `Wrap` have no counterpart in Compose Material 3.
 
-  Not ported, although Compose moves it by the motion scheme: the scale of a `Tooltip`, of a
-  `SnackBar` and of a `Menu` as a scale (see their entries); the bending of a check mark
-  into a dash; selected menu items, with their leading icon, their shape and their
-  container color, and menu groups, which the original's menu does not have; of
+  Not ported, although Compose moves it by the motion scheme: the scale of a `Tooltip` and of a
+  `SnackBar` as a scale (see their entries); the bending of a check mark into a dash; of
   `SearchBar` everything but the hint, since Compose's springs there are those of
   its way into the search view and of its colors and its place under a list that scrolls,
   none of which the original's bar alone has; the container color of `AppBar` under a list
@@ -157,7 +155,7 @@ component (`tools/expressive_coverage/check_coverage.py`).
 | `listtile` | ported | Compose Material 3: the colors of the title and the subtitle by a spring | The container shape and the elevation of Compose's list item where it is pressed, selected or dragged: the original's tile has one shape and no elevation |
 | `loadingindicator` | ported | `material_ui`: `LoadingIndicator`, indeterminate and with a value, on its own and contained. The original has one set of defaults for it, whatever the variant, so it is the same in both levels | `containerShape`, `constraints` and the component theme; shapes that are not of `MaterialShapes` |
 | `materialbanner` | no difference | No counterpart in Compose Material 3, and no Expressive form in the original | |
-| `menu` | ported | Compose Material 3: a `Menu` opens and closes by springs | The scale of the menu as a scale; selected items with their icon, shape and container color, and menu groups, which the original's menu does not have |
+| `menu` | ported | Compose Material 3: a `Menu` takes the form of its `DropdownMenuPopup` with groups (`MenuGroup`), icons, second lines and selected entries, in the standard and the vibrant colors, and is scaled and fades by springs; the original's menu has no form of that level | Submenus and their place, Compose's places of a menu beside its anchor, its sizes for a precise pointer; colors for one group; its scenes for the comparison with the running original |
 | `navigationbar` | ported | Compose Material 3: the indicator and the colors of a destination by springs | Compose's `ShortNavigationBar`, the bar it marks as the Expressive one, another component with other sizes and places |
 | `polygon` | ported | `material_ui`: the shapes of that level, `MaterialShapes`, with `RoundedPolygon` and `Morph` for C++ code, and `MaterialShape`, an item that fills one or is on the way between two. The original has them without a variant, so they are there in both levels | The side of the original's `MaterialShapeBorder`, a stroke along the outline; shapes of an app's own in QML |
 | `progress` | no difference | Durations of their own in Compose. The wavy indicators are components of their own, the part `wavyprogress`; the loading indicator is the part `loadingindicator` | |

@@ -7,11 +7,76 @@ import Material3
 
 // Menu: PopupMenuButton at the start and at the end of a row (the menu grows from the
 // nearer edge), over and under its button, a menu with a separator and a disabled entry,
-// a menu that scrolls, and a menu opened by a text button.
+// a menu that scrolls, and a menu opened by a text button. Below them, always with
+// Theme.Material3Expressive, what the original's menu does not have: groups with titles, icons
+// and second lines, entries that are selected or not, one of several, and the vibrant colors.
 Item {
     id: root
 
     property string chosen: qsTr("nothing yet")
+
+    // The text above a part that the original's page does not have
+    component ExpressiveText: PageText {
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+    }
+
+    // Groups, icons and selection, in the colors of the menu
+    component GroupedMenu: Menu {
+        id: grouped
+
+        MenuGroup {
+            title: qsTr("Edit")
+
+            MenuItem {
+                text: qsTr("Rename")
+                icon.name: "edit"
+                trailingText: qsTr("F2")
+                onTriggered: root.chosen = text
+            }
+
+            MenuItem {
+                text: qsTr("Duplicate")
+                supportingText: qsTr("In the same folder")
+                icon.name: "content_copy"
+                onTriggered: root.chosen = text
+            }
+
+            MenuSeparator {}
+
+            MenuItem {
+                text: qsTr("Delete")
+                icon.name: "delete"
+                enabled: false
+            }
+        }
+
+        MenuGroup {
+            title: qsTr("Show")
+
+            MenuItem {
+                text: qsTr("Hidden files")
+                checkable: true
+                checked: true
+            }
+
+            MenuItem {
+                text: qsTr("Favorites")
+                icon.name: "favorite_border"
+                selectedIcon: "favorite"
+                checkable: true
+            }
+        }
+
+        MenuGroup {
+            MenuItem {
+                text: qsTr("Settings")
+                icon.name: "settings"
+                trailingIcon: "chevron_right"
+                onTriggered: root.chosen = text
+            }
+        }
+    }
 
     Flickable {
         anchors.fill: parent
@@ -146,6 +211,66 @@ Item {
 
             MenuSeparator {
                 Layout.fillWidth: true
+            }
+
+            ExpressiveText {
+                text: qsTr("Material 3 Expressive: groups, icons and selection")
+            }
+
+            PopupMenuButton {
+                objectName: "groupedMenuButton"
+                Accessible.name: qsTr("More")
+                Theme.styleVariant: Theme.Material3Expressive
+                position: PopupMenuButton.Under
+                menuComponent: GroupedMenu {}
+            }
+
+            ExpressiveText {
+                text: qsTr("Material 3 Expressive: the vibrant colors")
+            }
+
+            PopupMenuButton {
+                objectName: "vibrantMenuButton"
+                Accessible.name: qsTr("More")
+                Theme.styleVariant: Theme.Material3Expressive
+                position: PopupMenuButton.Under
+                menuComponent: GroupedMenu {
+                    colors: Menu.Vibrant
+                }
+            }
+
+            ExpressiveText {
+                text: qsTr("Material 3 Expressive: one of several")
+            }
+
+            PopupMenuButton {
+                objectName: "exclusiveMenuButton"
+                Accessible.name: qsTr("More")
+                Theme.styleVariant: Theme.Material3Expressive
+                position: PopupMenuButton.Under
+
+                MenuItem {
+                    text: qsTr("By name")
+                    checkable: true
+                    checked: true
+                    ButtonGroup.group: order
+                }
+
+                MenuItem {
+                    text: qsTr("By date")
+                    checkable: true
+                    ButtonGroup.group: order
+                }
+
+                MenuItem {
+                    text: qsTr("By size")
+                    checkable: true
+                    ButtonGroup.group: order
+                }
+            }
+
+            ButtonGroup {
+                id: order
             }
         }
     }

@@ -13,7 +13,7 @@ that are not ported yet and the components from another origin.
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
 | Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `Switch` and `SwitchListTile`, `FilterChip`, `NavigationBar`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" in [Material 3 Expressive](expressive.md), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
-| Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library; `MaterialButtonGroup` with the attached type `ButtonGroupItem`, `SplitButton`, `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`, `FloatingActionButtonMenu` with `FloatingActionButtonMenuItem` and `ToggleFloatingActionButton`, and `HorizontalFloatingToolbar` and `VerticalFloatingToolbar` with `FloatingToolbarFloatingActionButton` and `FloatingToolbarVerticalNestedScroll`, and `FlexibleBottomAppBar`, components of Material 3 Expressive, from Compose Material 3: see [Components from another origin](#components-from-another-origin) |
+| Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library; `MenuGroup`, a group of entries of a `Menu`, `MaterialButtonGroup` with the attached type `ButtonGroupItem`, `SplitButton`, `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`, `FloatingActionButtonMenu` with `FloatingActionButtonMenuItem` and `ToggleFloatingActionButton`, and `HorizontalFloatingToolbar` and `VerticalFloatingToolbar` with `FloatingToolbarFloatingActionButton` and `FloatingToolbarVerticalNestedScroll`, and `FlexibleBottomAppBar`, components of Material 3 Expressive, from Compose Material 3: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
 
@@ -487,14 +487,81 @@ Column {
   and the colors without a step. The pages of a `TabBarView` keep their 300 ms, and while
   a finger moves them the bar shows the original's indicator for their place. At rest the
   bar is that of Material 3.
-- **Menu with Material 3 Expressive** (origin of the springs: Compose Material 3,
-  `Menu.kt`; so also the menu of a `PopupMenuButton`): the time by which the original's
-  surface grows from its corner and its entries come is the fast spatial spring's, in the
-  place of the 300 ms, and the opacity of the surface the fast effects spring's, in the
-  place of the first third of that time. Compose scales its menu from 0.8; here the
-  original's growth has that spring, kept within the menu's size, so nothing is seen beyond
-  it. Closing begins at once, without the original's 100 ms. `opened()` comes when the
-  springs rest, `closed()` when nothing of the menu is seen any more.
+- **Menu with Material 3 Expressive** (origin: Compose Material 3, `Menu.kt`,
+  `MenuDefaults.kt`; so also the menu of a `PopupMenuButton` and of a `MaterialButtonGroup`): a
+  menu takes the form of Compose's grouped menu by the level alone. In Compose that is another
+  menu than its `DropdownMenu`, which looks the same with every theme
+  ([decision 0032](decisions/0032-material-3-expressive-as-a-second-level.md)).
+
+  ```qml
+  Menu {
+      MenuGroup {
+          title: qsTr("Edit")
+
+          MenuItem { text: qsTr("Rename"); icon.name: "edit"; trailingText: qsTr("F2") }
+          MenuItem { text: qsTr("Delete"); icon.name: "delete" }
+      }
+
+      MenuGroup {
+          MenuItem { text: qsTr("Hidden files"); checkable: true }
+      }
+  }
+  ```
+
+  - `MenuGroup` puts its entries on a surface of their own, 2 from the next group
+    (`MenuDefaults.kt:173`), with the corners 16 at the outer ends of the menu and 8 between
+    the groups (`MenuDefaults.kt:197-207, 944-994`), at the elevation 3. `title` is a label
+    above the entries. A menu without a group is one group, and entries beside groups are a
+    group of their own. The entries are the menu's, so keys, closing and `itemAt()` work as in
+    any menu; `count` also counts one separator of the menu's own between two groups that have
+    entries. `insertItem()`, `addItem()`, `takeItem()` and
+    `removeItem()` change a group, also while the menu is open, and a group whose entries are
+    all gone gets new ones at its place. A `Repeater` works beside
+    groups, where its entries come after them, but not in one: use an `Instantiator` there. A
+    group that is added in the menu's `onAboutToShow` comes with the opening after that.
+    A menu that is shown natively ([decision 0022](decisions/0022-a-tool-may-make-a-menu-native.md))
+    has the platform's separator between two groups, and no titles.
+    With `Theme.Material3` the groups are one menu with a divider between two of them, and the
+    title is not shown.
+  - A `MenuItem` is 48 high with a container of 44, 4 from the sides (`Menu.kt:2060,
+    2381-2383`), and higher with more lines: its container has 12 around the content, and an
+    entry with a `supportingText` 2 more above and below that. It has the corners 12 at the ends of its group and 4 elsewhere
+    (`MenuDefaults.kt:219-229, 892-942`). It draws `icon.name`, `supportingText`,
+    `trailingText` and `trailingIcon`, which it does not with `Theme.Material3`, the icon in
+    `icon.color` where that is set. `icon.source` is not drawn, and an icon name that the font
+    lacks leaves the room of the icon empty, with a warning. For assistive technology
+    `supportingText` and `trailingText` are a text in the entry, beside its name; its
+    `Accessible.description` is left to the app. An entry with a `contentItem` of its own has it where the texts of the others
+    begin, 16 from the side. With `checkable`
+    it is selected while `checked`: filled, with the corners 12 and `selectedIcon`, a check by
+    default. Corners, container and icon move by springs then (`Menu.kt:2013-2020,
+    2069-2094`). The menu closes when an entry is chosen, a checkable one too, so that motion is
+    seen while the menu fades, or in full where an app writes `checked` in an open menu. For
+    one of several use Qt's `ButtonGroup`.
+  - `Menu.colors` is `Menu.Standard` (surfaceContainerLow, selected tertiaryContainer) or
+    `Menu.Vibrant` (tertiaryContainer, selected tertiary), for more emphasis.
+  - A menu with a `contentItem` of the app's own, such as a list with a header, has one surface
+    behind all of it, with the corners 16, since the menu does not know where its entries are.
+    They have the colors of the level and of `colors`, a selected one its fill and its corners
+    of 12; the others have the corners 4 of an entry in the middle, wherever they are. Between
+    two groups lies a line, with the title of the second one under it; the title of the first
+    group is not shown there. A menu without an entry that is shown is a surface 16 high, as
+    with `Theme.Material3`.
+  - A `MenuSeparator` stays a line, 12 from the sides and 5 high, and makes no group.
+  - A group that a mouse has been on and has left has 8 on all corners until it comes back
+    (`Menu.kt:286-307`).
+  - The menu is scaled from 0.8 by the fast spatial spring and fades by the fast effects spring
+    (`Menu.kt:1884-1908`), from the middle of what it has in common with the item it belongs
+    to, or from the edge nearer to it (`Menu.kt:2216-2242`). `opened()` comes when the springs
+    rest, `closed()` when the menu is not seen any more.
+  - The scenes of `tools/compose_reference` for this form are still to be recorded, and what
+    follows is unconfirmed against the running original until then: `menu_open`, `menu_close`,
+    `menu_open_from_end` (the pivot), `menu_open_two_groups`, `item_select`, `item_deselect`
+    (corners, color), `item_select_icon` (the icon that only a selected entry has),
+    `item_reselect_mid_way` (that the corners turn from rest and the icon with its velocity) and
+    `group_hover_leave` (that a mouse on an entry is one on its group). The scenes `open` and
+    `close` that are there show Compose's `DropdownMenu` against the growth the menu had
+    before.
 - **SnackBar with Material 3 Expressive** (origin of the springs: Compose Material 3,
   `SnackbarHost.kt`; so also the bar of a `SnackBarMessenger`): the share of its height by
   which the fixed bar rises and the floating bar is uncovered is the fast spatial spring's,
@@ -955,7 +1022,8 @@ Column {
   nearer window edge. With `menuComponent: Menu { ... }` in place of children the menu is
   made when it is first opened and kept from then on; `menu` is null before. Use it where a
   page has many of these buttons, such as one in every row of a list. With `Theme.Material3Expressive`
-  a menu opens and closes by springs: see "Menu with Material 3 Expressive" above.
+  a menu has another form, with groups, icons and selected entries, and opens and closes by
+  springs: see "Menu with Material 3 Expressive" above.
 - **SnackBar:** a short message at the bottom edge of the item it is declared in, fixed or
   floating, with an optional action and close icon. `open()` and `close()` animate as
   Material 3 does. It stays `duration` ms after entering unless `persist`, which defaults
@@ -1744,8 +1812,8 @@ MaterialButtonGroup {
   that an app hides while it is in the menu is shown again when there is room. A checkable button in a connected group is the
   style's toggle button, at least 64 wide, where Compose's has no least width; the buttons of
   a group of which one is checked stay buttons that are selected, where Compose's samples
-  give them the role of a radio button, which an app does by `Accessible.role`. An entry of the menu has no icon, which the style's
-  `MenuItem` does not have. The menu opens under the indicator, its left edges on each other,
+  give them the role of a radio button, which an app does by `Accessible.role`. An entry of the menu has the icon
+  of its button with `Theme.Material3Expressive` only, as the style's `MenuItem` has. The menu opens under the indicator, its left edges on each other,
   and is kept in the window by the style's `Menu`, not by Compose's rules for a dropdown.
 - **Not ported:** `horizontalArrangement` but for its spacing; a menu entry of an app's own
   for a child (`customItem`'s `menuContent`), so a child that is no button has no entry; an

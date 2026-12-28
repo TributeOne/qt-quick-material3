@@ -734,7 +734,23 @@ below `commonMain/androidx/compose/material3/` of its sources jar:
 - `src/material3/tabs/tabstrip.h`, `src/material3/tabs/tabstrip.cpp`: the indicator, the
   colors and the scrolling of a tab bar, from `TabRow.kt` and `Tab.kt`, both "Copyright 2022
   The Android Open Source Project"
-- `src/material3/menu/Menu.qml`: the opening and the closing of a menu, from `Menu.kt`,
+- `src/material3/menu/Menu.qml`, `src/material3/menu/MenuItem.qml`,
+  `src/material3/menu/MenuSeparator.qml`, `src/material3/menu/MenuGroupEdge.qml`,
+  `src/material3/menu/MenuGroupTitle.qml`: the form of a
+  menu of Material 3 Expressive, and its opening and closing, from `Menu.kt`, "Copyright 2022
+  The Android Open Source Project", and `MenuDefaults.kt`, "Copyright 2025 The Android Open
+  Source Project"
+- `src/material3/menu/MenuItemContainer.qml`, `src/material3/menu/MenuItemContent.qml`,
+  `src/material3/menu/MenuGroupSurface.qml`: its entries and the surfaces of its groups, from
+  those two files and from `tokens/SegmentedMenuTokens.kt`, `tokens/StandardMenuTokens.kt` and
+  `tokens/VibrantMenuTokens.kt`, all "Copyright 2025 The Android Open Source Project",
+  `tokens/MenuTokens.kt`, "Copyright 2022 The Android Open Source Project", and
+  `tokens/ShapeTokens.kt` and `tokens/ElevationTokens.kt`, both "Copyright 2021 The Android
+  Open Source Project"
+- `src/material3/menu/menugroup.h`, `src/material3/menu/menugroup.cpp`,
+  `src/material3/menu/menushapemotion.h`, `src/material3/menu/menushapemotion.cpp`,
+  `src/material3/menu/menumotion.h`, `src/material3/menu/menumotion.cpp`: a group of entries,
+  what moves in an entry and a group, and the width and the pivot of the menu, from `Menu.kt`,
   "Copyright 2022 The Android Open Source Project"
 - `src/material3/snackbar/SnackBar.qml`: the entrance and the exit of a snack bar, from
   `SnackbarHost.kt`, "Copyright 2021 The Android Open Source Project"

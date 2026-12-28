@@ -5094,6 +5094,87 @@
       ]
     },
     {
+      "id": "drawer/start",
+      "size": [
+        400,
+        480
+      ],
+      "states": [
+        "enabled",
+        "open-0050",
+        "open-0100",
+        "open-0200"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "drawer/end",
+      "size": [
+        400,
+        480
+      ],
+      "states": [
+        "enabled",
+        "open-0100"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "navigation_drawer/destinations",
+      "size": [
+        400,
+        480
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150",
+        "released-0050",
+        "released-0120",
+        "released-0250"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "navigation_drawer/modal",
+      "size": [
+        400,
+        480
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "navigation_bar/destinations",
       "size": [
         360,

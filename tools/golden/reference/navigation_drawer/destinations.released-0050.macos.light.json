@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "scene": "navigation_drawer/destinations",
+  "state": "released-0050",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    400,
+    480
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        0,
+        304,
+        480
+      ]
+    },
+    "headline": {
+      "kind": "text",
+      "rect": [
+        28,
+        16,
+        260,
+        20
+      ],
+      "baseline": 30.795
+    },
+    "tile_0": {
+      "kind": "surface",
+      "rect": [
+        12,
+        46,
+        280,
+        56
+      ]
+    },
+    "icon_0": {
+      "kind": "icon",
+      "rect": [
+        28,
+        62,
+        24,
+        24
+      ]
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        64,
+        64,
+        39.868,
+        20
+      ],
+      "baseline": 78.795
+    },
+    "tile_1": {
+      "kind": "surface",
+      "rect": [
+        12,
+        102,
+        280,
+        56
+      ]
+    },
+    "icon_1": {
+      "kind": "icon",
+      "rect": [
+        28,
+        118,
+        24,
+        24
+      ]
+    },
+    "label_1": {
+      "kind": "text",
+      "rect": [
+        64,
+        120,
+        44.029,
+        20
+      ],
+      "baseline": 134.795
+    },
+    "tile_2": {
+      "kind": "surface",
+      "rect": [
+        12,
+        158,
+        280,
+        56
+      ]
+    },
+    "icon_2": {
+      "kind": "icon",
+      "rect": [
+        28,
+        174,
+        24,
+        24
+      ]
+    },
+    "label_2": {
+      "kind": "text",
+      "rect": [
+        64,
+        176,
+        40.75,
+        20
+      ],
+      "baseline": 190.795
+    },
+    "tile_3": {
+      "kind": "surface",
+      "rect": [
+        12,
+        230,
+        280,
+        56
+      ]
+    },
+    "icon_3": {
+      "kind": "icon",
+      "rect": [
+        28,
+        246,
+        24,
+        24
+      ]
+    },
+    "label_3": {
+      "kind": "text",
+      "rect": [
+        64,
+        248,
+        52.596,
+        20
+      ],
+      "baseline": 262.795
+    }
+  }
+}

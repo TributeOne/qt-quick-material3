@@ -1458,6 +1458,41 @@ at the left; 360 x 114; light); `ios` and `macos`. Parts `container`, `icon_0`,
 - The text of `column` is `bodyMedium`, which the bar's `Material` hands on
   (`material.dart:471-472`).
 
+## drawer
+
+A `Drawer` with three `ListTile`s in a `ListView`, as the `drawer` (`start`, light and dark)
+or the `endDrawer` (`end`) of a `Scaffold`, opened by the API in a scene of 400 x 480; `ios`
+and `macos`. Settled and at the time points `open-0050`, `open-0100` and `open-0200`. Parts
+`container` (the drawer's Material), `label_0` to `label_2` and `icon_0` to `icon_2`, the last
+two settled and at `open-0200`. The scrim is in the picture only.
+
+- 304 wide (`drawer.dart:65, 302`) and as high as the scene, 16 round at the free side
+  (`generated/drawer_defaults_m3.g.dart:31-42`), `surfaceContainerLow` (line 17), no shadow
+  and no tint (lines 23, 26).
+- Opening is `AnimationController.fling` (`drawer.dart:680-684`): a critically damped spring
+  of mass 1 and stiffness 500 from 0 to 1.01, with 1 a second at the start, cut at 1
+  (framework `animation/animation_controller.dart:40-45, 780-790, 860`). The share that is out
+  is so 0.326990 at 50 ms, 0.671365 at 100 ms and 0.949152 at 200 ms; at 296 ms the way ends.
+- The scrim is the color scheme's at 32 % (line 20) times that share (`drawer.dart:757-759`).
+
+## navigation_drawer
+
+`NavigationDrawer` with a headline, "Songs" (chosen), "Search", "Queue", a `Divider` and
+"Settings", which is disabled, in a scene of 400 x 480; `ios` and `macos`, light and dark.
+`modal` is the `drawer` of a `Scaffold`, opened by the API and settled. `destinations` is the
+widget by itself at the left, with the states driven on "Search". Parts
+`container`, `headline`, `tile_0` to `tile_3` (the `InkWell`s), `icon_`, `label_` and
+`indicator` (settled only).
+
+- A tile is 56 high with 12 at both sides (`navigation_drawer.dart:77, 415-423`,
+  `generated/navigation_drawer_defaults_m3.g.dart:14`), so 280 wide; the indicator of 336 x 56
+  (line 16) has no more room than that. In it 16, the icon of 24, 12, the label
+  (`navigation_drawer.dart:403-410`).
+- `pressed-0150` counts from the touch: the tap waits 100 ms for the drags of the list and of
+  the drawer (framework `gestures/constants.dart:14`), so the ripple is 50 ms old.
+- `released-<ms>`: the indicators run 500 ms (`navigation_drawer.dart:170`), as those of
+  `navigation_bar`; the one that was chosen is drawn for 100 ms.
+
 ## navigation_bar
 
 `NavigationBar` with three destinations ("Songs", "Search", "Queue", icons

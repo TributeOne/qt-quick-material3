@@ -7,6 +7,7 @@ import com.example.composereference.Scene
 val scenes: List<Scene> =
     switchScenes +
         bottomSheetScenes +
+        drawerScenes +
         navigationBarScenes +
         navigationRailScenes +
         filterChipScenes +

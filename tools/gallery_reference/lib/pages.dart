@@ -24,6 +24,7 @@ import 'pages/color_scheme_page.dart';
 import 'pages/density_page.dart';
 import 'pages/dialog_page.dart';
 import 'pages/divider_page.dart';
+import 'pages/drawer_page.dart';
 import 'pages/elevation_page.dart';
 import 'pages/expansion_panel_page.dart';
 import 'pages/expansion_tile_page.dart';
@@ -38,6 +39,7 @@ import 'pages/menu_page.dart';
 import 'pages/motion_page.dart';
 import 'pages/multiline_text_field_page.dart';
 import 'pages/navigation_bar_page.dart';
+import 'pages/navigation_drawer_page.dart';
 import 'pages/navigation_rail_page.dart';
 import 'pages/progress_indicators_page.dart';
 import 'pages/radio_page.dart';
@@ -96,6 +98,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Density', (_) => const DensityPage()),
   GalleryPage('Dialog', (_) => const DialogPage()),
   GalleryPage('Divider', (_) => const DividerPage()),
+  GalleryPage('Drawer', (_) => const DrawerPage()),
   GalleryPage('Elevation', (_) => const ElevationPage()),
   GalleryPage('Expansion Panel', (_) => const ExpansionPanelPage()),
   GalleryPage('Expansion Tile', (_) => const ExpansionTilePage()),
@@ -116,6 +119,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Motion', (_) => const MotionPage()),
   GalleryPage('Multiline Text Field', (_) => const MultilineTextFieldPage()),
   GalleryPage('Navigation Bar', (_) => const NavigationBarPage()),
+  GalleryPage('Navigation Drawer', (_) => const NavigationDrawerPage()),
   GalleryPage('Navigation Rail', (_) => const NavigationRailPage()),
   GalleryPage('Progress Indicators', (_) => const ProgressIndicatorsPage()),
   GalleryPage('Radio', (_) => const RadioPage()),

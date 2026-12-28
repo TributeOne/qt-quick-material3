@@ -14,6 +14,7 @@ import 'scenes/chips.dart';
 import 'scenes/circle_avatar.dart';
 import 'scenes/color_roles.dart';
 import 'scenes/divider.dart';
+import 'scenes/drawer.dart';
 import 'scenes/elevated_button.dart';
 import 'scenes/elevation.dart';
 import 'scenes/expansion_panel.dart';
@@ -29,6 +30,7 @@ import 'scenes/loading_indicator.dart';
 import 'scenes/material_banner.dart';
 import 'scenes/multiline_text_field.dart';
 import 'scenes/navigation_bar.dart';
+import 'scenes/navigation_drawer.dart';
 import 'scenes/navigation_rail.dart';
 import 'scenes/outlined_button.dart';
 import 'scenes/popup_menu.dart';
@@ -103,6 +105,8 @@ final List<Scene> allScenes = <Scene>[
   ...materialBannerScenes,
   ...appBarScenes,
   ...bottomAppBarScenes,
+  ...drawerScenes,
+  ...navigationDrawerScenes,
   ...navigationBarScenes,
   ...navigationRailScenes,
   ...tooltipScenes,

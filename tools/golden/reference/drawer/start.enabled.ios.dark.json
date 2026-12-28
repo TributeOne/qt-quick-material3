@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "scene": "drawer/start",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    400,
+    480
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        0,
+        304,
+        480
+      ]
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        56,
+        16,
+        224,
+        24
+      ],
+      "baseline": 33.469
+    },
+    "icon_0": {
+      "kind": "icon",
+      "rect": [
+        16,
+        16,
+        24,
+        24
+      ]
+    },
+    "label_1": {
+      "kind": "text",
+      "rect": [
+        56,
+        72,
+        224,
+        24
+      ],
+      "baseline": 89.469
+    },
+    "icon_1": {
+      "kind": "icon",
+      "rect": [
+        16,
+        72,
+        24,
+        24
+      ]
+    },
+    "label_2": {
+      "kind": "text",
+      "rect": [
+        56,
+        128,
+        224,
+        24
+      ],
+      "baseline": 145.469
+    },
+    "icon_2": {
+      "kind": "icon",
+      "rect": [
+        16,
+        128,
+        24,
+        24
+      ]
+    }
+  }
+}

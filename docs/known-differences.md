@@ -739,6 +739,23 @@ Each is stated where the code is, with its sources; the file is named here.
   takes the touch slop that Android tells. No `DraggableScrollableActuator`, no
   notifications (`sizeChanged()` instead), no `shouldCloseOnMinExtent`
   (`src/material3/draggablescrollablesheet/DraggableScrollableSheet.qml`).
+- **Drawer:** built on Qt's `Popup`, not on its `Drawer`, whose drag thresholds cannot be set
+  and which goes no further than open. Each drawer is a popup of its own: opening one does not
+  close another that is open, as the source's `Scaffold` does with its two. A drag from the
+  edge shows the popup when it begins, so `opened()` comes then; `isDrawerOpen` follows the
+  half as the source's `onDrawerChanged`, in every drag. The scrim has no name for assistive
+  technology; the content is not cut at the round corners; no `DrawerHeader` and no
+  `UserAccountsDrawerHeader`, no `DrawerTheme`, no drawer that is open from the start. The
+  content stays while the drawer is closed and keeps its state, where the source builds it
+  anew for every opening; the list of a `NavigationDrawer` begins at its top again. With
+  Material 3 Expressive only `open()` and `close()` move by Compose's springs; a drawer let go
+  by a drag has the source's rule (365 px/s, or the half) and its fling, where Compose has
+  thresholds of its own and no spring either (`src/material3/drawer/Drawer.qml`).
+- **NavigationDrawer:** destinations are icons by name and a text, not any widget; a label
+  that is too long ends in an ellipsis, where the source's runs out of the tile; the ink of a
+  mouse begins at once, where the source's waits 100 ms on the platforms on which the drawer
+  is dragged; the arrow keys go from destination to destination
+  (`src/material3/navigationdrawer/NavigationDrawer.qml`, `NavigationDrawerDestination.qml`).
 - **SideSheet** (against mdc-android, its origin): the scrim follows the sheet's progress,
   since neither origin says how it fades (Android's window manager dims the window); the
   modal sheet slides its whole way, its width and its margin, where Android translates the

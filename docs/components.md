@@ -6,13 +6,13 @@ that are not ported yet and the components from another origin.
 | Part | State |
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
-| Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `Card`, `Badge`, `CircleAvatar`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`, `Drawer`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `Card`, `Badge`, `CircleAvatar`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
 | Tokens (singletons) | `Durations`, `Easings`, `Springs`, `Shapes`, `Elevations`, `StateLayers` |
-| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `ElevatedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `Switch` and `SwitchListTile`, `FilterChip`, `ChoiceChip` and `InputChip`, `NavigationBar`, `NavigationRail`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" in [Material 3 Expressive](expressive.md), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
+| Material 3 Expressive | The switch `Theme.styleVariant`, `Theme.motionScheme` and the springs (`Springs`). `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `ElevatedButton`, `IconButton` (its four kinds) and `FloatingActionButton` (its four types) have their Expressive form, ported from the original: see [Components](#components). `LoadingIndicator` and the shapes of that level (`MaterialShapes`, drawn by `MaterialShape`) are ported from the original too, which has them without a variant: they are the same in both levels. `Switch` and `SwitchListTile`, `FilterChip`, `ChoiceChip` and `InputChip`, `NavigationBar`, `NavigationRail`, `Drawer`, the modal `BottomSheet`, `CheckBox`, `RadioButton` (and their list tiles), `TabBar`, `Menu`, `SnackBar`, `Tooltip`, `TextField` with `MultilineTextField`, the hint of `SearchBar`, the segments of `SegmentedButton` and the text colors of `ListTile` move by the springs of the motion scheme, as Material's library for Jetpack Compose assigns them: see "Motion by springs with Material 3 Expressive" in [Material 3 Expressive](expressive.md), which also says what has no difference between the levels and what is not ported. The answer for every part of the module is in the table [Material 3 Expressive coverage](expressive.md#material-3-expressive-coverage). Every other component has no Expressive form of its own yet; the buttons it holds follow the theme, the icon buttons among them (see "Every `IconButton` follows the theme" under [Components](#components)), and the rest of it is drawn and moved as with `Theme.Material3` |
 | Components from another origin | `SwipeableListItem` with `ListItemRevealLayout`, and `SideSheet`, from Material's Android library; `MenuGroup`, a group of entries of a `Menu`, `MaterialButtonGroup` with the attached type `ButtonGroupItem`, `SplitButton`, `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`, `FloatingActionButtonMenu` with `FloatingActionButtonMenuItem` and `ToggleFloatingActionButton`, and `HorizontalFloatingToolbar` and `VerticalFloatingToolbar` with `FloatingToolbarFloatingActionButton` and `FloatingToolbarVerticalNestedScroll`, and `FlexibleBottomAppBar`, components of Material 3 Expressive, from Compose Material 3: see [Components from another origin](#components-from-another-origin) |
 | Extra types | `Icon` (the Material Icons fonts, by name), `StateLayer` (hover, focus, press and the ripple), `HoverSensor` (hover of a mouse, never of a finger), `ElevationShadow`, `Outline`, `ViewInsets` (the part of the window the on-screen keyboard covers), `CaretReveal` (keeps the line of a text input in view), `Reveal`, `ShaderWarmup` (draws once in every way of the style with the first picture) |
 | Gallery | One page per subject in `examples/gallery` |
@@ -1101,6 +1101,40 @@ Column {
   goes already while a drag holds the sheet below its half. `opened()` and `closed()` come
   when the spring rests, later than the 250 and 200 ms of Material 3, and the sheet takes no
   drag before it is open.
+- **Drawer:** the source's modal drawer, `Scaffold.drawer` and, with `alignment: Drawer.End`,
+  `Scaffold.endDrawer`: a surface 304 wide and as high as the window that comes in from the
+  side over a 32 % scrim (`barrierColor`), rounded at its free side (`radius`). It has the
+  name and the properties of Qt's `Drawer` (`open()`, `close()`, `edge`, `position`,
+  `interactive`, `dragMargin`), and the original's motion. A mirrored layout turns the sides
+  round; `edge` names one that stays. On the platforms of phones (`Theme.platform`) a drag in
+  the strip at the window's edge (`dragMargin`, 20 and the window's inset) takes it out unless
+  `enableOpenDragGesture` is false, and a drag anywhere moves the open drawer; faster than
+  365 px/s it goes where the finger went, else to the nearer end. On macOS, Windows and Linux
+  it is not dragged. A tap on the scrim and Escape close it unless `drawerBarrierDismissible`
+  is false. `isDrawerOpen` tells whether it is open or on its way there. Its content is its
+  children, `width: drawer.availableWidth`, and keeps out of the window's insets itself, at
+  the top by the drawer's `SafeArea` and at its side by the window's
+  (`Overlay.overlay.SafeArea`), as the drawer's own changes at the side while it moves. The
+  back button of Android closes it in any case, and a `Slider` in it keeps its drags. With
+  Material 3 Expressive (origin of the springs: Compose Material 3,
+  `NavigationDrawer.kt`) `open()` moves it by the default spatial spring, a little beyond open
+  with the expressive scheme, where its surface still begins at the window's edge, and
+  `close()` by the fast effects spring; a drawer that a drag let go settles as with
+  Material 3:
+
+  ```qml
+  Drawer {
+      id: drawer
+
+      ListTile {
+          y: drawer.SafeArea.margins.top
+          width: drawer.availableWidth
+          title: qsTr("Settings")
+          onClicked: drawer.close()
+      }
+  }
+  ```
+
 - **StandardBottomSheet:** the source's standard bottom sheet in its persistent form,
   `Scaffold.bottomSheet`: a surface at the bottom of the page while the page behind it stays
   usable. It is an item of the page and no popup: give it the room the sheet may take
@@ -1500,6 +1534,31 @@ Column {
       NavigationDestination { text: qsTr("Songs"); icon.name: "library_music" }
       NavigationDestination { text: qsTr("Search"); icon.name: "search" }
       NavigationDestination { text: qsTr("Queue"); icon.name: "queue_music" }
+  }
+  ```
+
+- **NavigationDrawer:** the drawer of an app's destinations, a `Drawer` whose children are a
+  list that scrolls: `NavigationDrawerDestination`s, also those of a `Repeater`, and between
+  them what an app likes, a headline or a `Divider`. `selectedIndex` is the chosen
+  destination, counted without the other children, -1 is none. A tap, Space, Return or Enter
+  tells `destinationSelected(index)` and changes nothing itself: the app sets `selectedIndex`,
+  and closes the drawer if it wants to. The up and down arrow keys move the focus. `header`
+  and `footer` stay above and below the list. A destination is 56 high, with its icon
+  (`icon.name`, `selectedIcon` while chosen) and its label (`text`) over a stadium indicator
+  as wide as the drawer less `tilePadding`, at most 336, which grows in from the middle in
+  500 ms (`indicatorColor`); `backgroundColor` is laid behind its whole row. It opens as every
+  `Drawer`, with Material 3 Expressive by springs; the indicator has no form of that level:
+
+  ```qml
+  NavigationDrawer {
+      id: menu
+
+      onDestinationSelected: index => menu.selectedIndex = index
+
+      NavigationDrawerDestination { text: qsTr("Songs"); icon.name: "library_music" }
+      NavigationDrawerDestination { text: qsTr("Search"); icon.name: "search" }
+      Divider { width: parent.width; indent: 28; endIndent: 28 }
+      NavigationDrawerDestination { text: qsTr("Settings"); icon.name: "settings" }
   }
   ```
 

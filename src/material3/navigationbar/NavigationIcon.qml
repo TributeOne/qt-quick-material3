@@ -40,7 +40,7 @@ Item {
     property real hoverOpacity: 0.04 // theme_data.dart:564
     property color highlightColor: "#00000000"
     property color splashColor
-    // Whether a finger's tap has a rival in the source's gesture arena (see inkPress)
+    // Whether a finger's tap has a rival in the source's gesture arena (ink/TapDown.qml)
     property bool fingerWaits: false
 
     property string iconName
@@ -54,9 +54,7 @@ Item {
     // The control's Keys.onPressed: Space presses the control, not a pointer. The key is left to
     // the template.
     function notePress(event: KeyEvent): void {
-        if (event.key === Qt.Key_Space && !event.isAutoRepeat)
-            inkPress.key = true;
-        event.accepted = false;
+        inkPress.notePress(event);
     }
 
     implicitWidth: root.motion.indicatorWidth
@@ -70,71 +68,13 @@ Item {
         enabled: root.control.enabled
     }
 
-    // The press the ink shows: the source's tap down. The InkResponse's GestureDetector calls
-    // handleTapDown on it (ink_well.dart:1471), which starts the splash (ink_well.dart:1212-1214,
-    // 1249-1271). Where another recognizer wants the finger too (fingerWaits), its tap down is
-    // late: the arena is not decided at the press, and the tap recognizer tells of the tap down
-    // at its deadline (flutter 3.47.9: gestures/tap.dart:212, didExceedDeadline and _checkDown
-    // at 343-345 and 370-376), kPressTimeout, 100 ms (gestures/constants.dart:14). A finger
-    // lifted before the deadline sweeps the arena (gestures/binding.dart:542), whose first
-    // member, the tap, wins (gestures/arena.dart:157-177) and tells of the tap down and the tap
-    // together (gestures/tap.dart:348-354, 370-385). A mouse has the tap down at once; the keys
-    // and the press of assistive technology press the destination in its middle, where the
-    // template puts their press, and start the splash at once (ink_well.dart:921-926).
-    QtObject {
+    TapDown {
         id: inkPress
 
-        // Whether the ink shows the press
-        property bool down: false
-        // A finger was lifted before the deadline: the tap down comes with the release
-        property bool pending: false
-        // Space pressed the control, not a pointer
-        property bool key: false
-    }
-
-    SequentialAnimation {
-        id: pressTimeout
-
-        PauseAnimation {
-            duration: 100 // kPressTimeout (flutter 3.47.9: gestures/constants.dart:14)
-        }
-
-        ScriptAction {
-            script: inkPress.down = true
-        }
-    }
-
-    // Only a release is a tap (StateLayer.confirm)
-    Connections {
-        function onDownChanged() {
-            if (root.control.down) {
-                if (root.fingerWaits && PointerWatch.finger && !inkPress.key)
-                    pressTimeout.restart();
-                else
-                    inkPress.down = true;
-                return;
-            }
-            inkPress.pending = pressTimeout.running;
-            pressTimeout.stop();
-            inkPress.key = false;
-            inkPress.down = false;
-            pressLayer.cancel();
-        }
-
-        function onReleased() {
-            if (inkPress.pending) {
-                inkPress.pending = false;
-                inkPress.down = true;
-                inkPress.down = false;
-            }
-            pressLayer.confirm();
-        }
-
-        function onCanceled() {
-            inkPress.pending = false;
-        }
-
-        target: root.control
+        control: root.control
+        fingerWaits: root.fingerWaits
+        onCanceled: pressLayer.cancel()
+        onConfirmed: pressLayer.confirm()
     }
 
     // NavigationIndicator (navigation_bar.dart:858-913): scaled in x about its middle

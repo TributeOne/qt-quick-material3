@@ -50,6 +50,7 @@ carry a header saying so:
 - `src/material3/ink/inkripple.h`, `src/material3/ink/inkripple.cpp`,
   `src/material3/ink/inkfeatures.h`, `src/material3/ink/inkfeatures.cpp`,
   `src/material3/ink/StateLayer.qml`, `src/material3/ink/ControlInk.qml`
+- `src/material3/ink/TapDown.qml` (with the framework)
 - `src/material3/switch/switchmotion.h`, `src/material3/switch/switchmotion.cpp`,
   `src/material3/switch/switchinput.h`, `src/material3/switch/switchinput.cpp`,
   `src/material3/switch/Switch.qml`, `src/material3/switch/SwitchIndicator.qml`

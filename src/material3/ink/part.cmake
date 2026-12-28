@@ -6,12 +6,13 @@
 # hover of a mouse, never of a finger, that controls give to their state layer; it asks
 # PointerWatch (not for apps), which tells the two apart. InkOnNeed makes the ink of a control,
 # a ControlInk, with the first hover, focus or press (not for apps); moduleitem_p.h makes an
-# item of the module for it.
+# item of the module for it. TapDown (not for apps) is the press as the ink of a control shows
+# it, late where a finger's press may still become a drag.
 material3_add_part(
     SOURCES
         inkripple.h inkripple.cpp inkfeatures.h inkfeatures.cpp
         pointerwatch.h pointerwatch.cpp
         inkonneed.h inkonneed.cpp moduleitem_p.h moduleitem.cpp
-    QML_FILES StateLayer.qml HoverSensor.qml ControlInk.qml
+    QML_FILES StateLayer.qml HoverSensor.qml ControlInk.qml TapDown.qml
     SHADERS statelayer.frag
 )

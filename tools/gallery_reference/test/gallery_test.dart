@@ -387,6 +387,29 @@ void main() {
       expect(find.text('Taps: 1'), findsOneWidget);
     });
 
+    testWidgets('Carousel: a tap, a way to an item, a button in an item', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Carousel');
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(CarouselView).first) +
+            const Offset(300, 80),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Taps: 1, the last on item 2'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Sixth'));
+      await tester.tap(find.text('Sixth'));
+      await tester.pumpAndSettle();
+      expect(find.text('At the edge: 5'), findsOneWidget);
+
+      final Finder mark = find.text('Mark').first;
+      await tester.ensureVisible(mark);
+      await tester.tap(mark);
+      await tester.pump();
+      expect(find.text('Marked: 1'), findsOneWidget);
+    });
+
     testWidgets('Card: a tile in it takes a tap, the card none', (
       tester,
     ) async {

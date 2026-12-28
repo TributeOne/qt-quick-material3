@@ -104,6 +104,10 @@ carry a header saying so:
   (the last two with the framework)
 - `src/material3/badge/Badge.qml`
 - `src/material3/card/Card.qml`
+- `src/material3/carousel/CarouselView.qml`, `src/material3/carousel/CarouselItemPicture.qml`,
+  `src/material3/carousel/CarouselItemButton.qml`, `src/material3/carousel/carouselgeometry.h`,
+  `src/material3/carousel/carouselgeometry.cpp`, `src/material3/carousel/carouselflow.h`,
+  `src/material3/carousel/carouselflow.cpp` (with the framework)
 - `src/material3/circleavatar/CircleAvatar.qml` (with the framework),
   `src/material3/circleavatar/CircleAvatarImages.qml` (from the framework)
 - `src/material3/chip/RawChip.qml`, `src/material3/chip/ChipDefaults.qml`,

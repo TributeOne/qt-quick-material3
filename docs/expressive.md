@@ -105,7 +105,7 @@ origin, and what is open is in the table
   scheme: `Slider` and `RangeSlider` (thumbs and track follow the value at once, and the sources name
   no spring of the scheme), `Dialog`, `AlertDialog` and `SimpleDialog` (Compose's dialog is
   the platform's window, which Compose Material 3 gives no animation of its own), `Badge`, `Card`,
-  `Divider`, `LinearProgressIndicator` and `CircularProgressIndicator` (durations of their
+  `Divider`, `CarouselView`, `LinearProgressIndicator` and `CircularProgressIndicator` (durations of their
   own), `ScrollBar` and `ScrollIndicator` (times of their own), and the elevation of every
   component, which Compose moves in durations of its own. `MaterialBanner`, `CircleAvatar`,
   `ExpansionTile`, `ExpansionPanelList`, `DataTable`, `Stepper`
@@ -150,6 +150,7 @@ component (`tools/expressive_coverage/check_coverage.py`).
 | `buttongroup` | ported | Compose Material 3: `MaterialButtonGroup`, its `ButtonGroup`, standard and connected, with the overflow into a menu; the original has none. The same in both levels | `horizontalArrangement` but for its spacing; a menu entry and an overflow indicator of an app's own; its scenes for the comparison with the running original |
 | `buttons` | ported | `material_ui`: `TextButton`, `FilledButton` (also `tonal`), `OutlinedButton`, `ElevatedButton`, `IconButton` in its four kinds and `FloatingActionButton` in its four types (regular, small, large, extended). The toggle button of that level is the original's checkable `FilledButton`, `OutlinedButton` and `ElevatedButton`: Compose's `ToggleButton` and `ElevatedToggleButton` are the same thing, with the same tokens | |
 | `card` | no difference | In its three kinds: the original has no Expressive defaults for a card, and Compose moves nothing of it by its motion scheme | |
+| `carousel` | no difference | The original has one form of it, whatever the variant. The carousels of Compose Material 3 are built in another way, items of one size behind a mask that moves over them, in both of its themes: they name no Expressive form and nothing of the motion scheme, and the springs of their snapping are fixed (`Carousel.kt:739, 772`) | |
 | `checkbox` | ported | Compose Material 3: the mark and the colors by springs | The bending of the check into the dash |
 | `chip` | ported | Compose Material 3: the two rooms of a `FilterChip`, a `ChoiceChip` and an `InputChip` and what is in them by springs. `ActionChip` and `Chip`: no difference, since Compose's assist and suggestion chips move nothing by the motion scheme and Compose has no chip that takes no tap | The shapes of the second form of Compose's filter chip, elevated filter chip and input chip, which change when it is pressed or selected: its springs are marked there as to be replaced |
 | `circleavatar` | no difference | The original has one set of defaults for it, whatever the variant, and Compose Material 3 has no avatar: an avatar is there only an item an app puts into a chip or a list item | |

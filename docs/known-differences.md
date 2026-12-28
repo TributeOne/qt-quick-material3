@@ -298,6 +298,24 @@ Each is stated where the code is, with its sources; the file is named here.
   stadium, here nothing is clipped; it shows only where a badge without an item is given a size
   smaller than its label. An `alignment` that stays left or right in both layout directions
   cannot be given (`src/material3/badge/Badge.qml`).
+- **CarouselView:** the items of a `model` have the padding, the surface and the ink of the
+  others, where the original's `CarouselView.builder` and `CarouselView.weightedBuilder` leave
+  all of it to the app: without them it is `padding: 0`, `radius: 0`, a transparent
+  `backgroundColor` and `enableSplash: false`. An item that is a child cannot be seen twice, so an
+  `infinite` carousel whose children do not fill it has an empty surface at the second place. While
+  a finger scrolls it without `itemSnapping`, Qt's `Flickable` decides how it runs on. With it the
+  velocity of the finger that lets go is that of `Flickable`'s last step, as in a `TabBarView`,
+  where the original takes it over the last moves. A finger on a carousel that is coming to rest holds it from its first move on, not from its touch. After a
+  scroll with a trackpad `itemSnapping` takes the nearest item: the velocity Qt tells then is the
+  same one after the system has run the scroll out (Qt 6.11.3). An `infinite` carousel that gets
+  more or fewer items keeps the one that leads, where the original counts anew and shows others.
+  The texts in an item are found by a screen reader beside the button that says them, where the
+  original has one node. The corners are the only shape, and there is no color of the shadow, no
+  curve for `animateToItem()`, no theme of its own (`CarouselViewTheme`) and no place kept beyond
+  the life of the page (`PageStorageKey`). Qt Quick's software renderer cuts the items to
+  rectangles. What is in an item ends on a whole pixel at its straight edges, where the
+  original's fades over the pixel that is covered in part; the item's surface does
+  (`src/material3/carousel/CarouselView.qml`).
 - **CircleAvatar:** a chip does not stretch its avatar to its slot as the original's does: the
   avatar is bound to the size of the slot. In a `ListTile` a large one reaches out of the tile,
   where the original limits its height: above the radius 28, or 24 where the density is that of

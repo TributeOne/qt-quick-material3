@@ -86,6 +86,24 @@ Item {
             backdrop: ways.Theme.colorScheme.surface
         }
 
+        // an item of a CarouselView, cut to its corners out of a picture of all of them: its shader
+        // (CarouselItemPicture.qml)
+        ShaderEffect {
+            readonly property real radius: 4
+            readonly property size itemSize: Qt.size(16, 16)
+            readonly property point shapeOrigin: Qt.point(0, 0)
+            readonly property size shapeSize: Qt.size(16, 16)
+            readonly property point pictureOrigin: Qt.point(0, 0)
+            readonly property size pictureSize: Qt.size(16, 16)
+            readonly property ShaderEffectSource picture: ShaderEffectSource {
+                sourceItem: square
+            }
+
+            width: 16
+            height: 16
+            fragmentShader: "qrc:/qt/qml/Material3/carousel/carouselitem.frag.qsb"
+        }
+
         // a shape filled with a picture, as the image of a CircleAvatar. Of a layer, which is
         // there with the first picture: an image is loaded beside the program.
         Shape {

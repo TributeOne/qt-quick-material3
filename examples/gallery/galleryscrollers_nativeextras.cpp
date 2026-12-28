@@ -16,6 +16,7 @@
 #include "texteditmenu.h"
 #include "textloupe.h"
 
+#include "carousel/carouselflow.h"
 #include "refreshindicator/refreshpull.h"
 #include "tabs/tabpages.h"
 #include "tabs/tabstrip.h"
@@ -37,6 +38,7 @@ namespace Gallery {
 
 namespace {
 
+using Material3::CarouselFlow;
 using Material3::RefreshPull;
 using Material3::TabPages;
 using NativeExtras::PageScroller;
@@ -179,6 +181,21 @@ void attachPulls(QQuickItem *item)
     pull->setDragging(false);
 }
 
+// Tells a CarouselView what its scroller does, so that it comes to rest on an item only after the
+// scroller has (CarouselView.qml). A place the carousel goes to itself the scroller finds in the
+// Flickable, and lets go.
+void attachCarousel(CarouselFlow *carousel, PlatformScroller *scroller)
+{
+    QObject::connect(scroller, &PlatformScroller::draggingChanged, carousel, [carousel, scroller] {
+        carousel->setDragging(scroller->dragging());
+    });
+    QObject::connect(scroller, &PlatformScroller::scrollingChanged, carousel, [carousel, scroller] {
+        carousel->setMoving(scroller->scrolling());
+    });
+    carousel->setDragging(false);
+    carousel->setMoving(false);
+}
+
 // The scrollers for the Flickables under item, inner ones first: a scroller follows a
 // touch through an event filter, and the filters run in the order the scrollers were
 // made. A list inside a scrolled page is marked pressAtOnce for the page's scroller, which
@@ -218,6 +235,10 @@ int attachTree(QQuickItem *item)
         // (flutter 3.47.9: widgets/scroll_view.dart), SingleChildScrollView, which the
         // gallery's Flickables stand for, does not (scroll_physics.dart:218-224)
         scroller->setAlwaysScrollable(item->inherits("QQuickItemView"));
+        // The scroller scrolls up and down: a row of items keeps the drag of its Flickable
+        auto *carousel = qobject_cast<CarouselFlow *>(item->parentItem());
+        if (carousel && carousel->property("orientation").toInt() == Qt::Vertical)
+            attachCarousel(carousel, scroller);
         ++made;
     }
     return made;

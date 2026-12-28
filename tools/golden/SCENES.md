@@ -978,6 +978,24 @@ badge, as large as its child), `container_<n>` (the dot or the stadium), `label_
   size, so "999+" grows to the right in both directions; the offset (4, -4), from right to left
   (-4, -4), and 8 more in y hold for a badge with a label only.
 
+## carousel
+
+`CarouselView` with six items, a color and a line in each. `uncontained` (`itemExtent` 150,
+`shrinkExtent` 60), `weighted` (weights 1, 6, 1), `weights` (3, 2, 1, not `consumeMaxWeight`),
+`rtl` (3, 2, 1 from the right) and `vertical` (1, 2, 1), each `enabled` and `scrolled`, between two
+items; `ink` (the first item `hovered`, `focused` and `pressed-0150`); `surface` (a color, the
+elevation 3, the radius 12 and a padding of 12 below items without a ground); `elevation` (6,
+`enabled` and `scrolled` by more than two items: each shadow falls on the item before); light and
+dark; `macos`. Parts `item_<n>` (the `Material` of the item, inside its padding) and `label_<n>`, each
+where the scene holds all of it.
+
+- Padding 4, radius 28, `surface`, elevation 0 (`carousel.dart:632-639`); the ink is `onSurface` at
+  8 % and 10 % (lines 645-655) and lies over the item (lines 660-673). A finger's press counts
+  after 100 ms, for the item is in a scrollable: the ripple of `pressed-0150` is 50 ms old.
+- The first and the last item that are seen are shorter, down to `shrinkExtent`, and slide out
+  from there (lines 881-922); by weights each item is on its way from one length to the next one
+  (lines 1099-1208).
+
 ## circle_avatar
 
 `CircleAvatar`. `text` (initials, an icon, the radius 28 and the radius 10; light and dark),

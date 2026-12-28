@@ -17,6 +17,7 @@ import 'pages/bottom_app_bar_page.dart';
 import 'pages/bottom_sheet_page.dart';
 import 'pages/buttons_page.dart';
 import 'pages/card_page.dart';
+import 'pages/carousel_page.dart';
 import 'pages/checkbox_page.dart';
 import 'pages/chips_page.dart';
 import 'pages/circle_avatar_page.dart';
@@ -92,6 +93,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage.absent('Button Group'),
   GalleryPage('Buttons', (_) => const ButtonsPage()),
   GalleryPage('Card', (_) => const CardPage()),
+  GalleryPage('Carousel', (_) => const CarouselPage()),
   GalleryPage('Checkbox', (_) => const CheckboxPage()),
   GalleryPage('Chips', (_) => const ChipsPage()),
   GalleryPage('Circle Avatar', (_) => const CircleAvatarPage()),

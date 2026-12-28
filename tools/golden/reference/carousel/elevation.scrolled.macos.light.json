@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "scene": "carousel/elevation",
+  "state": "scrolled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    120
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "item_2": {
+      "kind": "surface",
+      "rect": [
+        4,
+        4,
+        112,
+        112
+      ]
+    },
+    "label_2": {
+      "kind": "text",
+      "rect": [
+        16,
+        16,
+        48.023,
+        24
+      ],
+      "baseline": 33.469
+    },
+    "item_3": {
+      "kind": "surface",
+      "rect": [
+        124,
+        4,
+        142,
+        112
+      ]
+    },
+    "label_3": {
+      "kind": "text",
+      "rect": [
+        136,
+        16,
+        48.023,
+        24
+      ],
+      "baseline": 33.469
+    },
+    "item_4": {
+      "kind": "surface",
+      "rect": [
+        274,
+        4,
+        82,
+        112
+      ]
+    },
+    "label_4": {
+      "kind": "text",
+      "rect": [
+        286,
+        16,
+        48.023,
+        24
+      ],
+      "baseline": 33.469
+    }
+  }
+}

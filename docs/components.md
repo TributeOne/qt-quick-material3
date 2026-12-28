@@ -7,7 +7,7 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`, `Drawer`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `Card`, `Badge`, `CircleAvatar`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -813,6 +813,56 @@ Column {
           count: page.unread
 
           Item {}
+      }
+  }
+  ```
+
+- **CarouselView:** a row of items that is scrolled, whose items change their length as they come
+  in and go out; `orientation: Qt.Vertical` makes it a column. Its items are its children, those
+  of a `Repeater` among them, or come from `model` and `delegate`: then only those that are seen
+  exist. It has no size of its own, and it gives each item its size, its place, its `visible` and
+  its `clip`. An item is as long as it is seen and is laid out anew as it gets shorter, so a text
+  in it should not wrap and a picture should be cut (`Image.PreserveAspectCrop`).
+
+  - `itemExtent`: every item has this length, and only the first and the last one that are seen
+    are shorter, down to `shrinkExtent`, 0 by default.
+  - `flexWeights`: as many items as numbers are seen at rest, each as long as its number is a part
+    of all of them; it wins over `itemExtent`. `[1, 7, 1]` is a large item with a small one on
+    either side, `[3, 2, 1]` three lengths. Every item can be scrolled to the largest weight, with
+    an empty place beside the first and the last one; `consumeMaxWeight: false` ends the carousel
+    where its last item is seen instead.
+  - `itemSnapping` lets it come to rest on an item. `infinite` goes round without an end; a child
+    cannot be seen twice at a time, so items that do not fill the carousel twice need a `model`.
+    `reverse` puts the first item at the other end, `initialItem` is the one shown first.
+  - `leadingItem` is the first item that is seen; `animateToItem(index)` goes to one, in 300 ms or
+    the milliseconds given as the second argument.
+  - `tapped(index)` tells a tap, Return, Enter or Space. The ink of the tap lies over the item,
+    which hears nothing itself; `enableSplash: false` gives the item its taps, a button in it for
+    example, and `tapped` tells those it does not take. Without the ink no item takes the focus.
+  - `padding` (4 on every side, or one of the four alone) is free around each item; `radius` (28),
+    `backgroundColor`, `elevation` and `overlayColor` are those of its surface. The item is cut to
+    the corners; `itemClip: false` leaves it as it is.
+
+  A finger drags it, a wheel and a trackpad scroll it, a mouse does not drag. An app with a
+  scroller of its own drives `flickable` with it, as in a `TabBarView`: `interactive` false, its
+  values bound to `dragging` and `moving`, and `contentTaken()` tells when to let go. For
+  assistive technology each item is a button that says the texts in it, or the `Accessible.name`
+  the item has.
+
+  ```qml
+  CarouselView {
+      width: parent.width
+      height: 200
+      flexWeights: [1, 7, 1]
+      itemSnapping: true
+      model: page.pictures
+      onTapped: index => page.open(index)
+
+      delegate: Image {
+          required property url picture
+
+          source: picture
+          fillMode: Image.PreserveAspectCrop
       }
   }
   ```

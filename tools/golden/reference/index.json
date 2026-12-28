@@ -4014,6 +4014,174 @@
       ]
     },
     {
+      "id": "carousel/uncontained",
+      "size": [
+        360,
+        120
+      ],
+      "states": [
+        "enabled",
+        "scrolled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "carousel/weighted",
+      "size": [
+        360,
+        120
+      ],
+      "states": [
+        "enabled",
+        "scrolled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "carousel/weights",
+      "size": [
+        360,
+        120
+      ],
+      "states": [
+        "enabled",
+        "scrolled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "carousel/rtl",
+      "size": [
+        360,
+        120
+      ],
+      "states": [
+        "enabled",
+        "scrolled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "carousel/vertical",
+      "size": [
+        200,
+        240
+      ],
+      "states": [
+        "enabled",
+        "scrolled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "carousel/ink",
+      "size": [
+        360,
+        120
+      ],
+      "states": [
+        "hovered",
+        "focused",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "carousel/surface",
+      "size": [
+        360,
+        120
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
+      "id": "carousel/elevation",
+      "size": [
+        360,
+        120
+      ],
+      "states": [
+        "enabled",
+        "scrolled"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios, macos and android with SDK 3.47.9 and package 1.14.0"
+      ]
+    },
+    {
       "id": "data_table/plain",
       "size": [
         480,

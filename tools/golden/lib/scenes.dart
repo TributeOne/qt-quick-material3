@@ -9,6 +9,7 @@ import 'scenes/badge.dart';
 import 'scenes/bottom_app_bar.dart';
 import 'scenes/bottom_sheet.dart';
 import 'scenes/card.dart';
+import 'scenes/carousel.dart';
 import 'scenes/checkbox.dart';
 import 'scenes/chips.dart';
 import 'scenes/circle_avatar.dart';
@@ -91,6 +92,7 @@ final List<Scene> allScenes = <Scene>[
   ...cardScenes,
   ...badgeScenes,
   ...circleAvatarScenes,
+  ...carouselScenes,
   ...dataTableScenes,
   ...dividerScenes,
   ...scrollbarScenes,

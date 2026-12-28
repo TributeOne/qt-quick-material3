@@ -13,6 +13,7 @@
 #include <QtQml/QQmlContext>
 #include <QtQml/QQmlExpression>
 #include <QtQuick/QQuickWindow>
+#include <QtTest/QSignalSpy>
 
 #include <cmath>
 
@@ -77,6 +78,8 @@ private slots:
     void focusGoesToTheHeader_data();
     void focusGoesToTheHeader();
     void scrollsToTheStep();
+    void contentIsDragged_data();
+    void contentIsDragged();
     void inkStaysOnTheHeader();
     void ink();
 
@@ -239,6 +242,19 @@ static void tap(SteppedScene &scene, QPointingDevice *device, const QQuickItem *
     QTest::touchEvent(item->window(), device).press(0, point);
     QTest::touchEvent(item->window(), device).release(0, point);
     scene.step(0);
+}
+
+// The view around the content of a horizontal stepper
+static QQuickItem *contentView(const QQuickItem *item)
+{
+    const auto children = item->childItems();
+    for (QQuickItem *child : children) {
+        if (child->inherits("QQuickFlickable"))
+            return child;
+        if (QQuickItem *view = contentView(child))
+            return view;
+    }
+    return nullptr;
 }
 
 void tst_Stepper::initTestCase()
@@ -1251,6 +1267,50 @@ void tst_Stepper::scrollsToTheStep()
     scene.step(0);
     scene.step(250);
     QCOMPARE(view->property("contentY").toReal(), 354.0);
+}
+
+void tst_Stepper::contentIsDragged_data()
+{
+    QTest::addColumn<bool>("finger");
+    QTest::newRow("a finger") << true;
+    QTest::newRow("a mouse") << false;
+}
+
+// The content of a horizontal stepper that is higher than its room follows a finger and not a
+// mouse, which the source's scrollables do not listen to (flutter 3.47.9:
+// widgets/scroll_configuration.dart:29-38, 120)
+void tst_Stepper::contentIsDragged()
+{
+    QFETCH(bool, finger);
+    SteppedScene scene(page("type: Stepper.Horizontal; height: 150"));
+    QVERIFY(scene.isValid());
+    draw(scene);
+    QQuickItem *view = contentView(stepper(scene));
+    QVERIFY(view);
+    QVERIFY(view->property("contentHeight").toReal() > view->height() + 40);
+    QQuickWindow *window = scene.root()->window();
+    QPoint point = view->mapToScene(view->boundingRect().center()).toPoint();
+    if (finger)
+        QTest::touchEvent(window, m_touch).press(0, point);
+    else
+        QTest::mousePress(window, Qt::LeftButton, {}, point);
+    for (int i = 0; i < 6; ++i) {
+        point.ry() -= 10;
+        if (finger)
+            QTest::touchEvent(window, m_touch).move(0, point);
+        else
+            QTest::mouseMove(window, point);
+        // Qt Quick holds a finger's moves back until the window draws
+        QSignalSpy drawn(window, &QQuickWindow::afterAnimating);
+        window->update();
+        QVERIFY(drawn.wait(5000));
+        scene.step(16);
+    }
+    QCOMPARE(view->property("contentY").toReal() > 0, finger);
+    if (finger)
+        QTest::touchEvent(window, m_touch).release(0, point);
+    else
+        QTest::mouseRelease(window, Qt::LeftButton, {}, point);
 }
 
 // material.dart:622: what the ink paints ends with the header

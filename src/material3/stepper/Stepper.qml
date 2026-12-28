@@ -508,6 +508,8 @@ StepperFrame {
             contentHeight: root.contentTopPadding + contentBody.height + horizontalControls.height + root.contentBottomPadding
             clip: flickable.overflows
             flickableDirection: Flickable.AutoFlickIfNeeded
+            // A mouse does not drag (flutter 3.47.9: widgets/scroll_configuration.dart:29-38, 120)
+            acceptedButtons: Qt.NoButton
             // the scroll behavior of the platform, as in the style's dialogs
             boundsBehavior: root.Theme.platform === Theme.IOS || root.Theme.platform === Theme.MacOS ? Flickable.DragAndOvershootBounds : Flickable.StopAtBounds
 

@@ -20,7 +20,7 @@ import Material3
 // (ButtonContainer.shapeMotion) they are those of the shape it goes to, at once: the source's
 // InkWell is given the shape of the button's state as its customBorder, not the one its
 // Material shows on the way (button_style_button.dart:596, 631). Corners that are not the
-// container's own to show (ButtonContainer.ownsShape()) are what they are.
+// container's own to show (ButtonParts.ownsShape()) are what they are.
 //
 // The ripple of a toggle button keeps the color it began with: the source's splash has the
 // overlay color of the moment of the press (ink_well.dart:1132-1135, 1158), and the click
@@ -35,7 +35,7 @@ Item {
     required property ButtonContainer container
     property bool begun: false
     // Whether the corners are those of the container's shape and not the ones it shows
-    readonly property bool ofShape: root.container.shapeMotion !== null && root.container.ownsShape()
+    readonly property bool ofShape: root.container.shapeMotion !== null && ButtonParts.ownsShape(root.container)
     // ButtonStyle.overlayColor as it was when the press began
     property color splashColor: "#00000000"
 

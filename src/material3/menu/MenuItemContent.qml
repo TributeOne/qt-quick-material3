@@ -40,7 +40,7 @@ Item {
     readonly property bool vibrant: (root.control.menu as Menu)?.entryList.vibrant ?? false
     readonly property bool selected: root.control.checkable && root.control.checked
     readonly property bool hasIcon: root.control.icon.name !== ""
-    readonly property string iconName: root.hasIcon && !root.selected ? root.control.icon.name : root.control.iconWhenSelected()
+    readonly property string iconName: root.hasIcon && !root.selected ? root.control.icon.name : MenuParts.iconWhenSelected(root.control)
     readonly property bool hasSlot: root.hasIcon || root.iconName !== ""
     // How much of an icon that only a selected entry has is there. An app's own background has
     // no motion.
@@ -126,7 +126,7 @@ Item {
     Accessible.ignored: root.told === ""
 
     // the entry says it before this is made too
-    implicitWidth: root.control.rowWidth(root.iconShare)
+    implicitWidth: MenuParts.rowWidth(root.control, root.iconShare)
     implicitHeight: Math.max(root.textHeight, root.hasSlot || trailingIcon.active ? 20 : 0)
     onWidthChanged: Qt.callLater(root.takeWidth)
     onIconItemChanged: root.control.iconItem = root.iconItem

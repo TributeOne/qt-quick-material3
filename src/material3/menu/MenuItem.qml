@@ -194,50 +194,18 @@ T.MenuItem {
             control.makeLook();
     }
 
-    // The icon of the selected entry: the app's, else the one it has, else a check
-    function iconWhenSelected(): string {
-        if (control.selectedIcon !== "")
-            return control.selectedIcon;
-        return !control.checkable ? "" : control.icon.name !== "" ? control.icon.name : "check";
-    }
-
-    // The width of what is in the row of an entry with Material 3 Expressive (MenuItemContent.qml),
-    // with iconShare of the width of an icon that only a selected entry has
-    function rowWidth(iconShare: real): real {
-        let width = Math.max(MenuMotion.textWidth(control.text, control.font), control.supportingText !== "" ? MenuMotion.textWidth(control.supportingText, control.Theme.textTheme.bodyMedium.font) : 0);
-        if (control.icon.name !== "")
-            width += 28;
-        else if (control.iconWhenSelected() !== "")
-            width += 20 * iconShare + 8;
-        const text = control.trailingText !== "" ? MenuMotion.textWidth(control.trailingText, control.Theme.textTheme.labelLarge.font) : 0;
-        const trailing = text + (text > 0 && control.trailingIcon !== "" ? 8 : 0) + (control.trailingIcon !== "" ? 20 : 0);
-        return width + (trailing > 0 ? 8 + Math.max(20, trailing) : 0);
-    }
-
     // The implicit size with Material 3 Expressive, which is the same before the look is made:
     // then the template has no implicit size of a content yet
     function expressiveWidth(): real {
-        const content = control.madeContent !== null ? control.madeContent.implicitWidth : control.contentItem !== null ? implicitContentWidth : control.rowWidth(control.checked ? 1 : 0);
+        const content = control.madeContent !== null ? control.madeContent.implicitWidth : control.contentItem !== null ? implicitContentWidth : MenuParts.rowWidth(control, control.checked ? 1 : 0);
         return content + leftPadding + rightPadding;
-    }
-
-    // The height of the container: 12 above and below the content, and at least 44
-    function containerHeight(): real {
-        const content = control.contentItem === null ? (control.supportingText !== "" ? 40 : 20) : implicitContentHeight;
-        return Math.max(44, content + 2 * 12 + topPadding + bottomPadding);
-    }
-
-    // What is above and below the container in the entry: 2 with a second line, and without one
-    // what the container lacks of the 48 that can be pressed
-    function containerGap(): real {
-        return control.supportingText !== "" ? 2 : Math.max(0, (48 - control.containerHeight()) / 2);
     }
 
     function expressiveHeight(): real {
         // an app's own content or background has the height it asks for
         if (control.contentItem !== null && control.madeContent === null)
             return Math.max(48, implicitBackgroundHeight, implicitContentHeight + topPadding + bottomPadding);
-        const height = control.containerHeight() + 2 * control.containerGap();
+        const height = MenuParts.containerHeight(control) + 2 * MenuParts.containerGap(control);
         return control.background !== null && control.madeBackground === null ? Math.max(height, implicitBackgroundHeight) : height;
     }
 

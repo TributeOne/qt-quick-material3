@@ -169,20 +169,6 @@ Rectangle {
             }) as ButtonToggle;
     }
 
-    // Whether the corners are the container's own to show (see above). A function, so that
-    // a button whose shape never changes does not watch its corners.
-    function ownsShape(): bool {
-        return root.radius === root.shownRadius && root.topLeftRadius === root.radius && root.topRightRadius === root.radius && root.bottomLeftRadius === root.radius && root.bottomRightRadius === root.radius;
-    }
-
-    // Draws a radius of the shape, unless the corners are somebody else's
-    function show(radius: real): void {
-        if (!root.ownsShape())
-            return;
-        root.shownRadius = radius;
-        root.radius = radius;
-    }
-
     // Takes the shape of the state and the level and shows it: at once while the container
     // is made and for another level, on the way there for another state
     function followShape(atOnce: bool): void {
@@ -190,14 +176,14 @@ Rectangle {
         if (shape === root.shape)
             return;
         root.shape = shape;
-        if (!root.ownsShape())
+        if (!ButtonParts.ownsShape(root))
             return;
         if (atOnce || !root.completed) {
             if (root.shapeMotion !== null) {
                 root.shapeMotion.destroy();
                 root.shapeMotion = null;
             }
-            root.show(shape);
+            ButtonParts.show(root, shape);
             return;
         }
         if (root.shapeMotion === null)
@@ -216,7 +202,7 @@ Rectangle {
             root.shapeMotion.destroy();
             root.shapeMotion = null;
         }
-        root.show(root.shape);
+        ButtonParts.show(root, root.shape);
     }
 
     onNeedsOutlineChanged: root.makeNeeded()

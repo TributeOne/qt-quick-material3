@@ -16,7 +16,7 @@ import Material3
 // change with MenuItem.qml at any time. M is Menu.kt, D MenuDefaults.kt.
 //
 // It is the entry less its insets, which are the app's, and holds the container, containerItem,
-// 4 from the sides of that and in the middle of its height (MenuItem.qml, containerGap()): the
+// 4 from the sides of that and in the middle of its height (MenuParts.containerGap()): the
 // template gives a background the box of the insets, and takes a place or a size of its own from
 // it as soon as an app sets an inset.
 //
@@ -43,7 +43,7 @@ Item {
     readonly property color groupColor: root.vibrant ? root.colors.tertiaryContainer : root.colors.surfaceContainerLow
     readonly property color selectedColor: root.vibrant ? root.colors.tertiary : root.colors.tertiaryContainer
     readonly property bool filled: root.control.enabled && root.control.checkable && root.control.checked
-    readonly property real gap: root.control.containerGap()
+    readonly property real gap: MenuParts.containerGap(root.control)
     readonly property alias motion: shape
     readonly property Item containerItem: container
 

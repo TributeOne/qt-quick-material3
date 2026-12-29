@@ -49,6 +49,8 @@ private slots:
     void tappedWord();
     void tappedWordOnceWhenTheFocusGoesOn_data();
     void tappedWordOnceWhenTheFocusGoesOn();
+    void arrivingWordOnceWhenTheFocusGoesOn_data();
+    void arrivingWordOnceWhenTheFocusGoesOn();
     void tappedWordInTheStylesControls();
     void heldWord_data();
     void heldWord();
@@ -289,6 +291,12 @@ public:
         const QVariant text = QInputMethod::queryFocusObject(Qt::ImSurroundingText, QVariant());
         if (!text.toString().contains(word))
             send(word);
+    }
+    // The user confirms the word: UIKit knows of it, and has nothing for a field that comes next
+    void confirm()
+    {
+        send(m_word);
+        m_word.clear();
     }
     void reset() override
     {
@@ -551,6 +559,48 @@ void tst_TextFieldInputMethod::tappedWordOnceWhenTheFocusGoesOn()
     QVERIFY(editor->property("moves").toInt() > 0);
     QCOMPARE(QGuiApplication::focusObject(), editor);
     QCOMPARE(root->property("log").toString(), QStringLiteral("pressed released "));
+}
+
+void tst_TextFieldInputMethod::arrivingWordOnceWhenTheFocusGoesOn_data()
+{
+    QTest::addColumn<QByteArray>("field");
+    QTest::addColumn<bool>("control");
+    QTest::newRow("TextField") << QByteArray("TextField") << false;
+    QTest::newRow("SearchBar") << QByteArray("SearchBar") << false;
+    QTest::newRow("TextField, by a control") << QByteArray("TextField") << true;
+    QTest::newRow("SearchBar, by a control") << QByteArray("SearchBar") << true;
+}
+
+// The user confirms the word, or a control of the style that is pressed commits it, and every word
+// moves the focus on: it comes once, not to the next field either, and the focus goes. An app's handler has no count, and a word that comes again and again then never ends.
+void tst_TextFieldInputMethod::arrivingWordOnceWhenTheFocusGoesOn()
+{
+    QFETCH(QByteArray, field);
+    QFETCH(bool, control);
+    ComposedText::tapDropsWord = [] { return true; };
+    Keyboard keyboard(Keyboard::Ios);
+    const std::unique_ptr<QQuickItem> root =
+            stage(field, "property int moves: 0\nonTextEdited: if (moves++ < 5) "
+                         "other.forceActiveFocus()");
+    QVERIFY(root);
+    auto *editor = root->property("editor").value<QQuickItem *>();
+    auto *other = root->property("other").value<QQuickItem *>();
+    keyboard.compose(QStringLiteral("two"));
+    if (control)
+        ComposedText::commit();
+    else
+        keyboard.confirm();
+    QCOMPARE(QString(editor->property("text").toString() + QLatin1Char('|')
+                     + editor->property("preeditText").toString()),
+             QStringLiteral("one two|"));
+    QCOMPARE(editor->property("moves").toInt(), 1);
+    QCOMPARE(other->property("text").toString(), QString());
+    QCOMPARE(QGuiApplication::focusObject(), other);
+    // the same word again is another word
+    editor->forceActiveFocus();
+    keyboard.compose(QStringLiteral("two"));
+    keyboard.confirm();
+    QCOMPARE(editor->property("text").toString(), QStringLiteral("one twotwo"));
 }
 
 // With the style's handles a tap on iOS goes to the nearer edge of the word (text_selection.dart:

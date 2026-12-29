@@ -35,7 +35,7 @@ static bool setsCursorOnly(const QInputMethodEvent *event)
 }
 
 // Commits the word of its parent, a text input, before that has the release of a tap, or the place
-// of the loupe
+// of the loupe, and gives it a word that arrives once
 class ComposedWord : public QObject
 {
 public:
@@ -78,6 +78,21 @@ protected:
                 m_word = static_cast<QInputMethodEvent *>(event)->commitString();
             return true;
         }
+        const QPointer<ComposedWord> self = this;
+        if (event->type() == QEvent::InputMethod) {
+            const QString word = static_cast<QInputMethodEvent *>(event)->commitString();
+            if (!word.isEmpty()) {
+                // the same word once more, while the field still takes it
+                if (word == m_arriving)
+                    return true;
+                const QString outer = std::exchange(m_arriving, word);
+                input->event(event);
+                // what the app does with the text may have deleted the field
+                if (self)
+                    m_arriving = outer;
+                return true;
+            }
+        }
         const bool ends = event->type() == QEvent::MouseButtonRelease
                 || (event->type() == QEvent::InputMethod
                     && setsCursorOnly(static_cast<QInputMethodEvent *>(event)));
@@ -90,6 +105,7 @@ protected:
 private:
     bool m_committing = false;
     QString m_word;
+    QString m_arriving;
 };
 
 ComposedText::ComposedText(QObject *parent) : QObject(parent) { }
@@ -101,8 +117,17 @@ void ComposedText::commit()
         return;
     QInputMethodQueryEvent query(Qt::ImEnabled);
     QCoreApplication::sendEvent(input, &query);
-    if (query.value(Qt::ImEnabled).toBool())
-        commitOnPlatform();
+    if (!query.value(Qt::ImEnabled).toBool())
+        return;
+    // the field takes the word when the platform is done with it here too
+    const QObjectList &children = input->children();
+    for (QObject *child : children) {
+        if (auto *word = dynamic_cast<ComposedWord *>(child)) {
+            word->commit(false);
+            return;
+        }
+    }
+    commitOnPlatform();
 }
 
 void ComposedText::keepWord(QObject *input)

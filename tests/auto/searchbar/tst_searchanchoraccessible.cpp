@@ -43,6 +43,7 @@ private slots:
     void composedWordInTheBar();
     void composedWordWhileItOpens_data();
     void composedWordWhileItOpens();
+    void arrivingWordOpensTheView();
     void composedWordInATappedBar_data();
     void composedWordInATappedBar();
     void composedWordWhileItCloses_data();
@@ -350,6 +351,32 @@ void tst_SearchAnchorAccessible::composedWordWhileItOpens()
     QCOMPARE(bar->property("preeditText").toString(), QString());
     QCOMPARE(anchor->property("text").toString(), result);
     QCOMPARE(root->property("asked").toStringList().constLast(), result);
+}
+
+// The keyboard of iOS confirms a word in the bar, which opens the view: the word is there once, and
+// the view goes on behind it
+void tst_SearchAnchorAccessible::arrivingWordOpensTheView()
+{
+    using Material3::ComposedText;
+    const auto restore = qScopeGuard([] { ComposedText::tapDropsWord = [] { return false; }; });
+    ComposedText::tapDropsWord = [] { return true; };
+    Composer composer;
+    composer.resetsWhenTapped = true;
+    const std::unique_ptr<QQuickItem> root = create("Theme.platform: Theme.IOS");
+    QVERIFY(root);
+    auto *anchor = root->property("anchor").value<QQuickItem *>();
+    auto *bar = anchor->property("barItem").value<QQuickItem *>();
+    bar->forceActiveFocus();
+    composer.compose({}, QStringLiteral("ni"));
+    composer.commit();
+    QVERIFY(anchor->property("isOpen").toBool());
+    auto *header = anchor->property("headerItem").value<QQuickItem *>();
+    QCOMPARE(QGuiApplication::focusObject(), header);
+    QCOMPARE(bar->property("text").toString(), QStringLiteral("ni"));
+    QCOMPARE(header->property("text").toString(), QStringLiteral("ni"));
+    composer.compose(QStringLiteral("x"), {});
+    QCOMPARE(header->property("text").toString(), QStringLiteral("nix"));
+    QCOMPARE(anchor->property("text").toString(), QStringLiteral("nix"));
 }
 
 void tst_SearchAnchorAccessible::composedWordInATappedBar_data()

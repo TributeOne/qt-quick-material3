@@ -36,7 +36,13 @@ namespace Material3 {
 // before that event. Its place is counted with the word in the text (qquicktextinput.cpp:1433,
 // qtextdocumentlayout.cpp:792), so it is right for the finished text.
 //
-// The fault is that of Qt's plugin, so it is asked for the real platform and not for
+// And a word comes twice where its textEdited() moves the focus on, as the bar of a SearchAnchor
+// does when its view opens: Qt has the platform commit before the focus goes
+// (qquickdeliveryagent.cpp:458), and iOS, which is about to give the word, has it until the field
+// has taken it (qiostextresponder.mm:796-806). A handler that does so with every word would never
+// end. So the fields take a word that is arriving one time only.
+//
+// The faults are those of Qt's plugin, so it is asked for the real platform and not for
 // Theme.platform.
 class ComposedText : public QObject
 {
@@ -50,8 +56,8 @@ public:
     // Ends the composing in the text field that has the focus; without one it does nothing
     Q_INVOKABLE static void commit();
 
-    // Has a text input, a TextInput or a TextEdit, keep the word that a finger taps or holds, for
-    // as long as the input is there. Does nothing but on iOS.
+    // Has a text input, a TextInput or a TextEdit, keep the word that a finger taps or holds, and
+    // take one that arrives once, for as long as the input is there. Does nothing but on iOS.
     Q_INVOKABLE static void keepWord(QObject *input);
     // Whether a word is being committed because its field is tapped or held: what puts the cursor
     // is still to come, and with a tap what takes the focus

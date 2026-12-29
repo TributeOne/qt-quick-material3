@@ -233,6 +233,71 @@ TestCase {
         compare(second.size, 24);
     }
 
+    // Beside a button with a named icon, in what a view makes: what the app binds to its own file
+    // follows in both. The file is a text here, since this one has ComponentBehavior: Bound,
+    // with which the ids of a file are found at any time; an app's file may be without it.
+    function test_madeByAView_data() {
+        return [
+            {
+                tag: "Loader",
+                host: "Loader { sourceComponent: both }"
+            },
+            {
+                tag: "Repeater",
+                host: "Row { Repeater { model: 1; delegate: both } }"
+            },
+            {
+                tag: "ListView",
+                host: "ListView { width: 100; height: 50; model: 1; delegate: both }"
+            }
+        ];
+    }
+
+    function test_madeByAView(data) {
+        failOnWarning(/TypeError|ReferenceError|Binding loop/);
+        const bound = `checkable: true; checked: page.on; enabled: page.on
+            color: page.on ? "#112233" : "#445566"; selectedIcon: page.on ? "bookmark" : ""`;
+        const page = createTemporaryQmlObject(`
+            import QtQuick
+            import Material3
+            Item {
+                id: page
+                property bool on: false
+                Component {
+                    id: both
+                    Item {
+                        width: 100; height: 50
+                        IconButton { objectName: "named"; icon.name: "add"; ${bound} }
+                        IconButton {
+                            objectName: "animated"
+                            animatedIcon: AnimatedIcon {
+                                icon: AnimatedIcons.PlayPause; progress: page.on ? 1 : 0
+                            }
+                            ${bound}
+                        }
+                    }
+                }
+                ${data.host}
+            }`, testCase);
+        tryVerify(() => findChild(page, "animated") !== null);
+        const named = findChild(page, "named") as IconButton;
+        const animated = findChild(page, "animated") as IconButton;
+        const icon = animated.animatedIcon;
+        for (const on of [true, false, true]) {
+            page["on"] = on;
+            for (const button of [named, animated]) {
+                compare(button.checked, on, button.objectName);
+                compare(button.enabled, on, button.objectName);
+                compare(button.color, on ? "#112233" : "#445566", button.objectName);
+                compare(button.selectedIcon, on ? "bookmark" : "", button.objectName);
+            }
+            compare((named.iconItem as Icon).name, on ? "bookmark" : "add");
+            compare((animated.iconItem as Icon).name, on ? "bookmark" : "");
+            compare(icon.progress, on ? 1 : 0);
+            compare(icon.parent, on ? null : animated.iconItem);
+        }
+    }
+
     // An app may delete the icon, or the button before the icon
     function test_destroyed() {
         const pair = createPair();

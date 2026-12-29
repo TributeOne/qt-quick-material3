@@ -179,22 +179,17 @@ T.Button {
             ComposedText.commit();
     }
 
-    // The bindings that an animated icon needs are made here, with the first one, so that a
-    // button without one has none of them. They ask for animatedIcon and hold for whatever it
-    // becomes, null too.
+    // An icon declared in the button is there before the button's own bindings are. What asks for
+    // checked then evaluates its binding too early: in what a Repeater or a ListView makes it does
+    // not find the ids of the file around, unless that file has ComponentBehavior: Bound, and
+    // never asks again. So the icon is taken once it is made, which is when the bindings are
+    // there.
     onAnimatedIconChanged: {
-        const place = content;
         const item = control.animatedIcon;
-        place.iconName = Qt.binding(() => defaults.selected && control.selectedIcon !== "" ? control.selectedIcon : control.animatedIcon !== null ? "" : control.icon.name);
-        place.hasIcon = Qt.binding(() => place.iconName !== "" || control.animatedIcon !== null);
-        if (item === null)
-            return;
-        // in the square of the Icon that would draw the named one, whose color and size it takes
-        // (AnimatedIcon.themeIcon), and in its middle, between pixels too; let go of when another
-        // one comes or selectedIcon is shown
-        item.parent = Qt.binding(() => control.animatedIcon === item && place.iconName === "" ? place.iconItem : null);
-        item.x = Qt.binding(() => item.parent !== null && item.parent === place.iconItem ? (place.iconItem.width - item.width) / 2 : 0);
-        item.y = Qt.binding(() => item.parent !== null && item.parent === place.iconItem ? (place.iconItem.height - item.height) / 2 : 0);
+        if (item !== null && !item.completed)
+            item.completedChanged.connect(defaults.takeAnimatedIcon);
+        else
+            defaults.takeAnimatedIcon();
     }
 
     // Return and Enter click it as Space does, and toggle a checkable button, which comes from the template: the source's
@@ -209,6 +204,24 @@ T.Button {
     // O outlined_icon_button_defaults_m3.g.dart.
     QtObject {
         id: defaults
+
+        // The bindings that an animated icon needs are made here, with the first one, so that a
+        // button without one has none of them. They ask for animatedIcon and hold for whatever it
+        // becomes, null too.
+        function takeAnimatedIcon(): void {
+            const place = content;
+            const item = control.animatedIcon;
+            place.iconName = Qt.binding(() => defaults.selected && control.selectedIcon !== "" ? control.selectedIcon : control.animatedIcon !== null ? "" : control.icon.name);
+            place.hasIcon = Qt.binding(() => place.iconName !== "" || control.animatedIcon !== null);
+            if (item === null)
+                return;
+            // in the square of the Icon that would draw the named one, whose color and size it takes
+            // (AnimatedIcon.themeIcon), and in its middle, between pixels too; let go of when another
+            // one comes or selectedIcon is shown
+            item.parent = Qt.binding(() => control.animatedIcon === item && place.iconName === "" ? place.iconItem : null);
+            item.x = Qt.binding(() => item.parent !== null && item.parent === place.iconItem ? (place.iconItem.width - item.width) / 2 : 0);
+            item.y = Qt.binding(() => item.parent !== null && item.parent === place.iconItem ? (place.iconItem.height - item.height) / 2 : 0);
+        }
 
         readonly property colorScheme colors: control.Theme.colorScheme
         // toggleable (icon_button.dart:1011) and WidgetState.selected

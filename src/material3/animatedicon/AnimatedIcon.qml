@@ -56,9 +56,15 @@ Item {
     // (theme_data.dart:622-624, constants.dart:63, 69), as in Icon.qml
     property color color: root.themeIcon !== null ? root.themeIcon.color : root.Theme.dark ? "#ffffffff" : "#dd000000"
 
+    // Whether the icon is made, and the ids and the bindings of the file it is in are there.
+    // An IconButton waits for it. Not for apps.
+    property bool completed: false
+
     // animated_icons.dart:121
     implicitWidth: root.size
     implicitHeight: root.size
+
+    Component.onCompleted: root.completed = true
 
     Repeater {
         model: frame.paths.length

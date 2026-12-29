@@ -473,7 +473,12 @@ Item {
             control.text = control.barItem.text;
             if (!control.enableTapHandling || inner.open)
                 return;
-            control.openView();
+            // a word that comes with a tap on it: the bar still has the focus and the cursor to
+            // take with the tap, which the view has from it then, as in barTapped()
+            if (ComposedText.isTapped())
+                Qt.callLater(control.openView);
+            else
+                control.openView();
         }
 
         // The source's TextEditingValue.text, which has the composed word in it

@@ -325,6 +325,8 @@ T.TextField {
         control.adoptLeading();
         control.adoptTrailing();
         geometry.made = true;
+        // a word that is tapped or held while it is being composed (composedtext.h)
+        ComposedText.keepWord(control);
         // after an app's handlers, see keyPressed()
         control.Keys.pressed.connect(control.keyPressed);
     }

@@ -742,7 +742,14 @@ Each is stated where the code is, with its sources; the file is named here.
   `toggled()` find the whole `text`, a control of the style ends the composing when it is
   released: the word stays as it is, and its suggestions go. On the controls that toggle, a
   scroll that begins there ends it too. A `MouseArea`, a `TapHandler` or a `Shortcut` of the
-  app that reads a field's text calls `InputMethod.commit()` first.
+  app that reads a field's text calls `InputMethod.commit()` first. On iOS a tap or
+  a long press on such a word, or right behind it, ends the composing: the word becomes text and
+  the cursor goes where the same finger puts it in a finished text, while the original goes on
+  composing after a tap in the word (flutter 3.47.9: `widgets/editable_text.dart:349-352`). A
+  field that an app builds on Qt's `TextInput` itself, or on the template of
+  `QtQuick.Templates`, loses the word with either (measured with Qt 6.11.3 in the simulator of
+  iOS 17.5). An app that changes a field's `inputMethodHints` while a word is composed there
+  loses the word on iOS, whose keyboard is made anew.
 - **Keeping the line in view:** moving only the cursor or the selection scrolls nothing; the
   original's field follows the user there (flutter: `widgets/editable_text.dart:5147`), and
   Qt does not tell the user's move from the program's. A read-only field scrolls nothing;

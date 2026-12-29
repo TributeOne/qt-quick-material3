@@ -10,9 +10,14 @@
 #include <QtGui/QInputMethod>
 #include <QtGui/QInputMethodEvent>
 #include <QtGui/QPointingDevice>
+#include <QtGui/QStyleHints>
 #include <QtTest/QTest>
+#include <QtCore/QScopeGuard>
 #include <QtGui/private/qinputmethod_p.h>
 #include <qpa/qplatforminputcontext.h>
+
+#include "../textfield/touchtheme.h"
+#include "textfield/composedtext.h"
 
 #include <memory>
 #include <utility>
@@ -38,6 +43,7 @@ private slots:
     void composedWordInTheBar();
     void composedWordWhileItOpens_data();
     void composedWordWhileItOpens();
+    void composedWordInATappedBar_data();
     void composedWordInATappedBar();
     void composedWordWhileItCloses_data();
     void composedWordWhileItCloses();
@@ -268,11 +274,27 @@ public:
         if (m_word.isEmpty())
             return;
         QInputMethodEvent event;
-        event.setCommitString(std::exchange(m_word, QString()));
+        event.setCommitString(m_word);
+        // iOS still has it while the field takes it (6.11.3: qiostextresponder.mm:796-806)
+        if (!resetsWhenTapped)
+            m_word.clear();
         QCoreApplication::sendEvent(QGuiApplication::focusObject(), &event);
+        m_word.clear();
     }
-    // Android's plugin leaves a word that is tapped alone (6.11.3: qandroidinputcontext.cpp:948-956)
-    void invokeAction(QInputMethod::Action, int) override { }
+    // iOS's plugin empties a word that is tapped (6.11.3: qplatforminputcontext.cpp:107-114,
+    // qiostextresponder.mm:466-470), Android's leaves it alone (qandroidinputcontext.cpp:948-956)
+    void reset() override
+    {
+        if (!m_word.isEmpty())
+            compose({}, {});
+    }
+    void invokeAction(QInputMethod::Action action, int cursor) override
+    {
+        if (resetsWhenTapped)
+            QPlatformInputContext::invokeAction(action, cursor);
+    }
+
+    bool resetsWhenTapped = false;
 
 private:
     QString m_word;
@@ -330,12 +352,31 @@ void tst_SearchAnchorAccessible::composedWordWhileItOpens()
     QCOMPARE(root->property("asked").toStringList().constLast(), result);
 }
 
-// The same where a finger opens the view on Android, on the bar in which the word is being composed
+void tst_SearchAnchorAccessible::composedWordInATappedBar_data()
+{
+    QTest::addColumn<bool>("ios");
+    QTest::newRow("Android") << false;
+    QTest::newRow("iOS") << true;
+}
+
+// The same where a finger opens the view, on the bar in which the word is being composed. On iOS
+// the word becomes text with the tap (composedtext.h), and the bar takes the focus with it.
 void tst_SearchAnchorAccessible::composedWordInATappedBar()
 {
+    QFETCH(bool, ios);
+    using Material3::ComposedText;
+    const auto restore = qScopeGuard([] { ComposedText::tapDropsWord = [] { return false; }; });
+    std::unique_ptr<TouchTheme> theme;
+    if (ios) {
+        ComposedText::tapDropsWord = [] { return true; };
+        theme = std::make_unique<TouchTheme>();
+        QVERIFY(QGuiApplication::styleHints()->setFocusOnTouchRelease());
+    }
     static QPointingDevice *touch = QTest::createTouchDevice();
     Composer composer;
-    const std::unique_ptr<QQuickItem> root = create("Theme.platform: Theme.Android");
+    composer.resetsWhenTapped = ios;
+    const std::unique_ptr<QQuickItem> root =
+            create(ios ? "Theme.platform: Theme.IOS" : "Theme.platform: Theme.Android");
     QVERIFY(root);
     auto *anchor = root->property("anchor").value<QQuickItem *>();
     auto *bar = anchor->property("barItem").value<QQuickItem *>();

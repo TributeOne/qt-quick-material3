@@ -218,8 +218,10 @@ T.TextField {
     // (input_decorator.dart:2747-2756).
     Accessible.description: control.errorText !== "" ? control.errorText : control.helperText
 
-    // The system's keyboard for passwords (passwordentry.h)
+    // A word that is tapped or held while it is being composed (composedtext.h), and the system's
+    // keyboard for passwords (passwordentry.h)
     Component.onCompleted: {
+        ComposedText.keepWord(control);
         if (Qt.platform.os === "ios")
             PasswordEntry.watch(control);
     }

@@ -361,6 +361,9 @@ FocusScope {
             Accessible.description: root.Accessible.description
             Accessible.multiLine: true
 
+            // a word that is tapped or held while it is being composed (composedtext.h)
+            Component.onCompleted: ComposedText.keepWord(edit)
+
             // Qt's TextArea would write a tab character. Backtab is nothing to it and goes on by
             // itself.
             Keys.priority: Keys.BeforeItem

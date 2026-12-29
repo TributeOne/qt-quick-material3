@@ -10,6 +10,7 @@
 #include "spring/springs.h"
 
 #include <QtQuick/QQuickItem>
+#include <QtCore/QPointer>
 
 namespace Material3 {
 
@@ -34,6 +35,7 @@ void MenuShapeMotion::componentComplete()
     m_iconShare.setValue(m_other ? 1.0 : 0.0);
     m_iconOpacity.setValue(m_other ? 1.0 : 0.0);
     m_complete = true;
+    emit iconChanged();
     emit shownChanged();
 }
 
@@ -115,6 +117,7 @@ void MenuShapeMotion::setOther(bool other)
     aim(m_iconOpacity, other ? 1.0 : 0.0, Springs::FastEffects); // M:2014
     if (isRunning())
         MotionClock::run(this);
+    emit iconChanged();
     emit shownChanged();
 }
 
@@ -154,8 +157,11 @@ void MenuShapeMotion::advance(double milliseconds)
     m_fill.advance(milliseconds);
     m_iconShare.advance(milliseconds);
     m_iconOpacity.advance(milliseconds);
-    // the signal last: a handler may destroy this object (motion/motionclock.h)
-    emit shownChanged();
+    // the signals last: a handler may destroy this object (motion/motionclock.h)
+    const QPointer<MenuShapeMotion> self(this);
+    emit iconChanged();
+    if (self)
+        emit shownChanged();
 }
 
 bool MenuShapeMotion::isRunning() const

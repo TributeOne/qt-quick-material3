@@ -51,8 +51,8 @@ class MenuShapeMotion : public QObject, public QQmlParserStatus, private MotionC
     Q_PROPERTY(qreal topRadius READ topRadius NOTIFY shownChanged FINAL)
     Q_PROPERTY(qreal bottomRadius READ bottomRadius NOTIFY shownChanged FINAL)
     Q_PROPERTY(qreal fill READ fill NOTIFY shownChanged FINAL)
-    Q_PROPERTY(qreal iconShare READ iconShare NOTIFY shownChanged FINAL)
-    Q_PROPERTY(qreal iconOpacity READ iconOpacity NOTIFY shownChanged FINAL)
+    Q_PROPERTY(qreal iconShare READ iconShare NOTIFY iconChanged FINAL)
+    Q_PROPERTY(qreal iconOpacity READ iconOpacity NOTIFY iconChanged FINAL)
     QML_ELEMENT
 
 public:
@@ -86,6 +86,9 @@ public:
 signals:
     void inputChanged();
     void shownChanged();
+    // Not with width and height: the entry's implicit width follows iconShare, so in a layout
+    // the width would change what it follows from
+    void iconChanged();
 
 private:
     void advance(double milliseconds) override;

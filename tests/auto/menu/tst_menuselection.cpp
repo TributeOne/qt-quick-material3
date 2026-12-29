@@ -30,6 +30,7 @@ private slots:
     void selected();
     void deselectedOnTheWay();
     void iconBesideAnother();
+    void aloneInALayout();
     void nothingMovesUnseen();
     void levelBackOnTheWay();
     void destroyedOnTheWay();
@@ -210,6 +211,33 @@ void tst_MenuSelection::iconBesideAnother()
     QCOMPARE(part(entry, "iconItem")->property("name").toString(), QStringLiteral("done"));
     QCOMPARE(part(entry, "iconItem")->parentItem()->opacity(), 1.0);
     QCOMPARE(part(entry, "labelItem")->mapToScene({}).x(), labelAt);
+}
+
+// An entry outside of a menu whose layout gives it its implicit width, which the icon that comes
+// changes: the width moves with it, and no binding goes round in a circle (init())
+void tst_MenuSelection::aloneInALayout()
+{
+    SteppedScene scene("import QtQuick.Layouts\n"
+                       "Item { width: 300; height: 100\n"
+                       "Theme.styleVariant: Theme.Material3Expressive\n"
+                       "RowLayout { MenuItem { objectName: \"entry\"; text: \"One\"\n"
+                       "checkable: true } } }");
+    QVERIFY(scene.isValid());
+    QQuickItem *entry = scene.find(QStringLiteral("entry"));
+    QVERIFY(entry);
+    scene.step(16);
+    scene.grab();
+    const double narrow = entry->width();
+    for (const bool checked : { true, false }) {
+        entry->setProperty("checked", checked);
+        scene.step(0);
+        scene.step(24);
+        scene.grab();
+        QVERIFY(entry->width() > narrow && entry->width() < narrow + 20);
+        scene.step(1500);
+        scene.grab();
+        QCOMPARE(entry->width(), checked ? narrow + 20 : narrow);
+    }
 }
 
 void tst_MenuSelection::nothingMovesUnseen()

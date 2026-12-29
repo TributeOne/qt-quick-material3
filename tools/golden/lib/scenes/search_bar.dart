@@ -12,14 +12,15 @@
 //
 // Parts: `container` is the bar's Material, `input` the editable line, `hint`
 // the line of the hint, `leading` and `trailing_<i>` the icons, `selection`
-// the painted selection where there is one. The InkWell takes no focus
-// (search_anchor.dart:1910): the tab key reaches the TextField inside.
+// the painted selection and `cursor` the painted cursor, where there is one.
+// The InkWell takes no focus (search_anchor.dart:1910): the tab key reaches the
+// TextField inside.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../scene.dart';
-import 'text_field.dart' show selectionRect;
+import 'text_field.dart' show cursorRect, selectionRect;
 
 final Finder _bar = find.byKey(targetKey);
 final Finder _editable = inside(_bar, find.byType(EditableText));
@@ -27,6 +28,7 @@ final Finder _editable = inside(_bar, find.byType(EditableText));
 Part _container() =>
     Part.surface('container', inside(_bar, find.byType(Material)).first);
 Part _input() => Part.text('input', _editable);
+Part _cursor() => Part.surface('cursor', _editable, cursorRect);
 Part _hint() => Part.text('hint', inside(_bar, find.text('Search')));
 
 final List<Scene> searchBarScenes = <Scene>[
@@ -44,6 +46,15 @@ final List<Scene> searchBarScenes = <Scene>[
     parts: <Part>[
       _container(),
       _input(),
+      // not in pressed-0150: on macos the original has the focus and its cursor
+      // there at once, the style's bar at the release
+      // (docs/known-differences.md, SearchBar)
+      _cursor().only(const <String>{
+        'enabled',
+        'hovered',
+        'focused',
+        'disabled',
+      }),
       _hint(),
       Part.icon('leading', find.byIcon(Icons.search)),
     ],
@@ -63,6 +74,7 @@ final List<Scene> searchBarScenes = <Scene>[
     parts: <Part>[
       _container(),
       _input(),
+      _cursor(),
       _hint(),
       Part.icon('leading', find.byIcon(Icons.search)),
     ],
@@ -77,7 +89,7 @@ final List<Scene> searchBarScenes = <Scene>[
     size: const Size(400, 96),
     themes: const <String>['light'],
     focusTarget: _editable,
-    parts: <Part>[_container(), _input(), _hint()],
+    parts: <Part>[_container(), _input(), _cursor(), _hint()],
     builder: (SceneContext context) =>
         const SearchBar(key: targetKey, hintText: 'Search'),
   ),
@@ -90,6 +102,7 @@ final List<Scene> searchBarScenes = <Scene>[
     parts: <Part>[
       _container(),
       _input(),
+      _cursor(),
       Part.icon('leading', find.byIcon(Icons.menu)),
       Part.icon('trailing_0', find.byIcon(Icons.close)),
       Part.icon('trailing_1', find.byIcon(Icons.more_vert)),

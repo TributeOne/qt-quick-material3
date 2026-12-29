@@ -17,11 +17,11 @@
 // the pixel comparison, as in `bottom_sheet`; the line is not. The last row of `icon.open-0100`
 // is below the scene, and no part.
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../scene.dart';
+import 'text_field.dart' show cursorRect;
 
 const Set<String> _settled = <String>{'open', 'text'};
 
@@ -35,27 +35,6 @@ Finder _inHeader(Finder matching) =>
 
 // Where the docked view is so low that its list has not made the later rows
 const Set<String> _low = <String>{'open-0050', 'closing-0150'};
-
-// The cursor as it is painted, null where none is (rendering/editable.dart:3027-3061). While the
-// view closes the header has no focus (widgets/routes.dart:1221) and its cursor no opacity
-// (widgets/editable_text.dart:4806-4811), and showCursor is true all the same, by the
-// debugDeterministicCursor of capture.dart (4812-4814)
-Rect? _cursorRect(Rect rect, Element element, RenderBox scene) {
-  final RenderEditable? editable = renderBelow<RenderEditable>(element);
-  final TextSelection? selection = editable?.selection;
-  if (editable == null ||
-      selection == null ||
-      !selection.isValid ||
-      !selection.isCollapsed ||
-      !editable.showCursor.value ||
-      (editable.cursorColor?.a ?? 0) == 0) {
-    return null;
-  }
-  return MatrixUtils.transformRect(
-    editable.getTransformTo(scene),
-    editable.getLocalRectForCaret(selection.extent),
-  );
-}
 
 List<Part> _parts(String name, List<String> states) {
   final Set<String> measured = states.toSet();
@@ -77,7 +56,7 @@ List<Part> _parts(String name, List<String> states) {
     Part.surface(
       'cursor',
       _inHeader(find.byType(EditableText)),
-      _cursorRect,
+      cursorRect,
     ).only(measured),
     Part.text(
       'hint',

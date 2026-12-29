@@ -410,7 +410,11 @@ Each is stated where the code is, with its sources; the file is named here.
   name none and are in the system's font (`src/material3/textfield/TextSelectionHandles.qml`). The `prefixText` is an element of its own
   for assistive technology in the original, read before the field; here it is the first line of
   the field's name, while it shows as there. A focus an app gives with `forceActiveFocus`
-  selects nothing; only the tab key selects all, on desktop platforms (`TextField.qml`).
+  selects nothing; only the tab key selects all, on desktop platforms. A `text` that an app sets
+  while the field has the focus is not selected on any platform, the cursor goes behind it; on
+  the desktops the original selects it (flutter 3.47.9: `widgets/editable_text.dart:4918-4927,
+  4961-4980`). In QML it often comes from a binding, in the middle of typing, and the next key
+  would replace it (`TextField.qml`).
 - **MultilineTextField:** the text of a field that is higher than its lines begins at the top;
   the original puts a short one into the middle of an outlined field, unless
   `textAlignVertical` is `TextAlignVertical.top`. No `maxLength`, `textAlign` and `prefixText`.
@@ -422,7 +426,8 @@ Each is stated where the code is, with its sources; the file is named here.
 - **SelectableText:** the highlight is as high as the letters and has gaps between the lines. The
   arrow keys with Shift select only with `selectByKeyboard: true`. A press beside it on something
   that takes no focus leaves the selection.
-- **SearchBar:** a press beside the text, on a leading `Icon` or in the padding, places the
+- **SearchBar:** a focus or a `text` that an app gives it selects nothing, as in `TextField`. A
+  press beside the text, on a leading `Icon` or in the padding, places the
   cursor at the nearest end of the text, where the original's tap only gives the focus. While
   it is disabled the surface and its shadow fade as one picture and the text and the slots
   each over it, where the original fades the whole bar as one; a letter is mixed with the

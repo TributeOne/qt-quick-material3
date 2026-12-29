@@ -5,7 +5,8 @@
 // container is the bar's background, input the editable line, leading, trailing_0 and
 // trailing_1 the squares of the three icons, selection the painted selection. Focused, the
 // platforms differ as in a text field: macos selects the whole text, which is the part
-// selection, ios puts the cursor at the end and has no such part.
+// selection, ios puts the cursor at the end and has no such part. The painted cursor is the part
+// cursor.
 
 import QtQuick
 import Material3
@@ -24,6 +25,9 @@ Scene {
         };
         if (scene.sceneState === "focused" && scene.platform === "macos")
             listed.selection = surface(bar.selectionItem);
+        const caret = cursor(bar);
+        if (caret !== null)
+            listed.cursor = caret;
         return listed;
     }
     target: bar

@@ -19,7 +19,7 @@
 // disabled switches the field off. error sets the error text, as the
 // original does. Focused with text in the field, the platforms differ: macos
 // selects the whole text, which is the part selection, ios puts the cursor
-// at the end and has no such part.
+// at the end and has no such part. The painted cursor is the part cursor.
 
 import QtQuick
 import QtQuick.Controls
@@ -55,6 +55,9 @@ Scene {
             listed.suffix_icon = icon(field.suffixIconItem);
         if (scene.sceneState === "focused" && scene.platform === "macos" && field.text.length > 0)
             listed.selection = surface(field.selectionItem);
+        const caret = cursor(field);
+        if (caret !== null)
+            listed.cursor = caret;
         return listed;
     }
     target: field

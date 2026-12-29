@@ -891,6 +891,17 @@ TestCase {
         compare((stage.anchor.headerItem as SearchBar).leading, leading);
     }
 
+    // Whether a cursor is painted, whatever the time of its blink: not cursorVisible, which only
+    // says that the input wants one
+    function cursorPainted(bar: SearchBar): bool {
+        for (const child of bar.children) {
+            if (child instanceof TextFieldCursor)
+                return (child as TextFieldCursor).caretItem.visible;
+        }
+        fail("The bar has no cursor delegate");
+        return false;
+    }
+
     function test_closes_data(): var {
         return [
             {
@@ -919,12 +930,12 @@ TestCase {
         verify(stage.anchor.barItem.activeFocus);
         open(stage.anchor);
         const header = stage.anchor.headerItem as SearchBar;
-        verify(header.cursorVisible);
+        verify(cursorPainted(header));
         data.closing(stage);
         verify(!stage.anchor.isOpen);
         // flutter 3.47.9: widgets/routes.dart:1221: no cursor on the way back
         verify(!header.activeFocus);
-        verify(!header.cursorVisible);
+        verify(!cursorPainted(header));
         tryCompare(stage.anchor, "viewItem", null);
         compare(stage.anchor.text, data.text ?? "");
         // 807-815: the anchor does not get the focus back

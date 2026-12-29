@@ -49,6 +49,9 @@
 //               reports only what is inside the scene of a part's box (the
 //               baseline stays), and a part outside the scene fails.
 //
+//               cursor(field) is the painted cursor of a field, or null: a scene lists
+//               it only where there is one.
+//
 // A scene of a series (the program's --series, the motion of a scene as stop
 // motion for tools/compose_reference) has no states. It uses these two:
 //
@@ -101,6 +104,17 @@ Item {
     property Item target: null
     property string theme: "light"
     property bool triggered: false
+
+    // The cursor of a text field of the style as a part, null where none is painted: beside a
+    // selection, without the focus and while it is transparent, as in tools/golden/SCENES.md
+    function cursor(field) {
+        for (const child of field.children) {
+            const caret = child["caretItem"] ?? null;
+            if (caret !== null && caret.visible && caret.opacity > 0)
+                return root.surface(caret);
+        }
+        return null;
+    }
 
     function icon(item) {
         return {

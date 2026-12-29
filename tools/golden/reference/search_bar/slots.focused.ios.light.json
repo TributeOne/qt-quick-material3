@@ -35,6 +35,15 @@
       ],
       "baseline": 53.469
     },
+    "cursor": {
+      "kind": "surface",
+      "rect": [
+        135.667,
+        35,
+        2,
+        26
+      ]
+    },
     "leading": {
       "kind": "icon",
       "rect": [

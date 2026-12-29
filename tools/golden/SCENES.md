@@ -1079,7 +1079,8 @@ Parts: `container` (the box the fill and the border are painted in; it ends
 above the supporting text), `label`, `input` (the editable line),
 `supporting` (helper, or the error text in `error`), `prefix` (the text
 before the input, also while it is transparent), `prefix_icon`,
-`suffix_icon`, `indicator`, and `selection` where a selection is painted.
+`suffix_icon`, `indicator`, `selection` where a selection is painted and `cursor`
+where a cursor is (the rule: `search_anchor`).
 
 - `indicator` is the underline as a rect at the bottom of the container, 1 px
   high, 2 px when focused (`input_border.dart`, `UnderlineInputBorder.paint`);
@@ -1092,7 +1093,8 @@ before the input, also while it is transparent), `prefix_icon`,
   with `Curves.fastOutSlowIn` (lines 42-43). The references show the settled
   state. In `outlined` the floated label sits in a gap of the outline.
 - The cursor is 2 px wide (`text_field.dart:312`) and captured fully opaque,
-  the start of its blink cycle.
+  the start of its blink cycle. It is the part `cursor`: in `focused`, but not
+  beside the selection of `_text` on `macos`.
 - Focus comes from the tab key. With text in the field the platforms differ
   (framework `widgets/editable_text.dart:2120-2126`, read from the platform
   itself, not from the theme): `macos` selects the whole text and the capture
@@ -1202,7 +1204,8 @@ lower edge of the scene there, and a part has to be in it.
 `IconButton` with `menu` as leading and two with `close` and `more_vert` as
 trailing; `enabled`, `focused`; light). Parts `container` (the bar's
 `Material`), `input` (the editable line), `hint`, `leading`, `trailing_0`,
-`trailing_1` (the icons), and `selection` where a selection is painted.
+`trailing_1` (the icons), `selection` where a selection is painted and `cursor`
+where a cursor is (the rule: `search_anchor`), but for `hint` at `pressed-0150`.
 
 - The bar is as wide as the scene: its row takes the width up to the
   constraints' 800 (`generated/search_bar_defaults_m3.g.dart:67-68`; framework
@@ -1225,7 +1228,10 @@ trailing; `enabled`, `focused`; light). Parts `container` (the bar's
   text (lines 37-38). A press on the text's line is the `TextField`'s, which
   takes it from the InkWell around it: `hint` at `pressed-0150` shows no ink,
   on `ios` the same picture as `enabled`, on `macos` with the field focused
-  and its cursor at the start. A press beside the line is the InkWell's:
+  and its cursor at the start. That cursor is in the picture and no part:
+  the style's bar shows none there, since a finger's press on the text gives
+  the focus at its release (`docs/known-differences.md`, **SearchBar**).
+  A press beside the line is the InkWell's:
   `edge_press` shows `onSurface` at 10 % with the ripple (lines 34-35),
   clipped to the stadium (`search_anchor.dart:1919`). `focused` shows no highlight (line 41): the
   InkWell takes no focus (`search_anchor.dart:1910`), the tab key reaches

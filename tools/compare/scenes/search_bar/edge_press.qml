@@ -10,12 +10,18 @@ import Material3Compare
 Scene {
     id: scene
 
-    parts: ({
+    parts: {
+        const listed = {
             container: surface(bar.background),
             input: text(bar.inputItem),
             hint: text(bar.hintItem),
             leading: icon(search)
-        })
+        };
+        const caret = cursor(bar);
+        if (caret !== null)
+            listed.cursor = caret;
+        return listed;
+    }
     pressPoint: Qt.point(200, 6)
     target: bar
 

@@ -13,7 +13,8 @@
 // In `focused` the cursor is painted fully opaque (the start of its blink
 // cycle). With text in the field the platforms differ: macos selects the
 // whole text when the field gets the focus, ios puts the cursor at the end.
-// Where a selection is painted the capture has the part `selection`.
+// Where a selection is painted the capture has the part `selection`, where a
+// cursor is painted the part `cursor`.
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -85,6 +86,29 @@ Rect? selectionRect(Rect rect, Element element, RenderBox scene) {
   );
 }
 
+/// The cursor of a text field as it is painted (also used by the scenes of
+/// the search bar and its view), null where none is: beside a selection, and
+/// while its color is transparent, as in a field without the focus. showCursor
+/// is no sign of that: debugDeterministicCursor (capture.dart) keeps it true
+/// (framework rendering/editable.dart:3027-3061,
+/// widgets/editable_text.dart:4806-4815).
+Rect? cursorRect(Rect rect, Element element, RenderBox scene) {
+  final RenderEditable? editable = renderBelow<RenderEditable>(element);
+  final TextSelection? selection = editable?.selection;
+  if (editable == null ||
+      selection == null ||
+      !selection.isValid ||
+      !selection.isCollapsed ||
+      !editable.showCursor.value ||
+      (editable.cursorColor?.a ?? 0) == 0) {
+    return null;
+  }
+  return MatrixUtils.transformRect(
+    editable.getTransformTo(scene),
+    editable.getLocalRectForCaret(selection.extent),
+  );
+}
+
 const String _helper = 'Supporting text';
 const String _error = 'Error text';
 const String _prefix = r'$ ';
@@ -123,6 +147,11 @@ Scene _textField(
           inside(_field, find.byType(EditableText)),
           selectionRect,
         ),
+      Part.surface(
+        'cursor',
+        inside(_field, find.byType(EditableText)),
+        cursorRect,
+      ),
       Part.surface(
         'indicator',
         _borderBox,

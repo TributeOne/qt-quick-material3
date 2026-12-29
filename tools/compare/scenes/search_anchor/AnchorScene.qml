@@ -32,11 +32,9 @@ Scene {
             return measured;
         measured.back = icon((scene.header.leading as IconButton)?.iconItem ?? null);
         measured.input = text(scene.header.inputItem);
-        for (const child of scene.header.children) {
-            const caret = (child as TextFieldCursor)?.caretItem ?? null;
-            if (caret !== null && caret.visible)
-                measured.cursor = surface(caret);
-        }
+        const caret = cursor(scene.header);
+        if (caret !== null)
+            measured.cursor = caret;
         if (scene.sceneState !== "text")
             measured.hint = text(scene.header.hintItem);
         else

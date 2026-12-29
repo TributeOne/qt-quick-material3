@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Window
 import QtTest
 import Material3
 import "../pixels.js" as Pixels
@@ -653,6 +654,181 @@ TestCase {
         compare(tapped.count, 2);
     }
 
+    // Whether a cursor is painted, whatever the time of its blink: not cursorVisible, which only
+    // says that the input wants one. The input makes its delegate when it first wants a cursor, with
+    // the focus (Qt 6.11.3: qquicktextinput.cpp:805-812): one without a delegate has not had it yet
+    function cursorPainted(bar: SearchBar): bool {
+        for (const child of bar.children) {
+            if (child instanceof TextFieldCursor)
+                return (child as TextFieldCursor).caretItem.visible;
+        }
+        verify(!bar.activeFocus && !bar.cursorVisible, "a bar with the focus has a cursor delegate");
+        return false;
+    }
+
+    // The key as tabTo() gives it, in either direction
+    function stepTo(item: Item, backwards: bool) {
+        if (Application.styleHints.tabFocusBehavior === Qt.TabFocusAllControls)
+            keyClick(backwards ? Qt.Key_Backtab : Qt.Key_Tab, backwards ? Qt.ShiftModifier : Qt.NoModifier);
+        else
+            item.forceActiveFocus(backwards ? Qt.BacktabFocusReason : Qt.TabFocusReason);
+    }
+
+    // Shift+Tab selects all as Tab does, on macOS, Linux and Windows, also over an old selection;
+    // elsewhere the old selection stays (flutter 3.47.9: widgets/editable_text.dart:4961-4980,
+    // :2116-2128)
+    function test_keysSelect_data(): list<var> {
+        const rows = [];
+        const platforms = {
+            "ios": Theme.IOS,
+            "android": Theme.Android,
+            "macos": Theme.MacOS,
+            "linux": Theme.Linux,
+            "windows": Theme.Windows
+        };
+        for (const name of Object.keys(platforms)) {
+            for (const backwards of [false, true]) {
+                for (const variant of ["", "old selection"]) {
+                    rows.push({
+                        "tag": name + (backwards ? " Shift+Tab" : " Tab") + (variant === "" ? "" : ", " + variant),
+                        "platform": platforms[name],
+                        "backwards": backwards,
+                        "variant": variant,
+                        "selects": name !== "ios" && name !== "android"
+                    });
+                }
+            }
+        }
+        return rows;
+    }
+
+    function test_keysSelect(row: var) {
+        const stage = createStage(row.platform, false);
+        const texts = {
+            "text": "Input text"
+        };
+        const first = createBar(stage, texts);
+        const second = createBar(stage, texts);
+        const from = row.backwards ? second : first;
+        const to = row.backwards ? first : second;
+        from.forceActiveFocus();
+        verify(!to.activeFocus);
+        if (row.variant === "old selection")
+            to.select(1, 3);
+        stepTo(to, row.backwards);
+        verify(to.activeFocus);
+        compare(to.focusReason, row.backwards ? Qt.BacktabFocusReason : Qt.TabFocusReason);
+        if (row.selects)
+            compare(to.selectedText, "Input text");
+        else
+            compare(to.selectedText, row.variant === "old selection" ? "np" : "");
+    }
+
+    // The focus that comes back with the window leaves the cursor where it was, also where the
+    // tab key brought it first (flutter 3.47.9: widgets/editable_text.dart:4961-4980, not where the
+    // app is just resumed)
+    function test_windowComesBack() {
+        const window = testCase.Window.window;
+        if (Qt.platform.pluginName !== "offscreen")
+            skip("Takes the focus from the desktop's active window; runs only offscreen.");
+        const stage = createStage(Theme.MacOS, false);
+        const bar = createBar(stage, {
+            "text": "Input text"
+        });
+        window.requestActivate();
+        tryCompare(window, "active", true);
+        bar.forceActiveFocus(Qt.TabFocusReason);
+        compare(bar.selectedText, "Input text");
+        bar.cursorPosition = 1;
+        compare(bar.selectedText, "");
+        const other = createTemporaryObject(otherWindowComponent, testCase) as Window;
+        verify(other);
+        other.requestActivate();
+        tryCompare(other, "active", true);
+        tryCompare(bar, "activeFocus", false);
+        verify(!cursorPainted(bar));
+        window.requestActivate();
+        tryCompare(window, "active", true);
+        tryCompare(bar, "activeFocus", true);
+        compare(bar.focusReason, Qt.ActiveWindowFocusReason);
+        compare(bar.selectedText, "");
+        compare(bar.cursorPosition, 1);
+        verify(cursorPainted(bar));
+    }
+
+    // A cursor is painted only with the focus: in tools/compare a cursor that the original does
+    // not have is no difference
+    function test_noCursorWithoutFocus_data(): list<var> {
+        return [
+            {
+                "tag": "ios",
+                "platform": Theme.IOS
+            },
+            {
+                "tag": "android",
+                "platform": Theme.Android
+            },
+            {
+                "tag": "macos",
+                "platform": Theme.MacOS
+            }
+        ];
+    }
+
+    function test_noCursorWithoutFocus(row: var) {
+        const stage = createStage(row.platform, false);
+        for (const text of ["", "Input text"]) {
+            const bar = createBar(stage, {
+                "text": text
+            });
+            verify(!cursorPainted(bar), "before");
+            bar.forceActiveFocus();
+            verify(cursorPainted(bar), "with the focus");
+            bar.focus = false;
+            verify(!bar.activeFocus);
+            verify(!cursorPainted(bar), "after");
+            bar.destroy();
+        }
+    }
+
+    // A finger on the text gives the focus when it goes up: no cursor is painted before. The
+    // original does it at the press on macOS (docs/known-differences.md, SearchBar), which is why
+    // hint.pressed-0150.macos of tools/golden has no part for it
+    function test_noCursorWhilePressed_data(): list<var> {
+        return test_noCursorWithoutFocus_data();
+    }
+
+    function test_noCursorWhilePressed(row: var) {
+        const stage = createStage(row.platform, false);
+        // One that never had the focus, and one that has its cursor delegate from an earlier one but
+        // no focus: the original paints a cursor only with it (flutter 3.47.9:
+        // widgets/editable_text.dart:4817-4822). Each press is away from the one before: a second one
+        // within 10 pixels and the time of a double click is a double tap, which gives a text field of
+        // Qt's the focus at the press (6.11.3: qquickdeliveryagent.cpp:111-123, qquicktextfield.cpp:905-911)
+        for (const focusedBefore of [false, true]) {
+            const x = focusedBefore ? 240 : 180;
+            const bar = createBar(stage, {
+                "placeholderText": "Search",
+                "leading": createIcon("search")
+            });
+            if (focusedBefore) {
+                bar.forceActiveFocus();
+                bar.focus = false;
+            }
+            const touch = touchEvent(bar);
+            touch.press(0, bar, x, 28).commit();
+            verify(!cursorPainted(bar), "at the press");
+            // the time of the reference's picture
+            wait(150);
+            verify(!bar.activeFocus);
+            verify(!cursorPainted(bar), "while the finger is down");
+            touch.release(0, bar, x, 28).commit();
+            tryVerify(() => bar.activeFocus);
+            verify(cursorPainted(bar), "after the release");
+            bar.destroy();
+        }
+    }
+
     // A tap that a button in a slot takes is the button's: the bar is not tapped, shows no ink
     // and takes no focus, under the mouse and under a finger (the comparison's capture presses
     // with a finger, tools/compare/capture/src/capturer.cpp)
@@ -872,6 +1048,16 @@ TestCase {
             x: 20
             y: (96 - height) / 2
             width: 360
+        }
+    }
+
+    Component {
+        id: otherWindowComponent
+
+        Window {
+            width: 100
+            height: 100
+            visible: true
         }
     }
 

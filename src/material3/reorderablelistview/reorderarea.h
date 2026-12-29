@@ -64,7 +64,9 @@ class ReorderableDragStartListener;
 // are shifted (ReorderShift), those near the view only. Let go, the row goes to its new place, in
 // 250 ms or, where it was held for less, in as long as that, since the source's animation goes back
 // from where it is (RL:1560, 1578). Only then is everything put back and moved() told, in this
-// order, both before the next picture.
+// order, both before the next picture. reordering is false after that only, as the source ends
+// the drag after its callback (RL:978-987): what an app holds back until then does not come between
+// the drop and the indexes it is told.
 //
 // What a frame costs. While the list scrolls beneath a held row, it is asked for its rows once for
 // a step, whether the gap moves or not (findGap()), once since it was scrolled, and once more
@@ -132,7 +134,7 @@ public:
     QQmlComponent *handle() const { return m_handleComponent; }
     void setHandle(QQmlComponent *handle);
 
-    bool isReordering() const { return m_reordering; }
+    bool isReordering() const { return m_reordering || m_tells; }
     bool isHeld() const { return m_held; }
     // Whether the events of the application come by here, for tests
     bool isWatching() const { return m_watching; }
@@ -239,6 +241,15 @@ private:
         int first = -1;
     };
     NearRows rows() const;
+    // A row in sight that is not the one that moves, with the index and the place in the view it is
+    // to have afterwards; without a row where there is none
+    struct KeptRow
+    {
+        QPointer<QQuickItem> row;
+        int index = -1;
+        double place = 0.0;
+    };
+    KeptRow keptRow(int index, int insertIndex) const;
     // The row at the place, in the coordinates of the area, or null where something covers it
     QQuickItem *pressedRow(const QPointF &place) const;
     // How far the list can be scrolled
@@ -359,6 +370,10 @@ private:
     bool m_isMadeAnew = false;
     // The app scrolled the list when it was told, and keeps that place
     bool m_isScrolledByApp = false;
+    // From when the dropped row is put back until the app was told of the move
+    bool m_tells = false;
+    // The row was let go while there was none on either side of the gap
+    bool m_isGapGone = false;
 };
 
 // What the dragged row lies in: it stands for the contentItem of the list, as large as that and

@@ -148,6 +148,13 @@ private slots:
     void listGoes();
     void listGoesInItsHandler_data();
     void listGoesInItsHandler();
+    void moveBeforeTheEnd();
+    void changeHeldBack();
+    void dragInTheHandler();
+    void listGoesWhenItIsOver_data();
+    void listGoesWhenItIsOver();
+    void letGoFarFromTheGap_data();
+    void letGoFarFromTheGap();
     void sections();
     void oneRow();
     void emptyList();
@@ -4110,6 +4117,229 @@ void tst_ReorderableListView::listGoesInItsHandler()
     QCOMPARE(told, 1);
     QVERIFY(!list);
     run(scene, 100);
+}
+
+// The app is told of the move while the drag is not over, as in the source (RL:978-987)
+void tst_ReorderableListView::moveBeforeTheEnd()
+{
+    Page page;
+    page.list = "onReorderingChanged: list.tell(\"reordering \" + list.reordering)";
+    SteppedScene scene(page.qml());
+    scene.grab();
+    ReorderArea *area = areaOf(scene);
+    // its start goes to 160, into the first half of r3 (150 to 200)
+    QVERIFY(area->dragBy(1, { 0, 110 }));
+    run(scene, 300);
+    area->letGo();
+    run(scene, 260);
+    QCOMPARE(logOf(scene), (QStringList { "reordering true", "start 1", "end 3", "move 1 2",
+                                          "reordering false" }));
+    QVERIFY(!isReordering(scene));
+    QVERIFY(!listOf(scene)->property("proxyItem").value<QQuickItem *>());
+    // no move, and the end all the same
+    QVERIFY(area->dragBy(1, { 0, 5 }));
+    run(scene, 300);
+    area->letGo();
+    run(scene, 260);
+    QCOMPARE(logOf(scene).mid(5),
+             (QStringList { "reordering true", "start 1", "end 1", "reordering false" }));
+}
+
+// An app that holds its changes back while a row is dragged: the row that was dropped is the one
+// that moves
+void tst_ReorderableListView::changeHeldBack()
+{
+    Page page;
+    page.list = "onReorderingChanged: if (!list.reordering) songs.insert(0, { name: \"new\", "
+                "extent: 50 })";
+    SteppedScene scene(page.qml());
+    scene.grab();
+    ReorderArea *area = areaOf(scene);
+    QVERIFY(area->dragBy(1, { 0, 110 }));
+    run(scene, 300);
+    area->letGo();
+    run(scene, 260);
+    QCOMPARE(names(scene).mid(0, 5), (QStringList { "new", "r0", "r2", "r1", "r3" }));
+    scene.grab();
+    for (int i = 0; i < 5; ++i)
+        QCOMPARE(THERE(rowAt(scene, i))->objectName(), names(scene).at(i));
+}
+
+// An app that drags the next row when it is told of a move: the list is not at rest in between
+void tst_ReorderableListView::dragInTheHandler()
+{
+    Page page;
+    page.list = "onReorderingChanged: list.tell(\"reordering \" + list.reordering)";
+    SteppedScene scene(page.qml());
+    scene.grab();
+    ReorderArea *area = areaOf(scene);
+    bool drags = false;
+    connect(area, &ReorderArea::moved, area, [&] { drags = area->dragBy(5, { 0, 0 }); });
+    QVERIFY(area->dragBy(1, { 0, 110 }));
+    run(scene, 300);
+    area->letGo();
+    run(scene, 260);
+    QVERIFY(drags);
+    QVERIFY(isReordering(scene));
+    QCOMPARE(listOf(scene)->property("proxyItem").value<QQuickItem *>(), area->proxyItem());
+    QVERIFY(area->proxyItem());
+    area->letGo();
+    run(scene, 300);
+    QVERIFY(!isReordering(scene));
+    QCOMPARE(logOf(scene), (QStringList { "reordering true", "start 1", "end 3", "move 1 2",
+                                          "start 5", "end 5", "reordering false" }));
+    QCOMPARE(names(scene).mid(0, 4), (QStringList { "r0", "r2", "r1", "r3" }));
+}
+
+void tst_ReorderableListView::listGoesWhenItIsOver_data()
+{
+    QTest::addColumn<QByteArray>("when");
+    QTest::newRow("destroy() in reorderItem") << QByteArray("item");
+    QTest::newRow("destroy() in reorderingChanged") << QByteArray("end");
+    QTest::newRow("deleted in reorderingChanged") << QByteArray("at once");
+}
+
+void tst_ReorderableListView::listGoesWhenItIsOver()
+{
+    QFETCH(QByteArray, when);
+    SteppedScene scene("Item { id: page; width: 300; height: 300; Theme.platform: Theme.IOS\n"
+                       "Component { id: maker; ReorderableListView { id: list\n"
+                       "objectName: \"list\"; width: 300; height: 300\n"
+                       "model: 5; delegate: Rectangle { width: 300; height: 50 }\n"
+                       + QByteArray(when == "item" ? "onReorderItem: list.destroy()\n" : "")
+                       + (when == "end"
+                                  ? "onReorderingChanged: if (!list.reordering) list.destroy()\n"
+                                  : "")
+                       + "} }\nComponent.onCompleted: maker.createObject(page) }");
+    QVERIFY(scene.isValid());
+    scene.grab();
+    const QPointer<QQuickItem> list = listOf(scene);
+    ReorderArea *area = areaOf(scene);
+    int told = 0;
+    connect(area, &ReorderArea::moved, this, [&] { ++told; });
+    if (when == "at once") {
+        connect(area, &ReorderArea::reorderingChanged, this, [&] {
+            if (!area->isReordering())
+                delete list.data();
+        });
+    }
+    QVERIFY(area->dragBy(1, { 0, 110 }));
+    run(scene, 300);
+    area->letGo();
+    run(scene, 260);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCOMPARE(told, 1);
+    QVERIFY(!list);
+    run(scene, 100);
+}
+
+// A list that was scrolled away from the gap and not moved in since: by an app, a wheel, another
+// finger. The row goes to the gap, or out of the view on its side where the list has let go of the
+// rows there, and the rows in sight stay where they are.
+void tst_ReorderableListView::letGoFarFromTheGap_data()
+{
+    QTest::addColumn<int>("index");
+    // where the list is when the row is picked up, when the gap moves and when the row is let go
+    QTest::addColumn<double>("lifted");
+    QTest::addColumn<double>("moved");
+    QTest::addColumn<double>("released");
+    // with a buffer the list still has the rows beside the gap
+    QTest::addColumn<int>("buffer");
+    QTest::addColumn<int>("insertIndex");
+    // Where the row lands in the view, and the list afterwards. Its rows are 50 high, those between
+    // the old place and the gap are moved by that, and the list places them so for good: where the
+    // moved ones are in sight and it keeps them, it has to be scrolled by it.
+    QTest::addColumn<double>("lands");
+    QTest::addColumn<double>("after");
+    QTest::addColumn<bool>("reversed");
+    for (const bool reversed : { false, true }) {
+        const auto row = [reversed](const char *name) -> QTestData & {
+            return QTest::newRow(qPrintable(QLatin1String(name)
+                                            + QLatin1String(reversed ? ", from the bottom" : "")));
+        };
+        // behind row 5, whose end is at 250 without row 1
+        row("before the view, a row there")
+                << 1 << 0.0 << 250.0 << 1000.0 << 1000 << 6 << -750.0 << 1000.0 << reversed;
+        // before row 28, whose start was at 1400
+        row("behind the view, a row there")
+                << 33 << 1500.0 << 1250.0 << 250.0 << 1000 << 28 << 1150.0 << 250.0 << reversed;
+        row("behind the view")
+                << 33 << 1500.0 << 2750.0 << 1500.0 << 0 << 58 << 300.0 << 1500.0 << reversed;
+        row("before the view")
+                << 33 << 1500.0 << 500.0 << 1500.0 << 0 << 13 << -50.0 << 1450.0 << reversed;
+        row("behind the view, the old place before it")
+                << 33 << 1500.0 << 2750.0 << 2000.0 << 0 << 58 << 300.0 << 2050.0 << reversed;
+        row("before the view, the old place behind it")
+                << 33 << 1500.0 << 500.0 << 1000.0 << 0 << 13 << -50.0 << 950.0 << reversed;
+    }
+}
+
+void tst_ReorderableListView::letGoFarFromTheGap()
+{
+    QFETCH(int, index);
+    QFETCH(double, lifted);
+    QFETCH(double, moved);
+    QFETCH(double, released);
+    QFETCH(int, buffer);
+    QFETCH(int, insertIndex);
+    QFETCH(double, lands);
+    QFETCH(double, after);
+    QFETCH(bool, reversed);
+    Page page;
+    page.count = 80;
+    page.list = "cacheBuffer: " + QByteArray::number(buffer);
+    if (reversed)
+        page.list += "\nverticalLayoutDirection: ListView.BottomToTop";
+    SteppedScene scene(page.qml());
+    scene.grab();
+    QQuickItem *list = listOf(scene);
+    // from the first row on, whichever way that is
+    const auto turned = [reversed](double place) { return reversed ? -300.0 - place : place; };
+    const auto position = [list, turned] { return turned(list->property("contentY").toDouble()); };
+    const auto scrollTo = [&](double place) {
+        for (int i = 0; i < 20 && position() != place; ++i) {
+            const double way = std::max(-250.0, std::min(place - position(), 250.0));
+            list->setProperty("contentY", turned(position() + way));
+            run(scene, 25, 25);
+        }
+    };
+    list->setProperty("contentY", turned(lifted));
+    scene.grab();
+    ReorderArea *area = areaOf(scene);
+    QVERIFY(area->dragBy(index, { 0, 0 }));
+    scrollTo(moved);
+    QVERIFY(area->dragBy(index, { 0, reversed ? -1.0 : 1.0 }));
+    run(scene, 300, 25);
+    scrollTo(released);
+    const QPointer<QQuickItem> row = rowAt(scene, index);
+    QVERIFY(row);
+    const double held = seenAt(row).y();
+    QList<std::pair<QPointer<QQuickItem>, double>> inSight;
+    for (int i = 0; i < page.count; ++i) {
+        QQuickItem *other = i == index ? nullptr : rowAt(scene, i);
+        const double start = other ? other->y() - list->property("contentY").toDouble() : 0.0;
+        if (other && start > -50.0 && start < 300.0)
+            inSight.append({ other, seenAt(other).y() });
+    }
+    QVERIFY(inSight.size() >= 5);
+    area->letGo();
+    run(scene, 249);
+    QVERIFY(isReordering(scene));
+    QVERIFY(row);
+    const double last = seenAt(row).y();
+    run(scene, 20);
+    QVERIFY(!isReordering(scene));
+    const int newIndex = insertIndex > index ? insertIndex - 1 : insertIndex;
+    QCOMPARE(logOf(scene), (QStringList { QStringLiteral("start %1").arg(index),
+                                          QStringLiteral("end %1").arg(insertIndex),
+                                          QStringLiteral("move %1 %2").arg(index).arg(newIndex) }));
+    QCOMPARE(position(), after);
+    for (const auto &[other, place] : std::as_const(inSight)) {
+        QVERIFY(other);
+        QCOMPARE(seenAt(other).y(), place);
+    }
+    const double landed = reversed ? 250.0 - lands : lands;
+    QVERIFY(near(last, landed, leftAtTheEnd(held - landed)));
 }
 
 // The labels stay, and the rows go over them (ReorderableListView.qml)

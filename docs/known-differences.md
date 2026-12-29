@@ -407,7 +407,8 @@ Each is stated where the code is, with its sources; the file is named here.
   them go. The list goes over all of them in its layout, and a frame costs more the farther it was
   scrolled. Measured offscreen on a Mac, one with a held row takes about 0.5 ms after 1000 pixels,
   1.3 after 20000 and 10 after 100000, the slowest there up to 20, against 0.4 without a drag; it
-  was not measured on a phone. How often the part asks the list for its rows does not grow, with
+  was not measured on a phone. In a `QQuickWidget` a drag with the mouse is cancelled when the
+  button is let go. How often the part asks the list for its rows does not grow, with
   the way or the length of the list. The focus leaves the dragged row, so a text field in it ends
   its editing, and comes back when the row has landed. A row whose own place is out of the view is
   not drawn, also where the gap shifts it into the view: at the far edge a strip of up to the

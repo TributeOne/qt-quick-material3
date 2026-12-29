@@ -99,7 +99,8 @@ import Material3
 // second with the index before which it lands, counted with the row still in its place: 3 for a row
 // that goes from 0 to 2. reorderItem comes when the row is at its new place, after 250 ms or, where
 // it was held for less, after as long as that, with the index the row then has, and not when it
-// stays. reordering is true from the start until then.
+// stays. reordering is true from the start until the handler of that is over, so an app that holds
+// changes of its model back until it is false makes them after the move.
 //
 // A drag that is cancelled while the row is held tells neither reorderEnd nor reorderItem; one that
 // is cancelled on the way to the new place, after reorderEnd, does not tell reorderItem. It is
@@ -164,7 +165,8 @@ import Material3
 //   (docs/decisions/0020).
 // - The highlight of a ListView stays at the place of the current row while the rows make room.
 // - Where the row goes when it is let go is measured by a row that exists on either side of the gap
-//   (reordermath.h).
+//   (reordermath.h). Where the list was scrolled away from the gap meanwhile and has neither any
+//   more, the row leaves the view on the side of the gap; the source fails there (RL:1131-1133).
 // - A row that comes into sight while another is dragged lies beside the gap from the beginning. In
 //   the source it lies under it until the gap moves the next time (RL:875-884).
 // - The list stops scrolling when the row is let go. In the source it goes on until the row has

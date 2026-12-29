@@ -1163,8 +1163,27 @@ void ReorderArea::scrollTo(const QQuickItem *row, double place)
 
 void ReorderArea::release()
 {
-    m_dropStart = ReorderMath::dropStart(targets(rows()), heldRow(), startOf(m_row), m_insertIndex,
+    // Asked for themselves and not looked for near the view: the gap moves with the pointer and the
+    // list's own scrolling only, and an app or another finger may have scrolled the list since
+    NearRows beside;
+    for (const int index : { m_insertIndex - 1, m_insertIndex }) {
+        QQuickItem *row = rowAt(index);
+        if (!row)
+            continue;
+        if (beside.rows.isEmpty())
+            beside.first = index;
+        beside.rows.append(row);
+    }
+    m_dropStart = ReorderMath::dropStart(targets(beside), heldRow(), startOf(m_row), m_insertIndex,
                                          list()->property("spacing").toDouble(), m_reversed);
+    // The list has let go of both: the row leaves the view on the side of the gap. (The source has
+    // no answer there, it asks for a row that has to exist, RL:1131-1133.)
+    m_isGapGone = beside.rows.isEmpty() && ReorderMath::newIndex(m_index, m_insertIndex) != m_index;
+    if (m_isGapGone) {
+        const bool isBehind = (m_insertIndex > rows().first) != m_reversed;
+        m_dropStart = position()
+                + (isBehind ? (m_horizontal ? width() : height()) : -extentOf(m_row));
+    }
     m_held = false;
     m_scrolling = false;
     m_followed = false;
@@ -1217,12 +1236,24 @@ void ReorderArea::complete()
     const double place = m_dropStart - position();
     const QPointer<QObject> attached = attachedToRow(list(), row);
     const bool delayed = m_delayedRemove;
+    const bool isGapGone = m_isGapGone;
+    // An app may act on the end of the drag, and change the model then, so it is told of the move
+    // before: the indexes are those of the drop. One that drags a row in its handler goes on.
+    const bool tells = std::exchange(m_tells, true);
+    const auto ends = qScopeGuard([self, tells] {
+        if (!self)
+            return;
+        self->m_tells = tells;
+        if (!self->isReordering())
+            emit self->reorderingChanged();
+    });
     putBack();
     if (!self || newIndex == index)
         return;
     // Kept until it is known where the row is now
     if (attached)
         attached->setProperty("delayRemove", true);
+    const KeptRow kept = isGapGone ? keptRow(index, insertIndex) : KeptRow();
     requestMove(index, insertIndex);
     if (self && list())
         QMetaObject::invokeMethod(list(), "forceLayout");
@@ -1230,15 +1261,44 @@ void ReorderArea::complete()
     // was, and all others jump by the row; the source has them where the drop left them. Only a
     // row that is known to be the one the app moved is asked, not one that was made anew.
     // A person who scrolls meanwhile has the list. Where the app has a transition for the row that
-    // moves, that row is still where it comes from.
-    if (self && list() && row && !m_reordering && !m_isScrolledByApp && rowAt(index) != row
-        && rowAt(newIndex) == row && !list()->property("moving").toBool()
-        && !list()->property("move").value<QObject *>())
-        scrollTo(row, place);
+    // moves, that row is still where it comes from. Where it went out of the list's reach, another
+    // row in sight tells the same.
+    if (self && list() && !m_reordering && !m_isScrolledByApp
+        && !list()->property("moving").toBool() && !list()->property("move").value<QObject *>()) {
+        if (!isGapGone && row && rowAt(index) != row && rowAt(newIndex) == row)
+            scrollTo(row, place);
+        else if (kept.row && rowAt(kept.index) == kept.row)
+            scrollTo(kept.row, kept.place);
+    }
     if (self && m_reordering && m_row == row)
         m_delayedRemove = delayed; // the app drags it on already
     else if (attached)
         attached->setProperty("delayRemove", delayed);
+}
+
+ReorderArea::KeptRow ReorderArea::keptRow(int index, int insertIndex) const
+{
+    KeptRow kept;
+    const NearRows existing = rows();
+    const QQuickItem *own = rowAt(index);
+    const double gap = own ? extentOf(own) + list()->property("spacing").toDouble() : 0.0;
+    const double view = m_horizontal ? width() : height();
+    for (int i = 0; i < existing.rows.size(); ++i) {
+        const int at = existing.first + i;
+        if (at == index)
+            continue;
+        const double start = startOf(existing.rows.at(i)) - position();
+        const bool isInView = start + extentOf(existing.rows.at(i)) > 0.0 && start < view;
+        if (kept.row && !isInView)
+            continue;
+        const int before = at > index ? at - 1 : at;
+        kept.row = existing.rows.at(i);
+        kept.index = before >= ReorderMath::newIndex(index, insertIndex) ? before + 1 : before;
+        kept.place = start + ReorderMath::gapOffset(at, index, insertIndex, gap, m_reversed);
+        if (isInView)
+            break;
+    }
+    return kept;
 }
 
 void ReorderArea::requestMove(int index, int insertIndex)
@@ -1253,25 +1313,7 @@ void ReorderArea::requestMove(int index, int insertIndex)
     // A ListView goes to its beginning when all its rows are made anew, for a JavaScript array that
     // is replaced or a model that is reset; the source's list stays where it was scrolled to. So a
     // row in sight that stays goes to the place it is to have.
-    const NearRows existing = rows();
-    const QQuickItem *own = rowAt(index);
-    const double gap = own ? extentOf(own) + list()->property("spacing").toDouble() : 0.0;
-    const double view = m_horizontal ? width() : height();
-    int kept = -1;
-    double place = 0.0;
-    for (int i = 0; i < existing.rows.size(); ++i) {
-        const int at = existing.first + i;
-        if (at == index)
-            continue;
-        const double start = startOf(existing.rows.at(i)) - position();
-        const bool isInView = start + extentOf(existing.rows.at(i)) > 0.0 && start < view;
-        if (kept >= 0 && !isInView)
-            continue;
-        kept = at;
-        place = start + ReorderMath::gapOffset(at, index, insertIndex, gap, m_reversed);
-        if (isInView)
-            break;
-    }
+    const KeptRow kept = keptRow(index, insertIndex);
 
     m_isMadeAnew = m_isScrolledByApp = false;
     const double from = position();
@@ -1290,7 +1332,7 @@ void ReorderArea::requestMove(int index, int insertIndex)
         return;
     disconnect(resets);
     m_isScrolledByApp = !m_isMadeAnew && std::abs(position() - from) > 0.01;
-    if (!list() || kept < 0 || !m_isMadeAnew || m_reordering
+    if (!list() || kept.index < 0 || !m_isMadeAnew || m_reordering
         || list()->property("moving").toBool())
         return;
     QMetaObject::invokeMethod(list(), "forceLayout");
@@ -1300,14 +1342,12 @@ void ReorderArea::requestMove(int index, int insertIndex)
     const auto [minimum, maximum] = bounds();
     if (maximum <= minimum || std::abs(position() - (m_reversed ? maximum : minimum)) > 0.01)
         return;
-    const int before = kept > index ? kept - 1 : kept;
-    const int now = before >= newIndex ? before + 1 : before;
-    QMetaObject::invokeMethod(list(), "positionViewAtIndex", Q_ARG(int, now),
+    QMetaObject::invokeMethod(list(), "positionViewAtIndex", Q_ARG(int, kept.index),
                               Q_ARG(int, containMode));
     // where the app has a transition for new rows, they are still where that begins
-    const QQuickItem *row = self && list() ? rowAt(now) : nullptr;
+    const QQuickItem *row = self && list() ? rowAt(kept.index) : nullptr;
     if (row && !list()->property("populate").value<QObject *>())
-        scrollTo(row, place);
+        scrollTo(row, kept.place);
 }
 
 void ReorderArea::cancel()
@@ -1381,7 +1421,8 @@ void ReorderArea::putBack()
     polish();
     if (wasHeld)
         emit heldChanged();
-    if (self)
+    // complete() says it later
+    if (self && !m_tells)
         emit reorderingChanged();
 }
 

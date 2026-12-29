@@ -94,6 +94,8 @@ TabPages {
     view: view
     row: row
     mirrored: control.LayoutMirroring.enabled
+    macOS: control.Theme.platform === Theme.MacOS
+    iOS: control.Theme.platform === Theme.IOS
 
     Flickable {
         id: view

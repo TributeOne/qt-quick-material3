@@ -13,7 +13,7 @@
 #pragma once
 
 #include "tabstrip.h"
-#include "reveal/flickablevelocity_p.h"
+#include "gesture/pointervelocity.h"
 
 #include <QtQml/qqml.h>
 #include <QtQuick/QQuickItem>
@@ -22,6 +22,7 @@
 #include <QtCore/QPointer>
 
 #include <memory>
+#include <optional>
 
 namespace Material3 {
 
@@ -88,6 +89,10 @@ class TabPages : public QQuickItem
     Q_PROPERTY(QQuickItem *view READ view WRITE setView NOTIFY inputsChanged FINAL)
     Q_PROPERTY(QQuickItem *row READ row WRITE setRow NOTIFY inputsChanged FINAL)
     Q_PROPERTY(bool mirrored READ isMirrored WRITE setMirrored NOTIFY inputsChanged FINAL)
+    // Whose velocity of a finger turns a page (gesture/scrollfling.h): macOS's, iOS's, or that of
+    // the others
+    Q_PROPERTY(bool macOS READ isMacOS WRITE setMacOS NOTIFY inputsChanged FINAL)
+    Q_PROPERTY(bool iOS READ isIOS WRITE setIOS NOTIFY inputsChanged FINAL)
     Q_PROPERTY(bool dragging READ isDragging WRITE setDragging NOTIFY draggingChanged FINAL)
     Q_PROPERTY(bool moving READ isMoving WRITE setMoving NOTIFY movingChanged FINAL)
     Q_PROPERTY(int count READ count NOTIFY countChanged FINAL)
@@ -106,6 +111,10 @@ public:
     void setRow(QQuickItem *row);
     bool isMirrored() const { return m_mirrored; }
     void setMirrored(bool mirrored);
+    bool isMacOS() const { return m_macOS; }
+    void setMacOS(bool macOS);
+    bool isIOS() const { return m_iOS; }
+    void setIOS(bool iOS);
     bool isDragging() const { return m_dragging; }
     void setDragging(bool dragging);
     bool isMoving() const { return m_moving; }
@@ -130,6 +139,7 @@ protected:
     void itemChange(ItemChange change, const ItemChangeData &value) override;
     void timerEvent(QTimerEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
+    bool childMouseEventFilter(QQuickItem *item, QEvent *event) override;
 
 private slots:
     void readMovement();
@@ -137,6 +147,8 @@ private slots:
 
 private:
     void changeInput();
+    void changePlatform();
+    void tellFromOutside();
     void changeDragging(bool dragging);
     void changeMoving(bool moving);
     void wayBegan();
@@ -145,6 +157,7 @@ private:
     bool isBusy() const;
     void hold();
     void letGo();
+    double pageOf(const FingerWay &finger) const;
     void guardLeaving();
     bool onPageTheyGoTo(QPointF scenePos) const;
     void settle();
@@ -165,6 +178,8 @@ private:
     QPointer<QQuickItem> m_view;
     QPointer<QQuickItem> m_row;
     bool m_mirrored = false;
+    bool m_macOS = false;
+    bool m_iOS = false;
     // Whether the two come from the app
     bool m_told = false;
     bool m_dragging = false;
@@ -186,7 +201,15 @@ private:
     int m_goal = -1;
     // At the end of the drag, in points a second
     double m_velocity = 0.0;
-    FlickableVelocity m_release;
+    ReleaseVelocity m_release;
+    // As a finger came down: who else hears it, where the pages were, and whether they were on
+    // their way
+    FingerRivals m_rivals;
+    double m_pressedAt = 0.0;
+    bool m_pressedOnTheWay = false;
+    // Where the source has the pages at the lift. The Flickable is behind it by the moves it takes
+    // to begin, and this alone says on which page they rest.
+    std::optional<double> m_restsFrom;
 
     // A finger that has come down on pages that were on their way
     bool m_held = false;

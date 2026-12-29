@@ -22,19 +22,24 @@
 #pragma once
 
 #include "composevelocity.h"
+#include "fingerway.h"
+#include "scrollfling.h"
 
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
 #include <QtQml/qqmlregistration.h>
+#include <QtCore/QElapsedTimer>
 #include <QtCore/QList>
 #include <QtCore/QObject>
 #include <QtCore/QPointer>
+#include <QtGui/QTransform>
 
 #include <optional>
 
 QT_BEGIN_NAMESPACE
 class QPointerEvent;
 class QPointingDevice;
+class QWheelEvent;
 QT_END_NAMESPACE
 
 namespace Material3 {
@@ -137,6 +142,22 @@ private:
 // On every platform: the trackers of iOS and macOS that the framework has are those of its
 // scroll views (flutter 3.47.9: widgets/scroll_configuration.dart:213-229), and a drag that is
 // no scroll view's has VelocityTracker.withKind (monodrag.dart:95-96).
+// ReleaseVelocity.ScrollView is the velocity with which the source's scroll views are let go
+// (scrollfling.h), by the platform of setScrollPlatform(). It is for what brings a Flickable to
+// rest itself, asks x or y as `dragging` ends, and hears of it after this has heard of the release:
+// - it is told by the fingers' places in the item, as it lay in the scene when they were pressed
+//   (flutter: gestures/hit_test.dart, the transform of the press);
+// - every finger pressed on the item is followed, a second one too, and a release has the velocity
+//   of the finger that was lifted (monodrag.dart:413, 875-899). A Flickable ends its drag
+//   with the finger its events name first, and of several in one event that one is told;
+// - two fingers on a touchpad are a finger as well, from Qt::ScrollBegin on, whose way is the sum
+//   of the pixel deltas (monodrag.dart:656-667; touchpadpan.h says what Qt sends). They lift with
+//   Qt::ScrollEnd or the first Qt::ScrollMomentum; the update before that one was the momentum's
+//   begin and does not count. The momentum itself has no velocity here;
+// - a canceled press is let go as a lifted one is (monodrag.dart:724-726): the recognizer of the
+//   source ends the drag there with the velocity it has;
+// - liftedWay() is the way of the finger that was lifted (fingerway.h), none for a mouse, a
+//   pen or a touchpad, and none after the next press.
 // Only the one that is chosen is fed. One that is chosen while a press is followed leaves that
 // press: its release has no velocity.
 //
@@ -163,7 +184,7 @@ class ReleaseVelocity : public QObject
     QML_ELEMENT
 
 public:
-    enum Tracker { Android, Compose, Flutter };
+    enum Tracker { Android, Compose, Flutter, ScrollView };
     Q_ENUM(Tracker)
 
     explicit ReleaseVelocity(QObject *parent = nullptr);
@@ -175,6 +196,12 @@ public:
     qreal y() const { return m_y; }
     Tracker tracker() const { return m_tracker; }
     void setTracker(Tracker tracker);
+    // Whose scroll view ReleaseVelocity.ScrollView is
+    void setScrollPlatform(ScrollFling::Platform platform);
+    // Of a scroll view: the way of the finger that was lifted last, and whether there was no other
+    // one on the item since it came down
+    const FingerWay &liftedWay() const { return m_liftedWay; }
+    bool wasAlone() const { return m_alone; }
 
     // The drag of the press that is followed begins, with the event that is being handled:
     // Compose's tracker is fed from here on (see above). Nothing for Android's.
@@ -195,6 +222,26 @@ private:
     void releaseUnfollowed(const QPointerEvent *event);
     void setVelocity(qreal x, qreal y);
     double flutterFling(const ComposeVelocity &tracker, qint64 time) const;
+    // A finger of a scroll view, or a touchpad's two, which have no id
+    struct Finger
+    {
+        const QPointingDevice *device;
+        int id;
+        // from the scene to the item, at the press
+        QTransform toItem;
+        ScrollFling x;
+        ScrollFling y;
+        FingerWay way;
+        // since the last sample, on the program's clock
+        QElapsedTimer sinceMove;
+    };
+    static constexpr int touchpad = -1;
+    void followFingers(const QPointerEvent *event);
+    void followTouchpad(const QWheelEvent *event);
+    Finger *finger(const QPointingDevice *device, int id);
+    void pressFinger(const QPointingDevice *device, int id, qint64 time, QPointF scenePos);
+    void moveFinger(Finger *finger, qint64 time, QPointF position);
+    void lift(Finger *finger);
 
     QPointer<QQuickItem> m_item;
     QPointer<QQuickWindow> m_window;
@@ -219,6 +266,12 @@ private:
     Event m_latest;
     bool m_moved = false;
     bool m_dragging = false;
+    // For a scroll view's
+    ScrollFling::Platform m_scrollPlatform = ScrollFling::Android;
+    QList<Finger> m_fingers;
+    QPointF m_pan;
+    FingerWay m_liftedWay;
+    bool m_alone = true;
     qreal m_x = 0.0;
     qreal m_y = 0.0;
 };

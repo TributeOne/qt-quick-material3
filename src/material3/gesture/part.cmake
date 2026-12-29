@@ -6,13 +6,16 @@
 # PointerVelocity and ReleaseVelocity (pointervelocity.h), the velocity at a release as Android's
 # VelocityTracker takes it, for the swipeable row and the side sheet, and ComposeVelocity
 # (composevelocity.h), the same as Jetpack Compose's own tracker takes it, for what a component
-# of Material 3 Expressive hands a spring; VerticalDrag, the drag up
-# and down that moves a sheet, for BottomSheet and DraggableScrollableSheet, with TouchpadPan
-# (touchpadpan.h), two fingers on a touchpad as such a drag.
+# of Material 3 Expressive hands a spring; ScrollFling (scrollfling.h), the velocity with which the
+# source lets a scroll view go, for one that rests on pages, and FingerWay with isDragOf()
+# (fingerway.h), whose drag a slanting finger is there; VerticalDrag, the drag up and down that
+# moves a sheet, for BottomSheet and DraggableScrollableSheet, with TouchpadPan (touchpadpan.h),
+# two fingers on a touchpad as such a drag.
 material3_add_part(
     SOURCES dragfilter.h dragfilter.cpp nopointer.h pressreplay.h
         pointervelocity.h pointervelocity.cpp touchpadpan.h touchpadpan.cpp
-        composevelocity.h composevelocity.cpp
+        composevelocity.h composevelocity.cpp scrollfling.h scrollfling.cpp
+        fingerway.h fingerway.cpp
     QML_FILES VerticalDrag.qml
     # the fit rounds as Compose's does, in single precision (composevelocity.cpp)
     NO_FP_CONTRACT_SOURCES composevelocity.cpp

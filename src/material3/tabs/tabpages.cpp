@@ -31,6 +31,8 @@ static constexpr Cubic restCurve { 0.215, 0.61, 0.355, 1.0 };
 static constexpr double stillVelocity = 20.0;
 // Part of a pixel, for what adds up to a whole page
 static constexpr double nothing = 0.01;
+// precisionErrorTolerance (flutter: foundation/constants.dart)
+static constexpr double sameNumber = 1e-10;
 static constexpr int firstPause = 500;
 static constexpr int laterPause = 100;
 
@@ -74,7 +76,12 @@ protected:
     void touchEvent(QTouchEvent *event) override { event->accept(); }
 };
 
-TabPages::TabPages(QQuickItem *parent) : QQuickItem(parent) { }
+TabPages::TabPages(QQuickItem *parent) : QQuickItem(parent)
+{
+    m_release.setTracker(ReleaseVelocity::ScrollView);
+    // to see what a finger comes down on
+    setFiltersChildMouseEvents(true);
+}
 
 TabPages::~TabPages()
 {
@@ -121,6 +128,8 @@ void TabPages::setView(QQuickItem *view)
         connect(view, SIGNAL(movingHorizontallyChanged()), this, SLOT(readMovement()));
         connect(view, SIGNAL(contentXChanged()), this, SLOT(viewMoved()));
     }
+    // of nobody's use where the app tells who moves them
+    m_release.setItem(m_told ? nullptr : view);
     changeInput();
 }
 
@@ -146,6 +155,30 @@ void TabPages::setMirrored(bool mirrored)
     changeInput();
 }
 
+void TabPages::setMacOS(bool macOS)
+{
+    if (m_macOS == macOS)
+        return;
+    m_macOS = macOS;
+    changePlatform();
+}
+
+void TabPages::setIOS(bool iOS)
+{
+    if (m_iOS == iOS)
+        return;
+    m_iOS = iOS;
+    changePlatform();
+}
+
+void TabPages::changePlatform()
+{
+    m_release.setScrollPlatform(m_macOS      ? ScrollFling::MacOS
+                                        : m_iOS ? ScrollFling::IOS
+                                                : ScrollFling::Android);
+    emit inputsChanged();
+}
+
 // ------------------------------------------------------------------------- the places
 
 int TabPages::index() const
@@ -159,7 +192,11 @@ double TabPages::page() const
 {
     if (!m_view || width() <= 0.0)
         return m_page;
-    const double page = m_view->property("contentX").toReal() / width();
+    double page = m_view->property("contentX").toReal() / width();
+    // a whole one where the division leaves a last bit (getPageFromPixels(), flutter:
+    // widgets/page_view.dart:401-410)
+    if (std::abs(page - std::round(page)) < sameNumber)
+        page = std::round(page);
     return m_mirrored ? count() - 1 - page : page;
 }
 
@@ -305,9 +342,18 @@ void TabPages::readMovement()
     const bool dragging = m_view->property("draggingHorizontally").toBool();
     const bool moving = m_view->property("movingHorizontally").toBool();
     if (m_dragging && !dragging) {
-        m_velocity = m_release.atRelease(m_view, Qt::Horizontal);
-        if (m_mirrored)
-            m_velocity = -m_velocity;
+        // the pages go against the finger to a later one, in a mirrored layout with it
+        m_velocity = m_mirrored ? m_release.x() : -m_release.x();
+        const FingerWay &finger = m_release.liftedWay();
+        if (m_release.wasAlone() && finger.began() && !m_pressedOnTheWay && width() > 0.0) {
+            if (isDragOf(Qt::Horizontal, m_rivals, finger)) {
+                m_restsFrom = pageOf(finger);
+            } else {
+                // the Flickable has taken a finger that is a list's
+                m_velocity = 0.0;
+                m_restsFrom = m_pressedAt;
+            }
+        }
     }
     if (moving)
         changeMoving(true);
@@ -315,15 +361,21 @@ void TabPages::readMovement()
     changeMoving(moving);
 }
 
-void TabPages::setDragging(bool dragging)
+void TabPages::tellFromOutside()
 {
     m_told = true;
+    m_release.setItem(nullptr);
+}
+
+void TabPages::setDragging(bool dragging)
+{
+    tellFromOutside();
     changeDragging(dragging);
 }
 
 void TabPages::setMoving(bool moving)
 {
-    m_told = true;
+    tellFromOutside();
     changeMoving(moving);
 }
 
@@ -356,12 +408,32 @@ void TabPages::hold()
     if (m_scroll)
         m_scroll->stop();
     m_velocity = 0.0;
+    m_restsFrom.reset();
     // The pages lie in their order again (:2543-2547)
     swap(-1, -1);
     if (m_strip)
         m_strip->follow(page());
     showSeen();
     guardLeaving();
+}
+
+// It takes nothing away: every event goes on as without it
+bool TabPages::childMouseEventFilter(QQuickItem *item, QEvent *event)
+{
+    // The one that keeps the finger is asked for last, the view itself where nothing in it does
+    if (event->type() == QEvent::TouchBegin) {
+        m_rivals = rivalsOf(m_view, Qt::Horizontal, item);
+        m_pressedAt = page();
+        m_pressedOnTheWay = isBusy();
+    }
+    return QQuickItem::childMouseEventFilter(item, event);
+}
+
+// Where the source's pages are after that way of a finger
+double TabPages::pageOf(const FingerWay &finger) const
+{
+    const double way = finger.sinceBegan().x();
+    return m_pressedAt + (m_mirrored ? way : -way) / width();
 }
 
 void TabPages::letGo()
@@ -411,7 +483,8 @@ void TabPages::settle()
         || count() == 0 || width() <= 0.0)
         return;
     const double at = page();
-    const int goal = pageToRestOn(at, std::exchange(m_velocity, 0.0), count());
+    const int goal = pageToRestOn(std::exchange(m_restsFrom, std::nullopt).value_or(at),
+                                  std::exchange(m_velocity, 0.0), count());
     if (std::abs(at - goal) * width() > nothing) {
         m_goal = goal;
         if (scroll()->scrollTo(placeOf(goal), true))
@@ -447,7 +520,6 @@ void TabPages::viewMoved()
 {
     if (m_writing || width() <= 0.0)
         return;
-    m_release.moved();
     m_page = page();
     showSeen();
     if (!m_strip)
@@ -477,6 +549,7 @@ void TabPages::wayBegan()
     if (m_dragging)
         return;
     m_goal = -1;
+    m_restsFrom.reset();
     if (m_scroll)
         m_scroll->stop();
     const double at = page();
@@ -521,8 +594,12 @@ void TabPages::barMoved()
     guardLeaving();
     swap(-1, -1);
     // arrived, or at an index at once since the tabs are others, and the pages may be soon
-    if (!m_moving && m_goal < 0)
+    if (!m_moving && m_goal < 0) {
+        // what a finger left for pages that were others then
+        m_velocity = 0.0;
+        m_restsFrom.reset();
         write(index());
+    }
     polish();
 }
 

@@ -502,12 +502,41 @@ Each is stated where the code is, with its sources; the file is named here.
   name. `position: TabBar.Footer` leaves the indicator at the bottom, and a disabled tab looks
   like the others; the original has neither. In a bar that scrolls, the chosen tab rests 52
   beyond the middle, as in the original (`src/material3/tabs/TabBar.qml`).
-- **TabBarView:** a tap on a page that is on its way is heard by what lies there. A finger that takes
-  the pages on the way to a tab that is not beside takes the indicator along at once. In a plain
-  `Flickable` the pages come to rest on a curve and not with a spring, and the velocity of the finger
-  that lets go is that of the last step, where the original takes it over the last moves. A finger
-  that has rested for more than 40 ms has none in both, here counted from the last step of the pages,
-  up to a frame later (`src/material3/tabs/TabBarView.qml`).
+- **TabBarView:** a tap on a page that is on its way is heard by what lies there. A finger that
+  takes the pages on the way to a tab that is not beside takes the indicator along at once. In a
+  plain `Flickable` the pages come to rest on a curve and not with a spring, and they follow a
+  finger only from its third move or so; which page they rest on goes by the finger. A slow finger
+  brings the next page a little later than in the original where nothing else hears it. There the
+  pages have it from its press on: of pages 300 wide the next one comes after 150 pixels, on iOS
+  and macOS after 153, 153 and 169 with steps of 1, 4 and 20 pixels. With a tap or a list that
+  hears it too the original waits for 18 pixels, and the next page comes after 169, 170 and 170
+  with those steps, on iOS and macOS after 172, 173 and 189. So it does here in both cases. With a
+  list around the pages or in them a slanting finger can pull at the pages first that is the
+  list's in the original: they go back as it lifts, and the list has not moved. So do the outer
+  ones of pages in pages that a finger pulls at past the end of the inner ones. A swipe so quick
+  that the `Flickable` hears of only one move of it, lifted within about two frames, turns no page
+  where the original's turns, and what lies under the finger is tapped; so it is after a swipe
+  against the first or the last page. A finger that leaves the pages before it has gone 10 pixels
+  along them does not drag them, where the original's turns the page. On Android the 18 pixels a
+  finger may tremble are the original's default, not the distance the phone is set to. A swipe
+  while the pages still come to rest has the velocity of its finger alone, where the original adds
+  most of the velocity they had on iOS and macOS. With two fingers on them `Flickable` goes by the
+  first one, where the original goes by the one that was pressed last, and on iOS and macOS by the
+  one that moves further. As the first one lifts the pages start for the next one, and as the
+  second one then moves they jump back to where they lay when the first one came down, which is
+  what every `Flickable` does (Qt 6.11.3); the original goes on without a jump. After two fingers
+  on a touchpad, on macOS, the momentum of the system still drags the pages, and they rest on the
+  page nearest to where it ends; the original drops the momentum and turns one page by the
+  velocity of the fingers. A pen does not drag them, as in every `Flickable` here that a mouse
+  does not drag; the original's take one (`src/material3/tabs/TabBarView.qml`).
+- **Which finger is the pages' and which a list's:** Qt begins a drag at its own distance, 10
+  pixels on macOS, where this was measured, and the original at 18, so some fingers on a
+  `TabBarView` belong to another one than in the original. A slanting finger is the list's that
+  lies around the pages where its first move has gone 10 pixels along the pages and 17 along the
+  list, and the list's around the pages or in them where that is 9 and 11 and the finger then goes
+  on along the pages: the list scrolls and the page stays, where the original turns the page. A tap
+  that trembles by 14 pixels along the pages is a drag that brings them back, and what lies under
+  the finger is not clicked (`src/material3/gesture/fingerway.h`).
 - **RefreshIndicator:** over a plain `Flickable` the pull is the way of the content, half of the
   finger's, also on Android. Without `noSpinner`, `adaptive` and `triggerMode`
   (`src/material3/refreshindicator/RefreshIndicator.qml`).

@@ -15,6 +15,7 @@
 #include <QtGui/QEventPoint>
 #include <QtGui/QMouseEvent>
 #include <QtGui/QPointerEvent>
+#include <QtGui/QWheelEvent>
 
 #include <algorithm>
 #include <cmath>
@@ -140,8 +141,18 @@ void ReleaseVelocity::setTracker(Tracker tracker)
     // the press that is followed was fed to the other one
     m_device = nullptr;
     m_dragging = false;
+    m_fingers.clear();
     setVelocity(0.0, 0.0);
     emit trackerChanged();
+}
+
+void ReleaseVelocity::setScrollPlatform(ScrollFling::Platform platform)
+{
+    if (m_scrollPlatform == platform)
+        return;
+    m_scrollPlatform = platform;
+    m_fingers.clear();
+    setVelocity(0.0, 0.0);
 }
 
 // sendDragStart() and the sendDragEvent() after it (compose foundation 1.12.0:
@@ -190,6 +201,7 @@ void ReleaseVelocity::watchWindow()
         m_window->removeEventFilter(this);
     m_window = window;
     m_device = nullptr;
+    m_fingers.clear();
     setVelocity(0.0, 0.0);
     if (window)
         window->installEventFilter(this);
@@ -215,10 +227,197 @@ void ReleaseVelocity::setVelocity(qreal x, qreal y)
     emit velocityChanged();
 }
 
+// ------------------------------------------------------------------------- a scroll view's
+
+// dragStartDistanceMotionThreshold of the scroll views of iOS and macOS (flutter 3.47.9:
+// widgets/scroll_physics.dart:804)
+static constexpr double standstill = 3.5;
+
+ReleaseVelocity::Finger *ReleaseVelocity::finger(const QPointingDevice *device, int id)
+{
+    const auto found = std::find_if(m_fingers.begin(), m_fingers.end(), [&](const Finger &finger) {
+        return finger.device == device && finger.id == id;
+    });
+    return found == m_fingers.end() ? nullptr : &*found;
+}
+
+void ReleaseVelocity::pressFinger(const QPointingDevice *device, int id, qint64 time,
+                                  QPointF scenePos)
+{
+    if (Finger *before = finger(device, id))
+        m_fingers.removeAt(before - m_fingers.data());
+    if (!m_item->isVisible() || !m_item->isEnabled())
+        return;
+    bool invertible = false;
+    const QTransform toItem = m_item->itemTransform(nullptr, nullptr).inverted(&invertible);
+    const QPointF position = toItem.map(scenePos);
+    if (!invertible || !m_item->contains(position))
+        return;
+    m_fingers.append({ device, id, toItem, ScrollFling(m_scrollPlatform),
+                       ScrollFling(m_scrollPlatform), FingerWay(), QElapsedTimer() });
+    m_alone = std::count_if(m_fingers.cbegin(), m_fingers.cend(), [device](const Finger &finger) {
+                  return finger.device == device;
+              }) == 1;
+    m_liftedWay = FingerWay();
+    // a touchpad's way begins at 0
+    const QPointF from = id == touchpad ? QPointF() : position;
+    Finger &pressed = m_fingers.last();
+    pressed.x.press(time, from.x());
+    pressed.y.press(time, from.y());
+    const QTransform toScene = toItem.inverted();
+    pressed.way.press(from,
+                      QSizeF(std::hypot(toScene.m11(), toScene.m12()),
+                             std::hypot(toScene.m21(), toScene.m22())),
+                      m_scrollPlatform == ScrollFling::Android ? 0.0 : standstill);
+    pressed.sinceMove.start();
+}
+
+void ReleaseVelocity::moveFinger(Finger *finger, qint64 time, QPointF position)
+{
+    finger->x.move(time, position.x());
+    finger->y.move(time, position.y());
+    finger->way.move(time, position);
+    finger->sinceMove.start();
+}
+
+void ReleaseVelocity::lift(Finger *finger)
+{
+    const qint64 rested = finger->sinceMove.elapsed();
+    const QPointF velocity(finger->x.release(rested), finger->y.release(rested));
+    const bool touches = finger->device->type() == QInputDevice::DeviceType::TouchScreen;
+    m_liftedWay = touches ? finger->way : FingerWay();
+    m_fingers.removeAt(finger - m_fingers.data());
+    setVelocity(velocity.x(), velocity.y());
+}
+
+void ReleaseVelocity::followFingers(const QPointerEvent *event)
+{
+    const QPointingDevice *device = event->pointingDevice();
+    // The release of a mouse may never come to this window (a popup window takes it)
+    if (event->type() == QEvent::MouseMove
+        && static_cast<const QMouseEvent *>(event)->buttons() == Qt::NoButton) {
+        m_fingers.removeIf([device](const Finger &finger) {
+            return finger.device == device && finger.id != touchpad;
+        });
+        return;
+    }
+    if (event->type() == QEvent::TouchCancel || event->type() == QEvent::TouchBegin) {
+        const auto first = std::find_if(m_fingers.begin(), m_fingers.end(),
+                                        [device](const Finger &finger) {
+                                            return finger.device == device && finger.id != touchpad;
+                                        });
+        if (event->type() == QEvent::TouchCancel && first != m_fingers.end())
+            lift(&*first);
+        else
+            setVelocity(0.0, 0.0);
+        m_fingers.removeIf([device](const Finger &finger) {
+            return finger.device == device && finger.id != touchpad;
+        });
+        if (event->type() == QEvent::TouchCancel)
+            return;
+    }
+    bool lifted = false;
+    for (const QEventPoint &point : event->points()) {
+        const qint64 time = qint64(point.timestamp());
+        Finger *followed = point.state() == QEventPoint::Pressed ? nullptr
+                                                                 : finger(device, point.id());
+        // position(), not scenePosition(): see eventFilter()
+        switch (point.state()) {
+        case QEventPoint::Pressed:
+            setVelocity(0.0, 0.0);
+            pressFinger(device, point.id(), time, point.position());
+            break;
+        case QEventPoint::Updated:
+            if (followed)
+                moveFinger(followed, time, followed->toItem.map(point.position()));
+            break;
+        case QEventPoint::Released:
+            // the first of several
+            if (followed && !lifted) {
+                // The source hears of a move to where a finger lifts, which the trackers do not
+                // (flutter: engine/src/flutter/lib/ui/window/pointer_data_packet_converter.cc,
+                // kUp; gestures/monodrag.dart:656-660)
+                followed->way.move(time, followed->toItem.map(point.position()));
+                lift(followed);
+                lifted = true;
+            } else if (followed) {
+                m_fingers.removeAt(followed - m_fingers.data());
+            } else if (!lifted) {
+                setVelocity(0.0, 0.0);
+            }
+            break;
+        default:
+            break;
+        }
+    }
+}
+
+void ReleaseVelocity::followTouchpad(const QWheelEvent *event)
+{
+    const QPointingDevice *device = event->pointingDevice();
+    const qint64 time = qint64(event->timestamp());
+    Finger *pan = finger(device, touchpad);
+    switch (event->phase()) {
+    case Qt::ScrollBegin:
+        setVelocity(0.0, 0.0);
+        m_pan = QPointF();
+        pressFinger(device, touchpad, time, event->position());
+        break;
+    case Qt::ScrollUpdate:
+        if (pan) {
+            m_pan += event->pixelDelta();
+            moveFinger(pan, time, m_pan);
+        }
+        break;
+    case Qt::ScrollMomentum:
+    case Qt::ScrollEnd:
+        if (!pan) {
+            setVelocity(0.0, 0.0);
+            break;
+        }
+        if (event->phase() == Qt::ScrollMomentum) {
+            pan->x.withdraw();
+            pan->y.withdraw();
+        }
+        lift(pan);
+        break;
+    case Qt::NoScrollPhase:
+        break;
+    }
+}
+
 bool ReleaseVelocity::eventFilter(QObject *watched, QEvent *event)
 {
     if (!event->isPointerEvent() || !m_item)
         return QObject::eventFilter(watched, event);
+    if (m_tracker == ScrollView) {
+        switch (event->type()) {
+        case QEvent::Wheel:
+            followTouchpad(static_cast<const QWheelEvent *>(event));
+            break;
+        case QEvent::MouseMove:
+            if (m_fingers.isEmpty())
+                break;
+            Q_FALLTHROUGH();
+        case QEvent::TouchBegin:
+        case QEvent::TouchUpdate:
+        case QEvent::TouchEnd:
+        case QEvent::TouchCancel:
+        case QEvent::TabletPress:
+        case QEvent::TabletMove:
+        case QEvent::TabletRelease:
+            followFingers(static_cast<const QPointerEvent *>(event));
+            break;
+        case QEvent::MouseButtonPress:
+        case QEvent::MouseButtonRelease:
+            if (static_cast<const QMouseEvent *>(event)->button() == Qt::LeftButton)
+                followFingers(static_cast<const QPointerEvent *>(event));
+            break;
+        default:
+            break;
+        }
+        return QObject::eventFilter(watched, event);
+    }
     auto *pointerEvent = static_cast<QPointerEvent *>(event);
     const bool mouse = event->type() == QEvent::MouseButtonPress
             || event->type() == QEvent::MouseMove || event->type() == QEvent::MouseButtonRelease;

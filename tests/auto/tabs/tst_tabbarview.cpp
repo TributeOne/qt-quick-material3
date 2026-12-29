@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#include "../gesture/timedtouch.h"
 #include "../ink/steppedscene.h"
 
 #include "tabs/tabmotion.h"
@@ -33,6 +34,8 @@ private slots:
     void swipedByAFinger();
     void restingFinger_data();
     void restingFinger();
+    void flungAsTheSource_data();
+    void flungAsTheSource();
 
     void way();
     void wayToATabNotBeside();
@@ -329,6 +332,107 @@ void tst_TabBarView::restingFinger()
             scene.step(16);
         QCOMPARE(view.contentX() - start, rested > 40 ? 0.0 : 300.0);
         QCOMPARE(view.index(), rested > 40 ? 1 : mirrored ? 0 : 2);
+        return;
+    }
+    QSKIP("The machine is too busy for a lift within 40 ms.");
+}
+
+// Which page comes after a drag that is far from half a page. Read from the source's TabBarView of
+// this size on each platform (gesture/scrollfling.h has the arithmetic, tst_scrollfling its
+// numbers): the ways of the finger from its press, to the left, at even times.
+void tst_TabBarView::flungAsTheSource_data()
+{
+    QTest::addColumn<QByteArray>("platform");
+    QTest::addColumn<bool>("mirrored");
+    QTest::addColumn<int>("every");
+    QTest::addColumn<QList<double>>("ways");
+    QTest::addColumn<bool>("turns");
+
+    const auto steady = [](int count, double each) {
+        QList<double> ways;
+        for (int i = 1; i <= count; ++i)
+            ways.append(i * each);
+        return ways;
+    };
+    const auto slowingTo = [](double velocity) {
+        QList<double> ways { 20.0, 40.0 };
+        for (int i = 1; i <= 5; ++i)
+            ways.append(40.0 + velocity * 8 * i / 1000);
+        return ways;
+    };
+    struct Stroke
+    {
+        const char *name;
+        int every;
+        QList<double> ways;
+        bool android;
+        bool iOS;
+        bool macOS;
+    };
+    const Stroke strokes[] = {
+        // under the least velocity, or not 18 px within the samples
+        { "60 px/s", 8, steady(125, 0.48), false, false, false },
+        { "110 px/s every 16 ms", 16, steady(34, 1.76), false, true, true },
+        { "130 px/s", 8, steady(57, 1.04), false, true, true },
+        { "250 px/s", 8, steady(30, 2.0), true, true, true },
+        { "17 px, quick", 8, { 4.8, 9.6, 14.4, 17.0 }, false, false, false },
+        { "25 px, quick", 8, { 4.8, 9.6, 14.4, 19.2, 24.0, 25.0 }, true, true, true },
+        // Android's fit has it going back by then
+        { "slowing to 95 px/s", 8, slowingTo(95), false, false, false },
+        { "slowing to 200 px/s", 8, slowingTo(200), false, true, true },
+        { "back at the end", 8, { 15, 30, 45, 60, 75, 90, 80, 70, 60 }, false, false, false },
+    };
+    for (const Stroke &stroke : strokes) {
+        for (const bool mirrored : { false, true }) {
+            const auto row = [&](const char *platform, bool turns) {
+                QTest::addRow("%s, %s%s", platform, stroke.name, mirrored ? ", mirrored" : "")
+                        << QByteArray(platform) << mirrored << stroke.every << stroke.ways << turns;
+            };
+            row("Android", stroke.android);
+            row("Windows", stroke.android);
+            row("IOS", stroke.iOS);
+            row("MacOS", stroke.macOS);
+        }
+    }
+}
+
+void tst_TabBarView::flungAsTheSource()
+{
+    QFETCH(QByteArray, platform);
+    QFETCH(bool, mirrored);
+    QFETCH(int, every);
+    QFETCH(QList<double>, ways);
+    QFETCH(bool, turns);
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        SteppedScene scene(viewQml({}, "currentIndex: 1",
+                                   "Theme.platform: Theme." + platform
+                                           + (mirrored ? "\nLayoutMirroring.enabled: true\n"
+                                                         "LayoutMirroring.childrenInherit: true"
+                                                       : "")));
+        QVERIFY(scene.isValid());
+        const View view(scene);
+        QQuickWindow *window = scene.root()->window();
+        const QPointF from(280, 150);
+        ulong time = 1000;
+        touchAt(window, time, QEventPoint::Pressed, from);
+        QElapsedTimer sinceMove;
+        for (const double way : ways) {
+            // the clock and the events' times go alike
+            QTest::qWait(every);
+            time += ulong(every);
+            sinceMove.start();
+            touchAt(window, time, QEventPoint::Updated, from - QPointF(way, 0));
+            frame(scene);
+        }
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QVERIFY(view.pages->isDragging());
+        touchAt(window, time, QEventPoint::Released, from - QPointF(ways.constLast(), 0));
+        if (sinceMove.elapsed() > 40)
+            continue;
+        QVERIFY(!view.pages->isDragging());
+        for (int i = 0; i < 60; ++i)
+            scene.step(16);
+        QCOMPARE(view.index(), !turns ? 1 : mirrored ? 0 : 2);
         return;
     }
     QSKIP("The machine is too busy for a lift within 40 ms.");

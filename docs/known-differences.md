@@ -754,7 +754,10 @@ Each is stated where the code is, with its sources; the file is named here.
   does so for a pinned sliver, such as a pinned `SliverAppBar` (flutter:
   `rendering/viewport.dart:1193`), but not for the padding of a scrolled view, so in a body
   behind an app bar (`extendBodyBehindAppBar`) its field can stop under the bar
-  (`src/material3/reveal/reveal.cpp`).
+  (`src/material3/reveal/reveal.cpp`). Of a `SliverAppBar` the part that stays counts, as in the
+  original, and not the margin: under what a floating bar shows beyond that the line can stop. In
+  a view no higher than the part that stays that counts as nothing, where the original takes it
+  off all the same.
 - **AppBar:** in a toolbar lower than 48 an `IconButton` keeps its height of 48 with
   `Theme.Padded` and is cut to the bar, where the original's constraints make it as high as
   the bar; what is drawn and takes taps is the same part of it. A negative `toolbarHeight` is
@@ -763,10 +766,8 @@ Each is stated where the code is, with its sources; the file is named here.
 - **SliverAppBar:** no sliver but a bar over the top margin of one `Flickable`, so it is the first
   thing in its list, and there is no second one before it. No `bottom`; focus in it does not bring
   it back into view. A row that a `ListView` brings into view by the keyboard may lie under a bar
-  that stays: the list needs `preferredHighlightBegin` for it. The caret of a text field that is
-  scrolled into view stands below the bar's whole height, also where less of the bar shows: the
-  style's `Reveal` counts the list's `topMargin`. Lists that scroll sideways or upwards have no
-  such bar. For the Tab key and for assistive technology the
+  that stays: the list needs `preferredHighlightBegin` for it. Lists that scroll
+  sideways or upwards have no such bar. For the Tab key and for assistive technology the
   bar comes after the rows of its list, not before them: who goes on from item to item with a
   screen reader meets the rows first and the bar's back button, title and actions after the last
   of them. Qt takes the order of the drawing, and before the rows the bar would lie below them, or

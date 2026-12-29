@@ -30,6 +30,10 @@ private slots:
     void offsetInAFlickable();
     void offsetBelowATopMargin_data();
     void offsetBelowATopMargin();
+    void offsetBelowACover_data();
+    void offsetBelowACover();
+    void coverOfNoFlickable_data();
+    void coverOfNoFlickable();
     void offsetOfNoFlickable();
     void offsetFromQml();
 };
@@ -201,6 +205,71 @@ void tst_Reveal::offsetBelowATopMargin()
     flickable->setProperty("bottomMargin", bottomMargin);
     flickable->setProperty("contentY", contentY);
     QTEST(Reveal::offset(flickable, top, bottom, 0), "expected");
+}
+
+void tst_Reveal::offsetBelowACover_data()
+{
+    QTest::addColumn<qreal>("cover");
+    QTest::addColumn<qreal>("topMargin");
+    QTest::addColumn<qreal>("top");
+    QTest::addColumn<qreal>("expected");
+
+    QTest::newRow("above") << 64.0 << 152.0 << 300.0 << 236.0;
+    QTest::newRow("under it") << 64.0 << 152.0 << 540.0 << 476.0;
+    QTest::newRow("right below it") << 64.0 << 152.0 << 564.0 << 500.0;
+    QTest::newRow("below the view") << 64.0 << 152.0 << 900.0 << 540.0;
+    QTest::newRow("at the begin") << 64.0 << 152.0 << 0.0 << -64.0;
+    QTest::newRow("nothing stays") << 0.0 << 152.0 << 300.0 << 300.0;
+    QTest::newRow("without a margin") << 64.0 << 0.0 << 300.0 << 236.0;
+    // the margin covers all that shows, and the bar gets lower than that
+    QTest::newRow("in a low view") << 64.0 << 400.0 << 300.0 << 236.0;
+    // nothing would show: as without a cover
+    QTest::newRow("all covered") << 400.0 << 400.0 << 300.0 << 300.0;
+    QTest::newRow("negative") << -10.0 << 152.0 << 300.0 << 300.0;
+}
+
+// A bar that gets lower tells how much of it stays: that counts, and not the margin, until it is
+// taken back
+void tst_Reveal::offsetBelowACover()
+{
+    QFETCH(qreal, cover);
+    QFETCH(qreal, topMargin);
+    QFETCH(qreal, top);
+
+    QQuickView view;
+    const auto root = makeScene(view, "Flickable");
+    QVERIFY(root);
+    auto *flickable = root->findChild<QQuickItem *>(QStringLiteral("view"));
+    flickable->setProperty("contentHeight", 1000);
+    flickable->setProperty("topMargin", topMargin);
+    flickable->setProperty("contentY", 500);
+    const qreal before = Reveal::offset(flickable, top, top + 40, 0);
+    Reveal::setCovered(flickable, 10);
+    Reveal::setCovered(flickable, cover);
+    QTEST(Reveal::offset(flickable, top, top + 40, 0), "expected");
+    // what can be scrolled to stays the margin's
+    QCOMPARE(Reveal::ends(flickable).first, -topMargin);
+    Reveal::resetCovered(flickable);
+    QCOMPARE(Reveal::offset(flickable, top, top + 40, 0), before);
+}
+
+void tst_Reveal::coverOfNoFlickable_data()
+{
+    QTest::addColumn<bool>("taken");
+
+    QTest::newRow("told") << false;
+    QTest::newRow("taken back") << true;
+}
+
+// A Flickable that is gone: nothing happens
+void tst_Reveal::coverOfNoFlickable()
+{
+    QFETCH(bool, taken);
+    if (taken)
+        Reveal::resetCovered(nullptr);
+    else
+        Reveal::setCovered(nullptr, 64);
+    QCOMPARE(Reveal::offset(nullptr, 380, 420, 0), 0.0);
 }
 
 void tst_Reveal::offsetOfNoFlickable()

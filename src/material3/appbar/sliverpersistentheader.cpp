@@ -185,6 +185,7 @@ void SliverPersistentHeader::detach()
             (*before)->placeMargin();
         } else {
             const double offset = m_rawOffset;
+            Reveal::resetCovered(m_target);
             m_target->setProperty("topMargin", m_marginBefore);
             m_target->setProperty("contentY", Reveal::ends(m_target).first + offset);
         }
@@ -236,6 +237,13 @@ void SliverPersistentHeader::placeMargin()
     }
     m_rawOffset = rawOffset();
     m_inRange = offsetInRange();
+    tellCovered();
+}
+
+void SliverPersistentHeader::tellCovered()
+{
+    if (holdsTheList())
+        Reveal::setCovered(m_target, m_pinned ? m_minExtent : 0.0);
 }
 
 void SliverPersistentHeader::readPlace()
@@ -524,6 +532,7 @@ void SliverPersistentHeader::setMinExtent(qreal extent)
     if (m_minExtent == extent)
         return;
     m_minExtent = extent;
+    tellCovered();
     emit minExtentChanged();
     layout();
 }
@@ -544,6 +553,7 @@ void SliverPersistentHeader::setPinned(bool pinned)
     if (m_pinned == pinned)
         return;
     m_pinned = pinned;
+    tellCovered();
     emit modeChanged();
     layout();
 }

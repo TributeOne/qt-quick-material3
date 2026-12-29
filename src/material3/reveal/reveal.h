@@ -35,7 +35,8 @@ class ViewInsets;
 // The source lays its body out above the keyboard (scaffold.dart, resizeToAvoidBottomInset)
 // and its views know nothing of the keyboard. Here the page keeps its size, and what the
 // keyboard covers of a Flickable counts as not shown (shownHeight()). So does what its
-// topMargin and its bottomMargin cover, a bar that lies over the page say.
+// topMargin and its bottomMargin cover, a bar that lies over the page say. A bar that gets
+// lower as the content scrolls tells how much of it stays (setCovered()).
 class Reveal : public QObject
 {
     Q_OBJECT
@@ -48,8 +49,8 @@ public:
     // The contentY at which the content from top to bottom, in the coordinates of the
     // Flickable's contentItem, shows in full: the nearest one, the present one when it
     // shows already, and always within what the Flickable can scroll to, its margins
-    // included. It shows between the two margins. The present one for an item that is no
-    // Flickable.
+    // included. It shows between the two margins, at the top below what setCovered() has
+    // told instead. The present one for an item that is no Flickable.
     Q_INVOKABLE qreal offset(QQuickItem *flickable, qreal top, qreal bottom) const;
     // The same over a keyboard that covers the given height of the window
     static qreal offset(QQuickItem *flickable, qreal top, qreal bottom, qreal inset);
@@ -71,6 +72,12 @@ public:
     // horizontal orientation, its margins included
     static std::pair<qreal, qreal> ends(const QQuickItem *flickable,
                                         Qt::Orientation orientation = Qt::Vertical);
+    // How much of a Flickable's begin is covered wherever it stands, for offset(), instead of its
+    // topMargin: what stays of a bar that takes the margin for its whole height, the source's
+    // maxScrollObstructionExtent (flutter: rendering/sliver.dart:795). One value for a
+    // Flickable, that of the last call, until resetCovered()
+    static void setCovered(QQuickItem *flickable, qreal height);
+    static void resetCovered(QQuickItem *flickable);
 
 private:
     explicit Reveal(ViewInsets *insets);

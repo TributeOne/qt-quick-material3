@@ -198,6 +198,10 @@ private:
     // Whether this is the bar that came to the list last: its margin is the list's
     bool holdsTheList() const;
     void placeMargin();
+    // Tells Reveal how much of the list the bar covers wherever that stands: a pinned one its
+    // minExtent, another one nothing, also while it shows (PH:441, 831, 588-595). Of two bars
+    // only the one that holds the list tells
+    void tellCovered();
     // How far the content is from the place where the whole margin shows
     double rawOffset() const;
     // The same within the range that can be scrolled

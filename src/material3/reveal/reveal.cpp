@@ -15,6 +15,9 @@
 
 namespace Material3 {
 
+// setCovered(): a dynamic property goes with its Flickable, and QML does not see it
+static constexpr char coveredHeight[] = "_material3_coveredHeight";
+
 Reveal::Reveal(ViewInsets *insets) : m_insets(insets) { }
 
 Reveal *Reveal::create(QQmlEngine *engine, QJSEngine *)
@@ -40,9 +43,11 @@ qreal Reveal::offset(QQuickItem *flickable, qreal top, qreal bottom, qreal inset
     const qreal shown = shownHeight(flickable->height(), bottomMargin,
                                     keyboardPart(flickable, inset));
     // The part shows below what covers the begin of the view, as below the pinned slivers of
-    // the source (flutter: rendering/viewport.dart:1193-1216). A margin that leaves nothing
-    // counts as none.
-    const qreal covered = topMargin < shown ? qMax(0.0, topMargin) : 0.0;
+    // the source (flutter: rendering/viewport.dart:1193-1216). A cover that leaves nothing
+    // counts as none, where the source takes it off in any case.
+    const QVariant told = flickable->property(coveredHeight);
+    const qreal cover = told.isValid() ? told.toReal() : topMargin;
+    const qreal covered = cover < shown ? qMax(0.0, cover) : 0.0;
     return nearest(contentY, shown, top - covered, bottom, first, last);
 }
 
@@ -59,6 +64,18 @@ std::pair<qreal, qreal> Reveal::ends(const QQuickItem *flickable, Qt::Orientatio
             - (vertical ? flickable->height() : flickable->width());
     // a content that fits stays at its begin
     return { first, qMax(first, last) };
+}
+
+void Reveal::setCovered(QQuickItem *flickable, qreal height)
+{
+    if (flickable)
+        flickable->setProperty(coveredHeight, height);
+}
+
+void Reveal::resetCovered(QQuickItem *flickable)
+{
+    if (flickable)
+        flickable->setProperty(coveredHeight, QVariant());
 }
 
 qreal Reveal::nearest(qreal contentY, qreal shown, qreal top, qreal bottom, qreal first,

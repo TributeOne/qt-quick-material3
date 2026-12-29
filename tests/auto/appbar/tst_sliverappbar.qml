@@ -65,6 +65,14 @@ TestCase {
     }
 
     Component {
+        id: loaderComponent
+
+        Loader {
+            sourceComponent: loneComponent
+        }
+    }
+
+    Component {
         id: buttonComponent
 
         IconButton {
@@ -519,6 +527,282 @@ TestCase {
         compare(offsetOf(stage), 400);
         compare(stage.bar.height, 64);
         compare(stage.bar.scrolledUnder, true);
+    }
+
+    // What Reveal brings into view comes to stand below the part of the bar that stays, as in the
+    // source, which counts that and no more, whatever of the bar shows at the moment (PH:441, 831,
+    // flutter: rendering/sliver.dart:654, rendering/viewport.dart:1193-1216, 1905-1916)
+    function test_revealed_data(): list<var> {
+        return [
+            {
+                tag: "small",
+                bar: {},
+                covered: 0
+            },
+            {
+                tag: "small, pinned",
+                bar: {
+                    pinned: true
+                },
+                covered: 56
+            },
+            {
+                tag: "floating",
+                bar: {
+                    floating: true
+                },
+                covered: 0
+            },
+            {
+                tag: "floating, snap",
+                bar: {
+                    floating: true,
+                    snap: true
+                },
+                covered: 0
+            },
+            {
+                tag: "medium",
+                bar: {
+                    variant: SliverAppBar.Medium
+                },
+                covered: 64
+            },
+            {
+                tag: "large",
+                bar: {
+                    variant: SliverAppBar.Large
+                },
+                covered: 64
+            },
+            {
+                tag: "large, floating",
+                bar: {
+                    variant: SliverAppBar.Large,
+                    floating: true
+                },
+                covered: 64
+            },
+            {
+                tag: "large, not pinned",
+                bar: {
+                    variant: SliverAppBar.Large,
+                    pinned: false
+                },
+                covered: 0
+            }
+        ];
+    }
+
+    function test_revealed(data: var) {
+        const stage = createStage(data.bar);
+        scrollTo(stage, 1000);
+        const at = stage.list.contentY;
+        // from above the view
+        compare(Reveal.offset(stage.list, 300, 340), 300 - data.covered);
+        // it shows right below that part, and nothing moves
+        compare(Reveal.offset(stage.list, at + data.covered, at + data.covered + 40), at);
+    }
+
+    // A large bar on its way, 108 high: what shows below it stays where it is
+    function test_revealedOnTheWay() {
+        const stage = createStage({
+            variant: SliverAppBar.Large
+        });
+        scrollTo(stage, 44);
+        compare(stage.bar.height, 108);
+        compare(stage.list.contentY, -108);
+        compare(Reveal.offset(stage.list, 10, 34), -108);
+    }
+
+    // A list no higher than the expanded bar, as above a keyboard: what stays of the bar counts
+    function test_revealedInALowList() {
+        const stage = createStage({
+            variant: SliverAppBar.Large
+        });
+        stage.height = 150;
+        scrollTo(stage, 1000);
+        compare(Reveal.offset(stage.list, 300, 340), 236);
+        // nothing would show below the bar: as without one
+        stage.height = 60;
+        compare(Reveal.offset(stage.list, 300, 340), 300);
+    }
+
+    // A bar that floats counts by what of it is pinned, on its way in and out and whole
+    // (PH:588-595, 831)
+    function test_revealedWhileItFloats_data(): list<var> {
+        return [
+            {
+                tag: "small",
+                variant: SliverAppBar.Small,
+                covered: 0,
+                extents: [0, 26, 56, 36]
+            },
+            {
+                tag: "large",
+                variant: SliverAppBar.Large,
+                covered: 64,
+                extents: [64, 122, 152, 132]
+            }
+        ];
+    }
+
+    function test_revealedWhileItFloats(data: var) {
+        const stage = createStage({
+            variant: data.variant,
+            floating: true
+        });
+        stage.bar.scrolling = true;
+        // away, coming, whole, going
+        const offsets = [1000, 1000 - data.extents[1], 700, 720];
+        for (let i = 0; i < 4; ++i) {
+            scrollTo(stage, offsets[i]);
+            compare(stage.bar.height + stage.bar.y, data.extents[i]);
+            compare(Reveal.offset(stage.list, 300, 340), 300 - data.covered);
+        }
+    }
+
+    // Another collapsedHeight, and a bar that is pinned or no longer
+    function test_revealedAfterAChange() {
+        const stage = createStage({
+            variant: SliverAppBar.Large
+        });
+        scrollTo(stage, 1000);
+        stage.bar.collapsedHeight = 80;
+        compare(Reveal.offset(stage.list, 300, 340), 220);
+        stage.bar.pinned = false;
+        compare(Reveal.offset(stage.list, 300, 340), 300);
+        stage.bar.pinned = true;
+        compare(Reveal.offset(stage.list, 300, 340), 220);
+    }
+
+    // The list has its own margin back, which counts again, and the next list has the bar
+    function test_revealedInAnotherList() {
+        const stage = createStage({
+            variant: SliverAppBar.Large,
+            scrollTarget: null
+        });
+        const other = createStage({
+            scrollTarget: null
+        });
+        stage.list.topMargin = 30;
+        stage.list.contentY = 1000;
+        other.list.contentY = 1000;
+        compare(Reveal.offset(stage.list, 300, 340), 270);
+        stage.bar.scrollTarget = stage.list;
+        compare(Reveal.offset(stage.list, 300, 340), 236);
+        stage.bar.scrollTarget = other.list;
+        compare(Reveal.offset(stage.list, 300, 340), 270);
+        compare(Reveal.offset(other.list, 300, 340), 236);
+        stage.bar.scrollTarget = null;
+        compare(Reveal.offset(other.list, 300, 340), 300);
+        // the bar itself goes
+        const bar = loneComponent.createObject(stage, {
+            variant: SliverAppBar.Large,
+            scrollTarget: other.list
+        }) as SliverAppBar;
+        compare(Reveal.offset(other.list, 300, 340), 236);
+        bar.destroy();
+        tryCompare(other.list, "topMargin", 0);
+        compare(Reveal.offset(other.list, 300, 340), 300);
+    }
+
+    // A Loader drops the bar and the list stays
+    function test_revealedAfterADroppedBar() {
+        const stage = createStage({
+            scrollTarget: null
+        });
+        const loader = createTemporaryObject(loaderComponent, stage) as Loader;
+        const bar = loader.item as SliverAppBar;
+        bar.variant = SliverAppBar.Large;
+        bar.scrollTarget = stage.list;
+        scrollTo(stage, 1000);
+        compare(Reveal.offset(stage.list, 300, 340), 236);
+        loader.active = false;
+        tryCompare(stage.list, "topMargin", 0);
+        compare(Reveal.offset(stage.list, 300, 340), 300);
+    }
+
+    function test_revealedAfterADestroyedList() {
+        const stage = createStage({
+            variant: SliverAppBar.Large
+        });
+        const list = listComponent.createObject(stage) as ListView;
+        stage.bar.scrollTarget = list;
+        list.destroy();
+        tryCompare(stage.bar, "scrollTarget", null);
+        stage.list.contentY = 1000;
+        compare(Reveal.offset(stage.list, 300, 340), 300);
+        stage.bar.scrollTarget = stage.list;
+        compare(Reveal.offset(stage.list, 300, 340), 236);
+    }
+
+    // Two bars at one list, as while a Loader exchanges them: that of the one that came last
+    // counts, also when the earlier one changes, and when it goes that of the one that stays, as
+    // it is by now
+    function test_revealedWithTwoBars_data(): list<var> {
+        const rows = [];
+        for (const laterFirst of [true, false]) {
+            const goes = laterFirst ? "the later one goes" : "the earlier one goes";
+            rows.push({
+                tag: goes,
+                change: {},
+                laterFirst: laterFirst,
+                stays: laterFirst ? 236 : 220
+            }, {
+                tag: "expandedHeight, " + goes,
+                change: {
+                    expandedHeight: 252
+                },
+                laterFirst: laterFirst,
+                stays: laterFirst ? 236 : 220
+            }, {
+                tag: "collapsedHeight, " + goes,
+                change: {
+                    collapsedHeight: 180
+                },
+                laterFirst: laterFirst,
+                stays: laterFirst ? 120 : 220
+            }, {
+                tag: "pinned, " + goes,
+                change: {
+                    pinned: false
+                },
+                laterFirst: laterFirst,
+                stays: laterFirst ? 300 : 220
+            });
+        }
+        return rows;
+    }
+
+    function test_revealedWithTwoBars(data: var) {
+        const stage = createStage({
+            variant: SliverAppBar.Large
+        });
+        scrollTo(stage, 1000);
+        const next = createTemporaryObject(loneComponent, stage, {
+            variant: SliverAppBar.Medium,
+            collapsedHeight: 80
+        }) as SliverAppBar;
+        next.scrollTarget = stage.list;
+        compare(Reveal.offset(stage.list, 300, 340), 220);
+        for (const name in data.change)
+            stage.bar[name] = data.change[name];
+        compare(Reveal.offset(stage.list, 300, 340), 220);
+        (data.laterFirst ? next : stage.bar).scrollTarget = null;
+        compare(Reveal.offset(stage.list, 300, 340), data.stays);
+        (data.laterFirst ? stage.bar : next).scrollTarget = null;
+        compare(Reveal.offset(stage.list, 300, 340), 300);
+    }
+
+    // What the bar tells Reveal is no name that an app can use
+    function test_revealedByNoName() {
+        const stage = createStage({
+            variant: SliverAppBar.Large
+        });
+        compare(stage.list["_material3_coveredHeight"], undefined);
+        compare(Reveal["setCovered"], undefined);
+        compare(Reveal["resetCovered"], undefined);
     }
 
     // The bar lies over the content and under what else lies on the Flickable

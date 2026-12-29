@@ -73,6 +73,12 @@ import Material3
 // - flexibleSpace: an item behind the toolbar, as large as the whole bar, in the place of the
 //   title under it: a FlexibleSpaceBar, which is given the bar's settings.
 //
+// What Reveal brings into view, the caret of a text field too, stands below the part of the bar
+// that stays, its collapsedHeight while it is pinned (flutter: rendering/viewport.dart:1193-1216).
+// Under what a floating bar shows of itself beyond that it can stop, pinned or not, as in the
+// source, which counts nothing of it (flutter: rendering/sliver_persistent_header.dart:588-595,
+// 825-833).
+//
 // scrolledUnder follows the list (AB:1394-1395): content is under a bar that is pinned once it
 // is scrolled further than the bar can get lower, and under one that floats once it is back over
 // the content; never under one that is neither.
@@ -100,10 +106,8 @@ import Material3
 // actions, and a text there, does not fade with a bar that goes away. The bar fades its title
 // and icons also while assistive technology is on (AB:1398). For the Tab key and for assistive
 // technology the bar comes after the rows, not before them (sliverpersistentheader.cpp, attach()).
-// The caret of a text field that is scrolled into view stands below the bar's whole height, also
-// where less of the bar shows: Reveal counts the topMargin of the Flickable. How fast
-// the list goes on after a lift is the Flickable's: Qt 6.11.3 takes the mean of its last three
-// events (qquickflickable.cpp:310-321), the source fits a parabola to the last 100 ms
+// How fast the list goes on after a lift is the Flickable's: Qt 6.11.3 takes the mean of its last
+// three events (qquickflickable.cpp:310-321), the source fits a parabola to the last 100 ms
 // (gestures/velocity_tracker.dart:179-245). A change of the bar's height ends a fling. What the
 // source asserts is not checked (AB:1634-1639): snap does nothing without floating, a
 // collapsedHeight below toolbarHeight makes the toolbar lower, and stretchTriggerOffset has to be

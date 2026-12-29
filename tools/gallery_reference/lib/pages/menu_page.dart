@@ -11,7 +11,13 @@
 // its tooltip, so the buttons here have the tooltip "More" in place of the default
 // "Show menu" (popup_menu.dart:1832). The menu of the text button opens at the button's
 // lower left corner, as the Qt page's popup(opener, 0, opener.height).
+//
+// The Qt side's MenuAnchor and MenuBar are the original's; in their menus a MenuItem is a
+// MenuItemButton, a checkable one a CheckboxMenuButton or, as one of several, a
+// RadioMenuButton, and a Menu in a Menu a SubmenuButton. The original's bar knows no "&" in a
+// plain text.
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../section.dart';
@@ -25,6 +31,8 @@ class MenuPage extends StatefulWidget {
 
 class _MenuPageState extends State<MenuPage> {
   String _chosen = 'nothing yet';
+  bool _hidden = true;
+  String _order = 'By name';
 
   void _choose(String text) => setState(() => _chosen = text);
 
@@ -32,6 +40,26 @@ class _MenuPageState extends State<MenuPage> {
     return PopupMenuItem<String>(
       value: text,
       enabled: enabled,
+      child: Text(text),
+    );
+  }
+
+  Widget _button(String text, {bool enabled = true, IconData? icon}) {
+    return MenuItemButton(
+      onPressed: enabled ? () => _choose(text) : null,
+      leadingIcon: icon == null ? null : Icon(icon),
+      shortcut: text == 'Rename'
+          ? const SingleActivator(LogicalKeyboardKey.f2)
+          : null,
+      child: Text(text),
+    );
+  }
+
+  Widget _orderButton(String text) {
+    return RadioMenuButton<String>(
+      value: text,
+      groupValue: _order,
+      onChanged: (String? value) => setState(() => _order = value!),
       child: Text(text),
     );
   }
@@ -111,6 +139,55 @@ class _MenuPageState extends State<MenuPage> {
         ),
         const PageText('a separator in a layout'),
         const PopupMenuDivider(),
+        const PageText(
+          'MenuAnchor: icons, a shortcut, checked entries and submenus',
+        ),
+        MenuAnchor(
+          menuChildren: <Widget>[
+            _button('Rename', icon: Icons.edit),
+            CheckboxMenuButton(
+              value: _hidden,
+              onChanged: (bool? value) => setState(() => _hidden = value!),
+              child: const Text('Hidden files'),
+            ),
+            _orderButton('By name'),
+            _orderButton('By date'),
+            SubmenuButton(
+              menuChildren: <Widget>[
+                _button('Archive'),
+                SubmenuButton(
+                  menuChildren: <Widget>[_button('Pictures')],
+                  child: const Text('Folder'),
+                ),
+              ],
+              child: const Text('Move to'),
+            ),
+            _button('Delete', enabled: false),
+          ],
+          builder: (_, MenuController controller, _) => FilledButton(
+            onPressed: () =>
+                controller.isOpen ? controller.close() : controller.open(),
+            child: const Text('Open the menu'),
+          ),
+        ),
+        const PageText('MenuBar'),
+        MenuBar(
+          children: <Widget>[
+            SubmenuButton(
+              menuChildren: <Widget>[_button('New'), _button('Close')],
+              child: const Text('File'),
+            ),
+            SubmenuButton(
+              menuChildren: <Widget>[
+                SubmenuButton(
+                  menuChildren: <Widget>[_button('In'), _button('Out')],
+                  child: const Text('Zoom'),
+                ),
+              ],
+              child: const Text('View'),
+            ),
+          ],
+        ),
       ],
     );
   }

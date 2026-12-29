@@ -5541,6 +5541,45 @@
       ]
     },
     {
+      "id": "menu_anchor/menu",
+      "size": [
+        400,
+        320
+      ],
+      "states": [
+        "open",
+        "item_hovered",
+        "submenu"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "menu_bar/bar",
+      "size": [
+        320,
+        200
+      ],
+      "states": [
+        "enabled",
+        "open"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "snack_bar/text",
       "size": [
         360,

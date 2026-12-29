@@ -2,7 +2,8 @@
 // Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its PopupMenuItem (popup_menu.dart) with the
 // defaults of generated/popup_menu_defaults_m3.g.dart, and the colors a bare InkWell takes
-// from the theme (ink_well.dart, theme_data.dart).
+// from the theme (ink_well.dart, theme_data.dart), and its MenuItemButton, SubmenuButton,
+// CheckboxMenuButton and RadioMenuButton (menu_anchor.dart, generated/menu_defaults_m3.g.dart).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
 // THIRD_PARTY_NOTICES.md.
 // With Material 3 Expressive: its sizes, from Material's library for Jetpack Compose, Compose
@@ -43,12 +44,37 @@ import Material3
 //   already.
 // - hoverEnabled is set, so that the menu makes the entry under a mouse its current one on
 //   every platform, also where Qt's hint for hover effects is off (iOS, the offscreen
-//   platform).
+//   platform). Not while a finger is used: Qt has what lies under a moving finger hovered too,
+//   whenever something in the window changes (pointerwatch.h), and the source knows no such hover.
 // - In a menu the entry fades in at its place while the menu opens (popup_menu.dart:
 //   719-726, 763); outside a menu its opacity is 1.
 // - Space, Return and Enter trigger the entry that has the focus, in a menu and outside
 //   one: the template does it, as the source's ActivateIntent does (flutter 3.47.9:
 //   widgets/app.dart:1265-1267, 1346-1348).
+//
+// In a menu of a MenuBar or a MenuAnchor, and in the submenus of those (Menu.qml, anchored), it is
+// the source's MenuItemButton with Theme.Material3 (menu_anchor.dart, MA; generated/
+// menu_defaults_m3.g.dart, MD), and the other buttons made of that:
+//
+//     MenuItem { text: qsTr("Save"); icon.name: "save"; action: saveAction }
+//     MenuItem { text: qsTr("Show the status bar"); checkable: true }
+//     MenuItem { text: qsTr("By name"); checkable: true; ButtonGroup.group: order }
+//
+// - It is 48 high at least and 64 wide, less or more by the visual density, with 12 to the left and
+//   to the right, 8 with the density of a desktop (MD:130-132, 154-156, 178-210), and shows
+//   onSurface at 0.08 hovered and 0.1 focused and pressed (MenuPanelInk.qml). The current entry is
+//   the focused one, as a mouse gives the focus in the source (MA: requestFocusOnHover).
+// - It draws icon.name, 24, trailingIcon and trailingText (MenuPanelContent.qml). Where the app
+//   sets no trailingText it shows the shortcut of its action (MenuPanel.shortcut()).
+// - A checkable one is a CheckboxMenuButton, with a check box in the place of the icon, or, where
+//   it is one of several by a ButtonGroup, an ActionGroup or autoExclusive, a RadioMenuButton.
+// - In text the "&" of an accelerator is not shown: "&File" is "File". On platforms with
+//   accelerators the template takes the key (Qt 6.11.3: qquickmenu.cpp, keyPressEvent(); not on
+//   macOS); the line below the letter while Alt is held is not ported.
+//
+// An entry that opens a submenu, which the menu makes for a Menu within it, has an arrow at its end
+// in every menu, 24 (MA: _kDefaultSubmenuIconSize) or 20 with Material 3 Expressive, where
+// trailingIcon takes its place. The arrow is arrow_right, turned round in a mirrored layout.
 //
 // With Theme.Material3Expressive it has the form of Compose's Expressive items (compose
 // material3: Menu.kt:1990-2126), its DropdownMenuItem, CheckableDropdownMenuItem and
@@ -90,13 +116,15 @@ import Material3
 // Known deviations from the source:
 // - A change of the theme while the menu is open changes the text's color at once; the
 //   source's AnimatedDefaultTextStyle would run it over 200 ms as well.
-// - Not ported with Theme.Material3: an icon (the source's item has none; its child is any widget), the
-//   checkable indicator (CheckedPopupMenuItem, popup_menu.dart:562-675), the arrow of a
-//   submenu (the source's popup menu has no submenus), the highlight of the entry that
+// - Not ported with Theme.Material3 in a popup menu: an icon (the source's item has none; its
+//   child is any widget), the checkable indicator (CheckedPopupMenuItem,
+//   popup_menu.dart:562-675), the highlight of the entry that
 //   represents initialValue (popup_menu.dart:754-757), the mouse cursor
 //   (popup_menu.dart:466). indicator and arrow of the template are left unset.
 // - Triggering: the template emits triggered() and closes the menu; the source pops the
 //   route first and calls onTap then (popup_menu.dart:409-414).
+// - Not ported of the buttons of a menu anchor: tristate, isError, toggleable, closeOnActivate (the
+//   menus always close), submenuIcon, semanticsLabel, the style objects.
 //
 // What is seen of an entry, its text and its state layers, is made when its menu opens for the
 // first time: most menus of a page are never opened. The entry itself is there from the start,
@@ -125,8 +153,51 @@ T.MenuItem {
     property Item supportingItem: null
     property Item trailingLabelItem: null
     property Item trailingIconItem: null
+    // Written by MenuPanelContent.qml: the arrow of a submenu, and the box or the ring of a
+    // checkable entry of a menu anchor
+    property Item arrowItem: null
+    property Item toggleItem: null
 
     readonly property bool expressive: control.Theme.styleVariant === Theme.Material3Expressive
+
+    // Not for apps: whether the entry is one of a menu bar or a menu anchor, and whether it has the
+    // row of MenuPanelContent.qml
+    readonly property bool anchored: (control.menu as Menu)?.anchored ?? false
+    readonly property bool panelled: !control.expressive && (control.anchored || control.subMenu !== null)
+
+    // A SubmenuButton without children is disabled (menu_anchor.dart:2130)
+    function enableBySubMenu(): void {
+        if (control.subMenu !== null)
+            control.enabled = Qt.binding(() => control.subMenu !== null && control.subMenu.enabled && control.subMenu.count > 0);
+    }
+
+    // The submenu is open while the entry is the current one of an open menu (Menu.qml). This is
+    // called later (below), and a Loader may have let the menu go by then: a menu that the Loader
+    // holds itself has kept its window and is still visible.
+    function followMenu(): void {
+        const owner = control.menu as Menu;
+        const sub = control.subMenu as Menu;
+        if (sub === null)
+            return;
+        if (!control.highlighted)
+            sub.close();
+        else if (owner !== null && owner.visible && !owner.closing && control.enabled && MenuPanel.isAlive(sub))
+            sub.openBeside(control);
+    }
+
+    // The entry has been clicked, tapped or pressed by assistive technology, and the template opens
+    // the submenu next. It leaves the current entry as it is, by which a menu knows the submenu
+    // that goes with it, and does not open a submenu that still fades (Qt 6.11.3: qquickmenu.cpp,
+    // onItemTriggered(), prepareExitTransition(), setVisible()).
+    function enterSubMenu(): void {
+        if (control.menu?.visible)
+            control.menu.currentIndex = control.ObjectModel.index;
+        const sub = control.subMenu as Menu;
+        if (sub === null)
+            return;
+        sub.beside = false;
+        sub.endClosing(control);
+    }
 
     // The place among the entries of its group, a MenuEntryTracker.Place that the menu writes
     // with Material 3 Expressive. Not for apps.
@@ -142,7 +213,7 @@ T.MenuItem {
         if (control.background === null) {
             control.madeBackground = (control.expressive ? MenuParts.container.createObject(control, {
                     control: control
-                }) : backgroundComponent.createObject(control)) as Item;
+                }) : control.anchored ? control.makeInk() : backgroundComponent.createObject(control)) as Item;
             control.background = control.madeBackground;
             control.containerItem = (control.madeBackground as MenuItemContainer)?.containerItem ?? null;
         }
@@ -154,6 +225,13 @@ T.MenuItem {
                 control.madeContent = content;
                 control.contentItem = content;
                 control.labelItem = content.labelItem;
+            } else if (control.panelled) {
+                const row = MenuParts.panelContent.createObject(control, {
+                    control: control
+                }) as MenuPanelContent;
+                control.madeContent = row;
+                control.contentItem = row;
+                control.labelItem = row.labelItem;
             } else {
                 control.madeContent = textComponent.createObject(control) as Item;
                 control.contentItem = control.madeContent;
@@ -162,8 +240,21 @@ T.MenuItem {
         }
     }
 
+    function makeInk(): Item {
+        const ink = MenuParts.panelInk.createObject(control, {
+            control: control
+        }) as MenuPanelInk;
+        // the focus goes on into the submenu, and is not here then
+        ink.focused = Qt.binding(() => control.highlighted && !(control.subMenu?.visible && control.subMenu.currentIndex >= 0));
+        ink.watching = Qt.binding(() => !((control.menu as Menu)?.closing ?? false));
+        return ink;
+    }
+
     // The level has changed: what the entry has made goes, and it is made again when it is seen
     function dropLook(): void {
+        // the menu is itself again at once (Menu.qml, endClosing())
+        if ((control.menu as Menu)?.inTransit())
+            return;
         const background = control.madeBackground;
         const content = control.madeContent;
         control.madeBackground = null;
@@ -174,6 +265,8 @@ T.MenuItem {
             control.supportingItem = null;
             control.trailingLabelItem = null;
             control.trailingIconItem = null;
+            control.arrowItem = null;
+            control.toggleItem = null;
             if (control.contentItem === content)
                 control.contentItem = null;
             content.destroy();
@@ -201,22 +294,26 @@ T.MenuItem {
         return content + leftPadding + rightPadding;
     }
 
+    // Not Math.max(): asked while the entry is made where the app's own type of a menu sets the level
+    // (MenuParts.larger())
     function expressiveHeight(): real {
         // an app's own content or background has the height it asks for
         if (control.contentItem !== null && control.madeContent === null)
-            return Math.max(48, implicitBackgroundHeight, implicitContentHeight + topPadding + bottomPadding);
+            return MenuParts.larger(48, MenuParts.larger(implicitBackgroundHeight, implicitContentHeight + topPadding + bottomPadding));
         const height = MenuParts.containerHeight(control) + 2 * MenuParts.containerGap(control);
-        return control.background !== null && control.madeBackground === null ? Math.max(height, implicitBackgroundHeight) : height;
+        return control.background !== null && control.madeBackground === null ? MenuParts.larger(height, implicitBackgroundHeight) : height;
     }
 
-    implicitWidth: control.expressive ? Math.max(implicitBackgroundWidth + leftInset + rightInset, control.expressiveWidth()) : Math.max(implicitBackgroundWidth + leftInset + rightInset, (control.contentItem ? implicitContentWidth : MenuMotion.textWidth(control.text, control.font)) + leftPadding + rightPadding)
-    implicitHeight: control.expressive ? control.expressiveHeight() + topInset + bottomInset : Math.max((background ? implicitBackgroundHeight : 48) + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
+    // Not Math.max(): both are asked while the entry is made (MenuParts.larger())
+    implicitWidth: control.expressive ? MenuParts.larger(implicitBackgroundWidth + leftInset + rightInset, control.expressiveWidth()) : MenuParts.larger(implicitBackgroundWidth + leftInset + rightInset, MenuParts.larger((control.contentItem ? implicitContentWidth : control.panelled ? MenuParts.panelRowWidth(control) : MenuMotion.textWidth(control.text, control.font)) + leftPadding + rightPadding, control.anchored ? control.Theme.visualDensity.adjustedWidth(64) : 0))
+    implicitHeight: control.expressive ? control.expressiveHeight() + topInset + bottomInset : MenuParts.larger((background ? implicitBackgroundHeight : control.anchored ? control.Theme.visualDensity.adjustedHeight(48) : 48) + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
 
     // popup_menu_defaults_m3.g.dart:50; with Material 3 Expressive the 4 beside the container
-    // and the 12 in it
-    horizontalPadding: control.expressive ? 16 : 12
-    verticalPadding: 0 // popup_menu_defaults_m3.g.dart:50
-    hoverEnabled: true
+    // and the 12 in it; menu_defaults_m3.g.dart:154-156
+    horizontalPadding: control.expressive ? 16 : control.anchored ? MenuPanel.padding(control.Theme.visualDensity.baseSizeAdjustment.x, control.Theme.textTheme.labelLarge.fontSize * control.Theme.textScale / 14) : 12
+    // Not Math.max(): the anchor and the bar take their menu while the page is made (MenuParts.larger())
+    verticalPadding: control.anchored && !control.expressive ? MenuParts.larger(0, control.Theme.visualDensity.baseSizeAdjustment.y) : 0 // popup_menu_defaults_m3.g.dart:50
+    hoverEnabled: !PointerWatch.finger
     // The keyboard gives the focus, a tap or a click does not, as in the source
     // (popup_menu.dart:463-465). So a text field keeps it, and the on-screen
     // keyboard stays. The template takes it on every platform but macOS (Qt 6.11.3:
@@ -244,6 +341,48 @@ T.MenuItem {
     onExpressiveChanged: {
         if (control.madeBackground !== null || control.madeContent !== null)
             control.dropLook();
+    }
+    onPanelledChanged: {
+        if (control.madeBackground !== null || control.madeContent !== null)
+            control.dropLook();
+    }
+    // With Material 3 Expressive an anchored entry has the look of every other
+    onAnchoredChanged: {
+        if (!control.expressive && (control.madeBackground !== null || control.madeContent !== null))
+            control.dropLook();
+    }
+    // Later, when the menu has its current entry and that has the keys: a submenu that closes with
+    // the keys in it gives them to another menu than its own (Qt 6.11.3: qquickpopup.cpp,
+    // finalizeExitTransition()). Once for a mouse that does both.
+    onHighlightedChanged: {
+        if (control.subMenu !== null)
+            Qt.callLater(control.followMenu);
+    }
+    onHoveredChanged: {
+        const sub = control.subMenu;
+        if (!control.hovered || sub === null)
+            return;
+        // the mouse is back from the submenu, and the keys with it (menu_anchor.dart:2279-2284)
+        if (control.highlighted && sub.visible && sub.currentIndex >= 0) {
+            sub.currentIndex = -1;
+            control.forceActiveFocus();
+        }
+        Qt.callLater(control.followMenu);
+    }
+    onTriggered: {
+        if (control.subMenu !== null)
+            control.enterSubMenu();
+    }
+    // Qt writes enabled from the submenu's enabled alone, before this is told and at every change of
+    // that (Qt 6.11.3: qquickmenuitem.cpp, setSubMenu(), updateEnabled()). It does so after the
+    // bindings that read it, and before what is connected later (qobject.cpp, doActivate()). An
+    // entry gets a submenu once and loses it only with that (qquickmenu.cpp, createItem(),
+    // ~QQuickMenu()), but the submenu may live on without the entry (takeMenu()). So the entry is
+    // the receiver, with which the connection goes: a function of QML alone has none
+    // (qv4qobjectwrapper.cpp, method_connect()).
+    onSubMenuChanged: {
+        control.enableBySubMenu();
+        control.subMenu?.enabledChanged.connect(control, control.enableBySubMenu);
     }
     onMenuChanged: {
         if (control.menu !== null)

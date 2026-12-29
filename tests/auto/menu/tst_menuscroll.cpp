@@ -49,6 +49,19 @@ void tst_MenuScroll::touchpad_data()
             << "Menu { id: menu; " + entries + " }\n"
             << QByteArray("menu.popup(root, 16, 16)") << QByteArray("menu.contentItem")
             << QByteArray("contentY") << QPoint(0, -10);
+    QTest::newRow("a long submenu")
+            << "Menu { id: menu; Menu { id: sub; title: \"Sub\"; " + entries + " } }\n"
+            << QByteArray("menu.popup(root, 16, 16); menu.currentIndex = 0")
+            << QByteArray("sub.contentItem") << QByteArray("contentY") << QPoint(0, -10);
+    if (QGuiApplication::platformName() == QLatin1String("cocoa"))
+        return; // Qt shows the bar in the bar of the system
+    QTest::newRow("a bar without room")
+            << QByteArray("MenuBar { id: bar; width: 120\n"
+                          "Menu { title: \"File\"; MenuItem { text: \"New\" } }\n"
+                          "Menu { title: \"View\"; MenuItem { text: \"Zoom\" } }\n"
+                          "Menu { title: \"Help\"; MenuItem { text: \"About\" } } }\n")
+            << QByteArray() << QByteArray("bar.contentItem") << QByteArray("contentX")
+            << QPoint(-10, 0);
 }
 
 void tst_MenuScroll::touchpad()

@@ -834,6 +834,29 @@ Each is stated where the code is, with its sources; the file is named here.
   the page; a text that breaks into lines leaves what is at the end its room, where Compose's
   text takes it; its place is the original's, not Compose's. A `Repeater` that makes items again
   once a menu has been open puts them behind its first entry (Qt 6.11.3, in any menu).
+- **Submenus, MenuAnchor:** a click or a tap on an entry with a submenu goes into that, to its
+  first entry; the original opens it and leaves the focus on the entry, and closes one that is
+  open. An entry that comes to be under a resting mouse, as a menu opens or scrolls, is the
+  current one, and its submenu opens; the original waits for the mouse to move. The menus do not
+  close when what the anchor is in scrolls or the window changes its size, but go with the anchor;
+  not with one that is moved by its `transform`. With `consumeOutsideTap` a press on the anchor
+  closes the menu and does not click; the original clicks. A menu is at most as high as the safe
+  area above a keyboard, less 16, and scrolls; the original takes the 16 off the whole window, and
+  a longer menu goes on below the safe area. They always close when an entry is chosen
+  (`closeOnActivate`). Nothing tells assistive technology that an entry's submenu is open: Qt
+  Quick has no such state for an item. Of an entry's shortcut the names of modifiers and keys are
+  English. No scroll bar in a long menu, where the original shows one while the menu is open
+  (`menu_anchor.dart:3804-3805`). Not ported: `animated`, a `hoverOpenDelay` other than zero,
+  `tristate`, `isError`, `toggleable`, `submenuIcon`, `reservedPadding`, `crossAxisUnconstrained`,
+  `layerLink`, the styles.
+- **MenuBar:** on macOS Qt shows it in the bar of the system (`Qt::AA_DontUseNativeMenuBar`
+  turns that off). Up closes the open menu, where the original goes to its last entry. While no
+  menu is open and the keys are in the bar, Left and Right stop at a disabled item too. A mouse
+  opens the menu when it goes down, where the original waits until it lifts within 18 px. A press
+  on another item closes the open menu at once, also when the finger then moves away and lifts
+  beside it; the original's stays open. A finger that has moved more than 18 px chooses nothing
+  here, unlike on the style's buttons ("A press that moves", above). The line below the letter of
+  an accelerator while Alt is held is not ported.
 - **SnackBar:** it sits in the window's overlay, above other
   popups; the overflow rule uses the parent's width; no navigation bar or
   floating-button handling; its buttons are not in the window's Tab order (once focused,

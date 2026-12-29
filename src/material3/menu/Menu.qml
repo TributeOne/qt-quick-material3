@@ -2,7 +2,8 @@
 // Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its popup menu, the _PopupMenu, the
 // _PopupMenuRoute and the _PopupMenuRouteLayout (popup_menu.dart), with the defaults of
-// generated/popup_menu_defaults_m3.g.dart. Lines of the Flutter framework
+// generated/popup_menu_defaults_m3.g.dart, and the menus of its MenuAnchor and SubmenuButton
+// (menu_anchor.dart, generated/menu_defaults_m3.g.dart). Lines of the Flutter framework
 // (https://github.com/flutter/flutter) were read at 3.41.7, not at the pinned 3.47.9.
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
 // BSD 3-Clause License, see THIRD_PARTY_NOTICES.md.
@@ -80,6 +81,51 @@ import Material3
 // layout. The source decides it by the place of the button (popup_menu.dart:875-887):
 // something that opens the menu aligned with its own right edge sets growsFromRight.
 //
+// Submenus, menu bars and MenuAnchor. The source has two kinds of menus with values of their own:
+// the popup menu above and the menus of its MenuAnchor, SubmenuButton and MenuBar
+// (menu_anchor.dart, MA; generated/menu_defaults_m3.g.dart, MD). Which one a menu follows is told
+// by what it belongs to:
+// - A menu that an app opens with popup() or open(), or that a PopupMenuButton opens, is the popup
+//   menu.
+// - A menu of a MenuAnchor or of a MenuBar is anchored, and so are all menus below it: its entries
+//   are the source's MenuItemButton, CheckboxMenuButton, RadioMenuButton and SubmenuButton
+//   (MenuItem.qml).
+// - A submenu, a Menu within a Menu, has the entries of the menu it belongs to, and is beside that
+//   what the source's submenus are, whichever kind it belongs to. The source's popup menu has none.
+//
+//     Menu {
+//         MenuItem { text: qsTr("Rename") }
+//
+//         Menu {
+//             title: qsTr("Move to")
+//
+//             MenuItem { text: qsTr("Archive") }
+//         }
+//     }
+//
+// Anchored menus and submenus have the same surface (MD:213-253) and differ from a popup menu in:
+// - Their width is that of the widest entry, without steps, and their 8 above and below the
+//   entries stand still while the entries scroll (MA: _MenuPanel).
+// - They open and close at once: the source's animated is false by default (MA: MenuAnchor,
+//   SubmenuButton). With Material 3 Expressive they move as every menu.
+// - Their place (MenuPanel.place()): a submenu begins at the upper end corner of its entry, so that
+//   its first entry is level with it; the menu of a bar or an anchor at the lower start corner of
+//   its item. alignmentOffset moves both. A submenu without room goes to the other side of its
+//   entry. They go to the edges of the window's safe area and of the on-screen keyboard
+//   (MA: _MenuLayout), and are 16 lower than what these leave at most.
+// - They have no barrier: a press beside the menus of a bar or an anchor closes all of them and
+//   reaches what is there (MA: consumeOutsideTap). Below a popup menu that menu's barrier takes it.
+// - A submenu opens as soon as its entry is the current one, by a mouse or by the arrow keys (MA:
+//   SubmenuButton.hoverOpenDelay is zero), and the keys stay with the entry until Right, Return or
+//   a click enters it. It closes when another entry becomes the current one. A mouse that comes
+//   back to the entry takes the keys back to it, and the submenu stays. Left leaves it; Right and
+//   Left are exchanged in a mirrored layout. Escape closes all menus that belong together
+//   (MA: DismissMenuAction). Choosing an entry closes them too. An entry whose submenu is empty is
+//   disabled, as is one whose submenu is (MA: SubmenuButton): a menu that gets its entries only in
+//   onAboutToShow never opens as a submenu, nor in a bar.
+// - cascade is true on every platform, as the source's submenus lie beside their entry on a phone
+//   too; Qt's default there puts the submenu in the place of the menu. overlap is not used.
+//
 // Material 3 Expressive (docs/decisions/0032). The source's menu has no form of that level;
 // Compose has one, its DropdownMenuPopup with the DropdownMenuGroup and the items made for it
 // (compose material3: Menu.kt:208-307, 386-828), beside its DropdownMenu, which looks the same
@@ -101,7 +147,11 @@ import Material3
 //   MenuDefaults.kt:88-102), for all groups and entries of the menu. Nothing with
 //   Theme.Material3.
 // - The entries are those of MenuItem.qml.
-// - The place of the menu is the source's, as with Theme.Material3.
+// - The place of the menu is the source's, as with Theme.Material3. Compose has no menu bar; for a
+//   submenu it has a place at the end of its anchor (compose material3: Menu.kt:1734-1785) that a
+//   sample of its documentation puts another popup at (Menu.kt:194-196, 250-252), and no more: the
+//   upper edge is level with the item there, and here the first entries are, as with
+//   Theme.Material3.
 // The surfaces are made when the menu first opens with that level; a menu of Material 3 has none.
 //
 // Its motion is taken at the moment the menu is opened or closed, with the numbers of Springs for
@@ -187,8 +237,16 @@ import Material3
 // - Not ported: initialValue (popup_menu.dart:754-757, 1006-1012), constraints,
 //   clipBehavior, the display features of the position (popup_menu.dart:889-895), the
 //   scroll bar a desktop platform shows in a
-//   menu that scrolls. Submenus have nothing in the source: cascade, overlap and the
-//   arrow are the template's defaults and are not styled.
+//   menu that scrolls.
+// - Of the menu anchor and its submenus: a click or a tap on an entry with a submenu goes into
+//   that, to its first entry, where the source opens it and leaves the focus on the button, and
+//   closes one that is open (menu_anchor.dart:2243-2252, 2354-2362). An entry that comes to be
+//   under a resting mouse, as the menu opens or scrolls, is the current one, and its submenu opens:
+//   the source waits for the mouse to move (menu_anchor.dart:1357-1358, 2262-2265). The largest
+//   height is that of the safe area, less a keyboard and 16, and the menu scrolls; the source takes
+//   the 16 off the whole overlay (menu_anchor.dart:3486), and a menu too high for the safe area
+//   goes on below it. Not ported: animated (500 ms and 150 ms), hoverOpenDelay other than zero,
+//   crossAxisUnconstrained, reservedPadding, layerLink, the style objects.
 //
 // For measuring and tests: background is the surface as it is at the moment (84 x 40
 // after 50 ms for three entries); the entries are itemAt(i), with their labelItem. With Material
@@ -203,6 +261,15 @@ T.Menu {
     }
 
     property int colors: Menu.Standard
+
+    // Each menu has colors and grouped of its own: a submenu takes neither from the menu it belongs
+    // to. In Compose they are said for each popup by the groups that the app puts into it (compose
+    // material3: Menu.kt:208-234, 275-307).
+
+    // Moves a submenu or the menu of a bar or an anchor from its place; x is turned round in a
+    // mirrored layout (menu_anchor.dart: alignmentOffset of MenuAnchor and of SubmenuButton).
+    // Nothing for a popup menu, which has x and y.
+    property point alignmentOffset: Qt.point(0, 0)
 
     // Whether the MenuGroups of the menu are set apart, with either level and in a menu that is
     // shown natively. While it is false their entries stand in the menu as if they had no group:
@@ -266,13 +333,184 @@ T.Menu {
         const overlay = control.T.Overlay.overlay;
         if (!overlay)
             return control.implicitHeight;
-        const room = overlay.height - Math.max(0, control.topMargin) - Math.max(0, control.bottomMargin);
+        // menu_anchor.dart: _MenuLayout.getConstraintsForChild() with reservedPadding
+        const reserved = control.panel ? 2 * 8 : 0;
+        const room = overlay.height - Math.max(0, control.topMargin) - Math.max(0, control.bottomMargin) - reserved;
         return Math.min(control.implicitHeight, Math.max(0, room));
     }
 
     // The surface of a group, a part for measuring and tests; null with Theme.Material3
     function groupItemAt(index: int): Item {
         return control.surfaces?.visible ? control.surfaces.itemAt(index) : null;
+    }
+
+    // Submenus, bars and anchors (see above), not for apps. Written by MenuAnchor: that the menu is
+    // its, whether it was opened at a point of the anchor, and whether presses beside it are taken
+    property bool ofAnchor: false
+    property Item anchorItem: null
+    property bool atPoint: false
+    property point openPoint: Qt.point(0, 0)
+    property bool barrier: !control.panel
+    // Whether the menu has opened beside its entry and left the keys there (openBeside())
+    property bool beside: false
+    // Whether endClosing() is at work
+    property bool changingParent: false
+    // The entry whose submenu this is, and the kinds
+    readonly property T.MenuItem entry: {
+        const item = control.parent as T.MenuItem;
+        return item !== null && item.subMenu === control ? item : null;
+    }
+    readonly property bool nested: control.entry !== null
+    readonly property bool ofBar: (control.parent as T.MenuBarItem)?.menu === control
+    readonly property bool anchored: control.ofAnchor || control.ofBar || ((control.entry?.menu as Menu)?.anchored ?? false)
+    readonly property bool panel: control.nested || control.anchored
+    // The padding above and below the entries of such a menu (menu_defaults_m3.g.dart:245-249)
+    readonly property real panelPadding: control.panel && !control.expressive ? 8 : 0
+    // How far such a menu lies from where the template has put it
+    property Translate shift: null
+    readonly property point shiftBy: control.panel && control.shift !== null && control.visible ? control.wayToPlace() : Qt.point(0, 0)
+
+    // The template places a submenu by itself, beside its entry and pushed in from below, and the
+    // menu of a bar on macOS by the padding of the bar (Qt 6.11.3: qquickmenu.cpp,
+    // QQuickMenuPositioner::reposition(); qquickmenubar.cpp, openCurrentMenu()). It does so at
+    // every change, so the menu is moved from there and not put elsewhere.
+    function wayToPlace(): point {
+        const overlay = control.T.Overlay.overlay;
+        const owner = control.parent as Item;
+        const item = control.contentItem?.parent ?? null;
+        // a tool may show the menu in a window of its own (docs/decisions/0022)
+        if (overlay === null || owner === null || item === null || item.parent !== overlay)
+            return Qt.point(0, 0);
+        const box = control.nested ? control.entryBox() : control.boxOf(owner, overlay);
+        // a density wider than the standard one moves the left edge (menu_anchor.dart:3944-3956)
+        const wider = control.expressive ? 0 : Math.max(0, control.Theme.visualDensity.baseSizeAdjustment.x);
+        box.x += wider;
+        box.width -= wider;
+        const left = Math.max(0, control.leftMargin);
+        const top = Math.max(0, control.topMargin);
+        const width = overlay.width - left - Math.max(0, control.rightMargin);
+        const height = overlay.height - top - Math.max(0, control.bottomMargin);
+        const allowed = Qt.rect(left, top, width, height);
+        const size = Qt.size(item.width, control.fullHeight);
+        let place;
+        if (control.atPoint) {
+            const point = Qt.point(box.x + control.openPoint.x, box.y + control.openPoint.y);
+            place = MenuPanel.placeAt(point, box, size, allowed, control.alignmentOffset);
+        } else {
+            // the first entry level with the entry it belongs to (menu_anchor.dart:
+            // _SubmenuButtonState.build())
+            const rise = !control.nested ? 0 : control.expressive ? entries.topMargin : control.panelPadding;
+            const offset = Qt.point(control.alignmentOffset.x, control.alignmentOffset.y - rise);
+            place = MenuPanel.place(box, size, allowed, offset, control.nested, control.mirrored);
+        }
+        return Qt.point(place.x - item.x, place.y - item.y);
+    }
+
+    // An item in the overlay. mapToItem() does not tell a binding on which places its result
+    // depends, so these are read here: the menu goes with its anchor when that is scrolled.
+    function boxOf(owner: Item, overlay: Item): rect {
+        let read = 0;
+        for (let at = owner; at !== null; at = at.parent)
+            read += at.x + at.y + at.scale;
+        return Number.isNaN(read) ? Qt.rect(0, 0, 0, 0) : owner.mapToItem(overlay, 0, 0, owner.width, owner.height);
+    }
+
+    // The entry in the overlay, where it is once its menu rests: without the scale by which that
+    // opens, and by places whose changes a binding follows, as when the menu scrolls
+    function entryBox(): rect {
+        const owner = control.entry.menu as Menu;
+        const holder = owner?.contentItem?.parent ?? null;
+        let x = owner?.shiftBy.x ?? 0;
+        let y = owner?.shiftBy.y ?? 0;
+        for (let at = control.entry as Item; at !== null; at = at === holder ? null : at.parent) {
+            x += at.x;
+            y += at.y;
+        }
+        return Qt.rect(x, y, control.entry.width, control.entry.height);
+    }
+
+    // Before such a menu first opens
+    function makeShift(): void {
+        if (!control.panel || control.shift !== null)
+            return;
+        const shift = MenuParts.shift.createObject(control) as Translate;
+        shift.x = Qt.binding(() => control.shiftBy.x);
+        shift.y = Qt.binding(() => control.shiftBy.y);
+        control.shift = shift;
+        control.takeTransforms();
+        control.contentItem.Keys.escapePressed.connect(control.dismissNested);
+        control.contentItem.Keys.leftPressed.connect(control.leaveNested);
+        control.contentItem.Keys.rightPressed.connect(control.leaveNested);
+    }
+
+    // The key that leaves a submenu. The template closes it and leaves the keys nowhere until it has
+    // faded, and a submenu that opens again before that gives them away at its next closing, though
+    // it has not had them (Qt 6.11.3: qquickpopup.cpp, hadActiveFocusBeforeExitTransition). So they
+    // go back first; the source's button has them at once too.
+    function leaveNested(event: var): void {
+        event.accepted = control.nested && !control.closing && control.currentIndex >= 0 && control.mirrored === (event.key === Qt.Key_Right);
+        if (!event.accepted)
+            return;
+        control.entry.forceActiveFocus(Qt.BacktabFocusReason);
+        control.close();
+    }
+
+    function takeTransforms(): void {
+        control.contentItem.parent.transform = [control.scaling, control.shift].filter(part => part !== null);
+    }
+
+    // The template closes the submenu alone
+    function dismissNested(event: var): void {
+        if (control.nested)
+            control.dismiss();
+        else
+            event.accepted = false;
+    }
+
+    // Opens a submenu whose entry has become the current one: the keys stay with the entry, so the
+    // submenu does not take the focus until it is entered (focus, below)
+    function openBeside(entry: T.MenuItem): void {
+        if (control.count === 0 || (control.visible && !control.closing))
+            return;
+        control.beside = true;
+        control.currentIndex = -1;
+        control.endClosing(entry);
+        control.open();
+    }
+
+    // A menu is visible for Qt until it has closed, and does not open while it closes (Qt 6.11.3:
+    // qquickmenu.cpp, setVisible()). Without a parent it has no window; the parent it gets next
+    // brings one, and with it the opening, which ends the closing (qquickpopup.cpp, setWindow() and
+    // transitionEnter()). Between the two it has no theme and belongs to nothing: with a parent
+    // given here it is the same menu after that, and keeps the look of its entries.
+    function endClosing(parent: Item): void {
+        if (!control.closing)
+            return;
+        control.changingParent = parent !== null;
+        control.parent = null;
+        control.closing = false;
+        if (parent !== null)
+            control.parent = parent;
+        control.changingParent = false;
+    }
+
+    // Whether that is so for this menu or one it belongs to: its entries lie in the theme of those
+    function inTransit(): bool {
+        return control.changingParent || ((control.entry?.menu as Menu)?.inTransit() ?? false);
+    }
+
+    // The menu is no longer that of a MenuAnchor: it is a popup menu again, or what it is put into
+    function leaveAnchor(): void {
+        control.anchorItem = null;
+        control.ofAnchor = false;
+        control.atPoint = false;
+        control.barrier = Qt.binding(() => !control.panel);
+    }
+
+    // The anchor has been destroyed, and another one may have the menu by now
+    function forgetAnchor(): void {
+        if (control.anchorItem === null)
+            control.leaveAnchor();
     }
 
     // The menu is opened (to 1) or closed (to 0). With Material 3 Expressive the springs take
@@ -335,13 +573,12 @@ T.Menu {
     // the item it belongs to (compose material3: Menu.kt:2216-2242)
     function pivot(): point {
         const owner = control.parent as Item;
-        return MenuMotion.pivot(Qt.rect(0, 0, owner?.width ?? 0, owner?.height ?? 0), Qt.rect(control.x, control.y, control.width, control.height));
+        return MenuMotion.pivot(Qt.rect(0, 0, owner?.width ?? 0, owner?.height ?? 0), Qt.rect(control.x + control.shiftBy.x, control.y + control.shiftBy.y, control.width, control.height));
     }
 
     // Puts the scale of the time spring on the popup's own item, which holds the surfaces and the
     // entries (compose material3: Menu.kt:1897-1908, 2402-2403)
     function makeScaling(): void {
-        const item = control.contentItem.parent;
         const scaling = MenuParts.scaling.createObject(control) as Scale;
         const factor = () => control.sprung ? 0.8 + 0.2 * control.timeSpring.value : 1;
         scaling.xScale = Qt.binding(factor);
@@ -349,7 +586,7 @@ T.Menu {
         scaling.origin.x = Qt.binding(() => control.pivot().x * control.width);
         scaling.origin.y = Qt.binding(() => control.pivot().y * control.height);
         control.scaling = scaling;
-        item.transform = [scaling];
+        control.takeTransforms();
     }
 
     // The surfaces of the groups, behind the entries, unless the app has a background of its own
@@ -367,10 +604,22 @@ T.Menu {
         control.surfaces.fading = Qt.binding(() => control.opacity < 1);
     }
 
+    // As wide as the widest entry, at most the window less 8 at each side (menu_anchor.dart:
+    // _MenuPanel, _MenuLayout)
+    function panelWidth(): real {
+        const overlay = control.T.Overlay.overlay;
+        return overlay ? Math.min(entries.entryImplicitWidth, Math.max(0, overlay.width - 2 * 8)) : entries.entryImplicitWidth;
+    }
+
     // The margin of an edge with an inset of the safe area; with margins below 0 the menu
     // goes to the window's edges, and the insets are not asked
     function withInset(inset: real): real {
         return control.margins < 0 ? control.margins : control.margins + inset;
+    }
+
+    // What the safe area and the on-screen keyboard take at the bottom (see bottomMargin)
+    function roomTakenBelow(safe: real): real {
+        return control.panel ? Math.max(safe, ViewInsets.bottom) : Math.max(0, safe - ViewInsets.bottom);
     }
 
     // The insets are not part of the implicit size, unlike in Qt's styles: they are the
@@ -378,28 +627,40 @@ T.Menu {
     // one, the list's with its margins; it does not read the paddings: the popup tells
     // verticalPadding changed whenever bottomPadding changes, which made a binding loop
     // of it (Qt 6.11.3, found by test).
-    implicitWidth: (control.expressive ? MenuMotion.expressiveWidth(entries.entryImplicitWidth) : MenuMotion.width(entries.entryImplicitWidth)) + leftPadding + rightPadding
-    implicitHeight: implicitContentHeight
+    implicitWidth: (control.expressive ? MenuMotion.expressiveWidth(entries.entryImplicitWidth) : control.panel ? control.panelWidth() : MenuMotion.width(entries.entryImplicitWidth)) + leftPadding + rightPadding
+    implicitHeight: implicitContentHeight + 2 * control.panelPadding
     // The surface of the moment (popup_menu.dart:770, 812), placed by Qt in every frame
     height: control.fullHeight * control.heightFactor
 
     popupType: T.Popup.Item // docs/decisions/0010; a tool may set another type, 0022
     // The barrier takes no pointer while the menu closes (see above)
-    modal: !control.closing
-    closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnReleaseOutside
-    margins: 8 // _kMenuScreenPadding, popup_menu.dart:50
+    modal: !control.closing && control.barrier
+    // A submenu goes with the menu it belongs to. What the item of a bar writes here is replaced
+    // when the menu gets that item as its parent.
+    closePolicy: control.nested ? T.Popup.CloseOnEscape : control.barrier ? T.Popup.CloseOnEscape | T.Popup.CloseOnReleaseOutside : T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent
+    cascade: true
+    // With an entry that is the current one the keys are in the menu: they go back from it only
+    // when Qt knows that (Qt 6.11.3: qquickpopup.cpp, prepareExitTransition() and
+    // finalizeExitTransition())
+    focus: !control.beside || control.currentIndex >= 0
+    // _kMenuScreenPadding, popup_menu.dart:50; menu_anchor.dart: _MenuLayout has none
+    margins: control.panel ? 0 : 8
     // and the padding of the window's MediaQuery (popup_menu.dart:859-864, 907-922), whose
-    // bottom the on-screen keyboard takes away
+    // bottom the on-screen keyboard takes away; the source's menu anchor keeps free of the
+    // keyboard too (menu_anchor.dart:3494-3496)
     topMargin: control.withInset(T.Overlay.overlay ? T.Overlay.overlay.SafeArea.margins.top : 0)
     leftMargin: control.withInset(T.Overlay.overlay ? T.Overlay.overlay.SafeArea.margins.left : 0)
     rightMargin: control.withInset(T.Overlay.overlay ? T.Overlay.overlay.SafeArea.margins.right : 0)
-    bottomMargin: control.withInset(T.Overlay.overlay ? Math.max(0, T.Overlay.overlay.SafeArea.margins.bottom - ViewInsets.bottom) : 0)
+    bottomMargin: control.withInset(T.Overlay.overlay ? control.roomTakenBelow(T.Overlay.overlay.SafeArea.margins.bottom) : 0)
     // The padding of popup_menu_defaults_m3.g.dart:46 is the list's (see above)
     verticalPadding: 0
+    topPadding: control.panelPadding
     // The list keeps the full height: the bottom padding reaches below the popup by what
     // the surface has not reached yet (see above)
-    bottomPadding: control.height - control.fullHeight
-    horizontalPadding: 0 // popup_menu_defaults_m3.g.dart:46
+    bottomPadding: control.height - control.fullHeight + control.panelPadding
+    // popup_menu_defaults_m3.g.dart:46; a density wider than the standard one adds to a panel
+    // (menu_anchor.dart: _MenuPanel)
+    horizontalPadding: control.panel && !control.expressive ? Math.max(0, control.Theme.visualDensity.baseSizeAdjustment.x) : 0
 
     // popup_menu.dart:768, 795-797: the surface fades with its shadow and its entries
     opacity: control.sprung ? Math.max(0, Math.min(1, control.opacitySpring.value)) : MenuMotion.surfaceOpacity(control.motionTime)
@@ -429,6 +690,7 @@ T.Menu {
         model: control.contentModel
         time: control.sprung ? 1 : control.motionTime
         closing: control.closing
+        panel: control.panel
     }
 
     background: Item {
@@ -487,7 +749,7 @@ T.Menu {
                 property: "openProgress"
                 from: 0
                 to: 1
-                duration: control.sprung ? control.springTime : MenuMotion.duration
+                duration: control.sprung ? control.springTime : control.panel ? 0 : MenuMotion.duration
             }
         }
     }
@@ -507,7 +769,7 @@ T.Menu {
                 target: control
                 property: "openProgress"
                 to: 0
-                duration: control.sprung ? control.springTime : MenuMotion.duration * control.openProgress
+                duration: control.sprung ? control.springTime : control.panel ? 0 : MenuMotion.duration * control.openProgress
             }
         }
     }
@@ -517,6 +779,7 @@ T.Menu {
         entries.takeGroups(control);
         entries.look();
         control.makeSurfaces();
+        control.makeShift();
         control.surfaces?.forgetHover();
         control.aim(1);
         // before the first picture, so that the menu has its width in it
@@ -525,6 +788,8 @@ T.Menu {
     }
     onAboutToHide: {
         control.closing = true;
+        // with the menu its open submenu
+        (control.itemAt(control.currentIndex) as T.MenuItem)?.subMenu?.close();
         control.aim(0);
     }
     onGroupedChanged: {
@@ -532,7 +797,7 @@ T.Menu {
             entries.apart = control.grouped;
     }
     onExpressiveChanged: {
-        if (control.completed)
+        if (control.completed && !control.inTransit())
             control.takeLevel();
     }
     onOpened: {
@@ -555,6 +820,7 @@ T.Menu {
             control.openProgress = 0;
             control.sprung = false;
         }
+        control.beside = false;
     }
 
     Component.onCompleted: {

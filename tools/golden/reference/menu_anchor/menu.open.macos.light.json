@@ -1,0 +1,161 @@
+{
+  "schema": 1,
+  "scene": "menu_anchor/menu",
+  "state": "open",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    400,
+    320
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        16,
+        56,
+        115.719,
+        216
+      ]
+    },
+    "item_icon": {
+      "kind": "surface",
+      "rect": [
+        16,
+        64,
+        115.719,
+        40
+      ]
+    },
+    "label_icon": {
+      "kind": "text",
+      "rect": [
+        56,
+        74,
+        43.871,
+        20
+      ],
+      "baseline": 88.795
+    },
+    "item_check": {
+      "kind": "surface",
+      "rect": [
+        16,
+        104,
+        115.719,
+        40
+      ]
+    },
+    "label_check": {
+      "kind": "text",
+      "rect": [
+        50,
+        114,
+        45.225,
+        20
+      ],
+      "baseline": 128.795
+    },
+    "item_radio": {
+      "kind": "surface",
+      "rect": [
+        16,
+        144,
+        115.719,
+        40
+      ]
+    },
+    "label_radio": {
+      "kind": "text",
+      "rect": [
+        50,
+        154,
+        54.888,
+        20
+      ],
+      "baseline": 168.795
+    },
+    "item_submenu": {
+      "kind": "surface",
+      "rect": [
+        16,
+        184,
+        115.719,
+        40
+      ]
+    },
+    "label_submenu": {
+      "kind": "text",
+      "rect": [
+        24,
+        194,
+        51.081,
+        20
+      ],
+      "baseline": 208.795
+    },
+    "item_disabled": {
+      "kind": "surface",
+      "rect": [
+        16,
+        224,
+        115.719,
+        40
+      ]
+    },
+    "label_disabled": {
+      "kind": "text",
+      "rect": [
+        24,
+        234,
+        40.515,
+        20
+      ],
+      "baseline": 248.795
+    },
+    "icon": {
+      "kind": "icon",
+      "rect": [
+        24,
+        72,
+        24,
+        24
+      ]
+    },
+    "shortcut": {
+      "kind": "text",
+      "rect": [
+        107.871,
+        74,
+        15.847,
+        20
+      ],
+      "baseline": 88.795
+    },
+    "arrow": {
+      "kind": "icon",
+      "rect": [
+        99.719,
+        192,
+        24,
+        24
+      ]
+    },
+    "trailing": {
+      "kind": "icon",
+      "rect": [
+        99.719,
+        232,
+        24,
+        24
+      ]
+    }
+  }
+}

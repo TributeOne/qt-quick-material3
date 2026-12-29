@@ -96,6 +96,54 @@ void tst_GoneOnTheWay::goes_data()
         { "menu item outside of a menu",
           "MenuItem { Layout.preferredWidth: 200; Layout.preferredHeight: 48\n"
           "text: \"One\"; checkable: true; checked: scene.on }" },
+        // What an entry shows asks the functions of MenuParts and none of the entry's own, which
+        // may be gone before what is shown is
+        { "anchor whose menu opens",
+          "Item {\n"
+          "Connections { target: scene; function onOnChanged() { anchor.open() } }\n"
+          "MenuAnchor { id: anchor; width: 80; height: 40; menu: Menu {\n"
+          "MenuItem { action: T.Action { text: \"&One\"; shortcut: \"Ctrl+O\" }\n"
+          "trailingIcon: \"add\" }\n"
+          "MenuItem { text: \"Two\"; checkable: true; checked: scene.on }\n"
+          "MenuItem { text: \"Three\"; checkable: true; checked: !scene.on\n"
+          "T.ButtonGroup.group: T.ButtonGroup {} }\n"
+          "Menu { title: \"Sub\"; MenuItem { text: \"Four\" } } } } }" },
+        { "anchor whose menu opens, Material 3",
+          "Item { Theme.styleVariant: Theme.Material3\n"
+          "Connections { target: scene; function onOnChanged() { anchor.open() } }\n"
+          "MenuAnchor { id: anchor; width: 80; height: 40; menu: Menu {\n"
+          "MenuItem { action: T.Action { text: \"&One\"; shortcut: \"Ctrl+O\" }\n"
+          "trailingIcon: \"add\" }\n"
+          "MenuItem { text: \"Two\"; checkable: true; checked: scene.on }\n"
+          "MenuItem { text: \"Three\"; checkable: true; checked: !scene.on\n"
+          "T.ButtonGroup.group: T.ButtonGroup {} }\n"
+          "Menu { title: \"Sub\"; MenuItem { text: \"Four\" } } } } }" },
+        { "submenu that opens",
+          "Item {\n"
+          "Connections { target: scene; function onOnChanged() { menu.currentIndex = 1 } }\n"
+          "Menu { id: menu; visible: true\n"
+          "MenuItem { text: \"One\" }\n"
+          "Menu { title: \"Sub\"; MenuItem { text: \"Two\" } } } }" },
+        { "submenu that opens, Material 3",
+          "Item { Theme.styleVariant: Theme.Material3\n"
+          "Connections { target: scene; function onOnChanged() { menu.currentIndex = 1 } }\n"
+          "Menu { id: menu; visible: true\n"
+          "MenuItem { text: \"One\" }\n"
+          "Menu { title: \"Sub\"; MenuItem { text: \"Two\" } } } }" },
+        { "menu bar whose menu opens",
+          "Item {\n"
+          "Connections { target: scene; function onOnChanged() { bar.itemAt(0).triggered() } }\n"
+          "MenuBar { id: bar\n"
+          "Menu { title: \"&File\"; MenuItem { text: \"One\" }\n"
+          "Menu { title: \"Sub\"; MenuItem { text: \"Two\" } } }\n"
+          "Menu { title: \"&View\"; MenuItem { text: \"Three\" } } } }" },
+        { "menu bar whose menu opens, Material 3",
+          "Item { Theme.styleVariant: Theme.Material3\n"
+          "Connections { target: scene; function onOnChanged() { bar.itemAt(0).triggered() } }\n"
+          "MenuBar { id: bar\n"
+          "Menu { title: \"&File\"; MenuItem { text: \"One\" }\n"
+          "Menu { title: \"Sub\"; MenuItem { text: \"Two\" } } }\n"
+          "Menu { title: \"&View\"; MenuItem { text: \"Three\" } } } }" },
         { "navigation bar",
           "NavigationBar { Layout.fillWidth: true; currentIndex: scene.on ? 1 : 0\n"
           "NavigationDestination { text: \"One\"; icon.name: \"add\" }\n"
@@ -222,6 +270,7 @@ void tst_GoneOnTheWay::goes()
     QFETCH(int, moved);
 
     SteppedScene scene("import QtQuick.Layouts\n"
+                       "import QtQuick.Templates as T\n"
                        "Item { id: scene; width: 400; height: 300\n"
                        "property bool on: false\n"
                        "Theme.styleVariant: Theme.Material3Expressive\n"

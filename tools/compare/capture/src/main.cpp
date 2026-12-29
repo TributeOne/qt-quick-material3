@@ -181,6 +181,8 @@ int main(int argc, char *argv[])
     // pictures at 3) is taken as it is, whatever the environment says.
     QGuiApplication::setHighDpiScaleFactorRoundingPolicy(
             Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
+    // A MenuBar is drawn by the style and is not Qt's bar of the system on macOS
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
     QGuiApplication app(argc, argv);
     QCoreApplication::setApplicationName(u"material3_capture"_s);
 

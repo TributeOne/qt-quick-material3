@@ -6,8 +6,8 @@ that are not ported yet and the components from another origin.
 | Part | State |
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
-| Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`, `Drawer`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ReorderableListView`, `ReorderableDragStartListener`, `ReorderableDelayedDragStartListener`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `CalendarDatePicker`, `YearPicker`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `PaginatedDataTable`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `SliverAppBar`, `FlexibleSpaceBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `MenuBar`, `MenuBarItem`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`, `Drawer`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ReorderableListView`, `ReorderableDragStartListener`, `ReorderableDelayedDragStartListener`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `CalendarDatePicker`, `YearPicker`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `PaginatedDataTable`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `MenuAnchor`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `SliverAppBar`, `FlexibleSpaceBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `colorSchemeOverrides`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`, with single roles set by `Theme.colorSchemeOverrides`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -619,6 +619,13 @@ Column {
     (`Menu.kt:1884-1908`), from the middle of what it has in common with the item it belongs
     to, or from the edge nearer to it (`Menu.kt:2216-2242`). `opened()` comes when the springs
     rest, `closed()` when the menu is not seen any more.
+  - Compose has no menu bar and no type for a submenu. The bar is that of Material 3, and its
+    menus, those of a `MenuAnchor` and submenus have this form and its springs. The arrow of a
+    submenu is 20 and in the place of `trailingIcon`. A submenu is where it is with
+    `Theme.Material3`, its first entry level with its entry; the sample that Compose's documentation
+    names puts another popup at the end of an item (`Menu.kt:194-196, 250-252, 1734-1785`), 2
+    lower. `colors` and `grouped` are set for each menu: a submenu takes neither from the menu it
+    belongs to.
   - The scenes of `tools/compose_reference` for this form are recorded (its README, "Open",
     has their names and the pairs that deviate). Still unconfirmed against the running
     original: `item_reselect_mid_way` (that the corners turn from rest and the icon with its
@@ -1556,6 +1563,61 @@ Column {
   page has many of these buttons, such as one in every row of a list. With `Theme.Material3Expressive`
   a menu has another form, with groups, icons and selected entries, and opens and closes by
   springs: see "Menu with Material 3 Expressive" above.
+- **Submenus:** a `Menu` in a `Menu` is a submenu, as in Qt. Its entry shows its `title` and an
+  arrow, `arrow_right`, turned round in a mirrored layout. It opens as soon as its entry is the
+  current one, by a mouse or the arrow keys, by a click or a tap, beside the entry with its
+  first entry level with it: at the other side where there is no room, and above where there is
+  none below. Right, Return or a click goes into it, Left leaves it (exchanged in a mirrored
+  layout), another entry closes it, and Escape or choosing an entry closes all menus that
+  belong together. The keys are back at the entry, or where they were before the menu. An entry
+  whose submenu is empty or disabled is disabled: a menu that gets its entries only in
+  `onAboutToShow` does not open as a submenu, in a `MenuBar` or from a `MenuAnchor`. A menu higher
+  than the window scrolls. This is the original's `SubmenuButton`
+  (`menu_anchor.dart`); its popup menu has no submenus.
+- **MenuAnchor:** a menu that opens from anything. The anchor is as large as its children and
+  holds the `menu`; `open()`, `openAt(x, y)`, `close()`, `toggle()` and `isOpen` are the original's
+  `MenuController`.
+
+  ```qml
+  MenuAnchor {
+      id: anchor
+
+      menu: Menu {
+          MenuItem { icon.name: "edit"; action: Action { text: qsTr("Rename"); shortcut: "F2" } }
+          MenuItem { text: qsTr("Hidden files"); checkable: true }
+
+          Menu {
+              title: qsTr("Move to")
+
+              MenuItem { text: qsTr("Archive") }
+          }
+      }
+
+      FilledButton { text: qsTr("Edit"); onClicked: anchor.toggle() }
+  }
+  ```
+
+  The original has two kinds of menus with values of their own, and what a menu belongs to
+  decides which it follows. One opened by `popup()`, `open()` or a `PopupMenuButton` is the popup menu
+  above. One of a `MenuAnchor` or a `MenuBar`, with all its submenus, has the original's
+  `MenuItemButton`s: 48 high, 40 with the density of a desktop, as wide as the widest needs, with
+  `icon.name`, `trailingIcon` and `trailingText`, or the shortcut of the entry's action where
+  there is no `trailingText` ("⌘ S" on Apple platforms, "Ctrl+S" elsewhere). A `checkable` entry
+  shows a check box (`CheckboxMenuButton`), one of several by a `ButtonGroup`, an `ActionGroup` or
+  `autoExclusive` a radio button (`RadioMenuButton`). Such a menu opens at once, below the start
+  of its anchor, and `Menu.alignmentOffset` moves it. A press beside it closes it and reaches
+  what is there, unless `consumeOutsideTap` is true. It keeps free of the safe area and of the
+  on-screen keyboard (`ViewInsets.bottom`), and goes with its anchor when that is scrolled.
+  What has the focus in these menus and in a bar shows it until a finger or a stylus is used, and
+  again after a key; on iOS and Android it starts hidden while no mouse is connected.
+- **MenuBar:** the original's `MenuBar`: a surface with the corner radius 4 and the elevation 3 with
+  an item for each `Menu` in it. A press opens a menu; while one is open, a mouse on another item
+  and Left and Right open that one, around the ends. An item whose menu is empty or disabled is
+  disabled. Down goes to the first entry. "&" in a title
+  marks the letter that opens it with Alt on platforms where Qt has that, and is not shown. On
+  macOS Qt puts the menus into the bar of the system, with its look, and nothing of this one is
+  seen; an app that wants it in its window sets `Qt::AA_DontUseNativeMenuBar` before the bar is
+  made.
 - **SnackBar:** a short message at the bottom edge of the item it is declared in, fixed or
   floating, with an optional action and close icon. `open()` and `close()` animate as
   Material 3 does. It stays `duration` ms after entering unless `persist`, which defaults

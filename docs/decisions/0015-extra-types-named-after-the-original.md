@@ -29,7 +29,9 @@ item of a button of 64 x 48 with paddings of 12 was 40 x 24, the line of its lab
   `QtQuick.Templates`) only where the original's widget and Qt's control are the same
   thing under the same name: `TextField`, `Switch`, `CheckBox` (the original's
   `Checkbox`), `RadioButton` (its `Radio`), `Menu`, `MenuItem`,
-  `MenuSeparator`, `Dialog`, `DialogButtonBox`.
+  `MenuSeparator`, `MenuBar`, `MenuBarItem` (its `SubmenuButton` in a `MenuBar`), `Dialog`,
+  `DialogButtonBox`. Its `MenuItemButton`, `CheckboxMenuButton`, `RadioMenuButton` and
+  `SubmenuButton` are the `MenuItem` of a menu in a `MenuBar` or a `MenuAnchor`.
 - Every other component is an **extra type named like the original's widget**
   (`TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`,
   `FloatingActionButton`, `ListTile`,
@@ -42,7 +44,7 @@ item of a button of 64 x 48 with paddings of 12 was 40 x 24, the line of its lab
   `Card`, `Divider`, `VerticalDivider`,
   `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`,
   `SimpleDialogOption`, `BottomSheet`,
-  `PopupMenuButton`, `SnackBar`,
+  `PopupMenuButton`, `MenuAnchor`, `SnackBar`,
   `SnackBarMessenger` (the snack bars of the original's `ScaffoldMessenger`), `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `SliverAppBar`, `FlexibleSpaceBar`, `BackButton`,
   `CloseButton`, `BottomAppBar`, `Tooltip`, `Wrap`, `RefreshIndicator`, `TabBarView`,
   `SearchAnchor`, `SelectableText`, `Autocomplete`, `Badge`, `CircleAvatar`,

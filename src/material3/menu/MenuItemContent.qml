@@ -119,7 +119,7 @@ Item {
     // What the entry shows beside its text, which is its name, is a text of its own in it, there
     // as long as it is shown. The entry's description is the app's: whether the app has bound it
     // to something that is empty at the moment cannot be told, so nothing is written there.
-    readonly property string told: [root.control.supportingText, root.control.trailingText].filter(text => text !== "").join(", ")
+    readonly property string told: [root.control.supportingText, MenuParts.endText(root.control)].filter(text => text !== "").join(", ")
 
     Accessible.role: Accessible.StaticText
     Accessible.name: root.told
@@ -149,7 +149,7 @@ Item {
         x: root.placed(root.start, label.width)
         y: (root.height - root.textHeight) / 2
         width: root.textWidthIn(label.implicitWidth, root.textRoom)
-        text: root.control.text
+        text: MenuParts.shownText(root.control)
         textFormat: Text.PlainText
         font: root.control.font
         color: root.textColor
@@ -183,14 +183,14 @@ Item {
     Loader {
         id: trailingText
 
-        active: root.control.trailingText !== ""
+        active: MenuParts.endText(root.control) !== ""
 
         sourceComponent: Label {
             id: shortcut
 
             x: root.placed(root.width - (root.trailingWidth + root.trailingContent) / 2, shortcut.width)
             y: (root.height - shortcut.height) / 2
-            text: root.control.trailingText
+            text: MenuParts.endText(root.control)
             textFormat: Text.PlainText
             font: root.control.Theme.textTheme.labelLarge.font
             color: root.iconColor
@@ -202,14 +202,16 @@ Item {
     Loader {
         id: trailingIcon
 
-        active: root.control.trailingIcon !== ""
+        active: MenuParts.endIcon(root.control) !== ""
 
         sourceComponent: Icon {
             x: root.placed(root.width - 20, 20)
             y: (root.height - 20) / 2
             size: 20
-            name: root.control.trailingIcon
+            name: MenuParts.endIcon(root.control)
             color: root.iconColor
+            // the arrow of a submenu points to where that opens
+            LayoutMirroring.enabled: root.mirrored
         }
     }
 }

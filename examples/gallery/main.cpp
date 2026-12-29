@@ -31,6 +31,8 @@ int main(int argc, char *argv[])
 #endif
     // Before the application object as well (galleryscrollers.h)
     Gallery::GalleryScrollers::prepareApplication();
+    // A MenuBar is drawn by the style, in its page, and is not Qt's bar of the system on macOS
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
     QGuiApplication app(argc, argv);
 #if defined(Q_OS_IOS)
     // Up to Qt 6.11.3 every text field reads the pasteboard when its content has changed, so

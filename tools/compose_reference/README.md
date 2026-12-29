@@ -995,7 +995,8 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   neither the port's binding of a selected entry's color nor the colors of the theme are
   tested by them, and the icon of the last entry of `item_select` and `item_deselect` is
   hidden (`MarkedEntries.qml` says why). Of an entry only the right corners are seen. The
-  place of a menu above or beside its anchor is set by the scene. Not seen either: the
+  place of a menu above its anchor is set by the scene, and `open_submenu` moves the submenu by
+  the 2 that the port has it higher than Compose's sample. Not seen either: the
   corners between groups, three groups or more, and a menu that grows wider with the icon of
   a selected entry, since these entries fit into the least width of 120.
 - **The opacity of a menu item is read at two moments, not followed.** In
@@ -1361,11 +1362,23 @@ python3 -m unittest discover -s tools/compose_reference/tests -t tools/compose_r
   lower edge of the first of the two groups, which lies inside the menu's box:
   `surface.height` goes to 101.92 in the original (its pictures 20 and 21), to 102.0 in the
   port, 101.88 by the spring, and `surface.y` to 98.96 and 99.0; both rows pass. **A pass of
-  `open.expressive` or `open_from_end.expressive` after a change of the port is a warning:**
-  a port without the overshoot passes both, tried with the port's tracks held at their ends,
+  `open.expressive`, `open_from_end.expressive` or `open_submenu.expressive` after a change of
+  the port is a warning:** a port without the overshoot passes the first two, tried with the
+  port's tracks held at their ends, and has nothing left that could deviate in the third,
   and then the two rows of `open_two_groups.expressive` are the ones to read. With the
   standard scheme, whose spring goes 0.15 percent of its way beyond, 0.03 percent of the
   scale, the three pairs pass.
+- `menu/open_submenu.expressive` deviates in all four rows by the recording alone, as the scenes
+  above do ("Limits", "A popup's picture ends at the popup's box"). The original's surface stays
+  at 120 by 148 from its picture 16 on. The port's goes to 122.33 by 150.67, and the spring's
+  1.094 gives 122.26 by 150.78. `x` and `y` deviate with them: they are the middle of the
+  surface, and the scale has its fixed point at the entry, at the submenu's edge. The port has
+  157.17 and 175.0 there, the spring 157.13 and 174.94. Up to the port's picture 12 the numbers
+  are the same to 0.00. No entry is written. **A pass is a warning here too.** Then the rows to
+  read are the two of `open_two_groups.expressive`, for the overshoot of every menu, and the
+  tests `tst_submenuspring::scaledFromItsEntry`, the submenu's scale in every millisecond,
+  `tst_menuspring::scaleGoesBeyondTheEnd` and the row "beside it, behind" of
+  `tst_menuspring::pivot`. With the standard scheme the pair passes.
 - `menu/open_two_groups.standard` passes by 0.003: `second.y` is 0.830 apart, against 0.833,
   at the port's picture 15 and the original's 18. The original's spring ends at its estimated
   duration and goes the rest of its way in one step, from 198.79 to 200.0; the port's is at
@@ -1388,7 +1401,7 @@ python3 -m unittest discover -s tools/compose_reference/tests -t tools/compose_r
   `menu_open`, `menu_close`, `menu_open_from_end` and `menu_open_two_groups` as `open`,
   `close`, `open_from_end` and `open_two_groups`, and
   `item_select`, `item_deselect`, `item_select_icon` and `group_hover_leave` by their
-  names. `item_reselect_mid_way` (that the corners turn from rest and the icon with its
+  names; `open_submenu` came later (`SubmenuScenes.kt`). `item_reselect_mid_way` (that the corners turn from rest and the icon with its
   velocity) is not: it needs a second trigger, at a set time after the first, which a scene
   has not.
 - `floating_toolbar/toolbar_fab_expand.expressive` and

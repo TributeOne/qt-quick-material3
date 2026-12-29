@@ -44,6 +44,9 @@ ListView {
     // Material 3 Expressive: whether the menu has it and has the vibrant colors, which its
     // entries ask here, and the groups of its entries (menuentrytracker.h)
     property bool expressive: false
+    // Whether the menu has the 8 above and below the entries itself, in a panel of the source's
+    // menu anchor, whose padding does not scroll
+    property bool panel: false
     property bool vibrant: false
     // Whether the menu has a contentItem of the app's own, and this list is only asked for what
     // its entries are
@@ -110,9 +113,9 @@ ListView {
     // flutter 3.47.9: widgets/single_child_scroll_view.dart:250-252)
     // With Material 3 Expressive it is that of a group (compose material3:
     // MenuDefaults.kt:886-887; Menu.kt:2378-2379): written when the level is, so that a menu of
-    // Material 3 has no binding for it
-    topMargin: 8 // popup_menu_defaults_m3.g.dart:46
-    bottomMargin: 8 // popup_menu_defaults_m3.g.dart:46
+    // Material 3 is bound to panel alone
+    topMargin: root.panel ? 0 : 8 // popup_menu_defaults_m3.g.dart:46
+    bottomMargin: root.panel ? 0 : 8 // popup_menu_defaults_m3.g.dart:46
     // A menu of Material 3 without an entry that is shown is these margins high; so is one of
     // Material 3 Expressive, whose own are 4 together: an open menu is seen.
     implicitHeight: root.expressive ? (tracker.groupTops.length > 0 ? tracker.length + root.topMargin + root.bottomMargin : 16) : root.contentHeight + root.topMargin + root.bottomMargin
@@ -120,8 +123,8 @@ ListView {
     onExpressiveChanged: {
         tracker.expressive = root.expressive;
         root.makeTitle();
-        root.topMargin = root.expressive ? Qt.binding(() => 2 + root.titleRoom) : 8;
-        root.bottomMargin = root.expressive ? 2 : 8;
+        root.topMargin = root.expressive ? Qt.binding(() => 2 + root.titleRoom) : Qt.binding(() => root.panel ? 0 : 8);
+        root.bottomMargin = root.expressive ? 2 : Qt.binding(() => root.panel ? 0 : 8);
     }
 
     // A list that does not scroll stays at its beginning

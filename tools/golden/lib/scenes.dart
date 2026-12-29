@@ -33,6 +33,7 @@ import 'scenes/ink.dart';
 import 'scenes/list_tile.dart';
 import 'scenes/loading_indicator.dart';
 import 'scenes/material_banner.dart';
+import 'scenes/menu_anchor.dart';
 import 'scenes/multiline_text_field.dart';
 import 'scenes/navigation_bar.dart';
 import 'scenes/navigation_drawer.dart';
@@ -117,6 +118,7 @@ final List<Scene> allScenes = <Scene>[
   ...bottomSheetScenes,
   ...standardBottomSheetScenes,
   ...popupMenuScenes,
+  ...menuAnchorScenes,
   ...snackBarScenes,
   ...materialBannerScenes,
   ...appBarScenes,

@@ -197,14 +197,8 @@ IconButton {
         control.menuOpened(); // popup_menu.dart:1733
         opening.begin();
 
-        // A menu is visible for Qt until it has closed, and popup() does nothing for a visible
-        // one (Qt 6.11.3: qquickmenu.cpp, setVisible()). Without a parent it has no window; the
-        // parent that popup() gives it brings one, and with it the opening, which ends the
-        // closing (qquickpopup.cpp, setWindow() and transitionEnter()).
-        if (popupMenu.closing) {
-            popupMenu.parent = null;
-            popupMenu.closing = false;
-        }
+        // popup() gives it the parent again
+        popupMenu.endClosing(null);
 
         // popup_menu.dart:1697-1714: the button's box, moved by the offset
         let dy = control.offset.y;

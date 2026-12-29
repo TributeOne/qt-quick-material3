@@ -213,6 +213,121 @@ Item {
                 Layout.fillWidth: true
             }
 
+            PageText {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: qsTr("MenuAnchor: icons, a shortcut, checked entries and submenus")
+            }
+
+            MenuAnchor {
+                id: anchor
+
+                objectName: "menuAnchor"
+
+                menu: Menu {
+                    MenuItem {
+                        text: qsTr("Rename")
+                        icon.name: "edit"
+                        trailingText: qsTr("F2")
+                        onTriggered: root.chosen = text
+                    }
+
+                    MenuItem {
+                        text: qsTr("Hidden files")
+                        checkable: true
+                        checked: true
+                    }
+
+                    MenuItem {
+                        text: qsTr("By name")
+                        checkable: true
+                        checked: true
+                        ButtonGroup.group: anchorOrder
+                    }
+
+                    MenuItem {
+                        text: qsTr("By date")
+                        checkable: true
+                        ButtonGroup.group: anchorOrder
+                    }
+
+                    Menu {
+                        title: qsTr("Move to")
+
+                        MenuItem {
+                            text: qsTr("Archive")
+                            onTriggered: root.chosen = text
+                        }
+
+                        Menu {
+                            title: qsTr("Folder")
+
+                            MenuItem {
+                                text: qsTr("Pictures")
+                                onTriggered: root.chosen = text
+                            }
+                        }
+                    }
+
+                    MenuItem {
+                        text: qsTr("Delete")
+                        enabled: false
+                    }
+                }
+
+                FilledButton {
+                    objectName: "menuAnchorOpener"
+                    text: qsTr("Open the menu")
+                    onClicked: anchor.toggle()
+                }
+            }
+
+            ButtonGroup {
+                id: anchorOrder
+            }
+
+            PageText {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: qsTr("MenuBar")
+            }
+
+            MenuBar {
+                objectName: "menuBar"
+
+                Menu {
+                    title: qsTr("&File")
+
+                    MenuItem {
+                        text: qsTr("New")
+                        onTriggered: root.chosen = text
+                    }
+
+                    MenuItem {
+                        text: qsTr("Close")
+                        onTriggered: root.chosen = text
+                    }
+                }
+
+                Menu {
+                    title: qsTr("&View")
+
+                    Menu {
+                        title: qsTr("Zoom")
+
+                        MenuItem {
+                            text: qsTr("In")
+                            onTriggered: root.chosen = text
+                        }
+
+                        MenuItem {
+                            text: qsTr("Out")
+                            onTriggered: root.chosen = text
+                        }
+                    }
+                }
+            }
+
             ExpressiveText {
                 text: qsTr("Material 3 Expressive: groups, icons and selection")
             }

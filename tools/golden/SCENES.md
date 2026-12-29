@@ -1490,6 +1490,45 @@ menu's padding of 8 is inside what scrolls (the `SingleChildScrollView` with
 above the surface's bottom, and the items above reach up to the surface's top
 edge, where the viewport clips them.
 
+## menu_anchor
+
+`MenuAnchor` with a box of 80 x 40 at the top left of a scene of 400 x 320 and its menu:
+a `MenuItemButton` with an icon and a shortcut, a `CheckboxMenuButton`, a
+`RadioMenuButton`, a `SubmenuButton` and a disabled `MenuItemButton` with a trailing icon.
+States: `open`; `item_hovered`, a mouse on the second entry; `submenu`, a mouse on the entry
+with the submenu. Light and dark, `ios` and `macos`.
+
+Parts: `container` and `sub_container`, the surfaces; `item_<name>` and `sub_item`, the
+entries; `label_<name>`, `sub_label` and `shortcut`, the lines; `icon`, `arrow`, `trailing`.
+
+- An entry is 48 high on `ios` and 40 on `macos`, by the density, with 12 and 8 at its sides and
+  between its parts (`menu_anchor.dart:3337-3340`, `generated/menu_defaults_m3.g.dart:130-132,
+  178-210`). The menu is as wide as its widest entry.
+- An entry under a mouse has the focus too (`requestFocusOnHover`), so the overlays of both lie
+  on it, each 0.08 of onSurface: that of the focus is resolved from all states of the moment it
+  comes, where a mouse goes before the focus, and keeps its alpha (`ink_well.dart:1070-1095`,
+  `ink_highlight.dart:61, 130`). A focus that comes by a key has 0.1.
+- The submenu opens at once. It is beside the menu, its first entry level with its button.
+  A button asks for the focus when the mouse moves on it and not when it comes to be there, so
+  the scene moves it by 1.
+- The labels are in an `Align`: an entry stretches its child to the room between its icons.
+
+## menu_bar
+
+`MenuBar` with three `SubmenuButton`s, the last one without entries and so disabled, at the top
+left of a scene of 320 x 200. States: `enabled`, and `open` with the first menu open by a
+click of a mouse that has gone away.
+Light and dark, `ios` and `macos`. Both components are in `lib/scenes/menu_anchor.dart`.
+
+Parts: `bar`, `item_<name>`, `label_<name>`, and in `open` `container` and `label_new`, the
+menu's surface and the line of its first entry.
+
+- The item of an open menu has the focus (`menu_anchor.dart:2354-2362`). The original shows it
+  until a finger or a stylus is used, and again after a key; on iOS and Android it starts hidden
+  while no mouse is connected. So the scene clicks with a mouse. The overlay is 0.08 of onSurface, since the mouse was over the item when it came.
+- The bar has 4 at each side (`generated/menu_defaults_m3.g.dart:42-46`) and is as high as its
+  items. The menu begins at the lower start corner of its item.
+
 ## snack_bar
 
 In a `Scaffold` of 360 x 160, shown through the `ScaffoldMessenger`. The

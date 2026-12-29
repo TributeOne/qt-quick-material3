@@ -89,6 +89,10 @@ carry a header saying so:
   `src/material3/appbar/FlexibleSpaceBarSettings.qml`,
   `src/material3/appbar/sliverpersistentheader.h`,
   `src/material3/appbar/sliverpersistentheader.cpp` (the last two with the framework)
+- `src/material3/menu/MenuAnchor.qml`, `src/material3/menu/MenuBar.qml`,
+  `src/material3/menu/MenuBarItem.qml`, `src/material3/menu/MenuPanelContent.qml`,
+  `src/material3/menu/MenuPanelInk.qml`, `src/material3/menu/menupanel.h`,
+  `src/material3/menu/menupanel.cpp`
 - `src/material3/bottomappbar/BottomAppBar.qml`
 - `src/material3/navigationbar/NavigationBar.qml`,
   `src/material3/navigationbar/NavigationDestination.qml`,

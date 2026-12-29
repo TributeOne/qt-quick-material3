@@ -12,6 +12,8 @@
 #include <QtGui/QColor>
 #include <QtCore/QObject>
 #include <QtCore/QSharedDataPointer>
+#include <QtCore/QStringView>
+#include <QtCore/QVariantMap>
 
 namespace Material3 {
 
@@ -112,10 +114,19 @@ public:
     static ColorScheme dark();
 
     // ColorScheme.fromSeed (color_scheme.dart:280-434), without its arguments that override
-    // single roles. seed has to be valid, contrastLevel between -1 and 1.
+    // single roles, for which there is copyWith(). seed has to be valid, contrastLevel
+    // between -1 and 1.
     static ColorScheme fromSeed(const QColor &seed, Brightness brightness,
                                 Variant variant = Variant::TonalSpot, // color_scheme.dart:283
                                 double contrastLevel = 0.0); // color_scheme.dart:284
+
+    // ColorScheme.copyWith (color_scheme.dart:1191), with the roles by their names: this
+    // scheme with the colors of the map in the place of its own. Every other role stays,
+    // surfaceTint too, which does not follow a new primary (color_scheme.dart:1302). An
+    // entry that names no role or holds no valid color changes nothing.
+    ColorScheme copyWith(const QVariantMap &roles) const;
+    // Whether a role has that name ("primary")
+    static bool hasRole(QStringView name);
 
     Brightness brightness() const;
 
@@ -224,6 +235,8 @@ private:
     };
 
     explicit ColorScheme(ColorSchemeData *data);
+    // The role of that name, or RoleCount
+    static Role roleNamed(QStringView name);
     QColor color(Role role) const;
     bool equals(const ColorScheme &other) const;
 

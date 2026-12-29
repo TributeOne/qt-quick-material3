@@ -24,6 +24,8 @@ private slots:
     void baselineBrightness();
     void defaultIsTheLightBaseline();
     void equality();
+    void copyWithSetsOneRole();
+    void copyWithLeavesTheRest();
     void fromSeedBrightness();
     void fromSeedDefaults();
     void fromSeedMatchesTheReference();
@@ -174,6 +176,42 @@ void tst_ColorScheme::equality()
     QVERIFY(first != ColorScheme::fromSeed(seed, ColorScheme::Dark));
     QVERIFY(first != ColorScheme::fromSeed(QColor(0x33, 0x66, 0x9a), ColorScheme::Light));
     QVERIFY(first != ColorScheme::light());
+}
+
+// Every role by its name, and no other one with it
+void tst_ColorScheme::copyWithSetsOneRole()
+{
+    const QMetaObject &metaObject = ColorScheme::staticMetaObject;
+    const QColor color(1, 2, 3, 4);
+    const ColorScheme base = ColorScheme::light();
+    for (const BaselineRole &role : baselineRoles) {
+        const QString name = QString::fromLatin1(role.name);
+        QVERIFY2(ColorScheme::hasRole(name), role.name);
+        const ColorScheme scheme = base.copyWith({ { name, color } });
+        for (const BaselineRole &other : baselineRoles) {
+            const QMetaProperty property =
+                    metaObject.property(metaObject.indexOfProperty(other.name));
+            const QColor expected = &other == &role ? color : QColor::fromRgba(other.light);
+            QCOMPARE(property.readOnGadget(&scheme).value<QColor>(), expected);
+        }
+    }
+    QCOMPARE(base, ColorScheme::light());
+}
+
+void tst_ColorScheme::copyWithLeavesTheRest()
+{
+    const ColorScheme base = ColorScheme::dark();
+    QCOMPARE(base.copyWith({}), base);
+    QVERIFY(!ColorScheme::hasRole(u"brightness"));
+    QVERIFY(!ColorScheme::hasRole(u"background"));
+    QCOMPARE(base.copyWith({ { QStringLiteral("brightness"), QColor(Qt::red) },
+                             { QStringLiteral("background"), QColor(Qt::red) },
+                             { QStringLiteral("primary"), QColor() } }),
+             base);
+    // color_scheme.dart:1302: a new primary does not take surfaceTint along
+    const ColorScheme scheme = base.copyWith({ { QStringLiteral("primary"), QColor(Qt::red) } });
+    QCOMPARE(scheme.surfaceTint(), base.surfaceTint());
+    QCOMPARE(scheme.brightness(), ColorScheme::Dark);
 }
 
 void tst_ColorScheme::fromSeedBrightness()

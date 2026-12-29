@@ -58,6 +58,9 @@ class Theme : public QQuickAttachedPropertyPropagator
                NOTIFY fontFamilyChanged FINAL)
     Q_PROPERTY(QColor colorSchemeSeed READ colorSchemeSeed WRITE setColorSchemeSeed
                RESET resetColorSchemeSeed NOTIFY colorSchemeSeedChanged FINAL)
+    Q_PROPERTY(QVariantMap colorSchemeOverrides READ colorSchemeOverrides
+               WRITE setColorSchemeOverrides RESET resetColorSchemeOverrides
+               NOTIFY colorSchemeOverridesChanged FINAL)
     Q_PROPERTY(qreal textScale READ textScale WRITE setTextScale RESET resetTextScale
                NOTIFY textScaleChanged FINAL)
     Q_PROPERTY(bool nativeTracking READ nativeTracking WRITE setNativeTracking
@@ -199,6 +202,15 @@ public:
     QColor colorSchemeSeed() const { return m_inputs.colorSchemeSeed; }
     void setColorSchemeSeed(const QColor &colorSchemeSeed);
     void resetColorSchemeSeed();
+
+    // Colors by the name of their role that stand in colorScheme in the place of the ones of
+    // the baseline scheme or of the seed, as ColorScheme.fromSeed takes them for single roles
+    // (color_scheme.dart:353-427) and ColorScheme.copyWith for any scheme (:1191). Inherited
+    // as a whole: a map set further down takes the place of this one. Holds what was
+    // understood; an entry that names no role or no color is left out with a warning.
+    QVariantMap colorSchemeOverrides() const { return m_inputs.colorSchemeOverrides; }
+    void setColorSchemeOverrides(const QVariantMap &colorSchemeOverrides);
+    void resetColorSchemeOverrides();
 
     // How large the text is drawn: the factor of the source's TextScaler.linear, which an app
     // has from MediaQuery (flutter 3.47.9: painting/text_scaler.dart:26, 85-89). Default: 1.
@@ -360,6 +372,7 @@ signals:
     void platformChanged();
     void fontFamilyChanged();
     void colorSchemeSeedChanged();
+    void colorSchemeOverridesChanged();
     void textScaleChanged();
     void nativeTrackingChanged();
     void nativeLineHeightChanged();
@@ -394,6 +407,7 @@ private:
         Platform platform;
         QString fontFamily;
         QColor colorSchemeSeed;
+        QVariantMap colorSchemeOverrides; // of roles that exist, each a valid QColor
         qreal textScale = 1.0;
         bool nativeTracking = false;
         bool nativeLineHeight = false;
@@ -434,6 +448,7 @@ private:
         NativeLineHeightInput = 0x2000,
         StyleVariantInput = 0x4000,
         MotionSchemeInput = 0x8000,
+        ColorSchemeOverridesInput = 0x10000,
     };
 
     // the property is named like the constant, which a member function cannot be

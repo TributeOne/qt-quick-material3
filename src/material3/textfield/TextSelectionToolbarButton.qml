@@ -52,8 +52,9 @@ T.Button {
     // The parts, for measuring and tests
     readonly property Item labelItem: content.labelItem
 
-    // Whether the color scheme is the default one: there is no seed color (theme.h)
-    readonly property bool defaultScheme: !control.Theme.colorSchemeSeed.valid
+    // Whether the label's color is the default scheme's: there is no seed color, and no
+    // onSurface was set in its place (theme.h)
+    readonly property bool defaultScheme: !control.Theme.colorSchemeSeed.valid && !("onSurface" in control.Theme.colorSchemeOverrides)
     readonly property color foregroundColor: control.desktop ? (control.Theme.dark ? "#ffffffff" : "#dd000000") : !control.defaultScheme ? control.Theme.colorScheme.onSurface : control.Theme.dark ? "#ffffffff" : "#ff000000"
 
     // text_selection_toolbar_text_button.dart:45-46

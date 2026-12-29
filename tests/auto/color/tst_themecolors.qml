@@ -162,6 +162,88 @@ TestCase {
         verify(first.Theme.colorScheme !== second.Theme.colorScheme);
     }
 
+    function test_overridesStandInTheScheme() {
+        const tree = createTree();
+        tree.Theme.brightness = Theme.Light;
+        tree.Theme.colorSchemeOverrides = {
+            primary: "#007aff",
+            surface: Qt.rgba(1, 1, 1, 1),
+            onSurface: undefined
+        };
+        compareColor(tree.Theme.colorScheme.primary, "#007aff", "a name of a color");
+        compareColor(tree.Theme.colorScheme.surface, "#ffffff", "a color");
+        compareColor(tree.Theme.colorScheme.onPrimary, "#ffffff", "a role left alone");
+        compareColor(tree.Theme.colorScheme.surfaceTint, baselineLightPrimary, "surfaceTint");
+        compareColor(tree.boundPrimary, "#007aff", "binding below");
+        compare(Object.keys(tree.Theme.colorSchemeOverrides).length, 2);
+
+        // over the scheme of a seed and in the other brightness too
+        tree.Theme.colorSchemeSeed = seed;
+        compareColor(tree.Theme.colorScheme.primary, "#007aff", "over the seed's");
+        tree.Theme.brightness = Theme.Dark;
+        compareColor(tree.Theme.colorScheme.primary, "#007aff", "dark");
+        compare(tree.Theme.colorScheme.brightness, Theme.Dark);
+
+        tree.Theme.colorSchemeOverrides = undefined;
+        compareColor(tree.Theme.colorScheme.primary, seedDarkPrimary, "after the reset");
+        compareColor(tree.boundPrimary, seedDarkPrimary, "binding after the reset");
+    }
+
+    function test_overridesAreInheritedAsAWhole() {
+        const tree = createTree();
+        tree.Theme.brightness = Theme.Light;
+        tree.Theme.colorSchemeOverrides = {
+            primary: "#ff0000",
+            surface: "#ffffff"
+        };
+        tree.child.Theme.colorSchemeOverrides = {
+            primary: "#00ff00"
+        };
+        compareColor(tree.boundPrimary, "#00ff00", "the child's");
+        const scheme = tree.grandchild.Theme.colorScheme;
+        compareColor(scheme.surface, baselineLightSurface, "not the parent's");
+        tree.child.Theme.colorSchemeOverrides = {};
+        compareColor(tree.boundPrimary, baselineLightPrimary, "none");
+        tree.child.Theme.colorSchemeOverrides = undefined;
+        compareColor(tree.boundPrimary, "#ff0000", "the parent's again");
+    }
+
+    function test_overridesSignalOncePerChange() {
+        const tree = createTree();
+        tree.Theme.brightness = Theme.Light;
+        compareColor(tree.boundPrimary, baselineLightPrimary, "start");
+        schemeSpy.target = tree.grandchild.Theme;
+        schemeSpy.clear();
+        overridesSpy.target = tree.grandchild.Theme;
+        overridesSpy.clear();
+        tree.Theme.colorSchemeOverrides = {
+            primary: "#ff0000"
+        };
+        compare(schemeSpy.count, 1);
+        compare(overridesSpy.count, 1);
+        // the same color, written otherwise
+        tree.Theme.colorSchemeOverrides = {
+            primary: Qt.rgba(1, 0, 0, 1)
+        };
+        compare(schemeSpy.count, 1);
+        compare(overridesSpy.count, 1);
+    }
+
+    function test_overridesThatAreNone() {
+        const tree = createTree();
+        tree.Theme.brightness = Theme.Light;
+        ignoreWarning(/no role of a color scheme is named "background"/);
+        ignoreWarning(/not a color for surface/);
+        tree.Theme.colorSchemeOverrides = {
+            background: "#ff0000",
+            surface: "no color",
+            primary: "#00ff00"
+        };
+        compareColor(tree.Theme.colorScheme.primary, "#00ff00", "the valid one");
+        compareColor(tree.Theme.colorScheme.surface, baselineLightSurface, "the invalid one");
+        compare(Object.keys(tree.Theme.colorSchemeOverrides).length, 1);
+    }
+
     name: "ThemeColors"
     when: windowShown
     width: 200
@@ -172,6 +254,34 @@ TestCase {
         id: treeComponent
 
         Tree {}
+    }
+
+    // The seed above and the roles below, and the reverse
+    function test_seedAndOverridesOnDifferentItems() {
+        const tree = createTree();
+        tree.Theme.brightness = Theme.Light;
+        tree.Theme.colorSchemeSeed = "#336699";
+        const seeded = tree.grandchild.Theme.colorScheme.secondary;
+        tree.child.Theme.colorSchemeOverrides = {
+            primary: "#ff0000"
+        };
+        compareColor(tree.boundPrimary, "#ff0000", "the role below the seed");
+        compareColor(tree.grandchild.Theme.colorScheme.secondary, seeded, "the seed's above it");
+
+        const other = createTree();
+        other.Theme.brightness = Theme.Light;
+        other.Theme.colorSchemeOverrides = {
+            primary: "#ff0000"
+        };
+        other.child.Theme.colorSchemeSeed = "#336699";
+        compareColor(other.boundPrimary, "#ff0000", "the role above the seed");
+        compareColor(other.grandchild.Theme.colorScheme.secondary, seeded, "the seed's below it");
+    }
+
+    SignalSpy {
+        id: overridesSpy
+
+        signalName: "colorSchemeOverridesChanged"
     }
 
     SignalSpy {

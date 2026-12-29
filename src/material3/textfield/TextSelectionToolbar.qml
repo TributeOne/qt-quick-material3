@@ -229,7 +229,7 @@ Item {
 
                 anchors.fill: parent
                 radius: root.radius
-                color: root.Theme.colorSchemeSeed.valid ? root.Theme.colorScheme.surface : root.Theme.dark ? "#ff424242" : "#ffffffff"
+                color: root.Theme.colorSchemeSeed.valid || "surface" in root.Theme.colorSchemeOverrides ? root.Theme.colorScheme.surface : root.Theme.dark ? "#ff424242" : "#ffffffff"
                 antialiasing: true
             }
 

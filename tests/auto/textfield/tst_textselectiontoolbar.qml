@@ -398,6 +398,48 @@ TestCase {
                 "seed": true,
                 "container": "",
                 "label": ""
+            },
+            // each role by itself, as the source compares them (text_selection_toolbar.dart:
+            // 756-768, text_selection_toolbar_text_button.dart:150-156)
+            {
+                "tag": "surface set, light",
+                "brightness": Theme.Light,
+                "seed": false,
+                "overrides": {
+                    "surface": "#ff102030"
+                },
+                "container": "#ff102030",
+                "label": "#ff000000"
+            },
+            {
+                "tag": "surface set, dark",
+                "brightness": Theme.Dark,
+                "seed": false,
+                "overrides": {
+                    "surface": "#ff102030"
+                },
+                "container": "#ff102030",
+                "label": "#ffffffff"
+            },
+            {
+                "tag": "onSurface set, light",
+                "brightness": Theme.Light,
+                "seed": false,
+                "overrides": {
+                    "onSurface": "#ffaa3300"
+                },
+                "container": "#ffffffff",
+                "label": "#ffaa3300"
+            },
+            {
+                "tag": "onSurface set, dark",
+                "brightness": Theme.Dark,
+                "seed": false,
+                "overrides": {
+                    "onSurface": "#ffffeecc"
+                },
+                "container": "#ff424242",
+                "label": "#ffffeecc"
             }
         ];
     }
@@ -407,6 +449,8 @@ TestCase {
         stage.Theme.brightness = row.brightness;
         if (row.seed)
             stage.Theme.colorSchemeSeed = "#ff6750a4";
+        if (row.overrides)
+            stage.Theme.colorSchemeOverrides = row.overrides;
         const field = stage.field;
         testCase.selectWord(field, 8);
         const toolbar = testCase.toolbarOf(field.selectionHandles);
@@ -416,6 +460,40 @@ TestCase {
         const scheme = field.Theme.colorScheme;
         verify(Qt.colorEqual(container.color, row.seed ? scheme.surface : row.container), container.color);
         verify(Qt.colorEqual(label.color, row.seed ? scheme.onSurface : row.label), label.color);
+    }
+
+    // The menu of the desktop takes the roles set for the field, not the window's
+    function test_menuTakesTheFieldsOverrides_data(): list<var> {
+        return [
+            {
+                "tag": "light",
+                "brightness": Theme.Light
+            },
+            {
+                "tag": "dark",
+                "brightness": Theme.Dark
+            }
+        ];
+    }
+
+    function test_menuTakesTheFieldsOverrides(row: var) {
+        const stage = createStage(Theme.Linux, Theme.StyleControls);
+        stage.Theme.brightness = row.brightness;
+        stage.Theme.colorSchemeOverrides = {
+            surface: "#ff102030"
+        };
+        const field = stage.field;
+        const place = testCase.middleOf(field, 8);
+        mouseClick(field, place.x, place.y, Qt.RightButton);
+        wait(0);
+        const menu = testCase.menuOf(field.selectionHandles);
+        verify(menu);
+        const container = menu.containerItem as Rectangle;
+        verify(Qt.colorEqual(container.color, "#ff102030"), container.color);
+        // without them the scheme's own again, while it shows
+        stage.Theme.colorSchemeOverrides = {};
+        verify(Qt.colorEqual(container.color, field.Theme.colorScheme.surface), container.color);
+        verify(!Qt.colorEqual(container.color, "#ff102030"));
     }
 
     // 8 above the selection, centered on it (text_selection_toolbar.dart:84-110)

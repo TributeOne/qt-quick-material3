@@ -12,12 +12,12 @@ TestCase {
     id: testCase
 
     // Every change signal of Theme, each of them watched on the row
-    readonly property list<string> changeSignals: ["brightnessChanged", "platformChanged", "fontFamilyChanged", "colorSchemeSeedChanged", "textScaleChanged", "nativeTrackingChanged", "nativeLineHeightChanged", "selectionControlsChanged", "selectionLookChanged", "selectionShareChanged", "selectionMenuChanged", "selectionLoupeChanged", "styleVariantChanged", "motionSchemeChanged", "darkChanged", "colorSchemeChanged", "textThemeChanged", "visualDensityChanged", "tapTargetSizeChanged"]
+    readonly property list<string> changeSignals: ["brightnessChanged", "platformChanged", "fontFamilyChanged", "colorSchemeSeedChanged", "colorSchemeOverridesChanged", "textScaleChanged", "nativeTrackingChanged", "nativeLineHeightChanged", "selectionControlsChanged", "selectionLookChanged", "selectionShareChanged", "selectionMenuChanged", "selectionLoupeChanged", "styleVariantChanged", "motionSchemeChanged", "darkChanged", "colorSchemeChanged", "textThemeChanged", "visualDensityChanged", "tapTargetSizeChanged"]
 
     // A row that reads every value of its Theme in one binding and counts how often it runs
     component ThemedRow: Item {
         property int evaluations: 0
-        readonly property string read: note([Theme.brightness, Theme.platform, Theme.fontFamily, Theme.colorSchemeSeed, Theme.textScale, Theme.nativeTracking, Theme.nativeLineHeight, Theme.selectionControls, Theme.selectionLook, Theme.selectionShare, Theme.styleVariant, Theme.motionScheme, Theme.dark, Theme.colorScheme.primary, Theme.textTheme.bodyLarge.lineHeight, Theme.textTheme.bodyLarge.letterSpacing, Theme.visualDensity.vertical, Theme.tapTargetSize].join("|"))
+        readonly property string read: note([Theme.brightness, Theme.platform, Theme.fontFamily, Theme.colorSchemeSeed, Theme.colorSchemeOverrides.secondary, Theme.textScale, Theme.nativeTracking, Theme.nativeLineHeight, Theme.selectionControls, Theme.selectionLook, Theme.selectionShare, Theme.styleVariant, Theme.motionScheme, Theme.dark, Theme.colorScheme.primary, Theme.textTheme.bodyLarge.lineHeight, Theme.textTheme.bodyLarge.letterSpacing, Theme.visualDensity.vertical, Theme.tapTargetSize].join("|"))
 
         function note(text: string): string {
             evaluations += 1;
@@ -34,6 +34,9 @@ TestCase {
         Theme.platform: Theme.Fuchsia
         Theme.fontFamily: "Family A"
         Theme.colorSchemeSeed: "#336699"
+        Theme.colorSchemeOverrides: ({
+                secondary: "#ff0000"
+            })
         Theme.textScale: 1.3
         Theme.nativeTracking: true
         Theme.nativeLineHeight: true

@@ -1867,6 +1867,7 @@ QtObject {
             Theme.platform: root.editor.Theme.platform
             Theme.fontFamily: root.editor.Theme.fontFamily
             Theme.colorSchemeSeed: root.editor.Theme.colorSchemeSeed
+            Theme.colorSchemeOverrides: root.editor.Theme.colorSchemeOverrides
             selectionOf: root.editor
             bounds: root.windowIn(parent, root.moved)
             anchorAbove: root.anchorIn(parent, false, root.moved, root.input?.displayText ?? root.area?.text ?? "", root.selectionStart(), root.selectionEnd(), root.input?.cursorRectangle ?? root.area?.cursorRectangle ?? Qt.rect(0, 0, 0, 0))
@@ -1893,6 +1894,7 @@ QtObject {
             Theme.platform: root.editor.Theme.platform
             Theme.fontFamily: root.editor.Theme.fontFamily
             Theme.colorSchemeSeed: root.editor.Theme.colorSchemeSeed
+            Theme.colorSchemeOverrides: root.editor.Theme.colorSchemeOverrides
             selectionOf: root.editor
             bounds: root.windowIn(parent, root.moved)
             anchorAbove: root.anchorIn(parent, false, root.moved, root.input?.displayText ?? root.area?.text ?? "", root.selectionStart(), root.selectionEnd(), root.input?.cursorRectangle ?? root.area?.cursorRectangle ?? Qt.rect(0, 0, 0, 0))
@@ -1917,6 +1919,7 @@ QtObject {
             Theme.platform: root.editor.Theme.platform
             Theme.fontFamily: root.editor.Theme.fontFamily
             Theme.colorSchemeSeed: root.editor.Theme.colorSchemeSeed
+            Theme.colorSchemeOverrides: root.editor.Theme.colorSchemeOverrides
             selectionOf: root.editor
             bounds: root.windowIn(parent, root.moved)
             // at a secondary click its top left 1 right of the pointer (native, measured on macOS
@@ -1946,6 +1949,7 @@ QtObject {
             Theme.platform: root.editor.Theme.platform
             Theme.fontFamily: root.editor.Theme.fontFamily
             Theme.colorSchemeSeed: root.editor.Theme.colorSchemeSeed
+            Theme.colorSchemeOverrides: root.editor.Theme.colorSchemeOverrides
             selectionOf: root.editor
             // Fuchsia's buttons are a finger's (adaptive_text_selection_toolbar.dart:267-281)
             touchButtons: root.touchPlatform

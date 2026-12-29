@@ -90,6 +90,32 @@ TestCase {
         fuzzyCompare(corner.y, at.y, 0.5);
     }
 
+    // The row under the pointer has the colors set for the field, not the window's
+    function test_menuTakesTheFieldsOverrides() {
+        const stage = createStage();
+        stage.Theme.colorSchemeOverrides = {
+            primary: "#ff007aff",
+            onPrimary: "#ffffeecc"
+        };
+        const field = stage.field;
+        field.forceActiveFocus();
+        // in the selection, as in test_menu
+        field.select(6, 10);
+        const at = testCase.middleOf(field, 8);
+        mouseClick(field, at.x, at.y, Qt.RightButton);
+        wait(0);
+        const menu = field.selectionHandles.toolbar as CupertinoDesktopTextSelectionToolbar;
+        verify(menu, "cupertino_ui's desktop menu");
+        const button = menu.buttonAt(0);
+        verify(button);
+        mouseMove(button, button.width / 2, button.height / 2);
+        tryCompare(button, "hoveredByMouse", true);
+        const row = button.background as Rectangle;
+        const label = button.contentItem as Text;
+        verify(Qt.colorEqual(row.color, "#ff007aff"), row.color);
+        verify(Qt.colorEqual(label.color, "#ffffeecc"), label.color);
+    }
+
     // A secondary click outside the selection selects the word there (text_selection.dart:
     // 2266-2280); a finger's double tap shows the menu at the middle of the selection's top,
     // without handles (text_selection_toolbar_anchors.dart:26-35)

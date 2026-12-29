@@ -9,6 +9,7 @@
 
 #include "colorscheme.h"
 
+#include <QtCore/QMetaProperty>
 #include <QtCore/QSharedData>
 
 // material-color-utilities, the copy in third_party/ (Apache-2.0)
@@ -34,7 +35,8 @@ class ColorSchemeData : public QSharedData
 {
 public:
     ColorScheme::Brightness brightness = ColorScheme::Light;
-    // every role is opaque, in the baseline schemes and in what the color library computes
+    // every role is opaque in the baseline schemes and in what the color library computes;
+    // a color of copyWith() keeps its alpha
     QRgb argb[ColorScheme::RoleCount] = {};
 
     static ColorSchemeData *baseline(ColorScheme::Brightness brightness, const QRgb *values);
@@ -292,6 +294,31 @@ ColorScheme ColorScheme::fromSeed(const QColor &seed, Brightness brightness, Var
 {
     Q_ASSERT_X(seed.isValid(), "ColorScheme::fromSeed", "the seed color must be valid");
     return ColorScheme(ColorSchemeData::fromSeed(seed, brightness, variant, contrastLevel));
+}
+
+ColorScheme::Role ColorScheme::roleNamed(QStringView name)
+{
+    // the properties are brightness and then the roles in the order of Role
+    const int property = staticMetaObject.indexOfProperty(name.toLatin1().constData());
+    const int role = property - staticMetaObject.indexOfProperty("primary");
+    return property >= 0 && role >= 0 && role < RoleCount ? Role(role) : RoleCount;
+}
+
+bool ColorScheme::hasRole(QStringView name)
+{
+    return roleNamed(name) != RoleCount;
+}
+
+ColorScheme ColorScheme::copyWith(const QVariantMap &roles) const
+{
+    ColorScheme scheme = *this;
+    for (auto it = roles.cbegin(), end = roles.cend(); it != end; ++it) {
+        const Role role = roleNamed(it.key());
+        const QColor color = it.value().value<QColor>();
+        if (role != RoleCount && color.isValid())
+            scheme.d->argb[role] = color.rgba();
+    }
+    return scheme;
 }
 
 ColorScheme::Brightness ColorScheme::brightness() const

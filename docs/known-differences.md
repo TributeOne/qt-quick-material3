@@ -414,7 +414,12 @@ Each is stated where the code is, with its sources; the file is named here.
   while the field has the focus is not selected on any platform, the cursor goes behind it; on
   the desktops the original selects it (flutter 3.47.9: `widgets/editable_text.dart:4918-4927,
   4961-4980`). In QML it often comes from a binding, in the middle of typing, and the next key
-  would replace it (`TextField.qml`).
+  would replace it (`TextField.qml`). A selection is gone once the tab key, a press or another
+  field takes the focus, and the cursor stays where it was. The original keeps it unpainted: on
+  Android and iOS the next focus paints it again, on macOS that focus selects all, however it is
+  given. Another window that takes the focus leaves the selection, which comes back with the
+  field's window; until then it is not painted, where the original's field on Android and iOS
+  keeps the focus and goes on painting it.
 - **MultilineTextField:** the text of a field that is higher than its lines begins at the top;
   the original puts a short one into the middle of an outlined field, unless
   `textAlignVertical` is `TextAlignVertical.top`. No `maxLength`, `textAlign` and `prefixText`.
@@ -422,11 +427,18 @@ Each is stated where the code is, with its sources; the file is named here.
   and in `TextField` (Qt 6.11.3: `qquickpresshandler.cpp:65-82`). Page Up and Page Down go by
   the place of the cursor each time; the original remembers the one the first of them began at.
   `editor.contentWidth` is the width the text is wrapped at
-  (`src/material3/textfield/MultilineTextField.qml`, `linelayout.h`).
+  (`src/material3/textfield/MultilineTextField.qml`, `linelayout.h`). When the focus leaves, its
+  selection does as `TextField`'s, but on macOS the next focus selects nothing here, and in the
+  original it paints the old selection again.
 - **SelectableText:** the highlight is as high as the letters and has gaps between the lines. The
   arrow keys with Shift select only with `selectByKeyboard: true`. A press beside it on something
-  that takes no focus leaves the selection.
-- **SearchBar:** a focus or a `text` that an app gives it selects nothing, as in `TextField`. A
+  that takes no focus leaves the selection and the focus; the original's loses both, but for a
+  finger on Android and iOS. Where the focus goes to another field the selection is gone in both,
+  and the cursor stays where it was, while the original's is at the end of the text with the next
+  focus. Another window takes the focus on Android and iOS too, as from `TextField`, but the
+  selection stays painted as in the original.
+- **SearchBar:** a focus or a `text` that an app gives it selects nothing, as in `TextField`, and
+  a selection goes with the focus as there. A
   press beside the text, on a leading `Icon` or in the padding, places the
   cursor at the nearest end of the text, where the original's tap only gives the focus. While
   it is disabled the surface and its shadow fade as one picture and the text and the slots

@@ -150,6 +150,9 @@ void TabPages::setMirrored(bool mirrored)
     if (m_mirrored == mirrored)
         return;
     m_mirrored = mirrored;
+    // The way of a finger that drags them is one of both directions then: they rest by what is seen
+    if (m_dragging)
+        m_pressedOnTheWay = true;
     // the pages are to lie anew
     m_size = QSizeF();
     changeInput();

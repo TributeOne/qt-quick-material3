@@ -203,7 +203,7 @@ private:
     double m_velocity = 0.0;
     ReleaseVelocity m_release;
     // As a finger came down: who else hears it, where the pages were, and whether they were on
-    // their way
+    // their way. The last is so as well once they lie in the other direction under its drag.
     FingerRivals m_rivals;
     double m_pressedAt = 0.0;
     bool m_pressedOnTheWay = false;

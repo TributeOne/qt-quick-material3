@@ -26,6 +26,8 @@ private slots:
     void listThatChanges();
     void slowDrag_data();
     void slowDrag();
+    void turnedAroundInADrag_data();
+    void turnedAroundInADrag();
     void scaledAndTurned_data();
     void scaledAndTurned();
     void pagesInPages();
@@ -505,6 +507,83 @@ void tst_TabBarViewSwipes::slowDrag()
         pages.settle();
         QCOMPARE(pages.at(), way < turnsFrom ? 0.0 : 1.0);
     }
+}
+
+// The layout is mirrored, or no more, while a finger drags the pages: they keep their place between
+// two of them (widgets/page_view.dart:468-495), and the same way of the finger takes them back from
+// there. The finger goes to the left all the time.
+void tst_TabBarViewSwipes::turnedAroundInADrag_data()
+{
+    QTest::addColumn<bool>("mirrored");
+    QTest::addColumn<int>("before");
+    QTest::addColumn<int>("after");
+    QTest::addColumn<bool>("otherTab");
+    QTest::addColumn<int>("page");
+    for (const bool mirrored : { false, true }) {
+        const char *to = mirrored ? "to the right" : "to the left";
+        QTest::addRow("a short way, %s first", to) << mirrored << 40 << 20 << false << 3;
+        // a third of a page there and back; by the whole way in the new direction 0.7 back
+        QTest::addRow("a long way, %s first", to) << mirrored << 130 << 100 << false << 3;
+        // 0.7 there and 0.1 back
+        QTest::addRow("onto another page, %s first", to)
+                << mirrored << 230 << 30 << false << (mirrored ? 2 : 4);
+        // The finger has the pages, and the bar goes by them. A known difference: another tab ends
+        // the drag of the source.
+        QTest::addRow("another tab before, %s first", to) << mirrored << 130 << 100 << true << 3;
+    }
+}
+
+void tst_TabBarViewSwipes::turnedAroundInADrag()
+{
+    QFETCH(bool, mirrored);
+    QFETCH(int, before);
+    QFETCH(int, after);
+    QFETCH(bool, otherTab);
+    QFETCH(int, page);
+    const QByteArray content = "property bool mirrored: " + QByteArray(mirrored ? "true" : "false")
+            + "\nLayoutMirroring.enabled: mirrored; LayoutMirroring.childrenInherit: true\n"
+            + pagesQml("view", 3, QByteArrayList(6, "Item { }"));
+    SteppedScene scene(sceneQml("Android", content));
+    QVERIFY(scene.isValid());
+    const Pages pages(scene);
+    QVERIFY(pages.isValid());
+    const auto at = [&] {
+        return scene.root()->property("mirrored").toBool() ? 5 - pages.at() : pages.at();
+    };
+    QTest::qWait(20);
+    pages.settle();
+    QCOMPARE(at(), 3.0);
+    QQuickWindow *window = scene.root()->window();
+    SwipePlayer player(window);
+    const QPointF press(280, 150);
+    ulong time = SwipePlayer::later();
+    touchAt(window, time, QEventPoint::Pressed, press);
+    for (int gone = 5; gone <= before + after; gone += 5) {
+        time += 8;
+        touchAt(window, time, QEventPoint::Updated, press - QPointF(gone, 0));
+        player.draw();
+        if (otherTab && gone == before - 20) {
+            auto *bar = scene.find(QStringLiteral("view"))->property("bar").value<QQuickItem *>();
+            bar->setProperty("currentIndex", 0);
+            player.draw();
+        }
+        if (gone == before) {
+            const double seen = at();
+            QVERIFY(mirrored ? seen < 3 : seen > 3);
+            scene.root()->setProperty("mirrored", !mirrored);
+            player.draw();
+            QVERIFY2(std::abs(at() - seen) < 0.01, qPrintable(QString::number(at())));
+        }
+    }
+    QElapsedTimer rests;
+    rests.start();
+    while (rests.elapsed() < 100)
+        QCoreApplication::processEvents();
+    touchAt(window, time + 100, QEventPoint::Released, press - QPointF(before + after, 0));
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCoreApplication::processEvents();
+    pages.settle();
+    QCOMPARE(at(), double(page));
 }
 
 // In a list, at half the size and turned by a quarter. The 18 px are those of the screen, along the

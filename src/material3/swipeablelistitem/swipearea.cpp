@@ -19,19 +19,36 @@
 #include <QtGui/QPointingDevice>
 #include <QtGui/QPointerEvent>
 #include <QtCore/QCoreApplication>
+#include <QtCore/QList>
+
+#include <algorithm>
 
 namespace Material3 {
 
-// The last finger's press and lift a window was given, as the window had them, before its
-// items did: a held press goes to the window again as it came (SwipeInput::replay()). An item
-// has its events in its own coordinates and the window takes the position of a touch point as
-// the place in the scene; Qt has no public way to give a point another position, and a copy
-// (QEvent::clone()) of the window's own event keeps the one it needs. One for each window, as
-// long as the window exists, made by its first row.
+// What a window was given of the fingers, as the window had it, before its items did: the last
+// press and lift, and the moves since the press. A held press goes to the window again as it
+// came (SwipeInput::replay()). An item has its events in its own coordinates and the window
+// takes the position of a touch point as the place in the scene; Qt has no public way to give a
+// point another position, and a copy (QEvent::clone()) of the window's own event keeps the one
+// it needs. One for each window, as long as the window exists, made by its first row.
 //
 // A press that is itself given again (not spontaneous: sent by a program, as an outer
 // scroller's held press or this row's own) is not held: a second 100 ms would add up with the
 // first, and the content would show pressed only after both.
+//
+// The moves are here because Qt Quick gives an item one move a frame, the last (its touch
+// compression, Qt 6.11.3: QQuickDeliveryAgentPrivate::compressTouchEvent()): after a frame of
+// more than 40 ms the two moves the item knows are further apart than a pointer may rest, and
+// the fling would count as stopped. Android gives a view the moves that came during a frame
+// together, each with its own time (android frameworks/native android-16.0.0_r1: libs/input/
+// InputConsumer.cpp:278-313), and its tracker has them all (VelocityTracker.cpp:344-356).
+//
+// Most fingers never touch a row, and nothing takes their moves; on iOS each stroke has an id of
+// its own (Qt 6.11.3: quiview.mm, nextTouchId). So a press drops what is not newer than itself of
+// its own id and of every finger that is not down any more, which the event does not have. Its
+// time says what is newer, not QEvent::spontaneous(): every touch in a QQuickWidget is sent, and
+// a held press that is given again keeps the moves since the finger's press. Not at the lift: the
+// row has the move that Qt Quick held back only after the window had the lift.
 class TouchRecord : public QObject
 {
 public:
@@ -67,6 +84,31 @@ public:
         return std::move(m_lift);
     }
 
+    struct Move
+    {
+        int pointId;
+        qint64 time;
+        // in the scene
+        QPointF position;
+    };
+    // The moves of the given finger that were not taken yet, the oldest first, up to the time of
+    // the event the row has. A later one waits for its own: an event in which another finger is
+    // pressed or lifted is here before Qt Quick delivers the move it held back until then
+    // (handleTouchEvent()).
+    QList<Move> takeMoves(int pointId, qint64 until)
+    {
+        QList<Move> taken;
+        m_moves.removeIf([&](const Move &move) {
+            if (move.pointId != pointId || move.time > until)
+                return false;
+            taken.append(move);
+            return true;
+        });
+        return taken;
+    }
+
+    qsizetype keptMoves() const { return m_moves.size(); }
+
 protected:
     bool eventFilter(QObject *, QEvent *event) override
     {
@@ -74,13 +116,15 @@ protected:
         case QEvent::TouchBegin:
         case QEvent::TouchUpdate:
         case QEvent::TouchEnd: {
-            const auto *touch = static_cast<const QTouchEvent *>(event);
+            auto *touch = static_cast<QTouchEvent *>(event);
             if (event->type() == QEvent::TouchBegin) {
                 m_press.reset(touch->clone());
                 m_pressSpontaneous = event->spontaneous();
             }
             if (touch->touchPointStates().testFlag(QEventPoint::Released))
                 m_lift.reset(touch->clone());
+            for (const QEventPoint &point : touch->points())
+                addMove(point, touch);
             break;
         }
         default:
@@ -92,10 +136,35 @@ protected:
 private:
     using QObject::QObject;
 
+    void addMove(const QEventPoint &point, QTouchEvent *touch)
+    {
+        if (point.state() == QEventPoint::Pressed) {
+            m_moves.removeIf([&](const Move &move) {
+                return move.time <= qint64(point.timestamp())
+                        && (move.pointId == point.id() || !touch->pointById(move.pointId));
+            });
+        }
+        if (point.state() != QEventPoint::Updated)
+            return;
+        // the tracker looks at no more than its last ones; no row may be there to take them
+        const auto same = [&](const Move &move) { return move.pointId == point.id(); };
+        if (std::count_if(m_moves.cbegin(), m_moves.cend(), same) >= PointerVelocity::historySize)
+            m_moves.erase(std::find_if(m_moves.cbegin(), m_moves.cend(), same));
+        // its place in the window is the scene's (SwipeInput::replay())
+        m_moves.append({ point.id(), qint64(point.timestamp()), point.position() });
+    }
+
+    QList<Move> m_moves;
     std::unique_ptr<QTouchEvent> m_press;
     bool m_pressSpontaneous = false;
     std::unique_ptr<QTouchEvent> m_lift;
 };
+
+qsizetype keptMoves(QQuickWindow *window)
+{
+    const TouchRecord *record = TouchRecord::of(window, false);
+    return record ? record->keptMoves() : 0;
+}
 
 static bool isTouchEvent(const QEvent *event)
 {
@@ -402,6 +471,14 @@ bool SwipeInput::handle(QPointerEvent *event)
         m_velocity = m_tracker.release(qint64(point->timestamp()));
         releaseAt(place);
     } else if (point->state() == QEventPoint::Updated) {
+        // a finger's moves since the last one the row had, then this one, which is the last of
+        // them (one at the same time replaces it)
+        TouchRecord *record = touch ? TouchRecord::of(m_area->window(), false) : nullptr;
+        if (record) {
+            const qint64 until = qint64(point->timestamp());
+            for (const TouchRecord::Move &move : record->takeMoves(pointId(), until))
+                m_tracker.move(move.time, m_area->mapFromScene(move.position).x());
+        }
         m_tracker.move(qint64(point->timestamp()), place.x());
         moveTo(place);
         // past a tap's slop on a way that the row's drag does not go: handed on (tapLost())

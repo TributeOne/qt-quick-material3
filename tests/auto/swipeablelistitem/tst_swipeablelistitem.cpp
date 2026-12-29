@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "../ink/steppedscene.h"
 
+#include "swipeablelistitem/swipearea.h"
+
 #include <QtQuick/QQuickWindow>
 #include <QtQml/QQmlContext>
 #include <QtQml/QQmlExpression>
@@ -143,6 +145,15 @@ private slots:
     void fingerHeldBeforeTheLiftHasNoVelocity();
     void fingerReleaseVelocity_data();
     void fingerReleaseVelocity();
+    void fingerFlingThroughALongFrame_data();
+    void fingerFlingThroughALongFrame();
+    void fingerFlingWithASecondFinger_data();
+    void fingerFlingWithASecondFinger();
+    void quickSwipeAfterAnotherStroke();
+    void movesDoNotPileUp_data();
+    void movesDoNotPileUp();
+    void quickSwipes_data();
+    void quickSwipes();
     void flingInARotatedParent();
     void unanimatedCallFromTheSettlingHandler();
     void controlInTheContent_data();
@@ -2925,21 +2936,38 @@ struct TimedFinger
     void send(QEventPoint::State state, ulong milliseconds)
     {
         QWindowSystemInterface::TouchPoint point;
-        point.id = 0;
+        point.id = id;
         point.state = state;
         point.pressure = state == QEventPoint::State::Released ? 0.0 : 1.0;
         point.area = QRectF(0, 0, 1, 1);
         point.area.moveCenter(window->mapToGlobal(QPointF(at)));
+        QList<QWindowSystemInterface::TouchPoint> points { point };
+        if (second != QEventPoint::State::Unknown) {
+            point.id = secondId;
+            point.state = second;
+            point.pressure = second == QEventPoint::State::Released ? 0.0 : 1.0;
+            point.area.moveCenter(window->mapToGlobal(secondAt));
+            points.append(point);
+            second = second == QEventPoint::State::Released ? QEventPoint::State::Unknown
+                                                            : QEventPoint::State::Stationary;
+        }
         QWindowSystemInterface::handleTouchEvent<QWindowSystemInterface::SynchronousDelivery>(
-                window, milliseconds, device, { point });
+                window, milliseconds, device, points);
         // the window keeps a move until its next frame (as Pointer::move())
-        if (state == QEventPoint::State::Updated)
+        if (state == QEventPoint::State::Updated && frames)
             Pointer::waitForFrame(window);
     }
 
     QQuickWindow *window;
     const QPointingDevice *device;
-    QPoint at;
+    QPointF at;
+    int id = 0;
+    // false: no frame comes between the moves, as while the app is busy
+    bool frames = true;
+    int secondId = 1;
+    // what a second finger does in the next event; it lies still after its press
+    QEventPoint::State second = QEventPoint::State::Unknown;
+    QPointF secondAt;
 };
 
 // The same release as mouseReleaseVelocity's, by a finger: from Open on the start side the
@@ -2979,6 +3007,308 @@ void tst_SwipeableListItem::fingerReleaseVelocity()
     scene.step(0);
     scene.step(600);
     QCOMPARE(row.state(), expected);
+}
+
+// The path of fingerReleaseVelocity, its last moves, 10 ms apart, all in one long frame: Qt
+// Quick gives the row only the last of them, 80 ms after the one before. The velocity is that of
+// all of them, as Android's tracker has it (swipearea.cpp, TouchRecord), and a finger that
+// rested more than 40 ms has none, in the frame as outside it.
+void tst_SwipeableListItem::fingerFlingThroughALongFrame_data()
+{
+    QTest::addColumn<int>("restBefore"); // before the last move
+    QTest::addColumn<int>("liftAfter");
+    QTest::addColumn<bool>("turned");
+    QTest::addColumn<bool>("pressGivenAgain");
+    QTest::addColumn<double>("velocity");
+    QTest::addColumn<int>("expected");
+    QTest::addRow("moves up to the lift") << 10 << 10 << false << false << 300.0 << int(Primary);
+    QTest::addRow("in a turned parent") << 10 << 10 << true << false << 300.0 << int(Primary);
+    QTest::addRow("the press given again") << 10 << 10 << false << true << 300.0 << int(Primary);
+    QTest::addRow("rest before the lift") << 10 << 41 << false << false << 0.0 << int(Open);
+    QTest::addRow("rest before the last move") << 41 << 10 << false << false << 0.0 << int(Open);
+}
+
+void tst_SwipeableListItem::fingerFlingThroughALongFrame()
+{
+    QFETCH(int, restBefore);
+    QFETCH(int, liftAfter);
+    QFETCH(bool, turned);
+    QFETCH(bool, pressGivenAgain);
+    QFETCH(double, velocity);
+    QFETCH(int, expected);
+    SteppedScene scene(inWindow("Item { width: 400; height: 300; rotation: "
+                                + QByteArray(turned ? "180" : "0") + "\n" + rowQml() + "}"));
+    QVERIFY(scene.isValid());
+    Row row(scene);
+    row.go(Open, 1, false);
+    const auto *area = row.item->property("contentItem").value<QQuickItem *>();
+    QVERIFY(area);
+    QSignalSpy ended(area, SIGNAL(dragEnded(qreal)));
+    TimedFinger finger(scene.root()->window(), m_touch);
+    const QPoint by(turned ? -3 : 3, 0);
+    finger.at = row.center() - by * 33;
+    ulong t = 100000;
+    finger.send(QEventPoint::State::Pressed, t);
+    if (pressGivenAgain) {
+        scene.step(0);
+        scene.step(100);
+        t += 100;
+    }
+    for (int i = 0; i < 7 + 34; ++i) {
+        finger.at += by;
+        finger.send(QEventPoint::State::Updated, t += 10);
+    }
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.state(), int(Dragging));
+    finger.frames = false;
+    const qreal before = row.offset();
+    for (int i = 0; i < 8; ++i) {
+        finger.at += by;
+        finger.send(QEventPoint::State::Updated, t += ulong(i < 7 ? 10 : restBefore));
+    }
+    // none of them reached the row: the frame is still to come
+    QCOMPARE(row.offset(), before);
+    finger.send(QEventPoint::State::Released, t + ulong(liftAfter));
+    QCOMPARE(ended.count(), 1);
+    QCOMPARE(ended.at(0).at(0).toDouble(), velocity);
+    QCOMPARE(row.offset(), 262.0);
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), expected);
+}
+
+// Another finger is pressed or lifted beside the row in the long frame, in one event with a move
+// of the row's finger: Qt Quick delivers the move it held back only then, when the window has had
+// the later one already. The finger speeds up, since a steady one has the same velocity from its
+// moves in any order and with one of them twice. 752.77 is that of its moves in their order
+// (PointerVelocity over the last 100 ms: moves of 3, then those below, each after 10 ms).
+void tst_SwipeableListItem::fingerFlingWithASecondFinger_data()
+{
+    QTest::addColumn<bool>("down"); // before the frame
+    QTest::addColumn<int>("state"); // in it
+    QTest::addRow("one finger") << false << int(QEventPoint::State::Unknown);
+    QTest::addRow("a second one is pressed") << false << int(QEventPoint::State::Pressed);
+    QTest::addRow("a second one is lifted") << true << int(QEventPoint::State::Released);
+}
+
+void tst_SwipeableListItem::fingerFlingWithASecondFinger()
+{
+    QFETCH(bool, down);
+    QFETCH(int, state);
+    SCENE(rowQml());
+    row.go(Open, 1, false);
+    const auto *area = row.item->property("contentItem").value<QQuickItem *>();
+    QVERIFY(area);
+    QSignalSpy ended(area, SIGNAL(dragEnded(qreal)));
+    TimedFinger finger(scene.root()->window(), m_touch);
+    finger.at = row.center() - QPoint(100, 0);
+    finger.secondAt = row.center() + QPoint(0, 100);
+    ulong t = 100000;
+    finger.send(QEventPoint::State::Pressed, t);
+    for (int i = 0; i < 7 + 34; ++i) {
+        if (down && i == 20)
+            finger.second = QEventPoint::State::Pressed;
+        finger.at += QPointF(3, 0);
+        finger.send(QEventPoint::State::Updated, t += 10);
+    }
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(row.state(), int(Dragging));
+    finger.frames = false;
+    const qreal before = row.offset();
+    const QList<int> ways { 1, 1, 1, 1, 1, 9, 9, 9 };
+    for (int i = 0; i < ways.size(); ++i) {
+        // none of the held moves reached the row before the last event
+        QCOMPARE(row.offset(), before);
+        if (i == ways.size() - 1 && state != int(QEventPoint::State::Unknown))
+            finger.second = QEventPoint::State(state);
+        finger.at += QPointF(ways.at(i), 0);
+        finger.send(QEventPoint::State::Updated, t += 10);
+    }
+    finger.send(QEventPoint::State::Released, t += 10);
+    if (finger.second == QEventPoint::State::Stationary) {
+        // the device's second finger is not left pressed for the next test
+        QWindowSystemInterface::TouchPoint point;
+        point.id = 1;
+        point.state = QEventPoint::State::Released;
+        point.area = QRectF(0, 0, 1, 1);
+        point.area.moveCenter(finger.window->mapToGlobal(finger.secondAt));
+        QWindowSystemInterface::handleTouchEvent<QWindowSystemInterface::SynchronousDelivery>(
+                finger.window, t + 10, finger.device, { point });
+    }
+    QCOMPARE(ended.count(), 1);
+    const double velocity = ended.at(0).at(0).toDouble();
+    QVERIFY2(qAbs(velocity - 752.774) < 0.01, qPrintable(QString::number(velocity, 'f', 3)));
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), int(Primary));
+}
+
+// Every touch event of the window goes to it as a sent one, as QQuickWidget::event() gives its
+// touches to the window it draws
+struct SentTouches : QObject
+{
+    bool eventFilter(QObject *window, QEvent *event) override
+    {
+        if (!event->spontaneous()
+            || (event->type() != QEvent::TouchBegin && event->type() != QEvent::TouchUpdate
+                && event->type() != QEvent::TouchEnd))
+            return false;
+        const std::unique_ptr<QEvent> sent(event->clone());
+        QCoreApplication::sendEvent(window, sent.get());
+        return true;
+    }
+};
+
+// A stroke beside the row, which no row takes the moves of, then a quick swipe of the row by a
+// finger with the same id, its press, one move and its lift, all of them sent: the first stroke's
+// moves are not the swipe's, whose velocity is 60 in 16 ms.
+void tst_SwipeableListItem::quickSwipeAfterAnotherStroke()
+{
+    SCENE(rowQml());
+    const auto *area = row.item->property("contentItem").value<QQuickItem *>();
+    QVERIFY(area);
+    QSignalSpy ended(area, SIGNAL(dragEnded(qreal)));
+    QQuickWindow *window = scene.root()->window();
+    SentTouches sent;
+    window->installEventFilter(&sent);
+    TimedFinger finger(window, m_touch);
+    finger.at = row.center() + QPoint(-100, 100);
+    ulong t = 100000;
+    finger.send(QEventPoint::State::Pressed, t);
+    for (int i = 0; i < 25; ++i) {
+        finger.at += QPointF(3, 0);
+        finger.send(QEventPoint::State::Updated, t += 10);
+    }
+    finger.send(QEventPoint::State::Released, t += 10);
+    finger.at = row.center() - QPoint(100, 0);
+    finger.send(QEventPoint::State::Pressed, t += 500);
+    finger.at += QPointF(60, 0);
+    finger.send(QEventPoint::State::Updated, t += 16);
+    finger.send(QEventPoint::State::Released, t += 10);
+    window->removeEventFilter(&sent);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(ended.count(), 1);
+    QCOMPARE(ended.at(0).at(0).toDouble(), 3750.0);
+    scene.step(0);
+    scene.step(600);
+    // one move only begins the drag (quickSwipes())
+    QCOMPARE(row.state(), int(Closed));
+}
+
+// Strokes beside the row, each with an id of its own, as on iOS: the window's record keeps the
+// last moves of the last stroke and none of the strokes before, also while another finger rests
+// on the display all the time and no stroke is the first finger's
+void tst_SwipeableListItem::movesDoNotPileUp_data()
+{
+    QTest::addColumn<bool>("resting");
+    QTest::addRow("one finger") << false;
+    QTest::addRow("beside a resting one") << true;
+}
+
+void tst_SwipeableListItem::movesDoNotPileUp()
+{
+    QFETCH(bool, resting);
+    SCENE(rowQml());
+    QQuickWindow *window = scene.root()->window();
+    TimedFinger finger(window, m_touch);
+    finger.frames = false;
+    if (resting) {
+        finger.second = QEventPoint::State::Pressed;
+        finger.secondAt = row.center() + QPoint(100, 100);
+    }
+    ulong t = 100000;
+    const int strokes = 50;
+    for (int stroke = 0; stroke < strokes; ++stroke) {
+        finger.id = 10 + stroke;
+        finger.at = row.center() + QPoint(-100, 100);
+        finger.send(QEventPoint::State::Pressed, t += 100);
+        QCOMPARE(Material3::keptMoves(window), 0);
+        for (int i = 0; i < 25; ++i) {
+            finger.at += QPointF(3, 0);
+            finger.send(QEventPoint::State::Updated, t += 10);
+        }
+        if (resting && stroke == strokes - 1)
+            finger.second = QEventPoint::State::Released;
+        finger.send(QEventPoint::State::Released, t += 10);
+        // of the 25 as many as the tracker looks at (PointerVelocity::historySize)
+        QCOMPARE(Material3::keptMoves(window), 20);
+    }
+}
+
+// Quick strokes from Closed, with the events and the frames of displays of 60 and 120 Hz. Each
+// that the original takes for a fling is one here. The original has the stroke's own velocity from
+// its events, whatever the frames, 750 a second at the least where 500 dp / 3 (LIL) are enough;
+// the lift adds nothing to it (VelocityTracker.cpp:321-329). A stroke with a single move stays
+// Closed whatever its velocity: that move begins the drag and does not shift the content yet
+// (ViewDragHelper.java:1151-1173), the lift drags nothing (1359-1364), and a content that is where
+// it was is not settled (ListItemLayout.java:449-453, onViewReleased()).
+void tst_SwipeableListItem::quickSwipes_data()
+{
+    QTest::addColumn<int>("duration");
+    QTest::addColumn<int>("way");
+    QTest::addColumn<int>("events");
+    QTest::addColumn<int>("frames");
+    QTest::addColumn<bool>("list");
+    for (int duration : { 16, 25, 33, 50, 80 }) {
+        for (int way : { 60, 100 }) {
+            for (int events : { 60, 120 }) {
+                for (int frames : { 60, 120 }) {
+                    for (bool list : { false, true }) {
+                        QTest::addRow("%d ms, %d, events %d Hz, frames %d Hz%s", duration, way,
+                                      events, frames, list ? ", in a list" : "")
+                                << duration << way << events << frames << list;
+                    }
+                }
+            }
+        }
+    }
+}
+
+void tst_SwipeableListItem::quickSwipes()
+{
+    QFETCH(int, duration);
+    QFETCH(int, way);
+    QFETCH(int, events);
+    QFETCH(int, frames);
+    QFETCH(bool, list);
+    SCENE(list ? inList(rowQml()) : rowQml());
+    const auto *area = row.item->property("contentItem").value<QQuickItem *>();
+    QVERIFY(area);
+    QSignalSpy ended(area, SIGNAL(dragEnded(qreal)));
+    TimedFinger finger(scene.root()->window(), m_touch);
+    // the frames are those of the display alone
+    finger.frames = false;
+    const QPointF from = row.center() - QPoint(150, 0);
+    finger.at = from;
+    finger.send(QEventPoint::State::Pressed, 100000);
+    // the first frame half a frame after the press
+    double frame = 500.0 / frames;
+    const auto drawUntil = [&](int time) {
+        if (frame > time)
+            return;
+        Pointer::waitForFrame(scene.root()->window());
+        while (frame <= time)
+            frame += 1000.0 / frames;
+    };
+    int moves = 0;
+    for (int time; (time = (moves + 1) * 1000 / events) < duration; ++moves) {
+        drawUntil(time);
+        finger.at = from + QPointF(double(way) * time / duration, 0);
+        finger.send(QEventPoint::State::Updated, 100000 + ulong(time));
+    }
+    drawUntil(duration);
+    finger.send(QEventPoint::State::Released, 100000 + ulong(duration));
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(moves > 0, duration != 16 || events != 60);
+    QCOMPARE(ended.count(), moves > 0 ? 1 : 0);
+    if (moves > 0) {
+        const double velocity = ended.at(0).at(0).toDouble();
+        QVERIFY2(qAbs(velocity - 1000.0 * way / duration) < 1.0,
+                 qPrintable(QString::number(velocity)));
+    }
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), moves > 1 ? int(Open) : int(Closed));
 }
 
 // The velocity counts along the row, not along the screen: in a parent turned by 180 degrees a

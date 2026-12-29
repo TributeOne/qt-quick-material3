@@ -38,6 +38,10 @@ namespace Material3 {
 
 class SwipeArea;
 
+// How many moves of its fingers the window's record keeps (TouchRecord in swipearea.cpp), for the
+// tests
+qsizetype keptMoves(QQuickWindow *window);
+
 // The presses of a swipeable row as DragFilter sees them, the inside of SwipeArea.
 //
 // A press lands on what the app put into the row, a ListTile or a button, which keeps it
@@ -111,7 +115,8 @@ private:
     // The event being handled, while it is
     QPointerEvent *m_event = nullptr;
     double m_lastX = 0.0;
-    // the release velocity along the row, in logical pixels a second
+    // the release velocity along the row, in logical pixels a second, from every move the window
+    // got, also those Qt Quick merged into one (TouchRecord in swipearea.cpp)
     SwipeVelocity m_tracker;
     double m_velocity = 0.0;
     QMetaObject::Connection m_watch;

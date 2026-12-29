@@ -652,7 +652,6 @@ public:
             if (lifts) {
                 if (m_beforeTheLift)
                     m_beforeTheLift();
-                m_heldUp = step.time - moved <= restsAfter && sinceMove.elapsed() >= restsAfter;
             } else {
                 sinceMove.start();
                 moved = step.time;
@@ -660,6 +659,9 @@ public:
             touchAt(m_window, epoch + ulong(step.time),
                     lifts ? QEventPoint::Released : QEventPoint::Updated,
                     press + QPointF(step.x, step.y));
+            // asked behind the lift: the machine may as well come late while it is delivered
+            if (lifts)
+                m_heldUp = step.time - moved <= restsAfter && sinceMove.elapsed() >= restsAfter;
         }
         // how late an event was at the most
         m_late = std::max(m_late, clock.nsecsElapsed() / 1e6 - swipe.steps.constLast().time);

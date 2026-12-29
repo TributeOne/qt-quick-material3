@@ -273,7 +273,8 @@ void tst_AutocompleteField::pressOnAnOwnOption()
             second = row;
     }
     QVERIFY(second);
-    QCOMPARE(second->y(), 48);
+    // the column lays its rows out with the next frame
+    QTRY_COMPARE(second->y(), 48);
     CommitsBeforePress platform(field());
     second->installEventFilter(&platform);
     const QPoint at = middleOf(second);

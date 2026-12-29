@@ -2846,23 +2846,6 @@ void tst_SwipeableListItem::rowClipsItsContent()
     QCOMPARE(clicked.count(), 0);
 }
 
-// A finger's fast fling from Open is the primary action; by its place alone, 216, it would be
-// Open again
-void tst_SwipeableListItem::fingerFlingFromOpen()
-{
-    SCENE(rowQml());
-    row.go(Open, 1, false);
-    Pointer pointer(scene.root()->window(), m_touch);
-    pointer.press(row.center());
-    for (int i = 0; i < 3; ++i)
-        pointer.move({ 40, 0 }, 8);
-    pointer.release();
-    SKIP_IF_ACTIVATION_LOST(scene);
-    scene.step(0);
-    scene.step(600);
-    QCOMPARE(row.state(), int(Primary));
-}
-
 // The velocity at the release is Android's VelocityTracker's (swipemotion.h, SwipeVelocity),
 // from the events' times: the mouse's here, which QTest gives as said. From Open on the start
 // side (open 136, full 400, Indirect) the mouse goes 9 to begin the drag, then 3 each 10 ms,
@@ -2969,6 +2952,27 @@ struct TimedFinger
     QEventPoint::State second = QEventPoint::State::Unknown;
     QPointF secondAt;
 };
+
+// A finger's fast fling from Open is the primary action; by its place alone, 216, it would be
+// Open again
+void tst_SwipeableListItem::fingerFlingFromOpen()
+{
+    SCENE(rowQml());
+    row.go(Open, 1, false);
+    TimedFinger finger(scene.root()->window(), m_touch);
+    finger.at = row.center();
+    ulong t = 100000;
+    finger.send(QEventPoint::State::Pressed, t);
+    for (int i = 0; i < 3; ++i) {
+        finger.at += QPoint(40, 0);
+        finger.send(QEventPoint::State::Updated, t += 8);
+    }
+    finger.send(QEventPoint::State::Released, t + 8);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    scene.step(0);
+    scene.step(600);
+    QCOMPARE(row.state(), int(Primary));
+}
 
 // The same release as mouseReleaseVelocity's, by a finger: from Open on the start side the
 // finger goes 3 each 10 ms, 300 a second, 7 times to begin the drag and 42 times more, the

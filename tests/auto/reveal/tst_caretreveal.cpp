@@ -114,6 +114,8 @@ private slots:
     void flickableIsDestroyed();
     void blurStopsTheScroll();
     void nothingIsLeft();
+    void focusReturnsAtOnce_data();
+    void focusReturnsAtOnce();
     void appTakesTheFocusMeanwhile_data();
     void appTakesTheFocusMeanwhile();
 
@@ -1491,6 +1493,49 @@ void tst_CaretReveal::nothingIsLeft()
     QCOMPARE(connectionsOf(scene, field), before);
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QCOMPARE(field->findChildren<CaretReveal *>().size(), 0);
+}
+
+void tst_CaretReveal::focusReturnsAtOnce_data()
+{
+    QTest::addColumn<QByteArray>("input");
+
+    QTest::newRow("TextField") << QByteArray("TextField { labelText: \"Name\"");
+    QTest::newRow("MultilineTextField") << QByteArray("MultilineTextField { labelText: \"Name\"");
+    QTest::newRow("SearchBar") << QByteArray("SearchBar { text: \"Name\"");
+    // which follows its cursor only for the style's controls
+    QTest::newRow("SelectableText")
+            << QByteArray("SelectableText { Theme.selectionControls: Theme.StyleControls; text: \"Name\"");
+}
+
+// The focus goes and comes back before the event loop has deleted what the input made for it:
+// only the new one follows the input. Two would each take the other for the one that wins, and
+// the one that is left to scroll would be the one that goes.
+void tst_CaretReveal::focusReturnsAtOnce()
+{
+    QFETCH(QByteArray, input);
+
+    SteppedScene scene(pageQml(input + "; objectName: \"field\"; y: 200; width: 300 }\n",
+                               "topMargin: 80"));
+    QVERIFY(scene.isValid());
+    auto *flick = scene.find(QStringLiteral("flick"));
+    auto *field = scene.find(QStringLiteral("field"));
+    const QList<int> before = connectionsOf(scene, field);
+    focusField(field);
+    const QList<int> followed = connectionsOf(scene, field);
+    QVERIFY(followed != before);
+    focusField(scene.find(QStringLiteral("elsewhere")));
+    flick->setProperty("contentY", 500);
+
+    focusField(field);
+    QCOMPARE(connectionsOf(scene, field), followed);
+    frame(scene);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    pass(scene, 100);
+    // a text that can only be read scrolls nothing (caretreveal.h)
+    if (field->property("readOnly").toBool())
+        COMPARE_NEAR(contentY(flick), 500);
+    else
+        QVERIFY2(contentY(flick) < 200, qPrintable(QString::number(contentY(flick))));
 }
 
 void tst_CaretReveal::appTakesTheFocusMeanwhile_data()

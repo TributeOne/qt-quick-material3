@@ -493,6 +493,8 @@ FocusScope {
             if (watch.focused) {
                 watch.caretReveal = revealComponent.createObject(root) as CaretReveal;
             } else if (watch.caretReveal !== null) {
+                // at once, it goes only later: two that follow one input stop each other
+                watch.caretReveal.input = null;
                 watch.caretReveal.destroy();
                 watch.caretReveal = null;
             }

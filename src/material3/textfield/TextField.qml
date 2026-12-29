@@ -234,6 +234,8 @@ T.TextField {
         if (control.activeFocus) {
             inputBox.caretReveal = revealComponent.createObject(control) as CaretReveal;
         } else if (inputBox.caretReveal !== null) {
+            // at once, it goes only later: two that follow one input stop each other
+            inputBox.caretReveal.input = null;
             inputBox.caretReveal.destroy();
             inputBox.caretReveal = null;
         }

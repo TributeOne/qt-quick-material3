@@ -164,6 +164,8 @@ T.TextArea {
             if (reveal.wanted) {
                 reveal.caretReveal = revealComponent.createObject(control) as CaretReveal;
             } else if (reveal.caretReveal !== null) {
+                // at once, it goes only later: two that follow one input stop each other
+                reveal.caretReveal.input = null;
                 reveal.caretReveal.destroy();
                 reveal.caretReveal = null;
             }

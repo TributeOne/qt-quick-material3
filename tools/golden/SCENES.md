@@ -1587,6 +1587,40 @@ leading, the title, an `IconButton` with `bookmark_border` and a
   reads before its scroll listener (`app_bar.dart:941-945`); the Qt scene sets
   `scrolledUnder`.
 
+## sliver_app_bar
+
+`SliverAppBar`, `.medium` and `.large` over a scroll view of 360 x 200 whose content is a block in
+`primaryContainer`; light and dark; `android`, and `ios` for `medium_collapsed` and
+`large_expanded`. `medium_expanded`, `medium_on_the_way` (scrolled by 20), `medium_collapsed` (by
+100), `large_expanded`, `large_on_the_way` (by 44), `large_collapsed` (by 100), `large_long_title`,
+`large_rtl` and `small_going` (the small bar, scrolled by 14, 360 x 120). Parts `container` (not in
+`small_going`, whose bar reaches out of the scene), `expanded_title` (the title under the toolbar, its whole line also where it is cut), `title` (the
+one in the toolbar).
+
+- Heights 112 and 152, collapsed 64 (`generated/app_bar_defaults_m3.g.dart:64-65, 85-86`).
+- The title under the toolbar: `headlineSmall` and `headlineMedium` (lines 71, 92), 16 from the
+  start, 20 and 28 from the lower edge (lines 74, 95), less where it does not fit
+  (`app_bar.dart:2469-2473`): 32 and 20 are 4 more than the 48 of the medium bar, so 16.
+- Collapsed, with content under it: `surfaceContainer`, and the title in the toolbar.
+- `small_going`: a quarter of the toolbar is gone, so its title has the opacity of
+  `Interval(0.25, 1.0, curve: Curves.fastOutSlowIn)` at 0.75 (`app_bar.dart:1013-1018`).
+
+## flexible_space_bar
+
+`FlexibleSpaceBar` in the settings of a bar 200 high that collapses to 56, over `surface`, 360 x
+240; light and dark; `android`, and `ios`, where the title is centered, for `expanded` and `half`.
+`expanded`, `half` (128 high), `rtl` (the same from right to left), `fading` (84), `pin` and `none` (the other two collapse modes at
+128), `collapsed` (56) and `stretched` (240 high, with `zoomBackground` and `fadeTitle`). Parts
+`mark` (a line at the middle of the background, a block in `tertiaryContainer`) and, in `expanded`
+and `stretched`, `background` (elsewhere it reaches out of the scene). The title is no
+part: it is drawn scaled, and a text is measured as its line without the scale; it is compared in
+the picture.
+
+- The background goes up by a quarter of the way (`flexible_space_bar.dart:224-226`) and fades out
+  over the last 56 (lines 249-258).
+- The title is 1.5 times as large when expanded (line 97), from its lower start corner, or its
+  lower middle (lines 208-216); 72 from the start and 16 from the lower edge (lines 330-335).
+
 ## bottom_app_bar
 
 `BottomAppBar` as the `bottomNavigationBar` of a `Scaffold`, over the whole

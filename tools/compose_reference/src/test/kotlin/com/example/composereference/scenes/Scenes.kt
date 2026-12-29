@@ -24,6 +24,7 @@ val scenes: List<Scene> =
         fabMenuScenes +
         floatingToolbarScenes +
         flexibleBottomAppBarScenes +
+        topAppBarScenes +
         linearWavyScenes +
         circularWavyScenes +
         reorderableListViewScenes

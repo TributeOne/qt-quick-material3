@@ -7,7 +7,7 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`, `Drawer`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ReorderableListView`, `ReorderableDragStartListener`, `ReorderableDelayedDragStartListener`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `CalendarDatePicker`, `YearPicker`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `PaginatedDataTable`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ReorderableListView`, `ReorderableDragStartListener`, `ReorderableDelayedDragStartListener`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `CalendarDatePicker`, `YearPicker`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `PaginatedDataTable`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `SliverAppBar`, `FlexibleSpaceBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -1774,6 +1774,68 @@ Column {
   `backRequested()`. The title is centered on iOS and macOS with fewer than two actions.
   `scrolledUnder`, or a `scrollTarget` Flickable that is scrolled, tints the bar. Icon
   buttons in it get the bar's icon colors unless they have their own.
+- **SliverAppBar:** an `AppBar` that belongs to a list: it gets lower, goes away and comes back
+  as the list scrolls. `variant` is the original's constructor: `SliverAppBar.Small` (the
+  default, 56 high, goes away with the list), `Medium` and `Large` (`SliverAppBar.medium` and
+  `.large`: 112 and 152 high with the title in a line of its own, collapsing to a toolbar of 64
+  that stays):
+
+  ```qml
+  Page {
+      ListView {
+          id: list
+
+          anchors.fill: parent
+          model: songs
+      }
+
+      SliverAppBar {
+          variant: SliverAppBar.Large
+          title: qsTr("Songs")
+          scrollTarget: list
+      }
+  }
+  ```
+
+  QML has no slivers. The bar takes the top margin of its `scrollTarget`, lies over the list and
+  goes into an item over it, so that scrolling moves the content by as much as it makes the bar
+  lower,
+  and a drag that begins on the bar scrolls the list. So the list is as high as the page, the bar
+  is no `header` of a page or a window, the list's `topMargin` is the bar's, and the bar has
+  neither anchors nor a place or a height from the app. A bar above the list that took its height
+  from it would move the content twice. A `RefreshIndicator` over such a list begins below the bar
+  with `edgeOffset: bar.height`.
+
+  `expandedHeight`, `collapsedHeight` and `toolbarHeight` set the heights. The window's top
+  inset is added to them while `primary`, but not to the `collapsedHeight` of `Medium` and `Large`,
+  as in the original. `pinned`: the collapsed bar stays. `floating`: it
+  comes back as soon as the user scrolls back; with `snap` it comes and goes whole, in 200 ms, and
+  a finger that has rested for more than 40 ms before its lift does not fling the list.
+  `stretch`: it gets higher while the list is pulled over its start, and `stretchTriggered()` is
+  emitted at `stretchTriggerOffset`, 100. `forceElevated`: it always looks as if content were under
+  it. For a scroller that moves the content by itself, bind `scrolling`; only `floating` and `snap`
+  read it.
+- **FlexibleSpaceBar:** what expands and collapses behind the toolbar of a `SliverAppBar`, its
+  `flexibleSpace`: a `title` that is `expandedTitleScale` (1.5) times as large while the bar is
+  expanded, and a `background` that goes up by a quarter of the way and fades out:
+
+  ```qml
+  SliverAppBar {
+      scrollTarget: list
+      pinned: true
+      stretch: true
+      expandedHeight: 200
+      flexibleSpace: FlexibleSpaceBar {
+          title: qsTr("Album")
+          background: Image { source: "cover.png"; fillMode: Image.PreserveAspectCrop }
+      }
+  }
+  ```
+
+  `collapseMode` is `FlexibleSpaceBar.Parallax`, `Pin` or `None`; `stretchModes` holds
+  `ZoomBackground` and `FadeTitle`. The bar gives it its `settings`, a `FlexibleSpaceBarSettings`
+  with the bar's extents; one that lies deeper in the flexible space is given
+  `settings: bar.settings` by the app.
 - **BottomAppBar:** the bar at the bottom of a page, for `ApplicationWindow.footer` or
   `Page.footer`, or placed by the app: 80 high (`barHeight`), in `surfaceContainer`
   (`color`), with whatever the app puts in. While `primary` the window's insets at the

@@ -5756,6 +5756,299 @@
       ]
     },
     {
+      "id": "sliver_app_bar/medium_expanded",
+      "size": [
+        360,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "sliver_app_bar/medium_on_the_way",
+      "size": [
+        360,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "sliver_app_bar/medium_collapsed",
+      "size": [
+        360,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "sliver_app_bar/large_expanded",
+      "size": [
+        360,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "sliver_app_bar/large_on_the_way",
+      "size": [
+        360,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "sliver_app_bar/large_collapsed",
+      "size": [
+        360,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "sliver_app_bar/large_long_title",
+      "size": [
+        360,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "sliver_app_bar/large_rtl",
+      "size": [
+        360,
+        200
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "sliver_app_bar/small_going",
+      "size": [
+        360,
+        120
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "flexible_space_bar/expanded",
+      "size": [
+        360,
+        240
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "flexible_space_bar/half",
+      "size": [
+        360,
+        240
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "flexible_space_bar/rtl",
+      "size": [
+        360,
+        240
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "flexible_space_bar/fading",
+      "size": [
+        360,
+        240
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "flexible_space_bar/pin",
+      "size": [
+        360,
+        240
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "flexible_space_bar/none",
+      "size": [
+        360,
+        240
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "flexible_space_bar/collapsed",
+      "size": [
+        360,
+        240
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "flexible_space_bar/stretched",
+      "size": [
+        360,
+        240
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "bottom_app_bar/buttons",
       "size": [
         360,

@@ -43,7 +43,7 @@ item of a button of 64 x 48 with paddings of 12 was 40 x 24, the line of its lab
   `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`,
   `SimpleDialogOption`, `BottomSheet`,
   `PopupMenuButton`, `SnackBar`,
-  `SnackBarMessenger` (the snack bars of the original's `ScaffoldMessenger`), `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`,
+  `SnackBarMessenger` (the snack bars of the original's `ScaffoldMessenger`), `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `SliverAppBar`, `FlexibleSpaceBar`, `BackButton`,
   `CloseButton`, `BottomAppBar`, `Tooltip`, `Wrap`, `RefreshIndicator`, `TabBarView`,
   `SearchAnchor`, `SelectableText`, `Autocomplete`, `Badge`, `CircleAvatar`,
   `CarouselView`; `MultilineTextField` is the original's `TextField`

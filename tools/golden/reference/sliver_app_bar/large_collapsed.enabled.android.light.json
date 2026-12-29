@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "scene": "sliver_app_bar/large_collapsed",
+  "state": "enabled",
+  "platform": "android",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    200
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        0,
+        360,
+        64
+      ]
+    },
+    "title": {
+      "kind": "text",
+      "rect": [
+        16,
+        18,
+        42.646,
+        28
+      ],
+      "baseline": 39.49
+    }
+  }
+}

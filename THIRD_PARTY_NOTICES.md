@@ -76,6 +76,12 @@ carry a header saying so:
   `src/material3/slider/RangeSliderTrack.qml`,
   `src/material3/slider/RangeSliderValueIndicator.qml`,
   `src/material3/slider/RangeSliderValueIndicators.qml`
+- `src/material3/appbar/AppBar.qml`, `src/material3/appbar/BackButton.qml`,
+  `src/material3/appbar/CloseButton.qml`, `src/material3/appbar/SliverAppBar.qml`,
+  `src/material3/appbar/FlexibleSpaceBar.qml`,
+  `src/material3/appbar/FlexibleSpaceBarSettings.qml`,
+  `src/material3/appbar/sliverpersistentheader.h`,
+  `src/material3/appbar/sliverpersistentheader.cpp` (the last two with the framework)
 - `src/material3/bottomappbar/BottomAppBar.qml`
 - `src/material3/navigationbar/NavigationBar.qml`,
   `src/material3/navigationbar/NavigationDestination.qml`,

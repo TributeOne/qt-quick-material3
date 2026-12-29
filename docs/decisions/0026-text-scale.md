@@ -70,7 +70,8 @@ at the scale 0 and has no maximum.
 - The controls clamp as the source does, each with `clampTextScale()` on its style, or, where
   the source clamps a subtree that holds other controls or an app's item, by setting the
   clamped `Theme.textScale` on the item that holds them (`MediaQuery.withClampedTextScaling`):
-  - `AppBar`'s title at 1.34 (`app_bar.dart:46, 1117-1124`), the place of `titleContent` too;
+  - `AppBar`'s title at 1.34 (`app_bar.dart:46, 1117-1124`), the place of `titleContent` too, and
+    the title under the toolbar of `SliverAppBar` (`app_bar.dart:2335-2336`);
   - `NavigationDestination`'s label at 1.3 (`navigation_bar.dart:33, 527-533`);
   - `MaterialBanner`'s text at 1.5, and its one action beside the text through the action
     bar's `Theme.textScale` (`banner.dart:28, 428-443`);

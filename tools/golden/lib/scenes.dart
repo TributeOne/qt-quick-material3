@@ -25,6 +25,7 @@ import 'scenes/expansion_panel.dart';
 import 'scenes/expansion_tile.dart';
 import 'scenes/filled_button.dart';
 import 'scenes/filter_chip.dart';
+import 'scenes/flexible_space_bar.dart';
 import 'scenes/floating_action_button.dart';
 import 'scenes/icon.dart';
 import 'scenes/icon_button.dart';
@@ -52,6 +53,7 @@ import 'scenes/selectable_text.dart';
 import 'scenes/shapes.dart';
 import 'scenes/simple_dialog.dart';
 import 'scenes/slider.dart';
+import 'scenes/sliver_app_bar.dart';
 import 'scenes/snack_bar.dart';
 import 'scenes/standard_bottom_sheet.dart';
 import 'scenes/stepper.dart';
@@ -118,6 +120,8 @@ final List<Scene> allScenes = <Scene>[
   ...snackBarScenes,
   ...materialBannerScenes,
   ...appBarScenes,
+  ...sliverAppBarScenes,
+  ...flexibleSpaceBarScenes,
   ...bottomAppBarScenes,
   ...drawerScenes,
   ...navigationDrawerScenes,

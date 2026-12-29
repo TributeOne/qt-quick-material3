@@ -182,6 +182,23 @@ void tst_GoneOnTheWay::goes_data()
           "function onOnChanged() { anchor.closeView() } } }" },
         { "text field whose label floats",
           "TextField { labelText: \"Name\"; text: scene.on ? \"One\" : \"\" }" },
+        // The bar lies in the list, and gives it back its margin on the way out
+        { "app bar whose list scrolls",
+          "Item { Layout.fillWidth: true; Layout.fillHeight: true\n"
+          "ListView { id: rows; anchors.fill: parent; model: 40\n"
+          "delegate: Rectangle { width: 300; height: 50 } }\n"
+          "SliverAppBar { variant: SliverAppBar.Large; title: \"Songs\"; scrollTarget: rows\n"
+          "IconButton { icon.name: \"search\"; text: \"Search\" } }\n"
+          "Connections { target: scene; function onOnChanged() { rows.contentY = 400 } } }" },
+        { "app bar that snaps",
+          "Item { Layout.fillWidth: true; Layout.fillHeight: true\n"
+          "ListView { id: rows; anchors.fill: parent; model: 40\n"
+          "delegate: Rectangle { width: 300; height: 50 } }\n"
+          "SliverAppBar { id: bar; title: \"Songs\"; scrollTarget: rows\n"
+          "floating: true; snap: true; expandedHeight: 160\n"
+          "flexibleSpace: FlexibleSpaceBar { title: \"Songs\"; background: FlexibleSpaceBar {} } }\n"
+          "Connections { target: scene; function onOnChanged() { rows.contentY = 400\n"
+          "bar.scrolling = true; rows.contentY = 340; bar.scrolling = false } } }" },
     };
     static constexpr const char *ways[] = { "delete", "delete page", "destroy", "destroy page",
                                             "loader inactive", "loader", "list", "repeater" };

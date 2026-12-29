@@ -7,7 +7,8 @@ import Material3
 
 // AppBar: a title alone, the back and close buttons, one, two and many actions,
 // text buttons as actions, a centered and a start title, and a bar over a list that is
-// scrolled under while the list is scrolled. The leading buttons are set by the page, not
+// scrolled under while the list is scrolled. SliverAppBar: the bars that follow their list,
+// medium, large, with a flexible space and floating with a snap. The leading buttons are set by the page, not
 // implied from a route; the gallery's header shows the automatic one. The platform chosen on the start page decides where the title stands and which back
 // icon is shown. The sections and their texts are the same in the counter gallery.
 Item {
@@ -255,6 +256,114 @@ Item {
                     }
                 }
             }
+
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
+                text: qsTr("Medium")
+            }
+
+            SliverPage {
+                bar.objectName: "mediumBar"
+                list.objectName: "mediumList"
+                bar.title: qsTr("Songs")
+                bar.variant: SliverAppBar.Medium
+            }
+
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
+                text: qsTr("Large")
+            }
+
+            SliverPage {
+                bar.objectName: "largeBar"
+                list.objectName: "largeList"
+                bar.title: qsTr("Songs")
+                bar.variant: SliverAppBar.Large
+            }
+
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
+                text: qsTr("Flexible space")
+            }
+
+            SliverPage {
+                bar.objectName: "flexibleSpaceBar"
+                list.objectName: "flexibleSpaceList"
+                bar.expandedHeight: 200
+                bar.flexibleSpace: space
+                bar.pinned: true
+                bar.stretch: true
+            }
+
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
+                text: qsTr("Floating and snapping")
+            }
+
+            SliverPage {
+                bar.objectName: "floatingBar"
+                list.objectName: "floatingList"
+                bar.floating: true
+                bar.snap: true
+                bar.title: qsTr("Songs")
+            }
+        }
+    }
+
+    // the flexible space of the bar of its section, which makes it its own
+    FlexibleSpaceBar {
+        id: space
+
+        title: qsTr("Album")
+
+        background: Rectangle {
+            color: root.Theme.colorScheme.tertiaryContainer
+
+            // a line at its middle, which goes up more slowly than the list
+            Rectangle {
+                anchors.centerIn: parent
+                width: parent.width
+                height: 20
+                color: root.Theme.colorScheme.tertiary
+            }
+        }
+    }
+
+    // a list under a bar that follows it, 320 high together
+    component SliverPage: Item {
+        id: page
+
+        property alias bar: pageBar
+        property alias list: pageList
+
+        Layout.fillWidth: true
+        Layout.preferredHeight: 320
+        clip: true
+
+        ListView {
+            id: pageList
+
+            anchors.fill: parent
+            bottomMargin: root.Window.contentItem ? root.Window.contentItem.SafeArea.margins.bottom : 0
+            model: 30
+            delegate: ListTile {
+                required property int index
+
+                width: ListView.view.width
+                title: qsTr("Row %1").arg(index + 1)
+                interactive: false
+            }
+        }
+
+        SliverAppBar {
+            id: pageBar
+
+            primary: false
+            scrollTarget: pageList
         }
     }
 }

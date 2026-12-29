@@ -356,17 +356,32 @@ void main() {
     testWidgets('App Bar: the list under the bar scrolls', (tester) async {
       await pumpPage(tester, 'App Bar');
       expect(find.text('Title only'), findsOneWidget);
-      expect(find.byType(AppBar), findsNWidgets(10));
+      // ten of the page, and one in each of its four SliverAppBars
+      expect(find.byType(AppBar), findsNWidgets(14));
       // the original's own tooltips beside the page's
       expect(find.byTooltip('Back'), findsNWidgets(4));
       expect(find.byTooltip('Close'), findsOneWidget);
       expect(find.byTooltip('More'), findsOneWidget);
       expect(find.byTooltip('Add to queue'), findsOneWidget);
-      expect(find.text('Row 1'), findsOneWidget);
+      // the list below the plain bar, before those of the SliverAppBars
+      final Finder rows = find.descendant(
+        of: find
+            .ancestor(
+              of: find.text('Scroll the list'),
+              matching: find.byType(Scaffold),
+            )
+            .first,
+        matching: find.byType(ListView),
+      );
+      final Finder first = find.descendant(
+        of: rows,
+        matching: find.text('Row 1'),
+      );
+      expect(first, findsOneWidget);
 
-      await tester.drag(find.text('Row 2'), const Offset(0, -200));
+      await tester.drag(rows, const Offset(0, -200));
       await tester.pumpAndSettle();
-      expect(find.text('Row 1'), findsNothing);
+      expect(first, findsNothing);
       // only the bar over the list is scrolled under
       final Finder scrolled = find.ancestor(
         of: find.text('Scroll the list'),

@@ -29,6 +29,9 @@ private slots:
     void bar();
     void ownBackButton();
     void order();
+    void sliver();
+    void flexibleSpace();
+    void barAndRows();
 
 private:
     std::unique_ptr<QQuickItem> create(const QByteArray &qml);
@@ -167,6 +170,97 @@ void tst_AppBarAccessible::order()
     bar->setProperty("titleContent", bar->property("other"));
     QCOMPARE(names(), later);
     QCOMPARE(tabs(), later);
+    QGuiApplication::styleHints()->setTabFocusBehavior(before);
+}
+
+// A large bar: expanded, its title is a text under the toolbar and there is no heading; the one
+// in the toolbar is a heading once it is seen, and the other is gone (app_bar.dart:1401-1409,
+// 1425-1427). The toolbar comes before what is behind it (app_bar.dart:1222-1246)
+void tst_AppBarAccessible::sliver()
+{
+    const auto root = create("Item { width: 360; height: 200\n"
+                             "Flickable { id: list; objectName: \"list\"; anchors.fill: parent; "
+                             "contentHeight: 2000 }\n"
+                             "SliverAppBar { objectName: \"bar\"; variant: SliverAppBar.Large; "
+                             "title: \"Songs\"; canPop: true; scrollTarget: list } }");
+    QVERIFY(root);
+    auto *bar = root->findChild<QQuickItem *>(QStringLiteral("bar"));
+    auto *list = root->findChild<QQuickItem *>(QStringLiteral("list"));
+    // the bar is a child of the list
+    if (!bar)
+        bar = list->childItems().value(1);
+    QVERIFY(bar);
+    QAccessibleInterface *seen = QAccessible::queryAccessibleInterface(bar);
+    QVERIFY(seen);
+    QCOMPARE(seen->role(), QAccessible::ToolBar);
+    QVERIFY(!findChild(seen, QAccessible::Heading));
+    QAccessibleInterface *text = findChild(seen, QAccessible::StaticText);
+    QVERIFY(text);
+    QCOMPARE(text->text(QAccessible::Name), QStringLiteral("Songs"));
+    QVERIFY(findChild(seen, QAccessible::Button));
+
+    list->setProperty("contentY", 100);
+    QTRY_VERIFY(findChild(seen, QAccessible::Heading));
+    QCOMPARE(findChild(seen, QAccessible::Heading)->text(QAccessible::Name),
+             QStringLiteral("Songs"));
+    QVERIFY(!findChild(seen, QAccessible::StaticText));
+}
+
+void tst_AppBarAccessible::flexibleSpace()
+{
+    const auto bar = create("SliverAppBar { width: 360; expandedHeight: 150; "
+                            "flexibleSpace: FlexibleSpaceBar { title: \"Album\" } }");
+    QVERIFY(bar);
+    QAccessibleInterface *seen = QAccessible::queryAccessibleInterface(bar.get());
+    QVERIFY(seen);
+    QAccessibleInterface *heading = findChild(seen, QAccessible::Heading);
+    QVERIFY(heading);
+    QCOMPARE(heading->text(QAccessible::Name), QStringLiteral("Album"));
+
+    // pulled 100 over its height its title has faded out, and is not told of
+    const auto stretched =
+        create("SliverAppBar { width: 360; expandedHeight: 150; "
+               "flexibleSpace: FlexibleSpaceBar { title: \"Album\"; "
+               "stretchModes: [FlexibleSpaceBar.FadeTitle]; "
+               "settings: FlexibleSpaceBarSettings { "
+               "minExtent: 50; maxExtent: 50; currentExtent: 50 } } }");
+    QVERIFY(stretched);
+    seen = QAccessible::queryAccessibleInterface(stretched.get());
+    QVERIFY(seen);
+    QVERIFY(!findChild(seen, QAccessible::Heading));
+}
+
+// The rows of the list come before its bar, for assistive technology and for the Tab key
+// (sliverpersistentheader.cpp, attach()), and a bar that is out of sight is not there at all
+void tst_AppBarAccessible::barAndRows()
+{
+    const Qt::TabFocusBehavior before = QGuiApplication::styleHints()->tabFocusBehavior();
+    QGuiApplication::styleHints()->setTabFocusBehavior(Qt::TabFocusAllControls);
+    // the root has a role, without which Qt tells nothing of an Item
+    // itself. An Item without a role between it and the list hides nothing
+    const auto root = create("Item { width: 360; height: 200; Accessible.role: Accessible.Pane\n"
+                             "Item { anchors.fill: parent\n"
+                             "Flickable { id: list; objectName: \"list\"; anchors.fill: parent; "
+                             "contentHeight: 2000; IconButton { text: \"Row\" } }\n"
+                             "SliverAppBar { objectName: \"bar\"; canPop: true; "
+                             "scrollTarget: list } } }");
+    QVERIFY(root);
+    auto *list = root->findChild<QQuickItem *>(QStringLiteral("list"));
+    auto *bar = root->findChild<QQuickItem *>(QStringLiteral("bar"));
+    QVERIFY(bar);
+    QAccessibleInterface *seen = QAccessible::queryAccessibleInterface(root.get());
+    QVERIFY(seen);
+    const auto names = [seen] {
+        QStringList all;
+        collect(seen, &all);
+        return all;
+    };
+    QCOMPARE(names(), QStringList({ QStringLiteral("Row"), QStringLiteral("Back") }));
+    QQuickItem *row = root->nextItemInFocusChain();
+    QCOMPARE(row->property("text").toString(), QStringLiteral("Row"));
+    QCOMPARE(row->nextItemInFocusChain(), bar->property("leadingItem").value<QQuickItem *>());
+    list->setProperty("contentY", 100);
+    QCOMPARE(names(), QStringList { QStringLiteral("Row") });
     QGuiApplication::styleHints()->setTabFocusBehavior(before);
 }
 

@@ -219,6 +219,15 @@ and plays them; the QML scene does not repeat them.
   where the thing cannot follow, an open sheet upwards, is past it on both sides before the
   thing moves, and both then follow the finger from the turn on
   (`scenes/BottomSheetScenes.kt`).
+- **A finger that rests before the lift** does so in three points far apart, 160 ms, where the
+  scene is not about that. Qt gives a point that is reported once more at the
+  same place the way of its last move over the time since the event before (Qt 6.11.3:
+  `qeventpoint.cpp`, `QMutableEventPoint::update()` and `setTimestamp()`), and `Flickable` takes
+  the mean of its last three velocities: with a point in every frame of the rest, or with a
+  single one, a list went on by 10 pixels where the original stood. That is a difference of the
+  thing itself and no matter of the scene. Where the port follows the original in it, as a
+  `SliverAppBar` with `snap` does, one more point after 160 ms is enough
+  (`scenes/TopAppBarScenes.kt`), and the scene fails when it no longer does.
 - **Where the thing goes** after the lift depends on thresholds of the place and of the
   velocity, on both sides, and they are not the same ones. A scene chooses its points so
   that the outcome is the same by every rule of both sides, and names the rules beside its

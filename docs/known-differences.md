@@ -757,7 +757,48 @@ Each is stated where the code is, with its sources; the file is named here.
 - **AppBar:** in a toolbar lower than 48 an `IconButton` keeps its height of 48 with
   `Theme.Padded` and is cut to the bar, where the original's constraints make it as high as
   the bar; what is drawn and takes taps is the same part of it. A negative `toolbarHeight` is
-  0 (`src/material3/appbar/AppBar.qml`).
+  0 (`src/material3/appbar/AppBar.qml`). With Material 3 Expressive its fill is mixed channel by
+  channel on its way, where Compose mixes in the Oklab color space.
+- **SliverAppBar:** no sliver but a bar over the top margin of one `Flickable`, so it is the first
+  thing in its list, and there is no second one before it. No `bottom`; focus in it does not bring
+  it back into view. A row that a `ListView` brings into view by the keyboard may lie under a bar
+  that stays: the list needs `preferredHighlightBegin` for it. The caret of a text field that is
+  scrolled into view stands below the bar's whole height, also where less of the bar shows: the
+  style's `Reveal` counts the list's `topMargin`. Lists that scroll sideways or upwards have no
+  such bar. For the Tab key and for assistive technology the
+  bar comes after the rows of its list, not before them: who goes on from item to item with a
+  screen reader meets the rows first and the bar's back button, title and actions after the last
+  of them. Qt takes the order of the drawing, and before the rows the bar would lie below them, or
+  with a `z` over the list's scroll bar as well. A bar that is out of sight is not met at all. A
+  bar that gets another height ends the fling of its list, where the original's goes on: Qt stops
+  a `Flickable` whose place is set. How fast a list goes on after a lift is the `Flickable`'s in
+  any case, the mean of its last three movements where the original fits a curve to the last 100
+  ms. Under a floating bar with `snap` a finger that rested for more than 40 ms before its lift
+  flings nothing, as in the original; without one the `Flickable` flings after a rest of less than
+  100 ms, mostly as far as after none. In a `ListView` with `SnapOneItem` the list then goes to the
+  closer item, where Qt by itself leans to the next one by the finger's last speed. How long it
+  rested the bar counts by the times of the input events, on purpose: the original, like the
+  style's `TabBarView`, asks the program's clock (flutter:
+  `gestures/velocity_tracker.dart:142`, 151-154, 181). A program that stood still for 60 ms before
+  the lift took a moving finger for a rested one that way, and in a capture, where a rest of
+  160 ms took the program 12 to 26 ms, a rested one for a moving one.
+  A list with `pixelAligned` may end a movement by a whole pixel against the way of the finger, and
+  a bar that snaps then goes that way: without it the step is below a pixel and is not taken for one.
+  A `ListView` whose rows are not all as high counts its content anew on the way back (`originY`).
+  A floating bar takes only the way of the finger for a way, so it comes in by as much as the finger
+  goes. The original takes such a correction for scrolling as well and can show the whole bar or hide it at once
+  (flutter: `rendering/sliver_persistent_header.dart:654-683`); here the bar would jump under the
+  finger with each new count.
+  A finger that comes down on a flung list holds a bar that would snap until it is lifted. A
+  bar with `snap` goes on the way the finger went, as the original's; Compose's goes to the closer
+  end. The original's assertions are not checked. A
+  bar that goes away fades its title and the icons of the buttons directly in `leading` and
+  `actions`, nothing that lies deeper, and does so with assistive technology on too
+  (`src/material3/appbar/SliverAppBar.qml`).
+- **FlexibleSpaceBar:** no blur in a stretch, and its title is a text, always a heading. In a bar
+  whose heights are the same it is collapsed. One that belongs to the page and outlives its bar
+  keeps the size it had in it, and so does its `background` that outlives it; one that an app
+  takes away has its own back (`src/material3/appbar/FlexibleSpaceBar.qml`).
 - **Dialog:** a fade that is turned around begins anew. While it fades,
   what its content draws outside of the surface is not seen.
   Above the keyboard and in the middle of the safe area it is drawn moved, and its `x`

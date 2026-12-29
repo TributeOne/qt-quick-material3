@@ -34,6 +34,8 @@
 #include <QtQml/QQmlEngine>
 #include <QtQuick/QQuickItem>
 
+#include <utility>
+
 namespace Gallery {
 
 namespace {
@@ -196,6 +198,26 @@ void attachCarousel(CarouselFlow *carousel, PlatformScroller *scroller)
     carousel->setMoving(false);
 }
 
+// Tells a SliverAppBar over the list when its scroller scrolls, which the Flickable does not know
+// of: only then a floating bar comes back and snaps (SliverAppBar.scrolling). The bar is in a child
+// of its list; its type is QML's, so it is found by its properties.
+void attachBars(QQuickItem *flickable, PlatformScroller *scroller)
+{
+    QList<QQuickItem *> bars;
+    const QList<QQuickItem *> children = flickable->childItems();
+    for (const QQuickItem *child : children)
+        bars += child->childItems();
+    for (QQuickItem *bar : std::as_const(bars)) {
+        if (bar->metaObject()->indexOfProperty("scrolling") < 0
+            || bar->property("scrollTarget").value<QQuickItem *>() != flickable) {
+            continue;
+        }
+        const auto tell = [bar, scroller] { bar->setProperty("scrolling", scroller->scrolling()); };
+        QObject::connect(scroller, &PlatformScroller::scrollingChanged, bar, tell);
+        tell();
+    }
+}
+
 // The scrollers for the Flickables under item, inner ones first: a scroller follows a
 // touch through an event filter, and the filters run in the order the scrollers were
 // made. A list inside a scrolled page is marked pressAtOnce for the page's scroller, which
@@ -239,6 +261,7 @@ int attachTree(QQuickItem *item)
         auto *carousel = qobject_cast<CarouselFlow *>(item->parentItem());
         if (carousel && carousel->property("orientation").toInt() == Qt::Vertical)
             attachCarousel(carousel, scroller);
+        attachBars(item, scroller);
         ++made;
     }
     return made;

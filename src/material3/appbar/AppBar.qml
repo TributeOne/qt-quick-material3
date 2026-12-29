@@ -90,7 +90,10 @@ import Material3
 // scheme's surfaceTint laid over it at the elevation 3 (ABD:14, AB:1262-1269;
 // material.dart:506-513), which is 8 % (elevation_overlay.dart:166). It changes at once:
 // the source animates no color (animateColor false, AB:255; flutter 3.47.9:
-// widgets/implicit_animations.dart:2298), and its elevation draws no shadow. The app sets
+// widgets/implicit_animations.dart:2298), and its elevation draws no shadow. With Material 3
+// Expressive the fill goes from one of the two colors to the other by the default effects
+// spring (compose material3: AppBar.kt:2688-2700); the colors stay the source's, and are mixed
+// channel by channel, where Compose goes through the Oklab color space. The app sets
 // scrolledUnder, or names a Flickable as scrollTarget: the bar is then scrolled under
 // while the Flickable's content is moved up, contentY above originY (extentBefore > 0,
 // AB:861-862).
@@ -121,9 +124,12 @@ import Material3
 // recognizer, so a drag that begins on a bar inside a scrolling list is the list's at once;
 // a scroller that asks what takes the press finds the bar here.
 //
-// Not ported: SliverAppBar and its medium and large variants, flexibleSpace, bottom,
-// toolbarOpacity, bottomOpacity, shape, elevation, scrolledUnderElevation, shadowColor,
-// surfaceTintColor, iconTheme, actionsIconTheme, titleTextStyle, toolbarTextStyle,
+// The bar that belongs to a list, gets lower with it and has the title in a line of its own is
+// SliverAppBar, which is built on this one and tells it what it needs by sliver.
+//
+// Not ported: flexibleSpace (SliverAppBar has it), bottom, toolbarOpacity, bottomOpacity,
+// shape, elevation, scrolledUnderElevation, shadowColor, surfaceTintColor, iconTheme,
+// actionsIconTheme, titleTextStyle, toolbarTextStyle,
 // leadingWidth, titleSpacing, actionsPadding, AppBarTheme, animateColor,
 // the drawer and end drawer buttons and automaticallyImplyActions,
 // notificationPredicate (scrollTarget is one Flickable, vertical, not reversed),
@@ -162,6 +168,8 @@ T.ToolBar {
     // ABD:25, 28
     property color backgroundColor: control.Theme.colorScheme.surface
     property color foregroundColor: control.Theme.colorScheme.onSurface
+    // Set by SliverAppBar only
+    property AppBarSliver sliver: null
 
     // The parts, for measuring and tests
     readonly property Item titleItem: control.titleContent ?? (control.title !== "" ? titleLabel : null)
@@ -178,8 +186,10 @@ T.ToolBar {
     function adoptActions(): void {
         for (let i = 0; i < content.adoptedActions.length; ++i) {
             const old = content.adoptedActions[i] as Item;
-            if (old.parent === actionsRow && control.actions.indexOf(old) < 0)
+            if (old.parent === actionsRow && control.actions.indexOf(old) < 0) {
                 old.parent = null;
+                content.showIcon(old as IconButton);
+            }
         }
         let inPlace = true;
         for (let i = 0; i < control.actions.length; ++i) {
@@ -204,10 +214,18 @@ T.ToolBar {
             const button = item as IconButton;
             if (button !== null && content.hasDefaultColor(button))
                 button.color = Qt.binding(() => content.actionsColor);
+            content.fadeIcon(button);
         }
         const leadingButton = control.leading as IconButton;
         if (leadingButton !== null && content.hasDefaultColor(leadingButton))
             leadingButton.color = Qt.binding(() => content.leadingColor);
+        // not leadingItem, which may still be the one before when leading changes
+        if (control.leading !== null) {
+            content.fadeIcon(leadingButton);
+        } else {
+            content.fadeIcon(content.backButton);
+            content.fadeIcon(content.closeButton);
+        }
     }
 
     implicitWidth: content.implicitWidth + leftPadding + rightPadding
@@ -225,6 +243,7 @@ T.ToolBar {
 
     onActionsChanged: control.adoptActions()
     onFullscreenDialogChanged: content.makeImplied()
+    onScrolledUnderChanged: content.moveFill()
     onLeadingChanged: {
         content.adoptedLeading = content.adopt(control.leading, content.adoptedLeading, leadingPlace);
         if (content.completed)
@@ -244,7 +263,7 @@ T.ToolBar {
         // AB:954-970, 1258-1269; material.dart:506-513
         // Nothing is laid over it at the elevation 0 (elevation_overlay.dart:164). The types are
         // named for a bar that is scrolled under only: see defaults in IconButton.qml.
-        color: control.scrolledUnder ? ElevationOverlay.applySurfaceTint(content.baseColor, control.Theme.colorScheme.surfaceTint, Elevations.level2) : content.baseColor
+        color: content.fillMoves ? content.mixed(content.restColor, content.underColor(), content.fillSpring.value) : control.scrolledUnder ? content.underColor() : content.restColor
     }
 
     // The toolbar: NavigationToolbar's box (NT:100-159), in a mirrored layout with every
@@ -284,7 +303,12 @@ T.ToolBar {
         // The fill before the tint: surfaceContainer while scrolled under unless the app
         // set a backgroundColor, which holds in both states (AB:954-970)
         readonly property bool ownBackground: !Qt.colorEqual(control.backgroundColor, control.Theme.colorScheme.surface)
-        readonly property color baseColor: control.scrolledUnder && !content.ownBackground ? control.Theme.colorScheme.surfaceContainer : control.backgroundColor
+        readonly property color restColor: control.backgroundColor
+
+        // With Material 3 Expressive the share of the fill of a bar that is scrolled under, 0 to
+        // 1; made when it first changes
+        property SpringMotion fillSpring: null
+        readonly property bool fillMoves: content.fillSpring?.running ?? false
 
         // The title (NT:130-158); titleSpacing 16 (NT:39, AB:1174-1175)
         readonly property real titleSpacing: 16
@@ -301,6 +325,7 @@ T.ToolBar {
             return Math.max(start, margin);
         }
         readonly property real titleX: control.mirrored ? content.width - content.titleWidth - content.titleStart : content.titleStart
+        readonly property real titleOpacity: control.sliver !== null ? control.sliver.contentOpacity * control.sliver.titleOpacity : 1
         readonly property real titleY: (content.height - content.titleHeight) / 2
 
         // The leading item: an IconButton in the middle of the slot, any other item over
@@ -328,6 +353,45 @@ T.ToolBar {
             return button.variant === IconButton.Standard && !button.checkable && Qt.colorEqual(button.color, button.Theme.colorScheme.onSurfaceVariant);
         }
 
+        function underColor(): color {
+            return ElevationOverlay.applySurfaceTint(content.ownBackground ? control.backgroundColor : control.Theme.colorScheme.surfaceContainer, control.Theme.colorScheme.surfaceTint, Elevations.level2);
+        }
+
+        function mixed(from: color, to: color, share: real): color {
+            const t = Math.max(0, Math.min(share, 1));
+            return Qt.rgba(from.r + (to.r - from.r) * t, from.g + (to.g - from.g) * t, from.b + (to.b - from.b) * t, from.a + (to.a - from.a) * t);
+        }
+
+        // The change of the fill (compose material3: AppBar.kt:2688-2700). The level is read here
+        // and not in a binding: a bar of Material 3 pays nothing for the other one
+        function moveFill(): void {
+            const target = control.scrolledUnder ? 1 : 0;
+            if (content.fillMoves) {
+                content.fillSpring.animateTo(target);
+                return;
+            }
+            if (!content.completed || !control.visible || !(control.sliver?.springsFill ?? true) || control.Theme.styleVariant !== Theme.Material3Expressive)
+                return;
+            if (content.fillSpring === null)
+                content.fillSpring = SpringParts.motion.createObject(control) as SpringMotion;
+            content.fillSpring.spring = Springs.spring(control.Theme.motionScheme, Springs.DefaultEffects);
+            content.fillSpring.value = 1 - target;
+            content.fillSpring.animateTo(target);
+        }
+
+        // The opacity of the source's icon theme, which reaches the icon and not its ink
+        // (AB:1027-1032; flutter 3.47.9: widgets/icon.dart:293-297)
+        function fadeIcon(button: IconButton): void {
+            if (control.sliver !== null && button !== null && button.iconItem !== null)
+                button.iconItem.opacity = Qt.binding(() => control.sliver?.contentOpacity ?? 1);
+        }
+
+        // An icon button that leaves the bar while it is faded is seen where it goes
+        function showIcon(button: IconButton): void {
+            if (control.sliver !== null && button !== null && button.iconItem !== null)
+                button.iconItem.opacity = 1;
+        }
+
         function makeImplied(): void {
             if (!content.completed || !content.impliesLeading)
                 return;
@@ -335,11 +399,14 @@ T.ToolBar {
                 content.closeButton = closeComponent.createObject(leadingPlace) as CloseButton;
             else if (!control.fullscreenDialog && content.backButton === null)
                 content.backButton = backComponent.createObject(leadingPlace) as BackButton;
+            content.fadeIcon(content.leadingItem as IconButton);
         }
 
         function adopt(item: Item, adopted: Item, place: Item): Item {
-            if (adopted !== item && adopted !== null && adopted.parent === place)
+            if (adopted !== item && adopted !== null && adopted.parent === place) {
                 adopted.parent = null;
+                content.showIcon(adopted as IconButton);
+            }
             if (item !== null)
                 item.parent = place;
             return item;
@@ -363,7 +430,7 @@ T.ToolBar {
 
         // scrollTarget: extentBefore > 0 of a list that scrolls down (AB:861-862)
         Binding {
-            control.scrolledUnder: (control.scrollTarget?.contentY ?? 0) > (control.scrollTarget?.originY ?? 0)
+            control.scrolledUnder: control.sliver !== null ? control.sliver.isScrolledUnder : (control.scrollTarget?.contentY ?? 0) > (control.scrollTarget?.originY ?? 0)
             when: control.scrollTarget !== null
         }
 
@@ -459,6 +526,7 @@ T.ToolBar {
             // painting/text_painter.dart:417)
             width: Math.min(titleLabel.implicitWidth, content.titleRoom)
             visible: control.titleContent === null && control.title !== ""
+            opacity: content.titleOpacity
             text: control.title
             textFormat: Text.PlainText
             // softWrap false and TextOverflow.ellipsis (AB:1110-1115)
@@ -476,12 +544,16 @@ T.ToolBar {
             // header: true (AB:1097-1107)
             Accessible.role: Accessible.Heading
             Accessible.name: control.title
+            // a title that has faded away is not there for assistive technology either, as below
+            // the source's AnimatedOpacity (flutter 3.47.9: rendering/proxy_box.dart, _updateOpacity)
+            Accessible.ignored: content.titleOpacity <= 0
         }
 
         Item {
             id: titlePlace
 
             anchors.fill: parent
+            opacity: content.titleOpacity
             // MediaQuery.withClampedTextScaling (AB:1117-1124): TextScaler.clamp of a linear
             // scaler, with minScaleFactor 0 (flutter 3.47.9: painting/text_scaler.dart:91-100)
             Theme.textScale: Math.min(control.Theme.textScale, 1.34)

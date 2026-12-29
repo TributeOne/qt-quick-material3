@@ -402,7 +402,8 @@ The existing parts:
   beside the fonts in `src/material3/icons/`.
 - The project is listed in `THIRD_PARTY_NOTICES.md` with its full license text, and the
   derived files are listed there. Whoever brings a file of a new origin into the repo adds
-  its section in the same change.
+  its section in the same change. A file derived from two projects is in both sections. The
+  CTest entry `notices/files` finds what is missing (`tools/notices/check_notices.py`).
 - Code of other projects that is used as it is lies in `third_party/<name>/`, with its
   license file and a note of the commit it was taken at.
 - Moving the pin to a newer version is one change: `cmake/SourcePin.cmake`, every value

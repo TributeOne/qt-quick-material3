@@ -46,11 +46,13 @@ carry a header saying so:
   `src/material3/typography/texttheme.cpp`, `src/material3/typography/typography.h`,
   `src/material3/typography/typography.cpp`
 - `src/material3/density/visualdensity.h`
+- `src/material3/density/visualdensity.cpp`
 - `src/material3/controls/Label.qml`
 - `src/material3/ink/inkripple.h`, `src/material3/ink/inkripple.cpp`,
   `src/material3/ink/inkfeatures.h`, `src/material3/ink/inkfeatures.cpp`,
   `src/material3/ink/StateLayer.qml`, `src/material3/ink/ControlInk.qml`
 - `src/material3/ink/TapDown.qml` (with the framework)
+- `src/material3/ink/HoverSensor.qml` (with the framework)
 - `src/material3/switch/switchmotion.h`, `src/material3/switch/switchmotion.cpp`,
   `src/material3/switch/switchinput.h`, `src/material3/switch/switchinput.cpp`,
   `src/material3/switch/Switch.qml`, `src/material3/switch/SwitchIndicator.qml`
@@ -59,6 +61,11 @@ carry a header saying so:
 - `src/material3/listtile/listtilelabel_p.h`, `src/material3/listtile/listtilelabel.cpp`
 - `src/material3/listtile/listtiletexts.h`, `src/material3/listtile/listtiletexts.cpp` (with the
   framework)
+- `src/material3/listtile/CheckboxListTile.qml`, `src/material3/listtile/ListTile.qml`,
+  `src/material3/listtile/ListTileBackground.qml`, `src/material3/listtile/ListTileContent.qml`,
+  `src/material3/listtile/RadioListTile.qml`, `src/material3/listtile/SwitchListTile.qml`,
+  `src/material3/listtile/listtilelayout.cpp`, `src/material3/listtile/listtilelayout.h`,
+  `src/material3/listtile/pressblocker.cpp`, `src/material3/listtile/pressblocker.h`
 - `src/material3/radio/radiolook.h`, `src/material3/radio/radiolook.cpp`,
   `src/material3/radio/RadioButton.qml`, `src/material3/radio/RadioIndicator.qml`,
   `src/material3/radio/radiochoice.h`, `src/material3/radio/radiochoice.cpp` (the last two from
@@ -108,6 +115,10 @@ carry a header saying so:
   `src/material3/buttons/expressiveiconbutton.h`, `src/material3/buttons/ButtonToggle.qml`,
   `src/material3/buttons/buttonshapemotion.h`, `src/material3/buttons/buttonshapemotion.cpp`
   (the last two with the framework)
+- `src/material3/buttons/ButtonContainer.qml`, `src/material3/buttons/ButtonContent.qml`,
+  `src/material3/buttons/ButtonGeometry.qml`, `src/material3/buttons/ButtonInk.qml`,
+  `src/material3/buttons/FilledButton.qml`, `src/material3/buttons/IconButton.qml`,
+  `src/material3/buttons/OutlinedButton.qml`, `src/material3/buttons/TextButton.qml`
 - `src/material3/badge/Badge.qml`
 - `src/material3/card/Card.qml`
 - `src/material3/carousel/CarouselView.qml`, `src/material3/carousel/CarouselItemPicture.qml`,
@@ -149,7 +160,16 @@ carry a header saying so:
 - `src/material3/dialog/SimpleDialog.qml`, `src/material3/dialog/SimpleDialogOption.qml`
 - `src/material3/dialog/simpledialogrows.h`, `src/material3/dialog/simpledialogrows.cpp` (from
   the framework)
+- `src/material3/dialog/AlertDialog.qml`, `src/material3/dialog/DialogButtonBox.qml`,
+  `src/material3/dialog/dialogorder.cpp`, `src/material3/dialog/dialogorder.h`
+- `src/material3/dialog/Dialog.qml`, `src/material3/dialog/DialogBarrier.qml`,
+  `src/material3/dialog/DialogHeader.qml`, `src/material3/dialog/dialogbuttonboxlayout.h` (with
+  the framework)
 - `src/material3/snackbar/SnackBarMessenger.qml`
+- `src/material3/snackbar/SnackBar.qml` (with Compose Material 3, see below)
+- `src/material3/snackbar/SnackBarMargin.qml`
+- `src/material3/snackbar/snackbarmotion.cpp`, `src/material3/snackbar/snackbarmotion.h` (with
+  the framework)
 - `src/material3/materialbanner/MaterialBanner.qml`
 - `src/material3/wrap/overflowrow.h`, `src/material3/wrap/overflowrow.cpp` (from the framework)
 - `src/material3/wrap/Wrap.qml`, `src/material3/wrap/wraplayout.h`,
@@ -207,6 +227,7 @@ carry a header saying so:
   `src/material3/searchbar/searchviewmotion.cpp` (with the framework),
   `src/material3/searchbar/SearchViewContent.qml`
 - `src/material3/searchbar/SearchBar.qml` (with the framework)
+- `src/material3/searchbar/SearchBarConstraints.qml`
 - `src/material3/autocomplete/Autocomplete.qml` (with the framework),
   `src/material3/autocomplete/AutocompleteOptions.qml`,
   `src/material3/autocomplete/AutocompleteOption.qml`
@@ -226,6 +247,11 @@ carry a header saying so:
   the framework)
 - `src/material3/textfield/longpressdrag.h`, `src/material3/textfield/longpressdrag.cpp` (from
   the framework)
+- `src/material3/textfield/TextField.qml`, `src/material3/textfield/TextFieldCursor.qml` (with
+  the framework)
+- `src/material3/textfield/TextFieldDecoration.qml` (with Compose Material 3, see below)
+- `src/material3/textfield/pressoutside.cpp`, `src/material3/textfield/pressoutside.h` (from the
+  framework)
 - `src/material3/tabs/tabmotion.h`, `src/material3/tabs/tabmotion.cpp`,
   `src/material3/tabs/tabstrip.h`, `src/material3/tabs/tabstrip.cpp`,
   `src/material3/tabs/TabBar.qml`, `src/material3/tabs/TabButton.qml`,
@@ -258,6 +284,10 @@ carry a header saying so:
   framework, with the Android library, see below)
 - `src/material3/bottomsheet/StandardBottomSheet.qml`,
   `src/material3/bottomsheet/BottomSheetSurface.qml`
+- `src/material3/bottomsheet/BottomSheet.qml`,
+  `src/material3/bottomsheet/bottomsheetmotion.cpp`,
+  `src/material3/bottomsheet/bottomsheetmotion.h` (with the framework and Compose Material 3,
+  see below)
 - `src/material3/draggablescrollablesheet/DraggableScrollableSheet.qml`,
   `src/material3/draggablescrollablesheet/draggablesheetextent.h`,
   `src/material3/draggablescrollablesheet/draggablesheetextent.cpp` (the
@@ -283,8 +313,37 @@ carry a header saying so:
   `LoadingIndicator._rotate`). Three of the files of `material_ui` these come from say that
   they are themselves ports, see "AndroidX graphics-shapes and Compose Material 3, through the
   Material library of Flutter" below
+- `src/material3/divider/Divider.qml`, `src/material3/divider/VerticalDivider.qml` (with the
+  framework)
+- `src/material3/itemdelegate/ItemDelegate.qml`
+- `src/material3/menu/Menu.qml`, `src/material3/menu/menumotion.cpp`,
+  `src/material3/menu/menumotion.h` (with the framework and Compose Material 3, see below)
+- `src/material3/menu/MenuEntries.qml`, `src/material3/menu/PopupMenuButton.qml`
+- `src/material3/menu/MenuItem.qml`, `src/material3/menu/MenuSeparator.qml` (with Compose
+  Material 3, see below)
+- `src/material3/outline/Outline.qml`, `src/material3/outline/outline.frag`,
+  `src/material3/outline/outlinecoverage.cpp`, `src/material3/outline/outlinecoverage.h` (with
+  the framework and Skia, see below)
+- `src/material3/progress/CircularProgressIndicator.qml`,
+  `src/material3/progress/LinearProgressIndicator.qml`,
+  `src/material3/progress/ProgressSpan.qml`
+- `src/material3/progress/progressmotion.cpp`, `src/material3/progress/progressmotion.h` (with
+  the framework)
+- `src/material3/segmentedbutton/ButtonSegment.qml`,
+  `src/material3/segmentedbutton/SegmentedButton.qml`
+- `src/material3/segmentedbutton/SegmentedButtonSegment.qml` (with Compose Material 3, see
+  below)
+- `src/material3/tooltip/AttachedTooltip.qml`, `src/material3/tooltip/TooltipWatchers.qml`,
+  `src/material3/tooltip/tooltipmotion.cpp`, `src/material3/tooltip/tooltipmotion.h` (with the
+  framework)
+- `src/material3/tooltip/Tooltip.qml` (with the framework and Compose Material 3, see below)
+- `src/material3/tooltip/tooltipcoordinator.cpp`, `src/material3/tooltip/tooltipcoordinator.h`
+  (from the framework)
 - `src/material3/checkbox/checkmarkoutline.h` (with the defaults of a stroke from the
   framework's engine)
+- `src/material3/checkbox/CheckBox.qml` (with the framework)
+- `src/material3/checkbox/CheckBoxIndicator.qml` (with the framework and Compose Material 3, see
+  below)
 
 `material_ui` is distributed under the following license. The Flutter framework is
 distributed under the same terms, with the copyright line "Copyright 2014 The Flutter

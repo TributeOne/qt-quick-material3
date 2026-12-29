@@ -147,3 +147,20 @@ else()
 endif()
 set_tests_properties(expressive/coverage expressive/coverageselftest
     PROPERTIES SKIP_REGULAR_EXPRESSION "^Skipped: ")
+
+# THIRD_PARTY_NOTICES.md lists every file whose head says that it is derived, and no file that is
+# gone (tools/notices/check_notices.py). The second entry checks the check. Both need only
+# Python 3.
+if(Python3_Interpreter_FOUND)
+    add_test(NAME notices/files
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/notices/check_notices.py")
+    add_test(NAME notices/filesselftest
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/notices/check_notices.py" --self-test)
+else()
+    add_test(NAME notices/files
+        COMMAND "${CMAKE_COMMAND}" -E echo "Skipped: no Python 3 interpreter was found")
+    add_test(NAME notices/filesselftest
+        COMMAND "${CMAKE_COMMAND}" -E echo "Skipped: no Python 3 interpreter was found")
+endif()
+set_tests_properties(notices/files notices/filesselftest
+    PROPERTIES SKIP_REGULAR_EXPRESSION "^Skipped: ")

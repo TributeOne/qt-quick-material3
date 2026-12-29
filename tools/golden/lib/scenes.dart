@@ -36,6 +36,7 @@ import 'scenes/navigation_bar.dart';
 import 'scenes/navigation_drawer.dart';
 import 'scenes/navigation_rail.dart';
 import 'scenes/outlined_button.dart';
+import 'scenes/paginated_data_table.dart';
 import 'scenes/popup_menu.dart';
 import 'scenes/progress.dart';
 import 'scenes/radio.dart';
@@ -96,6 +97,7 @@ final List<Scene> allScenes = <Scene>[
   ...circleAvatarScenes,
   ...carouselScenes,
   ...dataTableScenes,
+  ...paginatedDataTableScenes,
   ...dividerScenes,
   ...scrollbarScenes,
   ...textFieldScenes,

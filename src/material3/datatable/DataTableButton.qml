@@ -56,9 +56,10 @@ T.AbstractButton {
         control.tapLate();
     }
 
-    // The first tap of two, told after all, unless its part has gone meanwhile
+    // The first tap of two, told after all, unless its part has gone meanwhile or takes no input
+    // any more
     function tapLate(): void {
-        if (control.part.table)
+        if (control.part.table && control.part.enabled)
             control.part.tap();
     }
 

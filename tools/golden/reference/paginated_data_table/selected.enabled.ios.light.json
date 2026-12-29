@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "scene": "paginated_data_table/selected",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    480,
+    328
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        4,
+        4,
+        472,
+        320
+      ]
+    },
+    "title": {
+      "kind": "text",
+      "rect": [
+        28,
+        24,
+        378,
+        24
+      ],
+      "baseline": 41.469
+    },
+    "action": {
+      "kind": "icon",
+      "rect": [
+        426,
+        24,
+        24,
+        24
+      ]
+    },
+    "heading_0": {
+      "kind": "text",
+      "rect": [
+        70,
+        86,
+        37.608,
+        20
+      ],
+      "baseline": 100.795
+    },
+    "heading_1": {
+      "kind": "text",
+      "rect": [
+        414.169,
+        86,
+        37.831,
+        20
+      ],
+      "baseline": 100.795
+    },
+    "cell_0_0": {
+      "kind": "text",
+      "rect": [
+        70,
+        138,
+        36.961,
+        20
+      ],
+      "baseline": 152.795
+    },
+    "cell_0_1": {
+      "kind": "text",
+      "rect": [
+        435.777,
+        138,
+        16.223,
+        20
+      ],
+      "baseline": 152.795
+    },
+    "cell_1_0": {
+      "kind": "text",
+      "rect": [
+        70,
+        186,
+        29.321,
+        20
+      ],
+      "baseline": 200.795
+    },
+    "cell_1_1": {
+      "kind": "text",
+      "rect": [
+        435.777,
+        186,
+        16.223,
+        20
+      ],
+      "baseline": 200.795
+    },
+    "cell_2_0": {
+      "kind": "text",
+      "rect": [
+        70,
+        234,
+        50.558,
+        20
+      ],
+      "baseline": 248.795
+    },
+    "cell_2_1": {
+      "kind": "text",
+      "rect": [
+        435.777,
+        234,
+        16.223,
+        20
+      ],
+      "baseline": 248.795
+    },
+    "info": {
+      "kind": "text",
+      "rect": [
+        261.759,
+        288,
+        48.241,
+        16
+      ],
+      "baseline": 300.082
+    },
+    "previous": {
+      "kind": "icon",
+      "rect": [
+        354,
+        284,
+        24,
+        24
+      ]
+    },
+    "next": {
+      "kind": "icon",
+      "rect": [
+        426,
+        284,
+        24,
+        24
+      ]
+    }
+  }
+}

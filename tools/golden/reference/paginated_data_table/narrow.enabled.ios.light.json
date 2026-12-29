@@ -1,0 +1,155 @@
+{
+  "schema": 1,
+  "scene": "paginated_data_table/narrow",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    200,
+    328
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        4,
+        4,
+        192,
+        320
+      ]
+    },
+    "title": {
+      "kind": "text",
+      "rect": [
+        28,
+        22,
+        98,
+        28
+      ],
+      "baseline": 43.49
+    },
+    "action": {
+      "kind": "icon",
+      "rect": [
+        146,
+        24,
+        24,
+        24
+      ]
+    },
+    "heading_0": {
+      "kind": "text",
+      "rect": [
+        28,
+        86,
+        37.608,
+        20
+      ],
+      "baseline": 100.795
+    },
+    "heading_1": {
+      "kind": "text",
+      "rect": [
+        134.558,
+        86,
+        37.831,
+        20
+      ],
+      "baseline": 100.795
+    },
+    "cell_0_0": {
+      "kind": "text",
+      "rect": [
+        28,
+        138,
+        36.961,
+        20
+      ],
+      "baseline": 152.795
+    },
+    "cell_0_1": {
+      "kind": "text",
+      "rect": [
+        156.166,
+        138,
+        16.223,
+        20
+      ],
+      "baseline": 152.795
+    },
+    "cell_1_0": {
+      "kind": "text",
+      "rect": [
+        28,
+        186,
+        29.321,
+        20
+      ],
+      "baseline": 200.795
+    },
+    "cell_1_1": {
+      "kind": "text",
+      "rect": [
+        156.166,
+        186,
+        16.223,
+        20
+      ],
+      "baseline": 200.795
+    },
+    "cell_2_0": {
+      "kind": "text",
+      "rect": [
+        28,
+        234,
+        50.558,
+        20
+      ],
+      "baseline": 248.795
+    },
+    "cell_2_1": {
+      "kind": "text",
+      "rect": [
+        156.166,
+        234,
+        16.223,
+        20
+      ],
+      "baseline": 248.795
+    },
+    "previous": {
+      "kind": "icon",
+      "rect": [
+        26,
+        284,
+        24,
+        24
+      ]
+    },
+    "next": {
+      "kind": "icon",
+      "rect": [
+        98,
+        284,
+        24,
+        24
+      ]
+    },
+    "last": {
+      "kind": "icon",
+      "rect": [
+        146,
+        284,
+        24,
+        24
+      ]
+    }
+  }
+}

@@ -156,6 +156,40 @@ void main() {
       expect(tester.getSize(find.byType(DataTable).last).width, 288);
     });
 
+    testWidgets('Paginated Data Table: pages, a selection, rows that come', (
+      tester,
+    ) async {
+      await pumpPage(tester, 'Paginated Data Table');
+      final Finder table = find.byType(PaginatedDataTable).first;
+      final Finder slow = find.byType(PaginatedDataTable).last;
+      Future<void> next(Finder of) => tester.tap(
+        find.descendant(of: of, matching: find.byIcon(Icons.chevron_right)),
+      );
+      expect(find.text('1–5 of 53'), findsOneWidget);
+      await tester.tap(find.text('Alpha 1'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 item selected'), findsOneWidget);
+      await next(table);
+      await tester.pumpAndSettle();
+      expect(find.text('6–10 of 53'), findsOneWidget);
+      expect(find.text('1 item selected'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.clear_all));
+      await tester.pumpAndSettle();
+      expect(find.text('Items'), findsOneWidget);
+
+      await next(slow);
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('Row 6'), findsOneWidget);
+
+      // narrower than the footer: it scrolls
+      await tester.binding.setSurfaceSize(const Size(320, 1600));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(table).width, 296);
+    });
+
     testWidgets('Density: the values of the theme', (tester) async {
       await pumpPage(tester, 'Density');
       expect(find.text('visualDensity'), findsOneWidget);

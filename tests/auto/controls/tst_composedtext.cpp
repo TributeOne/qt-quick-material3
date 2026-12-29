@@ -212,6 +212,8 @@ void tst_ComposedText::isThereWhenClicked_data()
             << QByteArray("DataTable { width: 320; DataColumn { label: \"Label\" }"
                           " DataRow { selectable: true; DataCell { text: \"Text\" } } }")
             << false;
+    QTest::newRow("RowsPerPageButton, in a PaginatedDataTable")
+            << QByteArray("RowsPerPageButton { value: 5; options: [5, 10] }") << false;
 }
 
 void tst_ComposedText::isThereWhenClicked()

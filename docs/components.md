@@ -7,7 +7,7 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`, `Drawer`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `PaginatedDataTable`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -1034,6 +1034,42 @@ Column {
       }
   }
   ```
+- **PaginatedDataTable:** a `DataTable` in a `Card` that shows a few rows of many. Its children are
+  the columns; `delegate` is a `DataRow` with a `required property int index`, the place of the row
+  in all `rowCount` rows. `rowsPerPage` is 10, `firstRowIndex` the first row shown,
+  `pageTo(rowIndex)` goes to a page and `pageChanged(firstRowIndex)` tells of a new one. With
+  `rowsPerPageSelectable` the footer offers `availableRowsPerPage` and tells a choice with
+  `rowsPerPageSelected(rowsPerPage)`; the present number has to be among them;
+  `showFirstLastButtons` adds two buttons. `header`, or an item as `headerContent`, and `actions`
+  stand above; with a `selectedRowCount` above 0 the header says that. `rowAvailable`, a function
+  of the index, says which rows are there: the first one that is not shows a progress indicator,
+  and `refresh()` asks again; it also has the rows of the page read their data again, after a model
+  was sorted say, and they stay the same items. After a change of `rowCount`, `rowsPerPage` or
+  `firstRowIndex` the rows are there with the next frame. `rowCountApproximate` is for a count that
+  is not sure, and `showEmptyRows: false` leaves the lines of a last page that is not full out.
+  Only the rows of the page exist, so what is selected is in the app's data.
+
+  ```qml
+  PaginatedDataTable {
+      width: parent.width
+      header: qsTr("Items")
+      rowCount: items.count
+
+      delegate: DataRow {
+          id: row
+
+          required property int index
+          readonly property var item: items.get(row.index)
+
+          DataCell { text: row.item.name }
+          DataCell { text: row.item.count }
+      }
+
+      DataColumn { label: qsTr("Name") }
+      DataColumn { label: qsTr("Count"); numeric: true }
+  }
+  ```
+
 - **Wrap:** its children side by side, and in a further line where the width is used up, with
   `spacing` between two of a line and `runSpacing` between the lines, both 0. Qt's `Flow` has one
   spacing for both. Right to left with `LayoutMirroring`. A model that only moves rows of a
@@ -1826,6 +1862,8 @@ Column {
   selected (that there are options, or none any more, is announced), the
   parts of a `DataTable` a table with column headers, rows and cells, where a heading that sorts can
   be pressed and a row that reacts has a button named by its cells, the
+  choice of the rows per page of a `PaginatedDataTable` a button with a menu, named by the number,
+  with "Rows per page:" as description, the
   header of an `ExpansionTile` a button whose description says "Expanded" or "Collapsed", the
   arrow of an `ExpansionPanel` a button "Expand" or "Collapse", or with `canTapOnHeader` its
   header one button named after the header item, or the texts in it, with that text as

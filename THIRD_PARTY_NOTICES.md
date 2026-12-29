@@ -131,7 +131,12 @@ carry a header saying so:
   `src/material3/datatable/datarowframe.h`, `src/material3/datatable/datarowframe.cpp`,
   `src/material3/datatable/datacellframe.h`, `src/material3/datatable/datacellframe.cpp`,
   `src/material3/datatable/tablelabel.h`, `src/material3/datatable/tablelabel.cpp`,
-  `src/material3/datatable/statecolors.h` (datacolumnframe.cpp with the framework)
+  `src/material3/datatable/statecolors.h`, `src/material3/datatable/PaginatedDataTable.qml`,
+  `src/material3/datatable/PaginatedTableHeader.qml`,
+  `src/material3/datatable/PaginatedTableFooter.qml`,
+  `src/material3/datatable/RowsPerPageButton.qml`,
+  `src/material3/datatable/datatablepages.h`, `src/material3/datatable/datatablepages.cpp`
+  (datacolumnframe.cpp with the framework)
 - `src/material3/datatable/tablecolumnwidth.h`, `src/material3/datatable/tablecolumnwidth.cpp`,
   `src/material3/datatable/tableborder.h`, `src/material3/datatable/TableBorderLines.qml` (from
   the framework)

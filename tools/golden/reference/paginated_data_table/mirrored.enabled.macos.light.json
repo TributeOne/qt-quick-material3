@@ -1,0 +1,203 @@
+{
+  "schema": 1,
+  "scene": "paginated_data_table/mirrored",
+  "state": "enabled",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    600,
+    328
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        4,
+        4,
+        592,
+        320
+      ]
+    },
+    "title": {
+      "kind": "text",
+      "rect": [
+        66,
+        22,
+        506,
+        28
+      ],
+      "baseline": 43.49
+    },
+    "action": {
+      "kind": "icon",
+      "rect": [
+        26,
+        24,
+        24,
+        24
+      ]
+    },
+    "heading_0": {
+      "kind": "text",
+      "rect": [
+        534.392,
+        86,
+        37.608,
+        20
+      ],
+      "baseline": 100.795
+    },
+    "heading_1": {
+      "kind": "text",
+      "rect": [
+        28,
+        86,
+        37.831,
+        20
+      ],
+      "baseline": 100.795
+    },
+    "cell_0_0": {
+      "kind": "text",
+      "rect": [
+        538.566,
+        138,
+        33.434,
+        20
+      ],
+      "baseline": 152.795
+    },
+    "cell_0_1": {
+      "kind": "text",
+      "rect": [
+        49.608,
+        138,
+        16.223,
+        20
+      ],
+      "baseline": 152.795
+    },
+    "cell_1_0": {
+      "kind": "text",
+      "rect": [
+        524.716,
+        186,
+        47.284,
+        20
+      ],
+      "baseline": 200.795
+    },
+    "cell_1_1": {
+      "kind": "text",
+      "rect": [
+        49.608,
+        186,
+        16.223,
+        20
+      ],
+      "baseline": 200.795
+    },
+    "cell_2_0": {
+      "kind": "text",
+      "rect": [
+        543.157,
+        234,
+        28.843,
+        20
+      ],
+      "baseline": 248.795
+    },
+    "cell_2_1": {
+      "kind": "text",
+      "rect": [
+        49.608,
+        234,
+        16.223,
+        20
+      ],
+      "baseline": 248.795
+    },
+    "per_page": {
+      "kind": "text",
+      "rect": [
+        378.241,
+        288,
+        87.385,
+        16
+      ],
+      "baseline": 300.082
+    },
+    "value": {
+      "kind": "text",
+      "rect": [
+        338.241,
+        288,
+        7.138,
+        16
+      ],
+      "baseline": 300.082
+    },
+    "drop": {
+      "kind": "icon",
+      "rect": [
+        314.241,
+        284,
+        24,
+        24
+      ]
+    },
+    "info": {
+      "kind": "text",
+      "rect": [
+        234,
+        288,
+        48.241,
+        16
+      ],
+      "baseline": 300.082
+    },
+    "first": {
+      "kind": "icon",
+      "rect": [
+        170,
+        284,
+        24,
+        24
+      ]
+    },
+    "previous": {
+      "kind": "icon",
+      "rect": [
+        130,
+        284,
+        24,
+        24
+      ]
+    },
+    "next": {
+      "kind": "icon",
+      "rect": [
+        66,
+        284,
+        24,
+        24
+      ]
+    },
+    "last": {
+      "kind": "icon",
+      "rect": [
+        26,
+        284,
+        24,
+        24
+      ]
+    }
+  }
+}

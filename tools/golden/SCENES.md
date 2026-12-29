@@ -1036,6 +1036,23 @@ Parts: `container` (the table), `heading_<column>` and `cell_<row>_<column>` (th
 - A row's hover and focus are below its own color and without a fade
   (`data_table.dart:871-877`).
 
+## paginated_data_table
+
+`PaginatedDataTable` of eight rows, three on a page, as wide as the scene, on `ios` and `macos`.
+`plain` (the second page with a header, an action, the choice of the rows per page and all four
+buttons; light and dark), `mirrored` (the same from right to left; light), `selected` (two rows
+selected, one of them on the page; light and dark), `last_page` (two rows without the empty one;
+light), `empty_row` (the same with it and without a header; light), `narrow` (narrower than the
+table and the footer, which both scroll; light).
+
+Parts: `container` (the surface of the card), `title`, `action`, `heading_<column>`,
+`cell_<row>_<column>`, `per_page`, `value`, `drop`, `info`, `first`, `previous`, `next`, `last`.
+
+- The header over a selection has a color that is no role of the scheme (`theme_data.dart:582`), and
+  its corners reach out of the card's.
+- The icons of the header and the footer are drawn at 54 % (`paginated_data_table.dart:658, 716`),
+  the arrow beside the number of rows is not.
+
 ## divider
 
 `horizontal` (light and dark), `indented` (indent 16, end indent 24),

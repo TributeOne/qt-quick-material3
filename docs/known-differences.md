@@ -103,6 +103,12 @@ Each is stated where the code is, with its sources; the file is named here.
   dialog and its `title` as name, and `Accessible.name` or `Accessible.description` set on
   the dialog have no effect there. The content is a text element of its own, read after
   the title and before the buttons, not the dialog's description as in the source.
+- **A press that moves** is a click as long as it ends on the button, however far the pointer went:
+  the style's buttons take this from Qt's templates. In the original a move of more than 18 ends
+  the tap, with a mouse too (flutter 3.47.9: `gestures/constants.dart:65`,
+  `gestures/recognizer.dart:718-737`). Measured with the plain `T.Button` and `T.ItemDelegate` of
+  Qt 6.11.3, 300 wide, pressed and moved sideways by 10, 19, 80 and 200, with a mouse and with a
+  finger: a click each time. The original is read, not measured.
 - **A checkable `IconButton`** is a button that is selected while it is checked, as in the
   source. Qt also reports it as checkable, so iOS reads its state as checked or unchecked
   besides the trait "selected", and macOS gives the button the value 1 or 0. That is the
@@ -361,6 +367,21 @@ Each is stated where the code is, with its sources; the file is named here.
   not told with the cells below it. One color holds for all lines of `border`. There is no table
   theme, and headings do not fade when their text style changes
   (`src/material3/datatable/DataTable.qml`).
+- **PaginatedDataTable:** the numbers of rows are offered by a `Menu` that opens over the button,
+  where the original has the menu of its `DropdownButton`, which is not ported
+  (docs/decisions/0035). In a layout from right to left "1–5 of 8" stays in the order of an English
+  text, where the original turns it. An item of the app in the header has its own font and color. A
+  choice changes `rowsPerPage` by itself, where in the original the app does it. A row that goes
+  with its page, and a button of the footer that is disabled on the last page, leave the focus to
+  nobody. The empty rows of a last page are not told to assistive technology, where the original
+  tells a disabled check box for each in a table that has them. In a card without a width that is
+  as wide as its header or its footer the table is as wide too. A sent upright wheel event with
+  Shift does not move the table sideways, where the original turns the axis itself (flutter 3.47.9:
+  `widgets/scrollable.dart:932-950`, `widgets/scroll_configuration.dart:154`; read, not measured).
+  A real mouse was not tried on any system. Not ported: `DataTableTheme`, `controller`, `primary`,
+  `dragStartBehavior`, `sortIconBuilder`, the deprecated `dataRowHeight`, and the page of a table
+  that was closed, which is not kept: an app keeps `firstRowIndex`
+  (`src/material3/datatable/PaginatedDataTable.qml`).
 - **RadioButton:** what is said of `CheckBox` about the hover. In a group whose chosen button
   is disabled the Tab key stops at the first one that is not; the original seems to leave such
   a group out (read, not tried). Qt gives a tap on the chosen button a `clicked()`, where the
@@ -921,6 +942,8 @@ Each is stated where the code is, with its sources; the file is named here.
   button of a chip, "Dismiss" of the
   bottom sheet's drag handle, "Expanded", "Collapsed", "double tap to collapse" and "double tap
   to expand" of `ExpansionTile`, "Expand" and "Collapse" of `ExpansionPanel`, "Continue" and "Cancel" of `Stepper`,
+  "Rows per page:", "1–5 of 8", "of about", "1 item selected", "2 items selected" and the tooltips
+  "First page", "Previous page", "Next page" and "Last page" of `PaginatedDataTable`,
   "Search results found" and "No results found", which `Autocomplete` announces (docs/decisions/0018). The source's "Popup menu", the
   "Dismiss" of the dialog's and the menu's barrier and the snack bar's "Close" are not
   added yet. An app sets `Accessible.name` or `text` where it needs them; the snack bar's

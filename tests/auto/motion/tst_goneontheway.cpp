@@ -101,6 +101,62 @@ void tst_GoneOnTheWay::goes_data()
           "NavigationDestination { text: \"One\"; icon.name: \"add\" }\n"
           "NavigationDestination { text: \"Two\"; icon.name: \"close\" } }" },
         { "switch", "Switch { checked: scene.on }" },
+        { "expansion panel",
+          "ExpansionPanelList { Layout.fillWidth: true\n"
+          "ExpansionPanel { expanded: scene.on; header: Text { text: \"One\" }\n"
+          "body: Item { implicitHeight: 100 } }\n"
+          "ExpansionPanel { expanded: !scene.on; header: Text { text: \"Two\" }\n"
+          "body: Item { implicitHeight: 60 } } }" },
+        { "radio expansion panels, tapped",
+          "ExpansionPanelList { id: panels; Layout.fillWidth: true; radio: true\n"
+          "Connections { target: scene; function onOnChanged() { "
+          "first.expandIconItem.clicked() } }\n"
+          "ExpansionPanel { id: first; value: 1; header: Text { text: \"One\" }\n"
+          "body: Item { implicitHeight: 100 } }\n"
+          "ExpansionPanel { value: 2; header: Text { text: \"Two\" }\n"
+          "body: Item { implicitHeight: 60 } } }" },
+        { "stepper",
+          "Stepper { Layout.fillWidth: true; currentStep: scene.on ? 1 : 0\n"
+          "Step { title: \"One\"; content: Item { implicitHeight: 60 } }\n"
+          "Step { title: \"Two\"; content: Item { implicitHeight: 90 } } }" },
+        { "horizontal stepper",
+          "Stepper { type: Stepper.Horizontal; Layout.fillWidth: true; Layout.fillHeight: true\n"
+          "currentStep: scene.on ? 1 : 0\n"
+          "Step { title: \"One\"; content: Item { implicitHeight: 60 } }\n"
+          "Step { title: \"Two\"; state: scene.on ? Step.Error : Step.Indexed\n"
+          "content: Item { implicitHeight: 90 } } }" },
+        { "data table that is sorted",
+          "DataTable { sortColumnIndex: scene.on ? 1 : 0; sortAscending: !scene.on\n"
+          "DataColumn { label: \"A\"; sortable: true } DataColumn { label: \"B\"; sortable: true }\n"
+          "DataRow { selectable: true; selected: scene.on\n"
+          "DataCell { text: \"1\" } DataCell { text: \"2\" } } }" },
+        { "paginated data table",
+          "PaginatedDataTable { Layout.fillWidth: true; rowCount: 8; rowsPerPage: 3\n"
+          "firstRowIndex: scene.on ? 3 : 0; selectedRowCount: scene.on ? 1 : 0; header: \"Items\"\n"
+          "availableRowsPerPage: [3, 6]\n"
+          "delegate: DataRow { required property int index; DataCell { text: \"Row \" + index } }\n"
+          "DataColumn { label: \"A\" } }" },
+        { "paginated data table, a row waits",
+          "PaginatedDataTable { Layout.fillWidth: true; rowCount: 8; rowsPerPage: 3\n"
+          "firstRowIndex: scene.on ? 3 : 0; rowAvailable: index => index < 3\n"
+          "availableRowsPerPage: [3, 6]\n"
+          "delegate: DataRow { required property int index; DataCell { text: \"Row \" + index } }\n"
+          "DataColumn { label: \"A\" } }" },
+        { "autocomplete that opens",
+          "Autocomplete { id: auto; Layout.fillWidth: true\n"
+          "optionsBuilder: text => text === \"\" ? [] : [\"One\", \"Two\"]\n"
+          "Connections { target: scene; function onOnChanged() {\n"
+          "auto.fieldItem.forceActiveFocus(); auto.fieldItem.text = \"o\" } } }" },
+        { "calendar that turns",
+          "CalendarDatePicker { id: dates; Layout.fillWidth: true\n"
+          "firstDate: new Date(2016, 0, 1); lastDate: new Date(2017, 11, 31)\n"
+          "initialDate: new Date(2016, 5, 15)\n"
+          "Connections { target: scene; function onOnChanged() { dates.nextButton.clicked() } } }" },
+        { "calendar that shows the years",
+          "CalendarDatePicker { id: dates; Layout.fillWidth: true\n"
+          "firstDate: new Date(2016, 0, 1); lastDate: new Date(2017, 11, 31)\n"
+          "initialDate: new Date(2016, 5, 15)\n"
+          "Connections { target: scene; function onOnChanged() { dates.modeButton.clicked() } } }" },
         { "search bar whose hint comes",
           "SearchBar { placeholderText: \"Search\"; text: scene.on ? \"\" : \"One\" }" },
         { "search view that opens",

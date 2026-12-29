@@ -779,6 +779,57 @@ TestCase {
         compare(stage.list.contentY, 100);
     }
 
+    // Of two bars the one that came last holds the list: what the earlier one changes meanwhile
+    // changes nothing there, also not once that has gone. When the later one goes instead, the
+    // earlier one counts as it is by now
+    function test_earlierBarChanges_data(): list<var> {
+        const rows = [];
+        for (const laterFirst of [true, false]) {
+            const goes = laterFirst ? ", the later one goes" : ", the earlier one goes";
+            rows.push({
+                tag: "expandedHeight" + goes,
+                name: "expandedHeight",
+                value: 252,
+                laterFirst: laterFirst,
+                margin: laterFirst ? 252 : 112
+            }, {
+                tag: "collapsedHeight" + goes,
+                name: "collapsedHeight",
+                value: 180,
+                laterFirst: laterFirst,
+                margin: laterFirst ? 180 : 112
+            }, {
+                tag: "pinned" + goes,
+                name: "pinned",
+                value: false,
+                laterFirst: laterFirst,
+                margin: laterFirst ? 152 : 112
+            });
+        }
+        return rows;
+    }
+
+    function test_earlierBarChanges(data: var) {
+        failOnWarning(/the topMargin of the scrollTarget/);
+        const stage = createStage({
+            variant: SliverAppBar.Large
+        });
+        scrollTo(stage, 1000);
+        const next = createTemporaryObject(loneComponent, stage, {
+            variant: SliverAppBar.Medium
+        }) as SliverAppBar;
+        next.scrollTarget = stage.list;
+        stage.bar[data.name] = data.value;
+        compare(stage.list.topMargin, 112);
+        compare(offsetOf(stage), 1000);
+        (data.laterFirst ? next : stage.bar).scrollTarget = null;
+        compare(stage.list.topMargin, data.margin);
+        compare(offsetOf(stage), 1000);
+        (data.laterFirst ? stage.bar : next).scrollTarget = null;
+        compare(stage.list.topMargin, 0);
+        compare(stage.list.contentY, 1000);
+    }
+
     // A bar that the app has put elsewhere stays there when it leaves its list
     function test_takenElsewhere() {
         const stage = createStage();

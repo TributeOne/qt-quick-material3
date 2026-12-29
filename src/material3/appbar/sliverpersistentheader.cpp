@@ -200,6 +200,16 @@ void SliverPersistentHeader::detach()
     m_laidOut = false;
 }
 
+bool SliverPersistentHeader::holdsTheList() const
+{
+    // one that is about to leave is still among the bars, and no longer attached
+    const auto last = std::find_if(attachedBars().crbegin(), attachedBars().crend(),
+                                   [this](const auto *bar) {
+        return bar->m_attached && bar->m_target == m_target;
+    });
+    return m_target && last != attachedBars().crend() && *last == this;
+}
+
 double SliverPersistentHeader::rawOffset() const
 {
     return m_target ? m_target->property("contentY").toReal() - Reveal::ends(m_target).first : 0.0;
@@ -523,7 +533,7 @@ void SliverPersistentHeader::setMaxExtent(qreal extent)
     if (m_maxExtent == extent)
         return;
     m_maxExtent = extent;
-    if (m_attached)
+    if (holdsTheList())
         placeMargin();
     emit maxExtentChanged();
     layout();

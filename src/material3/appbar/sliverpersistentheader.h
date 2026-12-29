@@ -195,6 +195,8 @@ private:
 
     void attach();
     void detach();
+    // Whether this is the bar that came to the list last: its margin is the list's
+    bool holdsTheList() const;
     void placeMargin();
     // How far the content is from the place where the whole margin shows
     double rawOffset() const;

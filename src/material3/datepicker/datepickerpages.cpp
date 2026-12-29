@@ -894,10 +894,13 @@ void DatePickerPages::keyPressEvent(QKeyEvent *event)
     // Also where there is no such day: the key is not for what is around the days
     event->accept();
     const int shown = m_dates->shownMonth();
-    // from outside of a month in which no day can be chosen
+    // From outside of a month in which no day can be chosen, and not from further out than beside
+    // the range, which may begin or end in that month. The source has no way out of it: no day has
+    // the focus then, and it asserts one (C:803-826, 867-879, 903).
     const int from = m_tabDay ? m_tabDay
-            : days > 0        ? CalendarDates::firstDayOf(shown) - 1
-                              : CalendarDates::firstDayOf(shown + 1);
+            : days > 0
+            ? std::max(CalendarDates::firstDayOf(shown), m_dates->firstDay()) - 1
+            : std::min(CalendarDates::firstDayOf(shown + 1), m_dates->lastDay() + 1);
     {
         const QScopedValueRollback<bool> keying(m_keying, true);
         if (!m_dates->goBy(days, from))

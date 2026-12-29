@@ -89,6 +89,12 @@ Each is stated where the code is, with its sources; the file is named here.
   ripple until it has faded (`src/material3/ink/inkfeatures.h`).
 - **A disabled `StateLayer` is empty at once**, where the source lets a running ripple
   fade. Shapes other than rounded rectangles are not supported (`StateLayer.qml`).
+- **Less motion:** no component asks whether the system is set to reduce motion, and all
+  of them move as always. The source follows the platform's request to disable
+  animations: one with a duration runs in 5 % of its time, mostly a single frame, and
+  `fling()` starts 200 times as fast (flutter: `animation/animation_controller.dart:651,
+  785`), while one that repeats and one that follows a simulation of its own go on as
+  they are (`:739-741, 821-829`).
 - **The shadow** is the one of the renderer the reference images are made with: Skia's
   shadow for a directional light, an ambient and a spot layer. The source's other
   renderer, Impeller, which draws on devices, uses another model and differs slightly
@@ -377,6 +383,10 @@ Each is stated where the code is, with its sources; the file is named here.
   that follows does not go on from there: the pages jump back to where the finger came down, as a
   `Flickable` counts a drag from its press (Qt 6.11.3: `qquickflickable.cpp:1192, 1331`), or do not
   follow the finger; the original goes on from where they are (`widgets/scrollable.dart:869-880`).
+  What is announced comes in front of the signal, where the original calls the app first
+  (`calendar_date_picker.dart:393-412`, `:777-796`): an app that closes a dialog or leaves a page
+  when it hears of the date or the month may have done away with the picker by then. Both come in
+  one call in the original, so that nothing is lost there either.
 - **DataTable:** a row is one stop of the keyboard, where in the original each of its cells is one.
   When the row with the focus goes, nobody has the focus, where the original gives it back to what
   had it before. An item of the app in a cell has its own font and color and not those of the

@@ -981,6 +981,81 @@ TestCase {
         verify(day(picker, 2016, 3, 1).visualFocus);
     }
 
+    // The range begins or ends in such a month: the keys get out of it, on the side where there are
+    // days
+    function test_monthWithoutDaysAtAnEnd_data(): var {
+        const rows = [];
+        for (const mirrored of [false, true]) {
+            const on = mirrored ? Qt.Key_Left : Qt.Key_Right;
+            const back = mirrored ? Qt.Key_Right : Qt.Key_Left;
+            const how = mirrored ? ", mirrored" : "";
+            rows.push({
+                tag: "first month, a day on" + how,
+                mirrored: mirrored,
+                atFirst: true,
+                key: on,
+                to: new Date(2016, 3, 1)
+            }, {
+                tag: "first month, a week on" + how,
+                mirrored: mirrored,
+                atFirst: true,
+                key: Qt.Key_Down,
+                to: new Date(2016, 3, 4)
+            }, {
+                tag: "first month, a day back" + how,
+                mirrored: mirrored,
+                atFirst: true,
+                key: back,
+                to: null
+            }, {
+                tag: "last month, a day back" + how,
+                mirrored: mirrored,
+                atFirst: false,
+                key: back,
+                to: new Date(2016, 1, 29)
+            }, {
+                tag: "last month, a week back" + how,
+                mirrored: mirrored,
+                atFirst: false,
+                key: Qt.Key_Up,
+                to: new Date(2016, 1, 29)
+            }, {
+                tag: "last month, a day on" + how,
+                mirrored: mirrored,
+                atFirst: false,
+                key: on,
+                to: null
+            });
+        }
+        return rows;
+    }
+
+    function test_monthWithoutDaysAtAnEnd(data: var): void {
+        const scope = chosenByKeys();
+        const picker = scope.picker;
+        picker.LayoutMirroring.enabled = data.mirrored;
+        picker.LayoutMirroring.childrenInherit = true;
+        if (data.atFirst)
+            picker.firstDate = new Date(2016, 2, 15);
+        else
+            picker.lastDate = new Date(2016, 2, 20);
+        picker.selectableDayPredicate = date => date.getMonth() !== 2;
+        begin(picker, data.atFirst ? new Date(2016, 3, 10) : new Date(2016, 1, 10));
+        day(picker, 2016, data.atFirst ? 4 : 2, 10).forceActiveFocus(Qt.TabFocusReason);
+        mouseClick(data.atFirst ? picker.previousButton : picker.nextButton);
+        tryCompare(picker.pagesItem, "moving", false);
+        compare(picker.modeButton.text, "March 2016");
+        verify(picker.pagesItem.activeFocus);
+        keyClick(data.key);
+        tryCompare(picker.pagesItem, "moving", false);
+        if (data.to === null) {
+            compare(picker.modeButton.text, "March 2016");
+            verify(picker.pagesItem.activeFocus);
+        } else {
+            verify(day(picker, 2016, data.to.getMonth() + 1, data.to.getDate()).visualFocus);
+        }
+    }
+
     // The same from the selected day by keys alone
     function test_monthWithoutDaysFromTheSelected() {
         const scope = chosenByKeys();

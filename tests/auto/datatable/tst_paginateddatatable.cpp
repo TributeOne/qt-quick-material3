@@ -8,8 +8,10 @@
 #include "datatable/datatablepages.h"
 
 #include <QtGui/QKeyEvent>
+#include <QtCore/QPointer>
 #include <QtCore/QRegularExpression>
 #include <QtGui/QAccessible>
+#include <QtGui/QFontMetricsF>
 #include <QtQml/QJSValue>
 #include <QtQuick/QQuickWindow>
 #include <QtTest/QSignalSpy>
@@ -107,6 +109,13 @@ private slots:
     void waitingRowWithCheckBoxes();
     void uprightWheelGoesOn();
     void headerContentIsExchanged();
+    void widthFollowsTheFont_data();
+    void widthFollowsTheFont();
+    void columnsAreLookedThroughOnce();
+    void columnsThatComeWhileRowsAreMade();
+    void columnThatComesWithTheLayout();
+    void goesWithASignal_data();
+    void goesWithASignal();
     void told();
 };
 
@@ -2021,6 +2030,389 @@ void tst_PaginatedDataTable::headerContentIsExchanged()
     QCOMPARE(one->width(), 33.0);
     QCOMPARE(one->y(), 7.0);
     QVERIFY(!one->parentItem() || !header->isAncestorOf(one));
+}
+
+// Another scale or font at run time: the widths are those of the font that is drawn, and of a table
+// that was made with it
+void tst_PaginatedDataTable::widthFollowsTheFont_data()
+{
+    QTest::addColumn<QByteArray>("property");
+    QTest::addColumn<QVariantList>("values");
+    QTest::newRow("scale") << QByteArray("factor") << QVariantList({ 1.0, 2.0, 1.0, 0.8, 1.5 });
+    QTest::newRow("family") << QByteArray("family")
+                            << QVariantList({ QStringLiteral("Roboto"),
+                                              QStringLiteral("Courier New"),
+                                              QStringLiteral("Roboto") });
+}
+
+void tst_PaginatedDataTable::widthFollowsTheFont()
+{
+    QFETCH(QByteArray, property);
+    QFETCH(QVariantList, values);
+    const auto sceneOf = [&property](const QVariant &value) {
+        const QByteArray given = "property real factor: "
+                + (property == "factor" ? value.toByteArray() : QByteArray("1"))
+                + "; property string family: \""
+                + (property == "family" ? value.toByteArray() : QByteArray("Roboto")) + "\"\n";
+        return ::scene("header: \"Items\"; rowsPerPageSelectable: true",
+                       given + "Theme.textScale: root.factor; Theme.fontFamily: root.family");
+    };
+    const auto widths = [](const SteppedScene &scene) {
+        const QQuickItem *footer = footerOf(scene);
+        const QQuickItem *header = itemOf(tableOf(scene), "headerItem");
+        return QList<qreal>({ itemOf(footer, "rowsPerPageButton")->implicitWidth(),
+                              footer->property("contentWanted").toReal(),
+                              header->implicitWidth(), layoutOf(scene)->implicitWidth() });
+    };
+    SteppedScene scene(sceneOf(values.constFirst()));
+    QVERIFY(scene.isValid());
+    draw(scene);
+    const QQuickItem *button = itemOf(footerOf(scene), "rowsPerPageButton");
+    qreal last = 0;
+    for (const QVariant &value : std::as_const(values)) {
+        scene.root()->setProperty(property.constData(), value);
+        draw(scene);
+        const QFontMetricsF metrics(
+                itemOf(button, "valueItem")->property("font").value<QFont>());
+        const qreal wanted = metrics.horizontalAdvance(QStringLiteral("10")) + 24;
+        if (std::abs(wanted - last) < 0.2)
+            QSKIP("The two fonts have the same width here.");
+        last = wanted;
+        QVERIFY2(near(button->implicitWidth(), wanted), qPrintable(value.toString()));
+        SteppedScene fresh(sceneOf(value));
+        draw(fresh);
+        const QList<qreal> now = widths(scene);
+        const QList<qreal> made = widths(fresh);
+        for (qsizetype i = 0; i < now.size(); ++i)
+            QVERIFY2(near(now.at(i), made.at(i)), qPrintable(value.toString()));
+    }
+}
+
+// Among the children of a table it is asked for its type each time the columns are looked through
+class CountingItem : public QQuickItem
+{
+public:
+    using QQuickItem::QQuickItem;
+    const QMetaObject *metaObject() const override
+    {
+        ++asked;
+        return QQuickItem::metaObject();
+    }
+    mutable int asked = 0;
+};
+
+// A row that comes or goes is no column: a page of many rows does not look for them at each one
+void tst_PaginatedDataTable::columnsAreLookedThroughOnce()
+{
+    const auto askedWith = [](int rows) {
+        SteppedScene scene("Item { width: 600; height: 800\nPaginatedDataTable {"
+                           " objectName: \"table\"; width: 600; rowCount: 300; rowsPerPage: "
+                           + QByteArray::number(rows)
+                           + "\ndelegate: DataRow { DataCell { text: \"a\" } }\n"
+                             "DataColumn { label: \"A\" } } }");
+        draw(scene);
+        auto *counter = new CountingItem(layoutOf(scene));
+        draw(scene);
+        counter->asked = 0;
+        tableOf(scene)->setProperty("firstRowIndex", rows);
+        draw(scene);
+        return counter->asked;
+    };
+    const int few = askedWith(10);
+    const int many = askedWith(100);
+    QVERIFY(few > 0);
+    // the layout asks too, as often for a long page as for a short one
+    QVERIFY2(many < few + 50,
+             qPrintable(QStringLiteral("%1 for 10 rows, %2 for 100").arg(few).arg(many)));
+}
+
+// The indicators are those of the columns there are, whenever one comes or goes
+void tst_PaginatedDataTable::columnsThatComeWhileRowsAreMade()
+{
+    SteppedScene scene("Item { id: root; width: 600; height: 600\n"
+                       "property int more: 0; property int first: -1; property int second: -1\n"
+                       "function made() {\n"
+                       "    if (root.first >= 0) { root.more = root.first; root.first = -1 }\n"
+                       "    else if (root.second >= 0) {"
+                       " root.more = root.second; root.second = -1 } }\n"
+                       "PaginatedDataTable { objectName: \"table\"; width: 600; rowCount: 8;"
+                       " rowsPerPage: 4; rowAvailable: index => index % 4 !== 2\n"
+                       "delegate: DataRow { Component.onCompleted: root.made()\n"
+                       "    DataCell { text: \"a\" } }\n"
+                       "DataColumn { label: \"A\" }\n"
+                       "Repeater { model: root.more; DataColumn { label: \"B\" } } } }");
+    QVERIFY(scene.isValid());
+    draw(scene);
+    const auto check = [&scene](int columns) {
+        QCOMPARE(layoutOf(scene)->columns().size(), columns);
+        QCOMPARE(stateOf(scene)->indicators().size(), columns);
+        // the row that waits
+        QCOMPARE(layoutOf(scene)->rows().size(), 4);
+        QCOMPARE(layoutOf(scene)->rows().at(2)->cells().size(), columns);
+    };
+    const auto turn = [&scene](int page, int first, int second) {
+        scene.root()->setProperty("first", first);
+        scene.root()->setProperty("second", second);
+        tableOf(scene)->setProperty("firstRowIndex", page);
+        draw(scene);
+        // both were asked for
+        QCOMPARE(scene.root()->property("first").toInt(), -1);
+        QCOMPARE(scene.root()->property("second").toInt(), -1);
+    };
+    check(1);
+    // between two pages, at once
+    scene.root()->setProperty("more", 2);
+    check(3);
+    scene.root()->setProperty("more", 0);
+    check(1);
+    // one comes with a row, before the one that waits is made
+    turn(4, 2, -1);
+    check(3);
+    // it goes with a row
+    turn(0, 0, -1);
+    check(1);
+    // it comes with one row and goes with the next
+    turn(4, 1, 0);
+    check(1);
+    turn(0, 0, 2);
+    check(3);
+    // and at once again
+    scene.root()->setProperty("more", 1);
+    check(2);
+}
+
+// Its height is told while the rows are still being placed
+void tst_PaginatedDataTable::columnThatComesWithTheLayout()
+{
+    SteppedScene scene("Item { width: 600; height: 800\nPaginatedDataTable { id: all;"
+                       " objectName: \"table\"; width: 600; rowCount: 20; rowsPerPage: 2\n"
+                       "delegate: DataRow { DataCell { text: \"a\" } }\n"
+                       "DataColumn { label: \"A\" }\n"
+                       "Repeater { model: all.tableItem.height > 300 ? 1 : 0;"
+                       " DataColumn { label: \"B\" } } } }");
+    QVERIFY(scene.isValid());
+    draw(scene);
+    QCOMPARE(stateOf(scene)->indicators().size(), 1);
+    tableOf(scene)->setProperty("rowsPerPage", 8);
+    draw(scene);
+    QCOMPARE(layoutOf(scene)->columns().size(), 2);
+    QCOMPARE(stateOf(scene)->indicators().size(), 2);
+    tableOf(scene)->setProperty("rowsPerPage", 2);
+    draw(scene);
+    QCOMPARE(layoutOf(scene)->columns().size(), 1);
+    QCOMPARE(stateOf(scene)->indicators().size(), 1);
+}
+
+// What an app may do in every signal and in every function it gives: take the table away. A
+// Loader ends the functions of its item at once and deletes it later, destroy() only deletes it
+// later.
+void tst_PaginatedDataTable::goesWithASignal_data()
+{
+    struct Signal
+    {
+        const char *name;
+        // what stands in the table, or for a DataTable all of it
+        QByteArray qml;
+        const char *target;
+        const char *act;
+    };
+    static constexpr char next[] = "table.footerItem.nextPageButton";
+    static constexpr char choice[] = "table.footerItem.rowsPerPageButton";
+    // a table with one column and two rows, of which the first is the part
+    const auto plain = [](const QByteArray &row, const QByteArray &table = {}) {
+        return "DataTable { width: 400\n" + table
+                + "\nDataColumn { label: \"A\" }\n"
+                  "DataRow { id: row; selectable: true; Component.onCompleted: root.part = row\n"
+                + row
+                + "\n    DataCell { text: \"a\" } }\n"
+                  "DataRow { selectable: true; DataCell { text: \"b\" } } }";
+    };
+    const auto cell = [](const QByteArray &handlers) {
+        return "DataTable { width: 400\nDataColumn { label: \"A\" }\nDataRow { DataCell {"
+               " id: cell; text: \"a\"; Component.onCompleted: root.part = cell\n"
+                + handlers + " } } }";
+    };
+    const Signal all[] = {
+        { "pageChanged", "onPageChanged: root.go()", next, "click" },
+        { "firstRowIndexChanged", "onFirstRowIndexChanged: root.go()", next, "click" },
+        { "rowsPerPageSelected, its menu is open", "onRowsPerPageSelected: root.go()", choice,
+          "choose" },
+        { "rowsPerPageChanged, its menu is open", "onRowsPerPageChanged: root.go()", choice,
+          "choose" },
+        { "selectAll of the pages", "onSelectAll: root.go()",
+          "table.tableItem.headingCheckBoxItem", "click" },
+        { "an action of the header", "actions: IconButton { id: act; icon.name: \"add\"\n"
+          "onClicked: root.go(); Component.onCompleted: root.part = act }", "root.part", "click" },
+        { "rowAvailable, another page",
+          "rowAvailable: index => { if (root.armed) root.go(); return true }", next, "click" },
+        { "rowAvailable, refresh()",
+          "rowAvailable: index => { if (root.armed) root.go(); return true }", next, "refresh" },
+        { "a row is made", "delegate: DataRow { required property int index; selectable: true\n"
+          "    Component.onCompleted: { if (root.armed) root.go() }\n"
+          "    DataCell { text: \"a\" } }", next, "click" },
+        { "toggled in a page",
+          "delegate: DataRow { id: made; required property int index; selectable: true\n"
+          "    Component.onCompleted: root.part = made; onToggled: root.go()\n"
+          "    DataCell { text: \"a\" } }", "root.part", "click" },
+        { "selectAll", plain({}, "onSelectAll: root.go()"), "table.headingCheckBoxItem", "click" },
+        { "toggled, by the heading", plain("onToggled: root.go()"), "table.headingCheckBoxItem",
+          "click" },
+        { "toggled, by the row", plain("onToggled: root.go()"), "root.part", "click" },
+        { "toggled, by the check box", plain("onToggled: root.go()"), "root.part.checkBoxItem",
+          "click" },
+        { "toggled, by the keyboard", plain("onToggled: root.go()"), "root.part", "key" },
+        { "selectedChanged", plain("onSelectedChanged: root.go()"), "root.part", "click" },
+        { "hoveredChanged of a row", plain("onHoveredChanged: root.go()"), "root.part", "hover" },
+        { "longPressed of a row", plain("onLongPressed: root.go()"), "root.part", "hold" },
+        { "sort", "DataTable { width: 400\n"
+          "DataColumn { id: column; label: \"A\"; sortable: true; onSort: root.go()\n"
+          "    Component.onCompleted: root.part = column }\n"
+          "DataRow { DataCell { text: \"a\" } } }", "root.part", "click" },
+        { "tapped", cell("onTapped: root.go()"), "root.part", "click" },
+        { "tapped, by the keyboard", cell("onTapped: root.go()"), "root.part", "key" },
+        { "pressed", cell("onPressed: root.go()"), "root.part", "click" },
+        { "pressed, held", cell("onPressed: root.go(); onLongPressed: {}"), "root.part", "hold" },
+        { "longPressed", cell("onLongPressed: root.go()"), "root.part", "hold" },
+        { "canceled by a long press", cell("onCanceled: root.go(); onLongPressed: {}"),
+          "root.part", "hold" },
+        { "canceled, the finger leaves", cell("onCanceled: root.go()"), "root.part", "leave" },
+        { "doubleTapped", cell("onDoubleTapped: root.go()"), "root.part", "double" },
+        { "tapped, no second one came", cell("onTapped: root.go(); onDoubleTapped: {}"),
+          "root.part", "click" },
+        { "canceled, the second press leaves",
+          cell("onCanceled: root.go(); onTapped: {} onDoubleTapped: {}"), "root.part",
+          "second leaves" },
+        { "tapped, the second press leaves", cell("onTapped: root.go(); onDoubleTapped: {}"),
+          "root.part", "second leaves" },
+        { "canceled, the second press is held",
+          cell("onCanceled: root.go(); onTapped: {} onDoubleTapped: {} onLongPressed: {}"),
+          "root.part", "second is held" },
+        { "tapped, the second press is held",
+          cell("onTapped: root.go(); onDoubleTapped: {} onLongPressed: {}"), "root.part",
+          "second is held" },
+    };
+    QTest::addColumn<QByteArray>("qml");
+    QTest::addColumn<QByteArray>("target");
+    QTest::addColumn<QByteArray>("act");
+    QTest::addColumn<QByteArray>("way");
+    QTest::addColumn<QByteArray>("platform");
+    for (const Signal &signal : all) {
+        QByteArray qml = signal.qml;
+        if (!qml.startsWith("DataTable")) {
+            qml = "PaginatedDataTable { width: 600; rowCount: 40; rowsPerPage: 5\n"
+                  "availableRowsPerPage: [5, 10]; rowsPerPageSelectable: true\n"
+                  "DataColumn { label: \"A\" }\n" + qml
+                    + (qml.contains("delegate:")
+                               ? "\n}"
+                               : "\ndelegate: DataRow { required property int index\n"
+                                 "selectable: true; DataCell { text: \"a\" } } }");
+        }
+        for (const char *way : { "Loader", "destroy" }) {
+            for (const char *platform : { "MacOS", "Android" })
+                QTest::addRow("%s, %s, %s", signal.name, way, platform)
+                        << qml << QByteArray(signal.target) << QByteArray(signal.act)
+                        << QByteArray(way) << QByteArray(platform);
+        }
+    }
+}
+
+void tst_PaginatedDataTable::goesWithASignal()
+{
+    QFETCH(QByteArray, qml);
+    QFETCH(QByteArray, target);
+    QFETCH(QByteArray, act);
+    QFETCH(QByteArray, way);
+    QFETCH(QByteArray, platform);
+    SteppedScene scene("Item { id: root; width: 600; height: 800; Theme.platform: Theme."
+                       + platform
+                       + "\nproperty Item table: null; property Item part: null\n"
+                         "property bool armed: false; property int told: 0\n"
+                         "readonly property bool loads: \"" + way + "\" === \"Loader\"\n"
+                         "function targetOf(table) { return " + target + " }\n"
+                         "function go() {\n"
+                         "    if (!root.armed) return\n"
+                         "    root.told += 1\n"
+                         "    if (root.told > 1) return\n"
+                         "    if (root.loads) loader.sourceComponent = other\n"
+                         "    else root.table.destroy() }\n"
+                         "Component { id: other; Item {} }\n"
+                         "Component { id: form\n" + qml + " }\n"
+                         "Loader { id: loader }\n"
+                         "Component.onCompleted: {\n"
+                         "    if (root.loads) loader.sourceComponent = form\n"
+                         "    root.table = root.loads ? loader.item : form.createObject(root) } }");
+    QVERIFY(scene.isValid());
+    draw(scene);
+    QQuickWindow *window = scene.root()->window();
+    const QPointer<QQuickItem> table = scene.root()->property("table").value<QQuickItem *>();
+    QVERIFY(table);
+    QVariant found;
+    QVERIFY(QMetaObject::invokeMethod(scene.root(), "targetOf", qReturnArg(found),
+                                      QVariant::fromValue(table.get())));
+    const auto *item = found.value<QQuickItem *>();
+    QVERIFY(item);
+    const QPoint at = item->mapToScene({ item->width() / 2, item->height() / 2 }).toPoint();
+    const QPoint outside(590, 790);
+    if (act == "key") {
+        window->requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(window));
+        itemOf(item, "buttonItem")->forceActiveFocus(Qt::TabFocusReason);
+    }
+    QTest::mouseMove(window, outside);
+    // Not before: Qt warns of the machine's fonts with the first text
+    QTest::failOnWarning(QRegularExpression(QStringLiteral(".*")));
+
+    const auto told = [&scene] { return scene.root()->property("told").toInt(); };
+    if (act == "choose") {
+        QTest::mouseClick(window, Qt::LeftButton, {}, at);
+        letTheMenuMove(scene);
+        auto *menu = item->property("menu").value<QObject *>();
+        QVERIFY(menu && menu->property("opened").toBool());
+        QQuickItem *ten = nullptr;
+        QVERIFY(QMetaObject::invokeMethod(menu, "itemAt", qReturnArg(ten), 1));
+        QVERIFY(ten);
+        scene.root()->setProperty("armed", true);
+        click(ten);
+        QCOMPARE(told(), 1);
+    }
+    scene.root()->setProperty("armed", true);
+    if (act == "click" || act == "double" || act.startsWith("second"))
+        QTest::mouseClick(window, Qt::LeftButton, {}, at);
+    if (act == "hover")
+        QTest::mouseMove(window, at);
+    if (act == "key")
+        QTest::keyClick(window, Qt::Key_Return);
+    if (act == "refresh")
+        QVERIFY(QMetaObject::invokeMethod(table, "refresh"));
+    if (act == "double") {
+        scene.step(50);
+        QTest::mouseClick(window, Qt::LeftButton, {}, at);
+    }
+    if (act.startsWith("second"))
+        scene.step(50);
+    if (act == "hold" || act == "leave" || act.startsWith("second"))
+        QTest::mousePress(window, Qt::LeftButton, {}, at);
+    if (act.endsWith("leave") || act.endsWith("leaves")) {
+        QTest::mouseMove(window, outside);
+        QTest::mouseRelease(window, Qt::LeftButton, {}, outside);
+    }
+    if (act.endsWith("hold") || act.endsWith("held")) {
+        scene.step(510);
+        QTest::mouseRelease(window, Qt::LeftButton, {}, at);
+    }
+    // the rows of a page are made with the frame, and a tap waits 300 ms for a second one
+    draw(scene);
+    if (told() == 0)
+        scene.step(310);
+    QVERIFY(told() > 0);
+    // first the clocks alone, then with what Qt deletes later
+    for (const int step : { 8, 8, 16, 1000 })
+        scene.step(step);
+    scene.grab();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    scene.step(200);
+    QTRY_VERIFY(!table);
+    draw(scene);
 }
 
 void tst_PaginatedDataTable::told()

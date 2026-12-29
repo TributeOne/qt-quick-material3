@@ -9,6 +9,7 @@
 #include "calendardates.h"
 
 #include <QtQml/QJSEngine>
+#include <QtQml/QQmlContext>
 #include <QtQml/QQmlEngine>
 #include <QtQml/QQmlInfo>
 #include <QtCore/QPointer>
@@ -97,6 +98,12 @@ void CalendarRange::readClock()
     emit currentDateChanged();
     if (!m_first.isValid() || !m_last.isValid())
         emit rangeChanged();
+}
+
+bool CalendarRange::isThere() const
+{
+    const QQmlContext *context = qmlContext(this);
+    return context && context->isValid();
 }
 
 QString CalendarRange::numberText(int number, const QLocale &locale)
@@ -237,6 +244,7 @@ void CalendarDates::chooseDay(int day)
     const QPointer<CalendarDates> alive(this);
     const QDate chosen = QDate::fromJulianDay(day);
     setKeyed(chosen);
+    emit aboutToChoose(day);
     if (m_selected != chosen) {
         m_selected = chosen;
         emit selectedDateChanged();
@@ -271,12 +279,11 @@ void CalendarDates::chooseYear(const QDateTime &month)
         emit dateChosen(CalendarDays::handOut(value));
 }
 
-// Returns whether it was another one
-bool CalendarDates::show(int month)
+void CalendarDates::show(int month, bool byPages)
 {
     month = std::clamp(month, firstMonth(), lastMonth());
     if (m_shown == month)
-        return false;
+        return;
     const bool first = m_shown == 0;
     const QPointer<CalendarDates> alive(this);
     const Change change(this);
@@ -288,16 +295,15 @@ bool CalendarDates::show(int month)
         setKeyed(dayToFocus(month, m_keyed.day(), m_predicate));
     }
     emit shownMonthChanged();
+    if (byPages && alive)
+        emit turned();
     if (!first && alive)
         emit displayedMonthChanged(monthDate(month));
-    return true;
 }
 
 void CalendarDates::turnTo(int month)
 {
-    const QPointer<CalendarDates> alive(this);
-    if (show(month) && alive)
-        emit turned();
+    show(month, true);
 }
 
 void CalendarDates::setKeyed(QDate day)

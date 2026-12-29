@@ -33,7 +33,7 @@ void DataTablePages::setTable(DataTableLayout *table)
     m_rows.clear();
     m_table = table;
     if (table) {
-        connect(table, &QQuickItem::childrenChanged, this, &DataTablePages::updateIndicators);
+        connect(table, &QQuickItem::childrenChanged, this, &DataTablePages::columnsChanged);
         updateIndicators();
     }
     updateRows();
@@ -268,6 +268,15 @@ QQmlComponent *DataTablePages::formOf(Kind kind) const
     return kind == Data ? m_delegate.data() : kind == Waiting ? m_waitingRow : m_blankRow;
 }
 
+// Whether the app has done away with the table while it was asked for a row, or while one was made.
+// A Loader ends the context at once and deletes the table later, and nothing can be made in
+// between.
+bool DataTablePages::isGone() const
+{
+    const QQmlContext *context = qmlContext(this);
+    return context && !context->isValid();
+}
+
 DataRowFrame *DataTablePages::makeRow(const Row &row)
 {
     QQmlComponent *form = row.form;
@@ -363,7 +372,7 @@ void DataTablePages::updateRows()
         dropRow(row);
     QQuickItem *last = nullptr;
     for (Row &row : wanted) {
-        if (!row.item)
+        if (!row.item && !isGone())
             row.item = makeRow(row);
         if (row.item && last)
             row.item->stackAfter(last);
@@ -371,23 +380,40 @@ void DataTablePages::updateRows()
             last = row.item;
     }
     m_rows = wanted;
+    // before the table is laid out, with the cells of a row that waits
+    if (m_columnsDue)
+        updateIndicators();
     m_table->forceLayout();
     m_updating = false;
     if (m_again)
         repeat();
     else
         m_repeated = false;
+    // a column that came with the new size of the table
+    if (m_columnsDue)
+        updateIndicators();
+}
+
+// The table tells of every child that comes or goes. While the rows are made that is each of them,
+// and the columns are looked through once, when all are there.
+void DataTablePages::columnsChanged()
+{
+    if (m_updating)
+        m_columnsDue = true;
+    else
+        updateIndicators();
 }
 
 // _getProgressIndicatorRowFor(), paginated_data_table.dart:472-486: in every column that is not
 // numeric, or in the first one where all are
 void DataTablePages::updateIndicators()
 {
+    m_columnsDue = false;
     QVariantList indicators;
     bool any = false;
     const auto columns = m_table ? m_table->columns() : QList<DataColumnFrame *>();
     for (const DataColumnFrame *column : columns) {
-        connect(column, &DataColumnFrame::numericChanged, this, &DataTablePages::updateIndicators,
+        connect(column, &DataColumnFrame::numericChanged, this, &DataTablePages::columnsChanged,
                 Qt::UniqueConnection);
         indicators.append(!column->isNumeric());
         any = any || !column->isNumeric();

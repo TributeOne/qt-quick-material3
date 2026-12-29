@@ -1007,12 +1007,15 @@ Column {
   everywhere. What the picker gives is the start of the day in local time. A `QDate` of C++ comes
   to QML as the start of the day in UTC, which is the day before west of Greenwich: give a
   `QDateTime` from `QDate::startOfDay()` instead, or make the date in QML with `new
-  Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate())`. The names, the digits and the
-  first day of the week come from the control's `locale`. `initialDate` and `initialCalendarMode`
-  count when the picker is made; `reset()` begins again with them. It has no fill and its own
-  height. `dayDelegate` and `weekdayDelegate` put an own item in the place of a day. With Material
-  3 Expressive the colors of a day that is chosen, or no longer, fade by the default effects
-  spring, and a month comes to rest by it after a swipe; the 200 ms of an arrow stay:
+  Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate())`. A `QDateTime` in UTC or in a
+  zone of its own is the day it is in local time, also where C++ sets it on the picker itself: the
+  start of a day in UTC is the day before west of Greenwich there too. The names, the digits and
+  the first day of the week come from the control's `locale`. `initialDate` and
+  `initialCalendarMode` count when the picker is made; `reset()` begins again with them. It has no
+  fill and its own height. `dayDelegate` and `weekdayDelegate` put an own item in the place of a
+  day. With Material 3 Expressive the colors of a day that is chosen, or no longer, fade by the
+  default effects spring, and a month comes to rest by it after a swipe; the 200 ms of an arrow
+  stay:
 
   ```qml
   CalendarDatePicker {

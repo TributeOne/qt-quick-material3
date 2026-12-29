@@ -66,6 +66,9 @@ public:
     }
     // What the button tells
     Q_INVOKABLE virtual void tap() { }
+    // The first tap of two, told after all, unless the part has gone meanwhile or takes no input
+    // any more
+    Q_INVOKABLE void tapLate();
     Q_INVOKABLE virtual void doubleTap() { }
     Q_INVOKABLE virtual void longPress() { }
     Q_INVOKABLE virtual void tapDown() { }

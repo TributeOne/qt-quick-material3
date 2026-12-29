@@ -136,6 +136,7 @@ private:
     QList<Row> wantedRows();
     QQmlComponent *formOf(Kind kind) const;
     bool isAvailable(int index);
+    bool isGone() const;
     DataRowFrame *makeRow(const Row &row);
     static void dropRow(const Row &row);
     void changed();
@@ -143,6 +144,7 @@ private:
     void holdRows();
     void repeat();
     void updateRows();
+    void columnsChanged();
     void updateIndicators();
 
     QPointer<DataTableLayout> m_table;
@@ -163,6 +165,7 @@ private:
     bool m_due = false;
     bool m_refreshes = false;
     bool m_repeated = false;
+    bool m_columnsDue = false;
 };
 
 } // namespace Material3

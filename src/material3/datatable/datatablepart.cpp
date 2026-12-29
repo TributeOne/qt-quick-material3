@@ -49,6 +49,12 @@ void DataTablePart::setHoverTaken(bool taken)
     emit hoverTakenChanged();
 }
 
+void DataTablePart::tapLate()
+{
+    if (m_table && isEnabled())
+        tap();
+}
+
 void DataTablePart::componentComplete()
 {
     QQuickItem::componentComplete();

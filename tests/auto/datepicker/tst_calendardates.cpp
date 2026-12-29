@@ -47,6 +47,7 @@ private slots:
     void texts();
     void inZone();
     void dateOfCpp();
+    void momentOfCpp();
     void withoutMidnightHere();
 
 private:
@@ -72,8 +73,9 @@ void tst_CalendarDates::zones_data()
     // west and east of Greenwich as far as it goes; zones in which the clocks go forward at
     // midnight, where a day does not begin at 0:00; and one that left out a day, 2011-12-30
     for (const char *zone :
-         { "UTC", "America/New_York", "Pacific/Pago_Pago", "Pacific/Kiritimati", "Asia/Kolkata",
-           "Europe/London", "America/Sao_Paulo", "Africa/Cairo", "Asia/Beirut", "Pacific/Apia" })
+         { "UTC", "Europe/Berlin", "America/New_York", "Pacific/Pago_Pago", "Pacific/Kiritimati",
+           "Asia/Kolkata", "Europe/London", "America/Sao_Paulo", "Africa/Cairo", "Asia/Beirut",
+           "Pacific/Apia" })
         QTest::newRow(zone) << QByteArray(zone);
 }
 
@@ -81,7 +83,7 @@ void tst_CalendarDates::zones_data()
 void tst_CalendarDates::zones()
 {
     QFETCH(QByteArray, zone);
-    runIn(zone, { u"inZone"_s, u"dateOfCpp"_s });
+    runIn(zone, { u"inZone"_s, u"dateOfCpp"_s, u"momentOfCpp"_s });
 }
 
 void tst_CalendarDates::runIn(const QByteArray &zone, const QStringList &functions)
@@ -229,11 +231,87 @@ void tst_CalendarDates::inZone()
                                           Q_ARG(QVariant, moved)));
         QVERIFY2(wrong.toInt() == 0, qPrintable(day.toString(Qt::ISODate)));
     }
-    // a date with nothing of a time that comes as such: the start of the day in UTC is that day
-    auto *calendar = qobject_cast<CalendarDates *>(dates.get());
-    calendar->setInitialDate(QDateTime(QDate(2010, 6, 15), QTime(0, 0), QTimeZone::UTC));
-    calendar->reset();
-    QCOMPARE(QDate::fromJulianDay(calendar->selectedDay()), QDate(2010, 6, 15));
+}
+
+// A moment that C++ gives in UTC, with an offset or in a zone of its own is the day it is in
+// local time, whether C++ sets it on the property or a date of JavaScript brings it, and for
+// every property
+void tst_CalendarDates::momentOfCpp()
+{
+    const QByteArray here = qgetenv("TZ");
+    const QDate day(2026, 3, 14);
+    struct Moment
+    {
+        const char *name;
+        QDateTime moment;
+        int berlin;
+        int newYork;
+        int kiritimati; // UTC+14
+    };
+    const Moment moments[] = {
+        { "late in UTC", QDateTime(day, QTime(23, 30), QTimeZone::UTC), 15, 14, 15 },
+        { "start of the day in UTC", QDateTime(day, QTime(0, 0), QTimeZone::UTC), 14, 13, 14 },
+        { "late in India",
+          QDateTime(day, QTime(23, 30), QTimeZone::fromSecondsAheadOfUtc(19800)), 14, 14, 15 },
+        { "late by an offset in the west",
+          QDateTime(day, QTime(23, 30), QTimeZone::fromSecondsAheadOfUtc(-28800)), 15, 15, 15 },
+        { "early in Tokyo", QDateTime(day, QTime(1, 0), QTimeZone("Asia/Tokyo")), 13, 13, 14 },
+    };
+    const auto range = u"id: dates; firstDate: new Date(2001, 0, 1)\n"
+                       "lastDate: new Date(2031, 0, 1)\n"
+                       "function take(name, moment) { dates[name] = new Date(moment.getTime()) }"_s;
+    const struct
+    {
+        QString type;
+        QList<QByteArray> properties;
+    } pickers[] = {
+        { u"CalendarDates"_s, { "firstDate", "lastDate", "currentDate", "initialDate" } },
+        { u"CalendarYears"_s, { "firstDate", "lastDate", "currentDate", "selectedDate" } },
+    };
+    for (const Moment &one : moments) {
+        QVERIFY2(one.moment.isValid(), one.name);
+        const QDate local = one.moment.toLocalTime().date();
+        // the days are written down for three of the zones
+        if (here == "Europe/Berlin")
+            QCOMPARE(local.day(), one.berlin);
+        if (here == "America/New_York")
+            QCOMPARE(local.day(), one.newYork);
+        if (here == "Pacific/Kiritimati")
+            QCOMPARE(local.day(), one.kiritimati);
+        for (const auto &picker : pickers) {
+            for (const QByteArray &property : picker.properties) {
+                const auto made = [&] {
+                    return create((picker.type + u" { "_s + range + u" }"_s).toUtf8());
+                };
+                const std::unique_ptr<QObject> byCpp = made();
+                const std::unique_ptr<QObject> byScript = made();
+                QVERIFY(byCpp && byScript);
+                QVERIFY(byCpp->setProperty(property, one.moment));
+                QVERIFY(QMetaObject::invokeMethod(byScript.get(), "take",
+                                                  Q_ARG(QVariant, QString::fromLatin1(property)),
+                                                  Q_ARG(QVariant, one.moment)));
+                const auto shown = [&](const QObject *of) {
+                    return QStringLiteral("%1, %2.%3: %4")
+                            .arg(QLatin1String(one.name), picker.type,
+                                 QLatin1String(property),
+                                 of->property(property).toDateTime().date().toString(
+                                         Qt::ISODate));
+                };
+                const auto expected = QStringLiteral("%1, %2.%3: %4")
+                                              .arg(QLatin1String(one.name), picker.type,
+                                                   QLatin1String(property),
+                                                   local.toString(Qt::ISODate));
+                QCOMPARE(shown(byScript.get()), expected);
+                QCOMPARE(shown(byCpp.get()), expected);
+            }
+        }
+    }
+    // A QDate that C++ sets on the property itself is the start of the day in local time
+    const auto dates = create("CalendarDates { firstDate: new Date(2001, 0, 1)\n"
+                              "lastDate: new Date(2031, 0, 1) }");
+    QVERIFY(dates);
+    QVERIFY(dates->setProperty("currentDate", day));
+    QCOMPARE(dates->property("currentDate").toDateTime().date(), day);
 }
 
 // A QDate comes as the start of the day in UTC, which is the day before west of Greenwich. That is

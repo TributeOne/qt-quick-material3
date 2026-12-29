@@ -43,7 +43,8 @@ import Material3
 // York for one. The picker cannot tell it from a moment that is meant, so it does not guess. Give a
 // QDateTime from C++, QDate::startOfDay(), or make the date anew in QML:
 // new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate()). The other way take what the
-// picker gives as a QDateTime, whose date() is the day.
+// picker gives as a QDateTime, whose date() is the day. A QDateTime in UTC or in a zone of its own is
+// the day it is in local time, also where C++ sets it on the picker itself.
 //
 // firstDate and lastDate are the first and the last day that can be chosen; without them the range
 // is today, with a warning. currentDate, today where the app sets none (assign undefined to go
@@ -192,14 +193,16 @@ T.Control {
     readonly property real daysHeight: 7 * ((root.landscape ? 42 : 48) + (root.textScale > 1.3 ? (root.textScale - 1) * 8 : 0))
 
     property bool announcedInitialDate: false
-    // While a tap on a year is answered
-    property bool choosesYear: false
     // Who had the focus before a change, and whether it was shown
     property Item focused: null
     property bool focusShown: false
 
     function reset(): void {
-        calendar.reset();
+        const dates = calendar;
+        dates.reset();
+        // the app has heard of it, and may have done away with the picker
+        if (!dates.isThere())
+            return;
         root.announcedInitialDate = false;
         root.announceInitialDate();
     }
@@ -261,18 +264,15 @@ T.Control {
         return false;
     }
 
-    function announceDay(prefix: string): void {
-        const day = calendar.selectedDay;
+    function announceDay(day: int, prefix: string): void {
         title.Accessible.announce(prefix + calendar.fullText(day, root.locale) + (day === calendar.today ? ", " + qsTr("Today") : "")); // ML:1131
     }
 
-    function giveDate(date: date): void {
-        const byYear = root.choosesYear;
+    // C:397-412, ML:1134
+    function announceChosen(day: int): void {
         const platform = root.Theme.platform;
-        root.dateChanged(date);
-        // C:397-412, ML:1134
-        if (!byYear && (platform === Theme.Linux || platform === Theme.MacOS || platform === Theme.Windows))
-            root.announceDay(qsTr("Selected") + " ");
+        if (platform === Theme.Linux || platform === Theme.MacOS || platform === Theme.Windows)
+            root.announceDay(day, qsTr("Selected") + " ");
     }
 
     // When the picker is first seen (C:307-313)
@@ -281,7 +281,7 @@ T.Control {
             return;
         root.announcedInitialDate = true;
         if (calendar.selectedDay !== 0)
-            root.announceDay("");
+            root.announceDay(calendar.selectedDay, "");
     }
 
     implicitWidth: 360
@@ -293,8 +293,11 @@ T.Control {
     onVisibleChanged: {
         if (!root.visible)
             return;
-        calendar.readClock();
-        root.announceInitialDate();
+        const dates = calendar;
+        dates.readClock();
+        // as in reset()
+        if (dates.isThere())
+            root.announceInitialDate();
     }
     Window.onWindowChanged: root.announceInitialDate()
     Component.onCompleted: root.announceInitialDate()
@@ -307,7 +310,8 @@ T.Control {
         onChanged: root.handFocusOn()
         onDisplayedMonthChanged: month => root.displayedMonthChanged(month)
         onTurned: title.Accessible.announce(calendar.monthText(calendar.shownMonth, root.locale)) // C:793
-        onDateChosen: date => root.giveDate(date)
+        onAboutToChoose: day => root.announceChosen(day)
+        onDateChosen: date => root.dateChanged(date)
     }
 
     contentItem: Item {
@@ -416,11 +420,7 @@ T.Control {
                 lastDate: calendar.lastDate
                 currentDate: calendar.currentDate
                 selectedDate: calendar.monthDate(calendar.shownMonth)
-                onDateChanged: date => {
-                    root.choosesYear = true;
-                    calendar.chooseYear(date);
-                    root.choosesYear = false;
-                }
+                onDateChanged: date => calendar.chooseYear(date)
             }
         }
     }

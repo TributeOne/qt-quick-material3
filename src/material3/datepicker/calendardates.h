@@ -66,6 +66,12 @@ public:
     // Looks at the clock again: for a picker that comes into sight, maybe on another day
     Q_INVOKABLE void readClock();
 
+    // Whether the picker is still one, asked after an app has heard of something: it may have done
+    // away with the picker there. A Loader ends the bindings and functions of what it unloads at
+    // once, and the objects go later. So this is to be asked of an object that is held in a
+    // constant, and nothing else of the picker before it.
+    Q_INVOKABLE bool isThere() const;
+
     // A number as the language writes it, without a separator in a year (formatDecimal() and
     // formatYear(), material_localizations.dart:1026-1040, 860)
     Q_INVOKABLE static QString numberText(int number, const QLocale &locale);
@@ -215,7 +221,11 @@ signals:
     // For the app: the first day of the month
     void displayedMonthChanged(const QDateTime &month);
     void dateChosen(const QDateTime &date);
-    // The person has turned the pages to another month
+    // A tap on a day, and the pages turned to another month by the person: for what is announced.
+    // Both come before the app hears of it by selectedDateChanged(), dateChosen() and
+    // displayedMonthChanged(), since it may do away with the picker there. The source calls the app
+    // first, but in the same call (C:392-414, 777-796), so that it announces both all the same.
+    void aboutToChoose(int day);
     void turned();
 
 protected:
@@ -225,7 +235,7 @@ private:
     static int dayNumber(QDate day) { return day.isValid() ? int(day.toJulianDay()) : 0; }
     void rangeMoved();
     void setKeyed(QDate day);
-    bool show(int month);
+    void show(int month, bool byPages = false);
     QDate dayToFocus(int month, int preferred, const QJSValue &predicate) const;
 
     QDate m_initial;

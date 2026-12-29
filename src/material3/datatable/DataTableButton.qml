@@ -40,27 +40,21 @@ T.AbstractButton {
         return names.join(", ");
     }
 
-    function hold(): void {
-        control.held = true;
-        control.part.tapCancel();
-        control.releaseFirstTap();
-        control.part.longPress();
-    }
-
-    // The press that could have been the second one is none: the first was a tap (flutter:
+    // An app may do away with the table in each signal of a part. A Loader ends the functions of
+    // this button at once and deletes it later, so what comes after the first of several signals
+    // calls the part alone, which is of C++.
+    //
+    // A press that could have been the second one and is none: the first was a tap (flutter:
     // gestures/multitap.dart:290-304, 312-326)
-    function releaseFirstTap(): void {
-        if (!control.second)
-            return;
+    function hold(): void {
+        const part = control.part;
+        const first = control.second;
+        control.held = true;
         control.second = false;
-        control.tapLate();
-    }
-
-    // The first tap of two, told after all, unless its part has gone meanwhile or takes no input
-    // any more
-    function tapLate(): void {
-        if (control.part.table && control.part.enabled)
-            control.part.tap();
+        part.tapCancel();
+        if (first)
+            part.tapLate();
+        part.longPress();
     }
 
     function simulateTap(): void {
@@ -119,10 +113,15 @@ T.AbstractButton {
             control.simulated = false;
             return;
         }
-        if (!control.held)
-            control.part.tapCancel();
+        const part = control.part;
+        const first = control.second;
+        const held = control.held;
         control.held = false;
-        control.releaseFirstTap();
+        control.second = false;
+        if (!held)
+            part.tapCancel();
+        if (first)
+            part.tapLate();
     }
     onClicked: {
         if (control.simulated) {
@@ -151,7 +150,7 @@ T.AbstractButton {
         id: secondTap
 
         interval: 300 // kDoubleTapTimeout (flutter: gestures/constants.dart:35)
-        onTriggered: control.tapLate()
+        onTriggered: control.part.tapLate()
     }
 
     HoverSensor {

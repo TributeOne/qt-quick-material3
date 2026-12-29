@@ -7,6 +7,7 @@
 
 #include <QtGui/QAccessible>
 #include <QtGui/QColor>
+#include <QtGui/QCursor>
 #include <QtQml/qqml.h>
 #include <QtTest/QSignalSpy>
 #include <QtCore/QElapsedTimer>
@@ -168,6 +169,8 @@ static const QByteArray two = "MenuItem { text: \"One\" } MenuItem { text: \"Two
 
 void tst_MenuApps::init()
 {
+    // a menu that opens below the pointer is hovered, which brings the hovered entry into view
+    QCursor::setPos(790, 790);
     QTest::failOnWarning(QRegularExpression(QStringLiteral("TypeError|ReferenceError|Binding loop")));
 }
 

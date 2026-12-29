@@ -144,6 +144,10 @@ private slots:
     void secondFingerScrolls();
     void modelChanges_data();
     void modelChanges();
+    void rowGoesBeforeTheRelease_data();
+    void rowGoesBeforeTheRelease();
+    void rowGoesOnItsWay_data();
+    void rowGoesOnItsWay();
     void changedInReorderStart();
     void listGoes();
     void listGoesInItsHandler_data();
@@ -155,6 +159,8 @@ private slots:
     void listGoesWhenItIsOver();
     void letGoFarFromTheGap_data();
     void letGoFarFromTheGap();
+    void letGoInTheFooter_data();
+    void letGoInTheFooter();
     void sections();
     void oneRow();
     void emptyList();
@@ -2593,6 +2599,23 @@ public:
             endMoveRows();
         }
     }
+    void remove(int from, int number)
+    {
+        beginRemoveRows({}, from, from + number - 1);
+        m_names.remove(from, number);
+        endRemoveRows();
+    }
+    void add()
+    {
+        beginInsertRows({}, rowCount(), rowCount());
+        m_names.append(QStringLiteral("r%1").arg(m_names.size()));
+        endInsertRows();
+    }
+    void reset()
+    {
+        beginResetModel();
+        endResetModel();
+    }
 
 private:
     QStringList m_names;
@@ -4033,6 +4056,191 @@ void tst_ReorderableListView::modelChanges()
     }
 }
 
+// What a list is told of the drag, for songList()
+static QByteArray songLog()
+{
+    return "property var log: []\n"
+           "function tell(what) { list.log = list.log.concat([what]) }\n"
+           "onReorderStart: index => list.tell(\"start \" + index)\n"
+           "onReorderEnd: index => list.tell(\"end \" + index)\n"
+           "onReorderItem: (from, to) => list.tell(\"move \" + from + \" \" + to)\n";
+}
+
+// Every way in which the dragged row is no longer a row of the list, or the list no longer seen
+static void takeRow(const QByteArray &how, const SteppedScene &scene, Songs *songs, Songs *others)
+{
+    QQuickItem *list = listOf(scene);
+    if (how == "another model")
+        scene.root()->setProperty("songs", QVariant::fromValue<QObject *>(others));
+    else if (how == "no model")
+        scene.root()->setProperty("songs", QVariant::fromValue<QObject *>(nullptr));
+    else if (how == "reset")
+        songs->reset();
+    else if (how.startsWith("emptied"))
+        songs->remove(0, songs->rowCount());
+    else if (how.startsWith("removed"))
+        songs->remove(1, 1);
+    else if (how.startsWith("moved"))
+        songs->moveSong(1, 4);
+    else if (how == "hidden")
+        list->setVisible(false);
+    else if (how == "disabled")
+        list->setEnabled(false);
+    else if (how == "without a parent")
+        list->setParentItem(nullptr);
+    else
+        QTest::qFail("no such way", __FILE__, __LINE__);
+    if (how.contains("another in its place"))
+        songs->add();
+    if (how.contains("laid out"))
+        QMetaObject::invokeMethod(list, "forceLayout");
+    // what the list let go of is gone, and there was no picture since
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
+void tst_ReorderableListView::rowGoesBeforeTheRelease_data()
+{
+    QTest::addColumn<QByteArray>("how");
+    QTest::addColumn<QByteArray>("meanwhile");
+    for (const char *how : { "another model", "no model", "reset", "emptied", "emptied, laid out",
+                             "removed", "removed, laid out", "removed, another in its place",
+                             "moved", "hidden", "disabled", "without a parent" }) {
+        for (const char *meanwhile : { "nothing", "a move", "a cancel", "a grab taken away",
+                                       "a step at the edge", "a second finger" }) {
+            // a list that is not there gets no press
+            if (QByteArray("hidden, disabled, without a parent").contains(how)
+                && QByteArray(meanwhile).contains("finger"))
+                continue;
+            QTest::addRow("%s, %s", how, meanwhile) << QByteArray(how) << QByteArray(meanwhile);
+        }
+    }
+}
+
+// The row goes while it is held, and before the next picture, which would end the drag, something
+// else comes, and the release: it ends the drag then, and nothing else (RL:796-800)
+void tst_ReorderableListView::rowGoesBeforeTheRelease()
+{
+    QFETCH(QByteArray, how);
+    QFETCH(QByteArray, meanwhile);
+    Songs songs(60, false);
+    Songs others(60, false);
+    SteppedScene scene(songList("[50]", songLog(), false));
+    QVERIFY(scene.isValid());
+    scene.root()->setProperty("songs", QVariant::fromValue<QObject *>(&songs));
+    scene.grab();
+    QQuickWindow *window = scene.root()->window();
+    QQuickItem *list = listOf(scene);
+    ReorderArea *area = areaOf(scene);
+    Finger finger(scene, m_touch);
+    finger.down({ 100, 75 });
+    run(scene, 510);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    // 15 beyond the edge where the list is to scroll, and in it else
+    const bool scrolls = meanwhile == "a step at the edge";
+    finger.by(0, scrolls ? 215 : 110);
+    run(scene, 105);
+    QVERIFY(area->isHeld());
+    QCOMPARE(list->property("contentY").toDouble() > 0.0, scrolls);
+
+    takeRow(how, scene, &songs, &others);
+    QPoint at(100, scrolls ? 290 : 185);
+    if (meanwhile == "a move") {
+        at.ry() += 20;
+        QTest::touchEvent(window, m_touch, false).move(0, at, window).commit(false);
+    } else if (meanwhile == "a cancel") {
+        QTouchEvent cancel(QEvent::TouchCancel, m_touch);
+        QCoreApplication::sendEvent(window, &cancel);
+    } else if (meanwhile == "a grab taken away") {
+        area->ungrabTouchPoints();
+    } else if (scrolls) {
+        steppedAnimationDriver()->advanceBy(10);
+    } else if (meanwhile == "a second finger") {
+        QTouchEvent press(QEvent::TouchUpdate, m_touch, Qt::NoModifier,
+                          { QEventPoint(1, QEventPoint::Pressed, QPointF(100, 20),
+                                        window->mapToGlobal(QPointF(100, 20))) });
+        QCoreApplication::sendEvent(area, &press);
+    }
+    // at once, and without a round of events in which the window might draw
+    QTest::touchEvent(window, m_touch, false).release(0, at, window).commit(false);
+    QCOMPARE(logOf(scene), QStringList { "start 1" });
+    QVERIFY(!isReordering(scene));
+    QVERIFY(!area->isHeld());
+    QCOMPARE(area->proxyItem(), nullptr);
+    QVERIFY(!area->keepTouchGrab());
+    // the second finger may have begun a press of its own
+    QTouchEvent cancel(QEvent::TouchCancel, m_touch);
+    QCoreApplication::sendEvent(window, &cancel);
+    QVERIFY(!area->isWatching());
+    run(scene, 400);
+    QCOMPARE(logOf(scene), QStringList { "start 1" });
+
+    // and the next one is a drag like any other
+    list->setVisible(true);
+    list->setEnabled(true);
+    list->setParentItem(scene.root());
+    if (songs.rowCount() == 0 || how == "no model")
+        scene.root()->setProperty("songs", QVariant::fromValue<QObject *>(&others));
+    scene.grab();
+    finger.down({ 100, 75 });
+    run(scene, 510);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(isReordering(scene));
+    finger.by(0, 80);
+    run(scene, 300);
+    finger.up();
+    run(scene, 300);
+    QVERIFY(!isReordering(scene));
+    QCOMPARE(logOf(scene).filter(QStringLiteral("start")).size(), 2);
+    QCOMPARE(logOf(scene).filter(QStringLiteral("end")).size(), 1);
+    QCOMPARE(logOf(scene).filter(QStringLiteral("move")).size(), 1);
+}
+
+void tst_ReorderableListView::rowGoesOnItsWay_data()
+{
+    QTest::addColumn<QByteArray>("how");
+    QTest::addColumn<bool>("isHeld");
+    for (const char *how : { "another model", "reset", "removed, laid out" }) {
+        QTest::addRow("%s, held", how) << QByteArray(how) << true;
+        QTest::addRow("%s, let go", how) << QByteArray(how) << false;
+    }
+}
+
+// The same while the row is held or on its way to its place, with what else asks for it before the
+// next picture: an app that scrolls, another drag, a move without one, the clock
+void tst_ReorderableListView::rowGoesOnItsWay()
+{
+    QFETCH(QByteArray, how);
+    QFETCH(bool, isHeld);
+    Songs songs(60, false);
+    Songs others(60, false);
+    SteppedScene scene(songList("[50]", songLog(), false));
+    QVERIFY(scene.isValid());
+    scene.root()->setProperty("songs", QVariant::fromValue<QObject *>(&songs));
+    scene.grab();
+    ReorderArea *area = areaOf(scene);
+    QVERIFY(area->dragBy(1, { 0, 110 }));
+    run(scene, 300);
+    if (!isHeld)
+        area->letGo();
+    run(scene, 100);
+    QVERIFY(isReordering(scene));
+    takeRow(how, scene, &songs, &others);
+    listOf(scene)->setProperty("contentY", 20.0);
+    area->dragBy(1, { 0, 130 });
+    area->requestMove(2, 5);
+    // the clock is at rest while the row is held in the list
+    if (isHeld)
+        scene.grab();
+    else
+        steppedAnimationDriver()->advanceBy(10);
+    QVERIFY(!isReordering(scene));
+    run(scene, 300);
+    // nothing but the move that was asked for
+    QCOMPARE(logOf(scene).filter(QStringLiteral("move")), QStringList { "move 2 4" });
+    QVERIFY(area->dragBy(0, { 0, 60 }));
+    QVERIFY(isReordering(scene));
+}
+
 void tst_ReorderableListView::changedInReorderStart()
 {
     Page page;
@@ -4271,6 +4479,17 @@ void tst_ReorderableListView::letGoFarFromTheGap_data()
                 << 33 << 1500.0 << 2750.0 << 2000.0 << 0 << 58 << 300.0 << 2050.0 << reversed;
         row("before the view, the old place behind it")
                 << 33 << 1500.0 << 500.0 << 1000.0 << 0 << 13 << -50.0 << 950.0 << reversed;
+        // The list has the rows beside the gap, and lets go of the dropped one. Row 18, the first
+        // in sight, is moved by the gap and back by the list: by two rows, if it were left there
+        row("right before the view, rows there")
+                << 33 << 1500.0 << 500.0 << 900.0 << 320 << 13 << -250.0 << 800.0 << reversed;
+        // row 57 is the last one, and goes over the edge
+        row("right behind the last row")
+                << 33 << 1500.0 << 2750.0 << 2560.0 << 0 << 58 << 290.0 << 2610.0 << reversed;
+        // Its own place is the first one in sight. The rows behind it go up in the transition, and
+        // the list stays
+        row("behind the view, transition")
+                << 33 << 1500.0 << 2750.0 << 1660.0 << 0 << 58 << 300.0 << 1660.0 << reversed;
     }
 }
 
@@ -4290,6 +4509,10 @@ void tst_ReorderableListView::letGoFarFromTheGap()
     page.list = "cacheBuffer: " + QByteArray::number(buffer);
     if (reversed)
         page.list += "\nverticalLayoutDirection: ListView.BottomToTop";
+    const bool isOnTheWay = QByteArray(QTest::currentDataTag()).contains("transition");
+    if (isOnTheWay)
+        page.list += "\nmoveDisplaced: Transition { NumberAnimation { property: \"y\"; duration: "
+                     "100 } }";
     SteppedScene scene(page.qml());
     scene.grab();
     QQuickItem *list = listOf(scene);
@@ -4317,9 +4540,11 @@ void tst_ReorderableListView::letGoFarFromTheGap()
     QList<std::pair<QPointer<QQuickItem>, double>> inSight;
     for (int i = 0; i < page.count; ++i) {
         QQuickItem *other = i == index ? nullptr : rowAt(scene, i);
-        const double start = other ? other->y() - list->property("contentY").toDouble() : 0.0;
+        // where it is seen: the gap moves some of them out of the view, and the list need not keep
+        // those
+        const double start = other ? seenAt(other).y() : 0.0;
         if (other && start > -50.0 && start < 300.0)
-            inSight.append({ other, seenAt(other).y() });
+            inSight.append({ other, start });
     }
     QVERIFY(inSight.size() >= 5);
     area->letGo();
@@ -4334,6 +4559,9 @@ void tst_ReorderableListView::letGoFarFromTheGap()
                                           QStringLiteral("end %1").arg(insertIndex),
                                           QStringLiteral("move %1 %2").arg(index).arg(newIndex) }));
     QCOMPARE(position(), after);
+    if (isOnTheWay)
+        run(scene, 200);
+    QCOMPARE(position(), after);
     for (const auto &[other, place] : std::as_const(inSight)) {
         QVERIFY(other);
         QCOMPARE(seenAt(other).y(), place);
@@ -4343,6 +4571,51 @@ void tst_ReorderableListView::letGoFarFromTheGap()
 }
 
 // The labels stay, and the rows go over them (ReorderableListView.qml)
+void tst_ReorderableListView::letGoInTheFooter_data()
+{
+    QTest::addColumn<bool>("reversed");
+    QTest::newRow("down") << false;
+    QTest::newRow("bottom to top") << true;
+}
+
+// No row is near the view, and none beside the gap, which is before the old place: the row leaves
+// the view on that side
+void tst_ReorderableListView::letGoInTheFooter()
+{
+    QFETCH(bool, reversed);
+    Page page;
+    page.count = 30;
+    page.list = "cacheBuffer: 0; footer: Item { width: 300; height: 1000 }";
+    if (reversed)
+        page.list += "\nverticalLayoutDirection: ListView.BottomToTop";
+    SteppedScene scene(page.qml());
+    scene.grab();
+    QQuickItem *list = listOf(scene);
+    const auto scrollTo = [&](double place) {
+        list->setProperty("contentY", reversed ? -300.0 - place : place);
+        run(scene, 25, 25);
+    };
+    for (const double place : { 250.0, 500.0, 750.0, 800.0 })
+        scrollTo(place);
+    ReorderArea *area = areaOf(scene);
+    QVERIFY(dragTo(area, 20, 0.0, reversed ? 110.0 : -110.0));
+    run(scene, 300);
+    for (const double place : { 1050.0, 1300.0, 1550.0, 1800.0, 2050.0, 2200.0 })
+        scrollTo(place);
+    const QPointer<QQuickItem> row = rowAt(scene, 20);
+    QVERIFY(row);
+    QVERIFY(!rowAt(scene, 17) && !rowAt(scene, 18));
+    const double held = seenAt(row).y();
+    area->letGo();
+    run(scene, 249);
+    QVERIFY(isReordering(scene));
+    QVERIFY(row);
+    const double landed = reversed ? 300.0 : -50.0;
+    QVERIFY(near(seenAt(row).y(), landed, leftAtTheEnd(held - landed)));
+    run(scene, 20);
+    QCOMPARE(logOf(scene), (QStringList { "start 20", "end 18", "move 20 18" }));
+}
+
 void tst_ReorderableListView::sections()
 {
     Page page;

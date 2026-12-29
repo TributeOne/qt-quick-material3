@@ -1163,6 +1163,17 @@ void ReorderArea::scrollTo(const QQuickItem *row, double place)
 
 void ReorderArea::release()
 {
+    // Another model takes the rows from the list at once, and they may be gone before the next
+    // picture; a row that is taken out goes with the list's layout. A drag that is over by that
+    // ends here as it does with the next picture (updatePolish()), without a word.
+    const QPointer<ReorderArea> self(this);
+    QMetaObject::invokeMethod(list(), "forceLayout");
+    if (!self || !m_held)
+        return;
+    if (!isDragValid()) {
+        cancel();
+        return;
+    }
     // Asked for themselves and not looked for near the view: the gap moves with the pointer and the
     // list's own scrolling only, and an app or another finger may have scrolled the list since
     NearRows beside;
@@ -1180,7 +1191,9 @@ void ReorderArea::release()
     // no answer there, it asks for a row that has to exist, RL:1131-1133.)
     m_isGapGone = beside.rows.isEmpty() && ReorderMath::newIndex(m_index, m_insertIndex) != m_index;
     if (m_isGapGone) {
-        const bool isBehind = (m_insertIndex > rows().first) != m_reversed;
+        // The gap is on the side of the old place on which the index is, wherever the view is: the
+        // list has all rows between the dragged one and the view, so the gap is not among those
+        const bool isBehind = (m_insertIndex > m_index) != m_reversed;
         m_dropStart = position()
                 + (isBehind ? (m_horizontal ? width() : height()) : -extentOf(m_row));
     }
@@ -1199,7 +1212,6 @@ void ReorderArea::release()
         m_proxyWay.setValue(0.0);
     m_motion.drop(animate);
     runClock();
-    const QPointer<ReorderArea> self(this);
     emit heldChanged();
     if (self && m_reordering && !m_held)
         emit ended(m_insertIndex);
@@ -1253,22 +1265,37 @@ void ReorderArea::complete()
     // Kept until it is known where the row is now
     if (attached)
         attached->setProperty("delayRemove", true);
-    const KeptRow kept = isGapGone ? keptRow(index, insertIndex) : KeptRow();
+    const KeptRow kept = keptRow(index, insertIndex);
+    m_isTakenOut = false;
+    if (attached)
+        connect(attached, SIGNAL(remove()), this, SLOT(rowTakenOut()));
     requestMove(index, insertIndex);
     if (self && list())
         QMetaObject::invokeMethod(list(), "forceLayout");
+    if (self && attached)
+        disconnect(attached, SIGNAL(remove()), this, SLOT(rowTakenOut()));
     // A ListView that moves a row over the edge of its view keeps the first row in sight where it
     // was, and all others jump by the row; the source has them where the drop left them. Only a
     // row that is known to be the one the app moved is asked, not one that was made anew.
     // A person who scrolls meanwhile has the list. Where the app has a transition for the row that
-    // moves, that row is still where it comes from. Where it went out of the list's reach, another
-    // row in sight tells the same.
+    // moves, that row is still where it comes from.
     if (self && list() && !m_reordering && !m_isScrolledByApp
         && !list()->property("moving").toBool() && !list()->property("move").value<QObject *>()) {
-        if (!isGapGone && row && rowAt(index) != row && rowAt(newIndex) == row)
+        const auto has = [this](const char *name) {
+            return list()->property(name).value<QObject *>() != nullptr;
+        };
+        const bool isMoved = !row || rowAt(index) != row;
+        if (!isGapGone && row && isMoved && rowAt(newIndex) == row) {
             scrollTo(row, place);
-        else if (kept.row && rowAt(kept.index) == kept.row)
+        } else if (isMoved && !m_isTakenOut && !has("moveDisplaced") && !has("displaced")
+                   && kept.row && rowAt(kept.index) == kept.row) {
+            // A ListView does not keep a row that it moves behind its last one, nor one before the
+            // first in sight unless it has its rows from the beginning on (6.11.3:
+            // qquicklistview.cpp:3833-3843, 3866-3921), and makes it anew when it is needed.
+            // Another row in sight tells the same, unless the app has a transition for those that
+            // make room: it is on its way then.
             scrollTo(kept.row, kept.place);
+        }
     }
     if (self && m_reordering && m_row == row)
         m_delayedRemove = delayed; // the app drags it on already

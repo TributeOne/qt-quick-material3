@@ -197,6 +197,7 @@ private slots:
     void listMoved();
     void listCounted();
     void listMadeAnew() { m_isMadeAnew = true; }
+    void rowTakenOut() { m_isTakenOut = true; }
     void rowGone(QObject *row);
 
 private:
@@ -368,6 +369,8 @@ private:
     bool m_makesHandle = false;
     // All rows have been made anew since the app was told of a move (requestMove())
     bool m_isMadeAnew = false;
+    // The app took the dropped row out of its model instead of moving it (complete())
+    bool m_isTakenOut = false;
     // The app scrolled the list when it was told, and keeps that place
     bool m_isScrolledByApp = false;
     // From when the dropped row is put back until the app was told of the move

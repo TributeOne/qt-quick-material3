@@ -55,7 +55,10 @@ import Material3
 //   scrolled back to where it was. It is not scrolled where the app did not move the row, where it
 //   moves rows later than in the handler, where the model takes the row out and puts it in again,
 //   where the list is being scrolled, and where it has a transition of its own for move, which for
-//   a row that was moved over the edge would begin elsewhere.
+//   a row that was moved over the edge would begin elsewhere. Nor with one for moveDisplaced or
+//   displaced, where the ListView lets go of the dropped row: that is one that goes behind the last
+//   row it keeps, or before the first one in sight where it does not have its rows from the
+//   beginning.
 //
 // An app that scrolls the list in its handler of reorderItem keeps that place. There is one it has
 // to scroll to later (Qt.callLater()): the beginning, in a handler that also replaces the array or

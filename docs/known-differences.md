@@ -377,7 +377,10 @@ Each is stated where the code is, with its sources; the file is named here.
   rows in sight stay where the drop left them: a `ListView` would else let them jump when a row is
   moved over the edge of the view, and go to its beginning when an array is replaced or a model
   reset. Not for an app that moves its rows later than in the handler or takes the row out and puts
-  it in again, nor where the list has a transition for `move`. An app that scrolls in the handler
+  it in again, nor where the list has a transition for `move`. With one for `moveDisplaced` or
+  `displaced` the rows in sight can still go by one row, or by two, where the `ListView` lets go of
+  the dropped row: one that goes behind the last row it keeps, or before the first one in sight where
+  the list does not have its rows from the beginning. An app that scrolls in the handler
   keeps that place, with one exception: where it replaces the array or resets the model and scrolls
   to the beginning in the same handler, the list goes back to where it was, since a `ListView` is
   at its beginning by itself then and the two cannot be told apart. The original keeps what the app

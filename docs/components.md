@@ -7,7 +7,7 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`, `Drawer`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `PaginatedDataTable`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `CalendarDatePicker`, `YearPicker`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `PaginatedDataTable`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -997,6 +997,36 @@ Column {
       }
   }
   ```
+- **CalendarDatePicker:** a month to choose a day from, with arrows and a swipe to the months
+  beside it and a list of years behind its title. `firstDate` and `lastDate` are the range,
+  `initialDate` the day that is selected at first, `selectableDayPredicate` says which days can be
+  chosen. A choice comes with `dateChanged(date)`, a new month with `displayedMonthChanged(month)`,
+  and `selectedDate` tells the choice. Dates are QML's dates, made with `new Date(year, month,
+  day)`, months from 0. Where the clocks go forward at midnight, as in Cairo and Beirut, QML makes
+  the evening before of it on that one day of the year; `new Date(year, month, day, 12)` is right
+  everywhere. What the picker gives is the start of the day in local time. A `QDate` of C++ comes
+  to QML as the start of the day in UTC, which is the day before west of Greenwich: give a
+  `QDateTime` from `QDate::startOfDay()` instead, or make the date in QML with `new
+  Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate())`. The names, the digits and the
+  first day of the week come from the control's `locale`. `initialDate` and `initialCalendarMode`
+  count when the picker is made; `reset()` begins again with them. It has no fill and its own
+  height. `dayDelegate` and `weekdayDelegate` put an own item in the place of a day. With Material
+  3 Expressive the colors of a day that is chosen, or no longer, fade by the default effects
+  spring, and a month comes to rest by it after a swipe; the 200 ms of an arrow stay:
+
+  ```qml
+  CalendarDatePicker {
+      width: 328
+      firstDate: new Date(2026, 0, 1)
+      lastDate: new Date(2027, 11, 31)
+      initialDate: new Date(2026, 2, 14)
+      selectableDayPredicate: date => date.getDay() !== 0
+      onDateChanged: date => page.day = date
+  }
+  ```
+
+- **YearPicker:** the list of years alone, for a choice of a year: `firstDate`, `lastDate`,
+  `selectedDate` and `dateChanged(date)`. The app sets `selectedDate` itself.
 - **DataTable:** a table whose columns are as wide as what is in them. Its children are the
   columns, `DataColumn` with a `label`, and the rows, `DataRow` with one `DataCell` for each
   column; a `Repeater` makes the rows from a model. `numeric` puts a column on the right. A row
@@ -1858,6 +1888,10 @@ Column {
   the role of a radio button that is checked or not, also where the app's model chooses, the
   header of a step of a `Stepper` a button named by its number (or "!"), its label and its title,
   with the subtitle as description, the
+  days of a `CalendarDatePicker` buttons named by their number, the full date and "Today", the
+  years of it and of a `YearPicker` buttons named by their number, both selected or not, and its
+  title a button "Select year" with the month in its name (a new month and a new choice are
+  announced), the
   options of an `Autocomplete` buttons named by their text, of which the highlighted one is
   selected (that there are options, or none any more, is announced), the
   parts of a `DataTable` a table with column headers, rows and cells, where a heading that sorts can

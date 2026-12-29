@@ -3015,6 +3015,115 @@
       ]
     },
     {
+      "id": "date_picker/month",
+      "size": [
+        360,
+        388
+      ],
+      "states": [
+        "enabled",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "date_picker/landscape",
+      "size": [
+        420,
+        346
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "date_picker/selected_today",
+      "size": [
+        360,
+        388
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "date_picker/turning",
+      "size": [
+        360,
+        388
+      ],
+      "states": [
+        "opening-0100"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "date_picker/years",
+      "size": [
+        360,
+        388
+      ],
+      "states": [
+        "enabled",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "date_picker/short_years",
+      "size": [
+        328,
+        336
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "checkbox/unchecked",
       "size": [
         96,

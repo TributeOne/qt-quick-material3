@@ -190,6 +190,26 @@ void main() {
       expect(tester.getSize(table).width, 296);
     });
 
+    testWidgets('Date Picker: a day and a year are chosen', (tester) async {
+      await pumpPage(tester, 'Date Picker');
+      expect(find.text('Saturday, March 14, 2026'), findsOneWidget);
+      final Finder calendar = find.byType(CalendarDatePicker).first;
+      await tester.tap(
+        find.descendant(of: calendar, matching: find.text('20')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Friday, March 20, 2026'), findsOneWidget);
+      await tester.tap(
+        find.descendant(of: calendar, matching: find.text('March 2026')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: calendar, matching: find.text('2027')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Saturday, March 20, 2027'), findsOneWidget);
+    });
+
     testWidgets('Density: the values of the theme', (tester) async {
       await pumpPage(tester, 'Density');
       expect(find.text('visualDensity'), findsOneWidget);

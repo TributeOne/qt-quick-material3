@@ -359,6 +359,24 @@ Each is stated where the code is, with its sources; the file is named here.
   Colors of another theme are there at once. Of a `StepStyle` only the colors and the thickness of
   the connector are ported; `margin`, which the original takes and uses nowhere, is not
   (`src/material3/stepper/Stepper.qml`).
+- **CalendarDatePicker, YearPicker:** a last date before the first counts as the first one and an
+  `initialDate` outside of the range as no choice, where the original asserts; one that the
+  predicate refuses is selected all the same. `reset()` tells a month that is another one by it.
+  The years are one stop of the Tab key, with the arrow keys between them, where every year is a
+  stop in the original. The arrow keys go on from the day that has the focus, also where an app or
+  assistive technology gave it that; the original goes on from the last day of the keyboard, or
+  from the selected one. The months are written as the control's `locale` writes them; there is no
+  `calendarDelegate` and no vibration (`src/material3/datepicker/CalendarDatePicker.qml`,
+  `YearPicker.qml`). A short stroke that is slow turns the month: one of 28 px at 42 px/s does here
+  (the limit is 20 px/s, `src/material3/tabs/tabpages.cpp`), where the original needs 188 px/s on
+  Android and 101 on iOS and macOS with steady moves of 16 ms: there a finger has thrown the pages
+  only above 50 px/s, or 100 on iOS and macOS, and with more than 18 px among the last movements
+  (flutter 3.47.9: `gestures/monodrag.dart:1006-1011`, `gestures/constants.dart:90`,
+  `widgets/scroll_physics.dart:780`). When the pages change under a finger that rests on them, by
+  an arrow button, the keys, `reset()`, another range, another width or the direction, the drag
+  that follows does not go on from there: the pages jump back to where the finger came down, as a
+  `Flickable` counts a drag from its press (Qt 6.11.3: `qquickflickable.cpp:1192, 1331`), or do not
+  follow the finger; the original goes on from where they are (`widgets/scrollable.dart:869-880`).
 - **DataTable:** a row is one stop of the keyboard, where in the original each of its cells is one.
   When the row with the focus goes, nobody has the focus, where the original gives it back to what
   had it before. An item of the app in a cell has its own font and color and not those of the
@@ -567,6 +585,22 @@ Each is stated where the code is, with its sources; the file is named here.
   page nearest to where it ends; the original drops the momentum and turns one page by the
   velocity of the fingers. A pen does not drag them, as in every `Flickable` here that a mouse
   does not drag; the original's take one (`src/material3/tabs/TabBarView.qml`).
+- **Pages that a finger pulls against their end:** `Flickable` counts a drag from the place of the
+  press (Qt 6.11.3: `qquickflickable.cpp:1329-1344`), where the original adds up each move and
+  drops what goes beyond the end (flutter 3.47.9: `widgets/scroll_physics.dart:850-893`). So a
+  finger that goes against the end first and then back moves the pages only once it is back past
+  its press and a further way, and one that has gone over the end in a drag has to bring that way
+  back; the original's pages turn with the finger. Back from the end they first go 13 past the
+  press with moves of 1, 20 with moves of 4, 36 with moves of 12 and 60 with moves of 20, since the
+  drag threshold comes on top. Measured with moves of 20, at the first and the last page, also
+  mirrored:
+  - `CalendarDatePicker`: 120 against the end and 280 back leave the pages at 120, those of the
+    original at 280; 80 away from the end, 160 to it and 160 away again leave them at 40, the
+    original's at 160. That is where the pages stop at their ends. On iOS and macOS they go beyond,
+    by half of the finger's way, where the original's go 0.52 of it on iOS and 0.26 on macOS, and
+    less the further they are (`widgets/scroll_physics.dart:704-752`): 200 against the end are 80
+    beyond it here, 76 on iOS and 48 on macOS there. They go back on `Flickable`'s own curve and
+    not by a spring, as every list here.
 - **Which finger is the pages' and which a list's:** Qt begins a drag at its own distance, 10
   pixels on macOS, where this was measured, and the original at 18, so some fingers on a
   `TabBarView` belong to another one than in the original. A slanting finger is the list's that
@@ -942,6 +976,9 @@ Each is stated where the code is, with its sources; the file is named here.
   button of a chip, "Dismiss" of the
   bottom sheet's drag handle, "Expanded", "Collapsed", "double tap to collapse" and "double tap
   to expand" of `ExpansionTile`, "Expand" and "Collapse" of `ExpansionPanel`, "Continue" and "Cancel" of `Stepper`,
+  "Previous month", "Next month", "Today" and "Selected" of `CalendarDatePicker`, with "Today" once
+  more in the context `DatePickerDay` and "Select year", "Expanded" and "Collapsed" in the context
+  `DatePickerModeButton`, where a translation has to give them too,
   "Rows per page:", "1–5 of 8", "of about", "1 item selected", "2 items selected" and the tooltips
   "First page", "Previous page", "Next page" and "Last page" of `PaginatedDataTable`,
   "Search results found" and "No results found", which `Autocomplete` announces (docs/decisions/0018). The source's "Popup menu", the

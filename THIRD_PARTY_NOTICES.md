@@ -174,6 +174,17 @@ carry a header saying so:
   `src/material3/stepper/stepperframe.h`, `src/material3/stepper/stepperframe.cpp` (stepbody,
   steplook and stepperframe with the framework)
 - `src/material3/stepper/stepmotion.h`, `src/material3/stepper/stepmotion.cpp` (from the framework)
+- `src/material3/datepicker/CalendarDatePicker.qml`, `src/material3/datepicker/YearPicker.qml`,
+  `src/material3/datepicker/DatePickerDay.qml`, `src/material3/datepicker/DatePickerInk.qml`,
+  `src/material3/datepicker/DatePickerModeButton.qml`,
+  `src/material3/datepicker/DatePickerMonth.qml`,
+  `src/material3/datepicker/DatePickerWeekday.qml`,
+  `src/material3/datepicker/DatePickerYear.qml`, `src/material3/datepicker/calendardays.h`,
+  `src/material3/datepicker/calendardates.h`, `src/material3/datepicker/calendardates.cpp`,
+  `src/material3/datepicker/datepickercell.h`, `src/material3/datepicker/datepickercell.cpp`,
+  `src/material3/datepicker/datepickerslot.h`, `src/material3/datepicker/datepickerslot.cpp`,
+  `src/material3/datepicker/datepickerpages.h`, `src/material3/datepicker/datepickerpages.cpp`
+  (datepickerpages with the framework)
 - `src/material3/textfield/SelectableText.qml`
 - `src/material3/searchbar/SearchAnchor.qml`, `src/material3/searchbar/searchviewmotion.h`,
   `src/material3/searchbar/searchviewmotion.cpp` (with the framework),
@@ -861,6 +872,10 @@ below `commonMain/androidx/compose/material3/` of its sources jar:
   fade of a list tile's text colors, from `ListItem.kt`, "Copyright 2022 The Android
   Open Source Project"
 
+- `src/material3/datepicker/datepickercell.h`, `src/material3/datepicker/datepickercell.cpp`,
+  `src/material3/datepicker/datepickerpages.h`, `src/material3/datepicker/datepickerpages.cpp`:
+  the fade of the colors of a day and a year of a date picker and the spring by which a month
+  comes to rest, from `DatePicker.kt`, "Copyright 2023 The Android Open Source Project"
 - `src/material3/buttongroup/buttongroupmeasure.h`,
   `src/material3/buttongroup/buttongroupmeasure.cpp`: the measure policy of the button group
   and the pressed animation of its children, from `ButtonGroup.kt`, "Copyright 2024 The

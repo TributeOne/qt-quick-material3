@@ -749,6 +749,27 @@ Parts: `container` (the whole), `header` (the surface of a horizontal one), `cir
 - A step whose state changes shows its new icon at once; only a second change in a row fades
   (`stepper.dart:592-612`). No scene shows that; the part's tests do.
 
+## date_picker
+
+`CalendarDatePicker` and `YearPicker`, on `ios` and `macos`, in light and dark but `turning`.
+`month` (360 x 388; January 2016, six weeks, with the 15th selected, the 3rd as today, the 1st and
+the days from the 28th on out of the range): `enabled` and `pressed-0150` on the 20th.
+`landscape` (420 x 346), the same in a scene that is wider than it is high. `selected_today`, one
+day as both. `turning` (light), 100 ms after a tap on the arrow to the next month. `years`
+(360 x 388), the list of years, `enabled` and `pressed-0150` on 2017. `short_years` (328 x 336), a
+`YearPicker` of three years, which the source fills up to 18.
+
+Parts: `container` (the whole), `title`, `arrow`, `previous`, `next`, `weekday_<i>`, `day_<i>` (the
+circle of a day), `label_<i>` (its number), `year_<i>` (the shape of a year), `year_label_<i>`;
+in `turning` `going` and `coming`, a day of each month.
+
+- The rows are 48 high, 42 in the wide scene (`calendar_date_picker.dart:35-42`), and always seven,
+  whatever the month has.
+- Neither picker has a fill: what is behind it is the scene's.
+- The press on a year begins 100 ms late: its tap competes with the drag of the list
+  (`kPressTimeout`). That on the day of `month` begins at once: its range is one month, and pages
+  that cannot scroll do not compete.
+
 ## checkbox
 
 `unchecked` (value false) and `checked` (value true): states `enabled`,

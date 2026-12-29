@@ -1,0 +1,254 @@
+{
+  "schema": 1,
+  "scene": "date_picker/short_years",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    328,
+    336
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        0,
+        0,
+        328,
+        336
+      ]
+    },
+    "year_2009": {
+      "kind": "surface",
+      "rect": [
+        26.667,
+        24,
+        72,
+        36
+      ]
+    },
+    "year_2016": {
+      "kind": "surface",
+      "rect": [
+        128,
+        128,
+        72,
+        36
+      ]
+    },
+    "year_2017": {
+      "kind": "surface",
+      "rect": [
+        229.333,
+        128,
+        72,
+        36
+      ]
+    },
+    "year_2018": {
+      "kind": "surface",
+      "rect": [
+        26.667,
+        180,
+        72,
+        36
+      ]
+    },
+    "year_2025": {
+      "kind": "surface",
+      "rect": [
+        128,
+        284,
+        72,
+        36
+      ]
+    },
+    "year_label_2009": {
+      "kind": "text",
+      "rect": [
+        43.698,
+        30,
+        37.937,
+        24
+      ],
+      "baseline": 47.469
+    },
+    "year_label_2010": {
+      "kind": "text",
+      "rect": [
+        145.031,
+        30,
+        37.938,
+        24
+      ],
+      "baseline": 47.469
+    },
+    "year_label_2011": {
+      "kind": "text",
+      "rect": [
+        246.365,
+        30,
+        37.938,
+        24
+      ],
+      "baseline": 47.469
+    },
+    "year_label_2012": {
+      "kind": "text",
+      "rect": [
+        43.698,
+        82,
+        37.937,
+        24
+      ],
+      "baseline": 99.469
+    },
+    "year_label_2013": {
+      "kind": "text",
+      "rect": [
+        145.031,
+        82,
+        37.938,
+        24
+      ],
+      "baseline": 99.469
+    },
+    "year_label_2014": {
+      "kind": "text",
+      "rect": [
+        246.365,
+        82,
+        37.938,
+        24
+      ],
+      "baseline": 99.469
+    },
+    "year_label_2015": {
+      "kind": "text",
+      "rect": [
+        43.698,
+        134,
+        37.937,
+        24
+      ],
+      "baseline": 151.469
+    },
+    "year_label_2016": {
+      "kind": "text",
+      "rect": [
+        145.031,
+        134,
+        37.938,
+        24
+      ],
+      "baseline": 151.469
+    },
+    "year_label_2017": {
+      "kind": "text",
+      "rect": [
+        246.365,
+        134,
+        37.938,
+        24
+      ],
+      "baseline": 151.469
+    },
+    "year_label_2018": {
+      "kind": "text",
+      "rect": [
+        43.698,
+        186,
+        37.937,
+        24
+      ],
+      "baseline": 203.469
+    },
+    "year_label_2019": {
+      "kind": "text",
+      "rect": [
+        145.031,
+        186,
+        37.938,
+        24
+      ],
+      "baseline": 203.469
+    },
+    "year_label_2020": {
+      "kind": "text",
+      "rect": [
+        246.365,
+        186,
+        37.938,
+        24
+      ],
+      "baseline": 203.469
+    },
+    "year_label_2021": {
+      "kind": "text",
+      "rect": [
+        43.698,
+        238,
+        37.937,
+        24
+      ],
+      "baseline": 255.469
+    },
+    "year_label_2022": {
+      "kind": "text",
+      "rect": [
+        145.031,
+        238,
+        37.938,
+        24
+      ],
+      "baseline": 255.469
+    },
+    "year_label_2023": {
+      "kind": "text",
+      "rect": [
+        246.365,
+        238,
+        37.938,
+        24
+      ],
+      "baseline": 255.469
+    },
+    "year_label_2024": {
+      "kind": "text",
+      "rect": [
+        43.698,
+        290,
+        37.937,
+        24
+      ],
+      "baseline": 307.469
+    },
+    "year_label_2025": {
+      "kind": "text",
+      "rect": [
+        145.031,
+        290,
+        37.938,
+        24
+      ],
+      "baseline": 307.469
+    },
+    "year_label_2026": {
+      "kind": "text",
+      "rect": [
+        246.365,
+        290,
+        37.938,
+        24
+      ],
+      "baseline": 307.469
+    }
+  }
+}

@@ -212,6 +212,14 @@ void tst_ComposedText::isThereWhenClicked_data()
             << QByteArray("DataTable { width: 320; DataColumn { label: \"Label\" }"
                           " DataRow { selectable: true; DataCell { text: \"Text\" } } }")
             << false;
+    QTest::newRow("CalendarDatePicker, the title")
+            << QByteArray("CalendarDatePicker { width: 320; firstDate: new Date(2016, 0, 1);"
+                          " lastDate: new Date(2016, 11, 31) }")
+            << false;
+    QTest::newRow("YearPicker, a year")
+            << QByteArray("YearPicker { width: 320; height: 200; firstDate: new Date(2001, 0, 1);"
+                          " lastDate: new Date(2030, 11, 31); selectedDate: new Date(2001, 0, 1) }")
+            << false;
     QTest::newRow("RowsPerPageButton, in a PaginatedDataTable")
             << QByteArray("RowsPerPageButton { value: 5; options: [5, 10] }") << false;
 }

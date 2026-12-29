@@ -75,7 +75,11 @@ at the scale 0 and has no maximum.
   - `MaterialBanner`'s text at 1.5, and its one action beside the text through the action
     bar's `Theme.textScale` (`banner.dart:28, 428-443`);
   - the text of `Slider`'s value indicator at 1.3, with the edge padding of a box wider than
-    the window times that scale (`slider.dart:938-945`, `slider_parts.dart:893, 895`).
+    the window times that scale (`slider.dart:938-945`, `slider_parts.dart:893, 895`);
+  - `CalendarDatePicker`'s title at 2, its days and the names of the weekdays at 2, or 1.5 where
+    the window is wider than high (`calendar_date_picker.dart:62-69`), and the height of its rows
+    at 3; the years are not clamped, their shapes and rows are at 3
+    (`calendar_date_picker.dart:1640-1643, 1777-1787`).
 - What depends on the scale beyond the font, ported where the source has it:
   - the default paddings of `TextButton`, `FilledButton`, `OutlinedButton` and of
     `SegmentedButton`'s segments by `ButtonStyleButton.scaledPadding`

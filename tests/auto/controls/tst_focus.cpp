@@ -144,6 +144,12 @@ void tst_Focus::controls()
     QTest::newRow("DataRow, one that can be selected")
             << QByteArray("DataTable { width: 320; DataColumn { label: \"Label\" }"
                           " DataRow { selectable: true; DataCell { text: \"Text\" } } }");
+    QTest::newRow("CalendarDatePicker, the title")
+            << QByteArray("CalendarDatePicker { width: 320; firstDate: new Date(2016, 0, 1);"
+                          " lastDate: new Date(2016, 11, 31) }");
+    QTest::newRow("YearPicker, a year")
+            << QByteArray("YearPicker { width: 320; height: 200; firstDate: new Date(2001, 0, 1);"
+                          " lastDate: new Date(2030, 11, 31); selectedDate: new Date(2001, 0, 1) }");
 }
 
 static QQuickItem *buttonIn(QQuickItem *item)

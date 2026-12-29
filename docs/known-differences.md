@@ -312,22 +312,29 @@ Each is stated where the code is, with its sources; the file is named here.
   smaller than its label. An `alignment` that stays left or right in both layout directions
   cannot be given (`src/material3/badge/Badge.qml`).
 - **CarouselView:** the items of a `model` have the padding, the surface and the ink of the
-  others, where the original's `CarouselView.builder` and `CarouselView.weightedBuilder` leave
-  all of it to the app: without them it is `padding: 0`, `radius: 0`, a transparent
-  `backgroundColor` and `enableSplash: false`. An item that is a child cannot be seen twice, so an
-  `infinite` carousel whose children do not fill it has an empty surface at the second place. While
-  a finger scrolls it without `itemSnapping`, Qt's `Flickable` decides how it runs on. With it the
-  velocity of the finger that lets go is that of `Flickable`'s last step, as in a `TabBarView`,
-  where the original takes it over the last moves. A finger on a carousel that is coming to rest holds it from its first move on, not from its touch. After a
-  scroll with a trackpad `itemSnapping` takes the nearest item: the velocity Qt tells then is the
-  same one after the system has run the scroll out (Qt 6.11.3). An `infinite` carousel that gets
+  others, where the original's `CarouselView.builder` and `CarouselView.weightedBuilder` leave all
+  of it to the app: without them it is `padding: 0`, `radius: 0`, a transparent `backgroundColor`
+  and `enableSplash: false`. An item that is a child cannot be seen twice, so an `infinite`
+  carousel whose children do not fill it has an empty surface at the second place. While a finger
+  scrolls it without `itemSnapping`, Qt's `Flickable` decides how it runs on. A finger on a
+  carousel that is coming to rest holds it from its first move on, not from its touch. With
+  `itemSnapping` a finger, a second one, a pen and two fingers on a touchpad differ from the
+  original as on a `TabBarView`, and which finger is the carousel's and which a list's goes by the
+  same rule. A carousel that is laid out anew while a finger drags is held between the ends its
+  content had at the press, where the original keeps its place. That is read in `Flickable` (Qt
+  6.11.3): with a larger `itemExtent`, in a wider view, or when `reverse` or a mirrored layout is
+  taken back, the finger's next move brings a place beyond the old end back to it, on iOS and
+  macOS part of the way; when `reverse` or a mirrored layout is turned on, the finger can pull it
+  past its start, and it comes back after the lift. Measured is this, with items of 300 pixels:
+  from the second one 110 back, `reverse` or the mirroring taken back, then 100 on, and it rests
+  on the first item, where the original is back on the second. An `infinite` carousel that gets
   more or fewer items keeps the one that leads, where the original counts anew and shows others.
   The texts in an item are found by a screen reader beside the button that says them, where the
   original has one node. The corners are the only shape, and there is no color of the shadow, no
   curve for `animateToItem()`, no theme of its own (`CarouselViewTheme`) and no place kept beyond
   the life of the page (`PageStorageKey`). Qt Quick's software renderer cuts the items to
-  rectangles. What is in an item ends on a whole pixel at its straight edges, where the
-  original's fades over the pixel that is covered in part; the item's surface does
+  rectangles. What is in an item ends on a whole pixel at its straight edges, where the original's
+  fades over the pixel that is covered in part; the item's surface does
   (`src/material3/carousel/CarouselView.qml`).
 - **CircleAvatar:** a chip does not stretch its avatar to its slot as the original's does: the
   avatar is bound to the size of the slot. In a `ListTile` a large one reaches out of the tile,
@@ -611,6 +618,12 @@ Each is stated where the code is, with its sources; the file is named here.
     less the further they are (`widgets/scroll_physics.dart:704-752`): 200 against the end are 80
     beyond it here, 76 on iOS and 48 on macOS there. They go back on `Flickable`'s own curve and
     not by a spring, as every list here.
+- **When a finger drags on Android:** a part with a drag of its own begins it after 18 pixels of a
+  finger on every platform, which is the original's default, and beside the drawn handle of a
+  selected text after 36. On Android the original takes the distance the system tells, 8 in
+  Android's own sources where the maker of the device sets no other, and twice that where it is 36
+  here, so a drag begins later here than there. This is read in the sources and not measured on a
+  device (`src/material3/gesture/VerticalDrag.qml`).
 - **Which finger is the pages' and which a list's:** Qt begins a drag at its own distance, 10
   pixels on macOS, where this was measured, and the original at 18, so some fingers on a
   `TabBarView` belong to another one than in the original. A slanting finger is the list's that

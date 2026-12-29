@@ -112,8 +112,9 @@ import Material3
 // too, where CarouselView.builder leaves all of that to the app (carousel.dart:706); without them
 // it is padding 0, radius 0, a transparent backgroundColor and enableSplash false. A finger on
 // a carousel that comes to rest holds it from its first move on, not from the moment it is down.
-// After a scroll with a trackpad it takes the nearest item: the velocity Qt tells then is the same
-// one after the system has run the scroll out (Qt 6.11.3). With more or fewer items an infinite
+// With itemSnapping a finger, a second one, a pen and two fingers on a touchpad differ from the
+// source as in a TabBarView: after a touchpad it takes the item nearest to where the momentum of
+// the system ends, where the source drops that momentum. With more or fewer items an infinite
 // carousel keeps the one that leads, where the source counts anew and shows others.
 // Without enableSplash a control in an item takes a press in a corner that is cut away, for Qt
 // clips input to rectangles; the item itself and its tap do not. What is in an item ends on a whole

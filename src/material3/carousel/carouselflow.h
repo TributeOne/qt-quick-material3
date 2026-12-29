@@ -11,7 +11,7 @@
 #pragma once
 
 #include "carouselgeometry.h"
-#include "reveal/flickablevelocity_p.h"
+#include "gesture/pointervelocity.h"
 
 #include <QtGui/QColor>
 #include <QtQml/qqmlregistration.h>
@@ -20,6 +20,7 @@
 #include <QtCore/QPointer>
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace Material3 {
@@ -75,7 +76,8 @@ class CarouselFlow : public QQuickItem
     Q_PROPERTY(QQuickItem *contents READ contents WRITE setContents NOTIFY inputsChanged FINAL)
     Q_PROPERTY(QQuickItem *buttons MEMBER m_buttons NOTIFY inputsChanged FINAL)
     Q_PROPERTY(bool mirrored MEMBER m_mirrored NOTIFY inputsChanged FINAL)
-    // Whose springs and limits of a fling: a desktop's of Apple, iOS's, or those of the others
+    // Whose spring and velocity of a finger (gesture/scrollfling.h): a desktop's of Apple, iOS's,
+    // or those of the others
     Q_PROPERTY(bool macOS MEMBER m_macOS NOTIFY inputsChanged FINAL)
     Q_PROPERTY(bool iOS MEMBER m_iOS NOTIFY inputsChanged FINAL)
     // The rectangle of the items that their picture holds, and how many pixels that is: from a
@@ -141,6 +143,7 @@ protected:
     void updatePolish() override;
     void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
     void itemChange(ItemChange change, const ItemChangeData &value) override;
+    bool childMouseEventFilter(QQuickItem *item, QEvent *event) override;
 
 private slots:
     void readMovement();
@@ -197,6 +200,7 @@ private:
     void changeMoving(bool moving);
     void hold();
     void settle();
+    double positionOf(const FingerWay &finger) const;
     void rest(double position);
     void dropScroll();
 
@@ -263,7 +267,16 @@ private:
     bool m_moving = false;
     // At the end of a drag, in units a second along the scroll
     double m_velocity = 0.0;
-    FlickableVelocity m_release;
+    ReleaseVelocity m_release;
+    // As a finger came down: who else hears it, where it was, and whether it was on its way
+    FingerRivals m_rivals;
+    double m_pressedAt = 0.0;
+    bool m_pressedOnTheWay = false;
+    // Laid out anew during the drag: the finger's way before that is in another measure
+    bool m_laidOutInTheDrag = false;
+    // Where the source has it at the lift. The Flickable is behind it by the moves it takes to
+    // begin, and this alone says on which item it rests.
+    std::optional<double> m_restsFrom;
     // On its way by itself to m_goal, which shows m_goalItem, or -1 where it comes to rest
     std::unique_ptr<FlickableScroll> m_scroll;
     bool m_scrolling = false;

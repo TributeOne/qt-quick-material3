@@ -25,27 +25,16 @@
 
 namespace Material3 {
 
-// The spring and the velocities of a finger that count are those of the platform's ScrollPhysics
-// (flutter: widgets/scroll_configuration.dart:243-256), which CarouselScrollPhysics takes over
-// (:1574): BouncingScrollPhysics on iOS, with ScrollDecelerationRate.fast on macOS, and
-// ClampingScrollPhysics
-struct RestPhysics
+// The spring is that of the platform's ScrollPhysics (flutter:
+// widgets/scroll_configuration.dart:243-256), which CarouselScrollPhysics takes over (:1574):
+// BouncingScrollPhysics with ScrollDecelerationRate.fast on macOS has its own. Which velocities
+// of a finger count there is in gesture/scrollfling.h.
+static SpringDescription restSpring(bool macOS)
 {
-    SpringDescription spring;
-    double leastVelocity;
-    double mostVelocity;
-};
-
-static RestPhysics restPhysics(bool macOS, bool iOS)
-{
-    // flutter: gestures/constants.dart:90, 95; widgets/scroll_physics.dart:780, 807-810
-    constexpr double least = 50.0;
-    constexpr double most = 8000.0;
     if (macOS) // widgets/scroll_physics.dart:815-816
-        return { SpringDescription::withDampingRatio(0.3, 75.0, 1.3), 2.0 * least, 8.0 * most };
+        return SpringDescription::withDampingRatio(0.3, 75.0, 1.3);
     // widgets/scroll_physics.dart:411-415
-    return { SpringDescription::withDampingRatio(0.5, 100.0, 1.1), iOS ? 2.0 * least : least,
-             most };
+    return SpringDescription::withDampingRatio(0.5, 100.0, 1.1);
 }
 
 static constexpr Cubic easeCurve { 0.25, 0.1, 0.25, 1.0 }; // flutter: animation/curves.dart
@@ -58,6 +47,14 @@ static constexpr double room = 1e6;
 CarouselFlow::CarouselFlow(QQuickItem *parent) : QQuickItem(parent)
 {
     connect(this, &CarouselFlow::inputsChanged, this, &QQuickItem::polish);
+    m_release.setTracker(ReleaseVelocity::ScrollView);
+    // to see what a finger comes down on
+    setFiltersChildMouseEvents(true);
+    connect(this, &CarouselFlow::inputsChanged, this, [this] {
+        m_release.setScrollPlatform(m_macOS      ? ScrollFling::MacOS
+                                    : m_iOS ? ScrollFling::IOS
+                                            : ScrollFling::Android);
+    });
     connect(this, &CarouselFlow::itemClipChanged, this, &QQuickItem::polish);
     connect(this, &CarouselFlow::radiusChanged, this, &QQuickItem::polish);
 }
@@ -92,6 +89,8 @@ void CarouselFlow::setView(QQuickItem *view)
         disconnect(m_view, nullptr, this, nullptr);
     dropScroll();
     m_view = view;
+    // of nobody's use where the app tells who moves it
+    m_release.setItem(m_told ? nullptr : view);
     if (view) {
         // by name: Flickable's class is private
         for (const char *signal : { SIGNAL(draggingHorizontallyChanged()),
@@ -343,6 +342,8 @@ void CarouselFlow::relayOut(const CarouselGeometry &after)
     if (m_scroll)
         m_scroll->stop();
     m_scrolling = false;
+    m_laidOutInTheDrag = m_dragging;
+    m_restsFrom.reset();
     const double position = after.isValid() ? positionAfter(after) : 0.0;
     // Nothing to show, a view without a size for example: what was seen is seen again afterwards
     // (_cachedItem, :1682)
@@ -783,8 +784,19 @@ void CarouselFlow::readMovement()
     const bool dragging = m_view->property("dragging").toBool();
     const bool moving = m_view->property("moving").toBool();
     if (m_dragging && !dragging) {
-        const double velocity = m_release.atRelease(m_view, m_orientation);
-        m_velocity = m_flipped ? -velocity : velocity;
+        const double velocity = m_orientation == Qt::Vertical ? m_release.y() : m_release.x();
+        // the content goes against the finger
+        m_velocity = m_flipped ? velocity : -velocity;
+        const FingerWay &way = m_release.liftedWay();
+        if (m_release.wasAlone() && way.began() && !m_pressedOnTheWay && !m_laidOutInTheDrag) {
+            if (isDragOf(m_orientation, m_rivals, way)) {
+                m_restsFrom = positionOf(way);
+            } else {
+                // the Flickable has taken a finger that is a list's
+                m_velocity = 0.0;
+                m_restsFrom = m_pressedAt;
+            }
+        }
     }
     if (moving)
         changeMoving(true);
@@ -795,12 +807,14 @@ void CarouselFlow::readMovement()
 void CarouselFlow::setDragging(bool dragging)
 {
     m_told = true;
+    m_release.setItem(nullptr);
     changeDragging(dragging);
 }
 
 void CarouselFlow::setMoving(bool moving)
 {
     m_told = true;
+    m_release.setItem(nullptr);
     changeMoving(moving);
 }
 
@@ -832,15 +846,37 @@ void CarouselFlow::hold()
     m_scrolling = false;
     if (m_scroll)
         m_scroll->stop();
-    if (m_dragging)
+    if (m_dragging) {
         m_velocity = 0.0;
+        m_restsFrom.reset();
+        m_laidOutInTheDrag = false;
+    }
+}
+
+// As in TabPages (tabs/tabpages.cpp): it takes nothing away
+bool CarouselFlow::childMouseEventFilter(QQuickItem *item, QEvent *event)
+{
+    if (event->type() == QEvent::TouchBegin) {
+        m_rivals = rivalsOf(m_view, m_orientation, item);
+        m_pressedAt = m_position;
+        m_pressedOnTheWay = isBusy();
+    }
+    return QQuickItem::childMouseEventFilter(item, event);
+}
+
+// Where the source's carousel is after that way of a finger
+double CarouselFlow::positionOf(const FingerWay &finger) const
+{
+    const QPointF way = finger.sinceBegan();
+    const double along = isVertical() ? way.y() : way.x();
+    const double position = m_pressedAt + (m_flipped ? along : -along);
+    return m_geometry.infinite ? position : std::clamp(position, 0.0, m_geometry.maxPosition());
 }
 
 void CarouselFlow::viewMoved()
 {
     if (m_writing || !m_geometry.isValid())
         return;
-    m_release.moved();
     m_position = placeOf(contentPlace());
     placeItems();
     if (m_scrolling) {
@@ -867,28 +903,34 @@ void CarouselFlow::dropScroll()
 // :1556-1578), or it stays
 void CarouselFlow::settle()
 {
-    if (isBusy() || !m_view || !m_geometry.isValid())
+    // A Flickable that moves by itself ends that as it is written to, before it has the new place:
+    // whoever lays it out anew lets it settle afterwards
+    if (isBusy() || m_writing)
         return;
-    double velocity = std::exchange(m_velocity, 0.0);
+    // Without a size they are of no use later
+    const double velocity = std::exchange(m_velocity, 0.0);
+    const double from = std::exchange(m_restsFrom, std::nullopt).value_or(m_position);
+    if (!m_view || !m_geometry.isValid())
+        return;
     if (!m_itemSnapping) {
         rest(m_position);
         return;
     }
-    const RestPhysics physics = restPhysics(m_macOS, m_iOS);
-    // flutter: gestures/monodrag.dart, isFlingGesture()
-    velocity = std::abs(velocity) <= physics.leastVelocity
-            ? 0.0
-            : std::clamp(velocity, -physics.mostVelocity, physics.mostVelocity);
-    // At an end the Flickable takes it back (:1564-1567)
+    // At an end the Flickable takes it back (:1564-1567), unless it alone has gone there
+    const double last = m_geometry.maxPosition();
     if (!m_geometry.infinite
-        && ((velocity <= 0.0 && m_position <= 0.0)
-            || (velocity >= 0.0 && m_position >= m_geometry.maxPosition()))) {
+        && ((velocity <= 0.0 && m_position <= 0.0 && from <= 0.0)
+            || (velocity >= 0.0 && m_position >= last && from >= last))) {
         rest(m_position);
         return;
     }
+    // What the finger has brought to the last place stays there, whether that is an item's or not
+    // (:1564-1567), and the Flickable may be some pixels behind it
+    const bool atTheEnd = !m_geometry.infinite && velocity >= 0.0 && from >= last;
     // Tolerance.velocity (flutter: widgets/scroll_physics.dart:442)
     const double ratio = window() ? window()->effectiveDevicePixelRatio() : 1.0;
-    m_goal = m_geometry.positionToRestOn(m_position, velocity, 1.0 / (0.050 * ratio));
+    m_goal = atTheEnd ? last
+                      : m_geometry.positionToRestOn(from, velocity, 1.0 / (0.050 * ratio));
     m_goalItem = -1;
     if (std::abs(m_goal - m_position) <= nothing) {
         rest(m_goal);
@@ -897,7 +939,7 @@ void CarouselFlow::settle()
     if (!m_scroll)
         m_scroll = std::make_unique<FlickableScroll>(m_view, m_orientation, 300, easeCurve);
     m_scrolling = true;
-    if (!m_scroll->scrollTo(placeOf(m_goal), physics.spring, m_flipped ? -velocity : velocity))
+    if (!m_scroll->scrollTo(placeOf(m_goal), restSpring(m_macOS), m_flipped ? -velocity : velocity))
         m_scrolling = false;
 }
 

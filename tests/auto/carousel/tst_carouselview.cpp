@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#include "../gesture/timedtouch.h"
 #include "../ink/steppedscene.h"
 
 #include "carousel/carouselflow.h"
@@ -11,6 +12,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
+#include <tuple>
 
 using Material3::CarouselFlow;
 
@@ -765,9 +768,11 @@ class HeldFlickable : public QQuickItem
     Q_PROPERTY(qreal topMargin MEMBER m_top)
     Q_PROPERTY(bool dragging MEMBER m_held)
     Q_PROPERTY(bool moving MEMBER m_held)
-    Q_PROPERTY(qreal horizontalVelocity MEMBER m_velocity)
 
 public:
+    // The finger is its own, not of the view it stands in for
+    HeldFlickable() { setAcceptTouchEvents(true); }
+
     void hold(bool held)
     {
         m_held = held;
@@ -783,6 +788,9 @@ signals:
     void movingVerticallyChanged();
     void movementStarted();
 
+protected:
+    void touchEvent(QTouchEvent *event) override { event->accept(); }
+
 private:
     qreal m_x = 0;
     qreal m_y = 0;
@@ -790,12 +798,45 @@ private:
     qreal m_height = 0;
     qreal m_left = 0;
     qreal m_top = 0;
-    qreal m_velocity = 0;
     bool m_held = false;
 };
 
-// Where it is every 50 ms after a finger has left it at that place with that velocity
-static QList<double> letGo(const QByteArray &platform, double from, double velocity, int times = 6)
+static constexpr QPointF otherFinger(400.0, 700.0);
+static ulong flingTime = 1000;
+static constexpr char tooBusy[] = "The machine is too busy for a lift within 40 ms.";
+
+// Lets the content go with that velocity, against which the finger moves: whether it did so without
+// a rest. A quicker way before makes it far enough for a fling (gesture/scrollfling.h): on iOS and
+// macOS, which look at the last three ways, those are as fast as that; elsewhere it is the end of a
+// parabola, which the fit finds. Another finger stays on it until the test takes it away: with two
+// the carousel rests from the place that is seen, which the test has set, and not by the finger's
+// way.
+static bool fling(QQuickWindow *window, const QByteArray &platform, double velocity)
+{
+    const ulong time = flingTime += 1000;
+    const bool apple = platform == "IOS" || platform == "MacOS";
+    const double far = velocity > 0 ? 30.0 : -30.0;
+    const auto at = [&](int step) {
+        const double before = (9 - step) / 9.0;
+        const double more = !apple ? far * before * before : step < 6 ? far : 0.0;
+        return QPointF(400.0 + velocity * 8 * (9 - step) / 1000 + more, 400.0);
+    };
+    const TimedFinger other { QEventPoint::Stationary, otherFinger, 1 };
+    touchAt(window, time, QList<TimedFinger> { { QEventPoint::Pressed, otherFinger, 1 } });
+    touchAt(window, time, { other, { QEventPoint::Pressed, at(0) } });
+    QElapsedTimer sinceMove;
+    for (int i = 1; i <= 9; ++i) {
+        sinceMove.start();
+        touchAt(window, time + ulong(8 * i), { other, { QEventPoint::Updated, at(i) } });
+    }
+    touchAt(window, time + 72, { other, { QEventPoint::Released, at(9) } });
+    return sinceMove.elapsed() <= 40;
+}
+
+// Where it is every 50 ms after a finger has left it at that place with that velocity. Nothing
+// where the machine was too late for a finger that does not rest, that often.
+static std::optional<QList<double>> letGo(const QByteArray &platform, double from, double velocity,
+                                          int times = 6, int attempts = 20)
 {
     QList<double> places;
     SteppedScene scene("Item { width: 800; height: 800; Theme.platform: Theme." + platform
@@ -814,8 +855,20 @@ static QList<double> letGo(const QByteArray &platform, double from, double veloc
     frame(scene);
     flickable.hold(true);
     flickable.setProperty("contentX", from);
-    flickable.setProperty("horizontalVelocity", velocity);
+    // It has the size of the carousel since that was laid out. Where the finger comes down on it,
+    // however fast it is:
+    flickable.setSize(QSizeF(1e5, 800));
+    flickable.setX(-5e4);
+    QQuickWindow *window = scene.root()->window();
+    const bool inTime = velocity == 0.0 || fling(window, platform, velocity);
     flickable.hold(false);
+    if (velocity != 0.0)
+        touchAt(window, flingTime + 72,
+                QList<TimedFinger> { { QEventPoint::Released, otherFinger, 1 } });
+    if (!inTime) {
+        flow->setView(nullptr);
+        return attempts > 1 ? letGo(platform, from, velocity, times, attempts - 1) : std::nullopt;
+    }
     scene.step(0);
     for (int i = 0; i < times; ++i) {
         scene.step(50);
@@ -864,18 +917,31 @@ void tst_CarouselView::snapsWithVelocity()
     QFETCH(double, from);
     QFETCH(double, velocity);
     QFETCH(QList<double>, places);
-    const QList<double> found = letGo(platform, from, velocity);
-    QCOMPARE(found.size(), places.size());
-    for (qsizetype i = 0; i < places.size(); ++i)
-        QVERIFY2(near(found.at(i), places.at(i)), qPrintable(QString::number(found.at(i), 'f', 4)));
+    const std::optional<QList<double>> found = letGo(platform, from, velocity);
+    if (!found)
+        QSKIP(tooBusy);
+    QCOMPARE(found->size(), places.size());
+    for (qsizetype i = 0; i < places.size(); ++i) {
+        QVERIFY2(near(found->at(i), places.at(i)),
+                 qPrintable(QString::number(found->at(i), 'f', 4)));
+    }
 }
 
 void tst_CarouselView::largestVelocity()
 {
-    for (const char *platform : { "Android", "IOS" })
-        QCOMPARE(letGo(platform, 100, 20000, 2), letGo(platform, 100, 8000, 2));
-    QVERIFY(letGo("MacOS", 100, 20000, 2) != letGo("MacOS", 100, 8000, 2));
-    QCOMPARE(letGo("MacOS", 100, 90000, 2), letGo("MacOS", 100, 64000, 2));
+    for (const auto &[platform, velocity, other, same] :
+         { std::tuple("Android", 20000, 8000, true), std::tuple("IOS", 20000, 8000, true),
+           std::tuple("MacOS", 20000, 8000, false), std::tuple("MacOS", 90000, 64000, true) }) {
+        const std::optional<QList<double>> places = letGo(platform, 100, velocity, 2);
+        const std::optional<QList<double>> others = letGo(platform, 100, other, 2);
+        if (!places || !others)
+            QSKIP(tooBusy);
+        QCOMPARE(places->size(), 2);
+        if (same)
+            QCOMPARE(*places, *others);
+        else
+            QVERIFY(*places != *others);
+    }
 }
 
 // The last place is not on an item: it stays there (:1564-1567)

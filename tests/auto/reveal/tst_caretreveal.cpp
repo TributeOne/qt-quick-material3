@@ -51,6 +51,8 @@ private slots:
     void focus_data();
     void focus();
     void focusAboveTheView();
+    void focusUnderATopMargin_data();
+    void focusUnderATopMargin();
     void curve_data();
     void curve();
     void lineOfThePlatform_data();
@@ -272,6 +274,33 @@ void tst_CaretReveal::focusAboveTheView()
     frame(scene);
     pass(scene, 100);
     COMPARE_NEAR(lineOf(field).top(), 20);
+}
+
+void tst_CaretReveal::focusUnderATopMargin_data()
+{
+    QTest::addColumn<qreal>("contentY");
+
+    QTest::newRow("above the view") << 500.0;
+    QTest::newRow("under the margin") << 200.0;
+}
+
+// A bar lies over the begin of the page, which has its height as the top margin: the line
+// comes out from under it
+void tst_CaretReveal::focusUnderATopMargin()
+{
+    QFETCH(qreal, contentY);
+
+    SteppedScene scene(pageQml(fieldQml("field", 200), "topMargin: 80"));
+    QVERIFY(scene.isValid());
+    auto *flick = scene.find(QStringLiteral("flick"));
+    auto *field = scene.find(QStringLiteral("field"));
+    flick->setProperty("contentY", contentY);
+    frame(scene);
+    QVERIFY(lineOf(field).top() < 80);
+    focusField(field, Qt::BacktabFocusReason);
+    frame(scene);
+    pass(scene, 100);
+    COMPARE_NEAR(lineOf(field).top(), 100);
 }
 
 void tst_CaretReveal::curve_data()

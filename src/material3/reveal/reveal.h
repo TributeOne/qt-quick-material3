@@ -34,7 +34,8 @@ class ViewInsets;
 //
 // The source lays its body out above the keyboard (scaffold.dart, resizeToAvoidBottomInset)
 // and its views know nothing of the keyboard. Here the page keeps its size, and what the
-// keyboard covers of a Flickable counts as not shown (shownHeight()).
+// keyboard covers of a Flickable counts as not shown (shownHeight()). So does what its
+// topMargin and its bottomMargin cover, a bar that lies over the page say.
 class Reveal : public QObject
 {
     Q_OBJECT
@@ -47,13 +48,15 @@ public:
     // The contentY at which the content from top to bottom, in the coordinates of the
     // Flickable's contentItem, shows in full: the nearest one, the present one when it
     // shows already, and always within what the Flickable can scroll to, its margins
-    // included. The present one for an item that is no Flickable.
+    // included. It shows between the two margins. The present one for an item that is no
+    // Flickable.
     Q_INVOKABLE qreal offset(QQuickItem *flickable, qreal top, qreal bottom) const;
     // The same over a keyboard that covers the given height of the window
     static qreal offset(QQuickItem *flickable, qreal top, qreal bottom, qreal inset);
 
     // The nearest contentY at which the content from top to bottom lies in the uppermost
-    // shown pixels of the view, bounded by first and last
+    // shown pixels of the view, bounded by first and last. It knows no top margin: offset()
+    // takes it off the top.
     static qreal nearest(qreal contentY, qreal shown, qreal top, qreal bottom, qreal first,
                          qreal last);
     // How much of a view of the given height shows, from its top: without the larger of its

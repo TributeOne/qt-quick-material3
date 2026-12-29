@@ -594,7 +594,12 @@ Each is stated where the code is, with its sources; the file is named here.
   the original's does while the keyboard comes up. No more room for the handle of a selection
   on Android. A drag goes on when the user types meanwhile. In a `Flickable` that gets lower
   while the keyboard is up the line is brought into view once more
-  (`src/material3/reveal/caretreveal.h`).
+  (`src/material3/reveal/caretreveal.h`). The line shows between the `topMargin` and the
+  `bottomMargin` of a `Flickable`, which stand for what lies over it: at the top the original
+  does so for a pinned sliver, such as a pinned `SliverAppBar` (flutter:
+  `rendering/viewport.dart:1193`), but not for the padding of a scrolled view, so in a body
+  behind an app bar (`extendBodyBehindAppBar`) its field can stop under the bar
+  (`src/material3/reveal/reveal.cpp`).
 - **AppBar:** in a toolbar lower than 48 an `IconButton` keeps its height of 48 with
   `Theme.Padded` and is cut to the bar, where the original's constraints make it as high as
   the bar; what is drawn and takes taps is the same part of it. A negative `toolbarHeight` is

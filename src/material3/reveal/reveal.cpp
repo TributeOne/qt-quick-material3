@@ -34,11 +34,16 @@ qreal Reveal::offset(QQuickItem *flickable, qreal top, qreal bottom, qreal inset
     const qreal contentY = flickable->property("contentY").toReal();
     if (!flickable->inherits("QQuickFlickable"))
         return contentY;
+    const qreal topMargin = flickable->property("topMargin").toReal();
     const qreal bottomMargin = flickable->property("bottomMargin").toReal();
     const auto [first, last] = ends(flickable);
-    return nearest(contentY,
-                   shownHeight(flickable->height(), bottomMargin, keyboardPart(flickable, inset)),
-                   top, bottom, first, last);
+    const qreal shown = shownHeight(flickable->height(), bottomMargin,
+                                    keyboardPart(flickable, inset));
+    // The part shows below what covers the begin of the view, as below the pinned slivers of
+    // the source (flutter: rendering/viewport.dart:1193-1216). A margin that leaves nothing
+    // counts as none.
+    const qreal covered = topMargin < shown ? qMax(0.0, topMargin) : 0.0;
+    return nearest(contentY, shown, top - covered, bottom, first, last);
 }
 
 std::pair<qreal, qreal> Reveal::ends(const QQuickItem *flickable, Qt::Orientation orientation)

@@ -192,7 +192,9 @@ Flickable {
 ```
 
 A page that ends above the keyboard by itself needs no margin, and neither does a `Dialog`.
-What `bottomMargin` covers counts as not shown, so the two are never added up.
+What `bottomMargin` covers counts as not shown, so the two are never added up. So does what
+`topMargin` covers: a page that scrolls behind a bar at its top gives its `Flickable` the bar's
+height there, and a line above comes out from under the bar.
 
 A `MultilineTextField` does it too. Qt's own inputs, a `TextArea` say, get the same with a
 `CaretReveal`:

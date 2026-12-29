@@ -28,6 +28,8 @@ private slots:
     void shownHeight_data();
     void shownHeight();
     void offsetInAFlickable();
+    void offsetBelowATopMargin_data();
+    void offsetBelowATopMargin();
     void offsetOfNoFlickable();
     void offsetFromQml();
 };
@@ -144,12 +146,61 @@ void tst_Reveal::offsetInAFlickable()
     // a window without a keyboard: what the margin covers does not show either
     QCOMPARE(Reveal::offset(flickable, 380, 420, 0), 170.0);
 
-    // a list that does not begin at 0
+    // a list that does not begin at 0: what its top margin covers does not show, so the part
+    // stands below it as far as the list goes
     flickable->setProperty("bottomMargin", 0);
     flickable->setProperty("topMargin", 30);
     flickable->setProperty("contentY", 200);
-    QCOMPARE(Reveal::offset(flickable, -25, 20, 0), -25.0);
+    QCOMPARE(Reveal::offset(flickable, -25, 20, 0), -30.0);
     QCOMPARE(Reveal::offset(flickable, -45, 20, 0), -30.0);
+}
+
+void tst_Reveal::offsetBelowATopMargin_data()
+{
+    QTest::addColumn<qreal>("topMargin");
+    QTest::addColumn<qreal>("bottomMargin");
+    QTest::addColumn<qreal>("contentY");
+    QTest::addColumn<qreal>("top");
+    QTest::addColumn<qreal>("bottom");
+    QTest::addColumn<qreal>("expected");
+
+    QTest::newRow("no margin, above") << 0.0 << 0.0 << 500.0 << 100.0 << 140.0 << 100.0;
+    QTest::newRow("no margin, at the edge") << 0.0 << 0.0 << 500.0 << 500.0 << 540.0 << 500.0;
+    QTest::newRow("above") << 60.0 << 0.0 << 500.0 << 100.0 << 140.0 << 40.0;
+    QTest::newRow("under the margin") << 60.0 << 0.0 << 500.0 << 510.0 << 550.0 << 450.0;
+    QTest::newRow("partly under it") << 60.0 << 0.0 << 500.0 << 540.0 << 580.0 << 480.0;
+    QTest::newRow("right below it") << 60.0 << 0.0 << 500.0 << 560.0 << 600.0 << 500.0;
+    QTest::newRow("below the view") << 60.0 << 0.0 << 0.0 << 400.0 << 440.0 << 40.0;
+    QTest::newRow("at the begin") << 60.0 << 0.0 << 500.0 << 0.0 << 40.0 << -60.0;
+    QTest::newRow("at the begin, shows") << 60.0 << 0.0 << -60.0 << 0.0 << 40.0 << -60.0;
+    // 200 show between the margins, from 60 to 260, and the part is 300 high: the nearer end
+    QTest::newRow("too high, from above") << 60.0 << 140.0 << 0.0 << 300.0 << 600.0 << 240.0;
+    QTest::newRow("too high, from below") << 60.0 << 140.0 << 500.0 << 300.0 << 600.0 << 340.0;
+    QTest::newRow("too high, fills the room") << 60.0 << 140.0 << 290.0 << 300.0 << 600.0 << 290.0;
+    // nothing would show: as without the margin
+    QTest::newRow("all covered") << 400.0 << 0.0 << 500.0 << 100.0 << 140.0 << 100.0;
+    QTest::newRow("negative margin") << -10.0 << 0.0 << 500.0 << 100.0 << 140.0 << 100.0;
+}
+
+// What lies over the begin of a page, a bar say, is its top margin: the part comes out from
+// under it
+void tst_Reveal::offsetBelowATopMargin()
+{
+    QFETCH(qreal, topMargin);
+    QFETCH(qreal, bottomMargin);
+    QFETCH(qreal, contentY);
+    QFETCH(qreal, top);
+    QFETCH(qreal, bottom);
+
+    QQuickView view;
+    const auto root = makeScene(view, "Flickable");
+    QVERIFY(root);
+    auto *flickable = root->findChild<QQuickItem *>(QStringLiteral("view"));
+    flickable->setProperty("contentHeight", 1000);
+    flickable->setProperty("topMargin", topMargin);
+    flickable->setProperty("bottomMargin", bottomMargin);
+    flickable->setProperty("contentY", contentY);
+    QTEST(Reveal::offset(flickable, top, bottom, 0), "expected");
 }
 
 void tst_Reveal::offsetOfNoFlickable()

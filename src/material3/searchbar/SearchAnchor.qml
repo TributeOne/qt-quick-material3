@@ -204,21 +204,23 @@ Item {
         // way open begins with that item's rectangle (795-796). Its place in a Column or a Layout
         // comes with the first frame (onAfterAnimating)
         inner.complete();
-        const before = control.Window.activeFocusItem;
         if (inner.popup === null)
             inner.popup = popupComponent.createObject(control) as T.Popup;
         if (!inner.popup.visible) {
             inner.expressive = inner.levelExpressive;
             inner.fullScreen = control.isFullScreen;
         }
+        // takes the focus from the bar, with which Qt ends a word that is being composed there
+        // (6.11.3: qquickpopup.cpp:808-809, qquickdeliveryagent.cpp:456-459)
         inner.popup.open();
-        inner.takeFocus(before);
+        inner.takeFocus();
     }
 
     // 646-651
     function closeView(selectedText: var): void {
         if (selectedText !== undefined && selectedText !== null) {
-            // a word that is still being composed would come after the new text
+            // a word that is still being composed would come after the text: a field that is given
+            // the text it has keeps the word (6.11.3: qquicktextinput.cpp:130-140)
             if (inner.view?.header.activeFocus || control.barItem?.activeFocus)
                 ComposedText.commit();
             control.text = String(selectedText);
@@ -402,12 +404,10 @@ Item {
         }
 
         // The header has the focus, with the text and the selection of the bar
-        function takeFocus(before: Item): void {
+        function takeFocus(): void {
             const header = inner.view?.header ?? null;
             if (header === null)
                 return;
-            if (before !== null && before !== header && inner.contains(holder, before))
-                ComposedText.commit();
             const bar = control.barItem;
             header.text = control.text;
             header.forceActiveFocus(Qt.PopupFocusReason);

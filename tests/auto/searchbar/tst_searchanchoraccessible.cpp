@@ -9,6 +9,7 @@
 #include <QtGui/QGuiApplication>
 #include <QtGui/QInputMethod>
 #include <QtGui/QInputMethodEvent>
+#include <QtGui/QPointingDevice>
 #include <QtTest/QTest>
 #include <QtGui/private/qinputmethod_p.h>
 #include <qpa/qplatforminputcontext.h>
@@ -37,6 +38,9 @@ private slots:
     void composedWordInTheBar();
     void composedWordWhileItOpens_data();
     void composedWordWhileItOpens();
+    void composedWordInATappedBar();
+    void composedWordWhileItCloses_data();
+    void composedWordWhileItCloses();
     void plainAnchorIsAButton();
     void keyboardMakesTheWindowLower_data();
     void keyboardMakesTheWindowLower();
@@ -267,6 +271,8 @@ public:
         event.setCommitString(std::exchange(m_word, QString()));
         QCoreApplication::sendEvent(QGuiApplication::focusObject(), &event);
     }
+    // Android's plugin leaves a word that is tapped alone (6.11.3: qandroidinputcontext.cpp:948-956)
+    void invokeAction(QInputMethod::Action, int) override { }
 
 private:
     QString m_word;
@@ -322,6 +328,76 @@ void tst_SearchAnchorAccessible::composedWordWhileItOpens()
     QCOMPARE(bar->property("preeditText").toString(), QString());
     QCOMPARE(anchor->property("text").toString(), result);
     QCOMPARE(root->property("asked").toStringList().constLast(), result);
+}
+
+// The same where a finger opens the view on Android, on the bar in which the word is being composed
+void tst_SearchAnchorAccessible::composedWordInATappedBar()
+{
+    static QPointingDevice *touch = QTest::createTouchDevice();
+    Composer composer;
+    const std::unique_ptr<QQuickItem> root = create("Theme.platform: Theme.Android");
+    QVERIFY(root);
+    auto *anchor = root->property("anchor").value<QQuickItem *>();
+    auto *bar = anchor->property("barItem").value<QQuickItem *>();
+    bar->forceActiveFocus();
+    composer.compose({}, QStringLiteral("ni"));
+    QCOMPARE(bar->property("preeditText").toString(), QStringLiteral("ni"));
+    QVERIFY(!anchor->property("isOpen").toBool());
+    const QPoint at = bar->mapToScene(QPointF(bar->width() - 60, bar->height() / 2)).toPoint();
+    QTest::touchEvent(&m_view, touch).press(0, at, &m_view);
+    QTest::touchEvent(&m_view, touch).release(0, at, &m_view);
+    QTRY_VERIFY(anchor->property("isOpen").toBool());
+    auto *header = anchor->property("headerItem").value<QQuickItem *>();
+    QCOMPARE(QGuiApplication::focusObject(), header);
+    composer.compose(QStringLiteral("x"), {});
+    QCOMPARE(header->property("text").toString(), QStringLiteral("nix"));
+    QCOMPARE(header->property("preeditText").toString(), QString());
+    QCOMPARE(bar->property("text").toString(), QStringLiteral("nix"));
+    QCOMPARE(bar->property("preeditText").toString(), QString());
+    QCOMPARE(anchor->property("text").toString(), QStringLiteral("nix"));
+}
+
+void tst_SearchAnchorAccessible::composedWordWhileItCloses_data()
+{
+    QTest::addColumn<bool>("open");
+    QTest::addColumn<QString>("text");
+    QTest::newRow("another text") << true << QStringLiteral("One");
+    // a field that is given the text it has does nothing (QQuickTextInput::setText())
+    QTest::newRow("the text it has") << true << QStringLiteral("a");
+    QTest::newRow("in the bar of a closed view") << false << QStringLiteral("a");
+}
+
+// The word that is being composed does not come after the text of closeView()
+void tst_SearchAnchorAccessible::composedWordWhileItCloses()
+{
+    QFETCH(bool, open);
+    QFETCH(QString, text);
+    Composer composer;
+    const std::unique_ptr<QQuickItem> root = create({});
+    QVERIFY(root);
+    auto *anchor = root->property("anchor").value<QQuickItem *>();
+    auto *bar = anchor->property("barItem").value<QQuickItem *>();
+    anchor->setProperty("text", QStringLiteral("a"));
+    if (open)
+        QVERIFY(QMetaObject::invokeMethod(root.get(), "open"));
+    else
+        bar->forceActiveFocus();
+    composer.compose({}, QStringLiteral("ni"));
+    QCOMPARE(anchor->property("isOpen").toBool(), open);
+    auto *field = open ? anchor->property("headerItem").value<QQuickItem *>() : bar;
+    QCOMPARE(field->property("preeditText").toString(), QStringLiteral("ni"));
+    QVERIFY(QMetaObject::invokeMethod(anchor, "closeView", Q_ARG(QVariant, text)));
+    QCOMPARE(anchor->property("text").toString(), text);
+    if (open) {
+        auto *popup = anchor->property("popup").value<QObject *>();
+        QTRY_VERIFY(!popup->property("visible").toBool());
+    } else {
+        // the platform ends the word at the latest when the field loses the focus
+        root->forceActiveFocus();
+    }
+    QCOMPARE(anchor->property("text").toString(), text);
+    QCOMPARE(bar->property("text").toString(), text);
+    QCOMPARE(bar->property("preeditText").toString(), QString());
 }
 
 void tst_SearchAnchorAccessible::keyboardMakesTheWindowLower_data()

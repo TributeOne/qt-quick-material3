@@ -74,6 +74,10 @@ TestCase {
         }
     }
 
+    component Scope: FocusScope {
+        anchors.fill: parent
+    }
+
     component IconStage: Item {
         id: iconStage
 
@@ -696,6 +700,87 @@ TestCase {
         close(anchor);
         tryCompare(anchor, "viewItem", null);
         check(bar);
+    }
+
+    function test_tapInAFocusScope_data(): var {
+        return [0, 1, 2].map(scopes => ({
+                    tag: `${scopes} focus scopes`,
+                    scopes: scopes
+                }));
+    }
+
+    // In a page with a focus scope of its own, such as one in a StackView: Item.forceActiveFocus()
+    // goes through the scopes one after the other and tells after each (6.11.3:
+    // qquickitem.cpp:5057-5070). Bar and header get the focus and lose it once
+    function test_tapInAFocusScope(data: var) {
+        const stage = createStage();
+        const anchor = stage.anchor;
+        for (let i = 0; i < data.scopes; ++i)
+            anchor.parent = createTemporaryObject(scopeComponent, anchor.parent) as Item;
+        const bar = anchor.barItem;
+        anchor.text = "banana";
+        const heard = {
+            bar: [],
+            header: []
+        };
+        bar.activeFocusChanged.connect(() => heard.bar.push(bar.activeFocus));
+        anchor.headerItemChanged.connect(() => {
+            const header = anchor.headerItem;
+            header?.activeFocusChanged.connect(() => heard.header.push(header.activeFocus));
+        });
+        mouseClick(bar);
+        tryVerify(() => anchor.popup?.opened ?? false);
+        const header = anchor.headerItem as SearchBar;
+        verify(header.activeFocus);
+        verify(header.cursorVisible);
+        compare(header.text, "banana");
+        compare(header.cursorPosition, bar.cursorPosition);
+        compare(heard.bar, [true, false]);
+        compare(heard.header, [true]);
+        header.cursorPosition = 3;
+        header.moveCursorSelection(1, TextInput.SelectCharacters);
+        // a second call finds it open and changes nothing
+        anchor.openView();
+        verify(anchor.isOpen);
+        compare(header.selectedText, "an");
+        compare(header.cursorPosition, 1);
+        compare(heard.header, [true]);
+        close(anchor);
+        compare(stage.opened, 1);
+        compare(stage.closed, 1);
+        compare(bar.selectionStart, 1);
+        compare(bar.selectionEnd, 3);
+        compare(bar.cursorPosition, 1);
+        verify(!bar.activeFocus);
+        compare(heard.bar, [true, false]);
+        compare(heard.header, [true, false]);
+    }
+
+    function test_tabInAFocusScope_data(): var {
+        return testCase.test_tapInAFocusScope_data();
+    }
+
+    // The bar has the focus from its stop of the Tab key, which hands it on
+    function test_tabInAFocusScope(data: var) {
+        const stage = createStage();
+        const anchor = stage.anchor;
+        let around = stage as Item;
+        for (let i = 0; i < data.scopes; ++i)
+            around = createTemporaryObject(scopeComponent, around) as Item;
+        // behind the other field in the chain, with a scope and without
+        anchor.parent = null;
+        anchor.parent = around;
+        const bar = anchor.barItem;
+        anchor.text = "banana";
+        stage.other.forceActiveFocus();
+        const heard = [];
+        bar.activeFocusChanged.connect(() => heard.push(bar.activeFocus));
+        keyClick(Qt.Key_Tab);
+        verify(bar.activeFocus);
+        verify(bar.cursorVisible);
+        verify(!anchor.isOpen);
+        compare(bar.selectedText, "banana");
+        compare(heard, [true]);
     }
 
     function test_textIsSet_data() {
@@ -1483,6 +1568,12 @@ TestCase {
         id: stageComponent
 
         Stage {}
+    }
+
+    Component {
+        id: scopeComponent
+
+        Scope {}
     }
 
     Component {

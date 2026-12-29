@@ -6,9 +6,11 @@
 #include <QtQuick/QSGRendererInterface>
 #include <QtQml/QQmlComponent>
 #include <QtQml/QQmlEngine>
+#include <QtTest/QSignalSpy>
 #include <QtTest/QTest>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QImage>
+#include <QtGui/QPointerEvent>
 #include <QtCore/QAnimationDriver>
 
 #include <memory>
@@ -71,6 +73,36 @@ public:
 private:
     bool m_wasActive = false;
     bool m_lost = false;
+};
+
+// Whether the window holds a finger's move back. Qt Quick keeps an event in which no finger is
+// pressed or lifted until the window's next frame, or until the next press or lift (Qt 6.11.3:
+// qquickdeliveryagent.cpp:1675-1700, 1778-1784, 1859-1866), and a frame comes in real time.
+// After a cancel it may say so although nothing is held, which costs a frame.
+class HeldMoves : public QObject
+{
+public:
+    explicit HeldMoves(QQuickWindow *window)
+    {
+        window->installEventFilter(this);
+        // the window gives the move on before it makes the frame
+        connect(window, &QQuickWindow::afterAnimating, this, [this] { m_held = false; });
+    }
+    bool held() const { return m_held; }
+
+    bool eventFilter(QObject *, QEvent *event) override
+    {
+        if (event->type() == QEvent::TouchBegin || event->type() == QEvent::TouchUpdate
+            || event->type() == QEvent::TouchEnd) {
+            const auto states = static_cast<QTouchEvent *>(event)->touchPointStates();
+            m_held = !qEnvironmentVariableIsSet("QML_NO_TOUCH_COMPRESSION")
+                && !(states & (QEventPoint::Pressed | QEventPoint::Released));
+        }
+        return false;
+    }
+
+private:
+    bool m_held = false;
 };
 
 class SteppedScene
@@ -139,9 +171,25 @@ public:
         return m_view.rendererInterface()->graphicsApi() != QSGRendererInterface::Software;
     }
 
-    // Lets the given time pass for every animation of the scene
+    // Draws a frame, with which the window gives on a move that it held back. No time passes for
+    // the animations.
+    void frame()
+    {
+        QSignalSpy frames(&m_view, &QQuickWindow::afterAnimating);
+        m_view.update();
+        QVERIFY2(!frames.isEmpty() || frames.wait(5000),
+                 "The window of the scene draws no frame, is it covered or hidden?");
+        QCoreApplication::processEvents();
+    }
+
+    // Lets the given time pass for every animation of the scene. A move of a finger that the
+    // window holds back is delivered before; one held by a popup's own window is not.
     void step(int milliseconds)
     {
+        // a move that is still queued is held back only once it is delivered
+        QCoreApplication::processEvents();
+        if (m_moves.held())
+            frame();
         // animations that were started since the last step register themselves here
         QCoreApplication::processEvents();
         if (milliseconds > 0)
@@ -164,6 +212,7 @@ private:
     QMetaObject::Connection m_stateWatch;
     ActivationWatch m_activation { QGuiApplication::applicationState() };
     QQuickView m_view;
+    HeldMoves m_moves { &m_view };
     QQuickItem *m_root = nullptr;
     std::unique_ptr<QObject> m_keeper;
 };

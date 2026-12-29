@@ -132,6 +132,8 @@ ListView {
 
     // Scrolling only when the entries do not fit (the source's SingleChildScrollView)
     interactive: root.implicitHeight > root.height
+    // A mouse does not drag (flutter 3.47.9: widgets/scroll_configuration.dart:29-38, 120)
+    acceptedButtons: Qt.NoButton
     boundsBehavior: Flickable.StopAtBounds
     clip: true
 

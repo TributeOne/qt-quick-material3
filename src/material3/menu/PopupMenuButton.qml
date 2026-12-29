@@ -170,6 +170,14 @@ IconButton {
             if (!opening.selected)
                 control.menuCanceled();
         }
+
+        // An entry may take the page with the button away. A Loader ends the functions here at once
+        // and deletes the button later (Qt 6.11.3: qquickloader.cpp, clear()), and the menu closes
+        // in between. This comes just before: nobody is left who is told what came of the menu.
+        Component.onDestruction: {
+            opening.ending = false;
+            opening.menu?.aboutToHide.disconnect(opening.end);
+        }
     }
 
     signal menuOpened

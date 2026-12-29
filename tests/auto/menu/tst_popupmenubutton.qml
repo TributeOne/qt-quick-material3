@@ -2,6 +2,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Templates as T
 import QtTest
 import Material3
 
@@ -161,6 +162,86 @@ TestCase {
             y: 300
             onMenuOpened: lazyRoot.log.push("opened")
             menuComponent: Menu {}
+        }
+    }
+
+    // A page with a button whose entries take the page away, in a Loader or in a StackView
+    component LeavingScene: Item {
+        id: leavingRoot
+
+        readonly property Component page: pageComponent
+        property alias loader: pageLoader
+        property alias stack: pageStack
+        property PopupMenuButton button: null
+        property int operation: T.StackView.Immediate
+        property int leaves: 0
+        property bool gone: false
+
+        function leave() {
+            ++leavingRoot.leaves;
+            pageLoader.active = false;
+            if (pageStack.depth > 0)
+                pageStack.replace(null, nextPage, leavingRoot.operation);
+        }
+
+        anchors.fill: parent
+        Theme.platform: Theme.MacOS
+        Theme.brightness: Theme.Light
+        Theme.fontFamily: roboto.name
+
+        Loader {
+            id: pageLoader
+
+            anchors.fill: parent
+        }
+
+        T.StackView {
+            id: pageStack
+
+            anchors.fill: parent
+            // Without any transition a StackView keeps the pages it has replaced until it goes
+            // itself (Qt 6.11.3: qquickstackview_p.cpp, viewItemTransitionFinished())
+            replaceExit: Transition {
+                NumberAnimation {
+                    property: "opacity"
+                    to: 0
+                    duration: 100
+                }
+            }
+        }
+
+        Component {
+            id: nextPage
+
+            Item {}
+        }
+
+        Component {
+            id: pageComponent
+
+            Item {
+                Component.onDestruction: leavingRoot.gone = true
+
+                PopupMenuButton {
+                    id: pageButton
+
+                    x: 16
+                    y: 16
+                    Component.onCompleted: leavingRoot.button = pageButton
+
+                    MenuItem {
+                        text: "Item 1"
+                        onTriggered: leavingRoot.leave()
+                    }
+
+                    MenuItem {
+                        action: Action {
+                            text: "Item 2"
+                            onTriggered: leavingRoot.leave()
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -761,6 +842,68 @@ TestCase {
         compare(scene.log, []);
     }
 
+    function test_thePageGoesWithTheMenu_data(): var {
+        return [
+            {
+                tag: "loader",
+                stack: false,
+                entry: 0
+            },
+            {
+                tag: "loader, by an action",
+                stack: false,
+                entry: 1
+            },
+            {
+                tag: "loader, closed before",
+                stack: false,
+                entry: -1
+            },
+            {
+                tag: "stack view, at once",
+                stack: true,
+                operation: T.StackView.Immediate,
+                entry: 0
+            },
+            {
+                tag: "stack view, with a transition",
+                stack: true,
+                operation: T.StackView.ReplaceTransition,
+                entry: 0
+            }
+        ];
+    }
+
+    // An entry that changes the page takes the button away while its menu closes. A Loader ends the
+    // functions of what it lets go at once; a StackView deletes the page later and as a whole.
+    function test_thePageGoesWithTheMenu(data: var) {
+        failOnWarning(/Error|Internal error|not a function/);
+        const scene = createTemporaryObject(leavingComponent, testCase) as LeavingScene;
+        verify(scene);
+        if (data.stack) {
+            scene.operation = data.operation;
+            scene.stack.push(scene.page, T.StackView.Immediate);
+        } else {
+            scene.loader.sourceComponent = scene.page;
+        }
+        verify(scene.button);
+        waitForRendering(scene);
+        const menu = scene.button.menu;
+        scene.button.showButtonMenu();
+        tryCompare(menu, "opened", true);
+        if (data.entry < 0) {
+            menu.close();
+            scene.leave();
+        } else {
+            const box = sceneRect(menu.itemAt(data.entry));
+            clickOn(testCase.Window.contentItem, false, box.x + box.width / 2, box.y + box.height / 2);
+        }
+        compare(scene.leaves, 1);
+        tryCompare(scene, "gone", true);
+        wait(50);
+        compare(scene.leaves, 1);
+    }
+
     // The entries are the menu's, in their order; a disabled button opens nothing
     function test_entriesAndDisabled() {
         const scene = createScene(Theme.MacOS, Theme.Light, false);
@@ -827,6 +970,12 @@ TestCase {
                 }
             }
         }
+    }
+
+    Component {
+        id: leavingComponent
+
+        LeavingScene {}
     }
 
     Component {

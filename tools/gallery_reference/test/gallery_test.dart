@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -562,6 +563,42 @@ void main() {
         findsNothing,
       );
     });
+
+    for (final double width in <double>[400, 320]) {
+      testWidgets(
+        'Reorderable List View: rows and cards change places at $width',
+        (tester) async {
+          await pumpPage(tester, 'Reorderable List View');
+          await tester.binding.setSurfaceSize(Size(width, 800));
+          await tester.pumpAndSettle();
+          double top(String text) => tester.getTopLeft(find.text(text)).dy;
+          double left(String text) => tester.getTopLeft(find.text(text)).dx;
+
+          // The platform of the tests is Android: a long press picks a row up
+          final TestGesture row = await tester.startGesture(
+            tester.getCenter(find.text('Item 1')),
+          );
+          await tester.pump(kLongPressTimeout);
+          await row.moveBy(const Offset(0, 40));
+          await tester.pumpAndSettle();
+          await row.up();
+          await tester.pumpAndSettle();
+          expect(top('Item 2'), lessThan(top('Item 1')));
+          expect(top('Item 1'), lessThan(top('Item 3')));
+
+          final TestGesture card = await tester.startGesture(
+            tester.getCenter(find.byIcon(Icons.drag_indicator).first),
+          );
+          await card.moveBy(const Offset(kTouchSlop + 1, 0));
+          await tester.pump();
+          await card.moveBy(const Offset(60, 0));
+          await tester.pumpAndSettle();
+          await card.up();
+          await tester.pumpAndSettle();
+          expect(left('B'), lessThan(left('A')));
+        },
+      );
+    }
 
     testWidgets(
       'Chips: a tap counts, one is chosen, a deleted chip comes back',

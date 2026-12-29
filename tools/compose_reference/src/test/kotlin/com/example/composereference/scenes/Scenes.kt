@@ -25,4 +25,5 @@ val scenes: List<Scene> =
         floatingToolbarScenes +
         flexibleBottomAppBarScenes +
         linearWavyScenes +
-        circularWavyScenes
+        circularWavyScenes +
+        reorderableListViewScenes

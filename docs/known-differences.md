@@ -365,6 +365,65 @@ Each is stated where the code is, with its sources; the file is named here.
   beside the button that is named after it, unless the app gives it `Accessible.ignored: true`.
   An item that an app adds to a body while it closes takes the pointer until the body is gone
   (`src/material3/expansionpanel/ExpansionPanelList.qml`).
+- **ReorderableListView:** assistive technology is not told how to move a row. The original gives
+  every row the actions "Move up", "Move to the end" and so on; Qt Quick's `Accessible` has a fixed
+  set of actions and none with a name of an app's own, so they are the functions `moveToStart()`,
+  `moveBefore()`, `moveAfter()` and `moveToEnd()`, which an app offers itself. The dragged row is
+  the delegate itself and keeps its state. A row that comes into sight during a drag lies beside
+  the gap from the beginning, in the original under it until the gap moves again. The list stops
+  scrolling when the row is let go, not when it has landed, and does not scroll for a row longer
+  than itself; it does scroll at its edges with `interactive: false`, where the original asks its
+  scroll physics. The list is scrolled once right after the handler of `reorderItem`, so that the
+  rows in sight stay where the drop left them: a `ListView` would else let them jump when a row is
+  moved over the edge of the view, and go to its beginning when an array is replaced or a model
+  reset. Not for an app that moves its rows later than in the handler or takes the row out and puts
+  it in again, nor where the list has a transition for `move`. An app that scrolls in the handler
+  keeps that place, with one exception: where it replaces the array or resets the model and scrolls
+  to the beginning in the same handler, the list goes back to where it was, since a `ListView` is
+  at its beginning by itself then and the two cannot be told apart. The original keeps what the app
+  sets; here the app scrolls to the beginning later (`Qt.callLater()`). A drag also ends, with the
+  row back in its place, when the model is replaced, also by one with as many rows (the original
+  looks at the number only), when the number of rows or the index of the dragged one changes, when
+  the list is hidden or disabled or its window is hidden, or when an app scrolls the list by more
+  than a page at once, since a `ListView` makes all its rows anew then. The dragged row has a new
+  size when that changes meanwhile; the original keeps the one from the start. The transitions
+  `move` and `moveDisplaced` of an app run after the drop. A finger drags a handle after 18 pixels
+  also where nothing else waits for it, as in a horizontal list with room for all its rows, where
+  the original begins at the press; in a `ReorderableDragStartListener` with an item in it that
+  takes presses it is the drag distance of the platform (`QStyleHints`) instead of 18. Where a
+  first finger has moved about 12 pixels when a second one lands, and both then rest, a
+  `PinchHandler` around the list has the pointers and no row is lifted, while in the original one
+  is (`scale.dart:677-682, 743-750`; read there, not measured). A `TapHandler` of the list itself,
+  not in a row, still taps when a long press has lifted a row and is let go where it was before the
+  handler's own time for a long press is over (`QStyleHints.mousePressAndHoldInterval`, or its
+  `longPressThreshold`), where that is longer than 500 ms; in the original it has lost to the drag.
+  A `TapHandler` in a row whose press ends with the drag sends `canceled` twice, as Qt does with
+  every cancelled grab of a pressed `TapHandler`, also without a list; its `grabChanged` tells it
+  once. The handle of a row that was dropped or put back can be pressed at once; in the original
+  the row is an empty box until the next frame (`reorderable_list.dart:978-987, 1293-1296`), and a
+  press before it drags nothing. During a drag no row between the old place of the dragged one and
+  the view is released, since a `ListView` keeps all rows up to one that has to stay: after 100000
+  pixels with rows of 50 there are about 2000 of them, until the row is let go. The original lets
+  them go. The list goes over all of them in its layout, and a frame costs more the farther it was
+  scrolled. Measured offscreen on a Mac, one with a held row takes about 0.5 ms after 1000 pixels,
+  1.3 after 20000 and 10 after 100000, the slowest there up to 20, against 0.4 without a drag; it
+  was not measured on a phone. How often the part asks the list for its rows does not grow, with
+  the way or the length of the list. The focus leaves the dragged row, so a text field in it ends
+  its editing, and comes back when the row has landed. A row whose own place is out of the view is
+  not drawn, also where the gap shifts it into the view: at the far edge a strip of up to the
+  height of the dragged row is empty then. While the dragged row's own place is out of the view, it
+  is drawn from a texture. That lies on whole pixels of the screen, up to half a pixel from where
+  the row would be, cuts what reaches more than 32 beyond the row, fades a row with an opacity of
+  its own as a whole and not item by item, and is a little softer where a decorator scales the row.
+  At the edges of text that Qt draws with the parts of a pixel (its default but for OpenGL ES) the
+  colors differ by up to 27 of 255, since a texture has one alpha for red, green and blue. The
+  highlight of the list stays in its place during a drag, and sections do not take part in one.
+  `dragBoundary` is given to the list, which does not look for one around itself. Not ported:
+  `onReorder`, which is deprecated, `itemExtent`, `itemExtentBuilder`, `prototypeItem`,
+  `shrinkWrap`, `anchor`, `primary`, `scrollController`, `physics`, `dragStartBehavior`,
+  `keyboardDismissBehavior`, `restorationId`, and `padding`, for which the margins of the
+  `Flickable` are there along the list
+  (`src/material3/reorderablelistview/ReorderableListView.qml`).
 - **Stepper:** it does not scroll itself where it is vertical: it is as high as its content, for
   the `Flickable` of the page. A content is as wide as its room, where the original puts a
   narrower one in the middle of a vertical stepper. Whether the two buttons can be pressed is said

@@ -685,6 +685,23 @@ one (`generated/checkbox_defaults_m3.g.dart:130`). The affinity: the default
 padding the check box starts at 0 and the title at 56 (`ios`) or 52
 (`macos`).
 
+## reorderable_list_view
+
+`ReorderableListView` with four rows of three heights (56, 72, 48, 64), 300 x 256. `vertical` (on
+`ios` without handles, on `macos` with them; light and dark), `mirrored` (right to left, `macos`,
+light), `horizontal` (280 x 120, three rows, `macos`, light): lists at rest. `lifted` and `dragged`
+(state `held`, `ios` and `macos`, light and dark): the second row is held in its place, or 110
+below it, once the shadow and the rows have come to rest.
+
+Parts: `row_<i>`, `text_<i>`, `handle_<i>` (not on `ios`), `proxy` (the `Material` behind the
+dragged row).
+
+- The lists take no drags (`NeverScrollableScrollPhysics`): a list that takes them holds a press
+  back for 100 ms.
+- The rows are boxes of the color scheme with a text and no list tiles, so the scenes measure the
+  list.
+- The way of the rows and of the dropped one is in no scene; the part's tests have it.
+
 ## expansion_panel
 
 `ExpansionPanelList` 328 wide, 16 from the edges, with list tiles as headers ("First",

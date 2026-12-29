@@ -174,6 +174,17 @@ carry a header saying so:
   `src/material3/stepper/stepperframe.h`, `src/material3/stepper/stepperframe.cpp` (stepbody,
   steplook and stepperframe with the framework)
 - `src/material3/stepper/stepmotion.h`, `src/material3/stepper/stepmotion.cpp` (from the framework)
+- `src/material3/reorderablelistview/ReorderableListView.qml` (with the framework),
+  `src/material3/reorderablelistview/ReorderableListHandle.qml`,
+  `src/material3/reorderablelistview/ReorderableListProxy.qml`,
+  `src/material3/reorderablelistview/reordermotion.h`,
+  `src/material3/reorderablelistview/reordermotion.cpp` (the last two with the framework)
+- `src/material3/reorderablelistview/reorderarea.h`,
+  `src/material3/reorderablelistview/reorderarea.cpp`,
+  `src/material3/reorderablelistview/reordermath.h`,
+  `src/material3/reorderablelistview/reordermath.cpp`,
+  `src/material3/reorderablelistview/reorderabledragstartlistener.h`,
+  `src/material3/reorderablelistview/reorderabledragstartlistener.cpp` (from the framework)
 - `src/material3/datepicker/CalendarDatePicker.qml`, `src/material3/datepicker/YearPicker.qml`,
   `src/material3/datepicker/DatePickerDay.qml`, `src/material3/datepicker/DatePickerInk.qml`,
   `src/material3/datepicker/DatePickerModeButton.qml`,
@@ -872,6 +883,14 @@ below `commonMain/androidx/compose/material3/` of its sources jar:
   fade of a list tile's text colors, from `ListItem.kt`, "Copyright 2022 The Android
   Open Source Project"
 
+- `src/material3/reorderablelistview/ReorderableListProxy.qml`,
+  `src/material3/reorderablelistview/reordermotion.h`,
+  `src/material3/reorderablelistview/reordermotion.cpp`,
+  `src/material3/reorderablelistview/ReorderableListHandle.qml`: the container of a dragged list
+  item and the color of its handle, from `ListItem.kt` and `tokens/ListTokens.kt`, both
+  "Copyright 2022 The Android Open Source Project", `ListItemDefaults.kt` and
+  `tokens/ReorderListTokens.kt`, both "Copyright 2025 The Android Open Source Project", and
+  `tokens/ElevationTokens.kt`, "Copyright 2021 The Android Open Source Project"
 - `src/material3/datepicker/datepickercell.h`, `src/material3/datepicker/datepickercell.cpp`,
   `src/material3/datepicker/datepickerpages.h`, `src/material3/datepicker/datepickerpages.cpp`:
   the fade of the colors of a day and a year of a date picker and the spring by which a month

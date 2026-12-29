@@ -7,7 +7,7 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`, `Drawer`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `CalendarDatePicker`, `YearPicker`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `PaginatedDataTable`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ReorderableListView`, `ReorderableDragStartListener`, `ReorderableDelayedDragStartListener`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `CalendarDatePicker`, `YearPicker`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `PaginatedDataTable`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -658,6 +658,12 @@ Column {
   `RadioListTile`): the colors of the title and the subtitle go from the colors shown to
   those of the state by the default effects spring when the tile is selected or enabled, or
   no longer, in the place of the 200 ms.
+- **ReorderableListView with Material 3 Expressive** (origin: Compose Material 3, `ListItem.kt`,
+  `tokens/ReorderListTokens.kt`): what lies behind the dragged row goes from `surface` to
+  `tertiaryContainer`, and the handle to `onTertiaryContainer`, by the spring for default effects,
+  its corners to 16 and its elevation to 8 by the fast spatial spring, and back when the row is let
+  go. The texts and icons of the row are the app's. With a `proxyDecorator` of an app only the
+  handle's color changes.
 - **SegmentedButton with Material 3 Expressive** (origin of the springs: Compose Material 3,
   `SegmentedButton.kt`): when the check of a segment comes or goes, its label, or the icon
   in its place, goes from where it was to where the original lays it out now by the fast
@@ -913,6 +919,36 @@ Column {
           height: width
           text: qsTr("A")
       }
+  }
+  ```
+
+- **ReorderableListView:** a `ListView` whose rows the person drags into another order. Model,
+  delegate, header, footer, orientation, margins and scrolling are the `ListView`'s own, and the
+  list never changes the model: `reorderItem(oldIndex, newIndex)` says what the app moves. On
+  macOS, Windows and Linux each row gets a handle at its end, over the row; elsewhere a long press
+  picks the row up (`Theme.platform`). With `buildDefaultDragHandles: false` the rows have handles
+  of their own: whatever lies in a `ReorderableDragStartListener` drags the row at once, in a
+  `ReorderableDelayedDragStartListener` after a long press. `reorderStart(index)` and
+  `reorderEnd(index)` tell when a row is picked up and let go, `reordering` is true from then until
+  it has landed, `cancelReorder()` puts it back. `proxyDecorator` is a component for what lies
+  behind the dragged row, `dragBoundary` an item the row does not leave,
+  `autoScrollerVelocityScalar` how fast the list scrolls while the row is held beyond an edge:
+
+  ```qml
+  ReorderableListView {
+      model: ListModel {
+          id: songs
+
+          ListElement { name: "First" }
+          ListElement { name: "Second" }
+      }
+      delegate: ListTile {
+          required property string name
+
+          width: ListView.view.width
+          title: name
+      }
+      onReorderItem: (oldIndex, newIndex) => songs.move(oldIndex, newIndex, 1)
   }
   ```
 
@@ -1909,6 +1945,9 @@ Column {
   of a list item with its title as name (an `ItemDelegate` its `text`, selected while
   `highlighted`), a progress indicator the role of a progress bar
   with its value (an indeterminate one has none), a divider the role of a separator.
+  The rows of a `ReorderableListView` are what the delegate is; for a move without a drag an app
+  offers `moveToStart(index)`, `moveBefore(index)`, `moveAfter(index)` and `moveToEnd(index)`, in a
+  menu of the row or on keys.
   Apps can set `Accessible.name` and `Accessible.description` on these.
   Dialogs are the exception: a dialog's name is its `title` and cannot be replaced, and
   its content is read as a text of its own after the title (see

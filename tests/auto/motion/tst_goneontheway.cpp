@@ -157,6 +157,16 @@ void tst_GoneOnTheWay::goes_data()
           "firstDate: new Date(2016, 0, 1); lastDate: new Date(2017, 11, 31)\n"
           "initialDate: new Date(2016, 5, 15)\n"
           "Connections { target: scene; function onOnChanged() { dates.modeButton.clicked() } } }" },
+        { "reorderable list, held",
+          "ReorderableListView { id: songs; Layout.fillWidth: true; Layout.fillHeight: true\n"
+          "model: 12; delegate: Rectangle { width: 300; height: 50 }\n"
+          "Connections { target: scene; function onOnChanged() {\n"
+          "songs.reorderArea.dragBy(1, Qt.point(0, 260)) } } }" },
+        { "reorderable list, let go",
+          "ReorderableListView { id: songs; Layout.fillWidth: true; Layout.fillHeight: true\n"
+          "model: 12; delegate: Rectangle { width: 300; height: 50 }\n"
+          "Connections { target: scene; function onOnChanged() {\n"
+          "songs.reorderArea.dragBy(1, Qt.point(0, 60)); songs.reorderArea.letGo() } } }" },
         { "search bar whose hint comes",
           "SearchBar { placeholderText: \"Search\"; text: scene.on ? \"\" : \"One\" }" },
         { "search view that opens",

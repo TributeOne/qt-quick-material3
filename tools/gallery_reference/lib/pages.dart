@@ -49,6 +49,7 @@ import 'pages/paginated_data_table_page.dart';
 import 'pages/progress_indicators_page.dart';
 import 'pages/radio_page.dart';
 import 'pages/refresh_indicator_page.dart';
+import 'pages/reorderable_list_view_page.dart';
 import 'pages/scrollbar_page.dart';
 import 'pages/search_anchor_page.dart';
 import 'pages/search_bar_page.dart';
@@ -135,6 +136,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Progress Indicators', (_) => const ProgressIndicatorsPage()),
   GalleryPage('Radio', (_) => const RadioPage()),
   GalleryPage('Refresh Indicator', (_) => const RefreshIndicatorPage()),
+  GalleryPage('Reorderable List View', (_) => const ReorderableListViewPage()),
   GalleryPage('Scrollbar', (_) => const ScrollbarPage()),
   GalleryPage('Search Anchor', (_) => const SearchAnchorPage()),
   GalleryPage('Search Bar', (_) => const SearchBarPage()),

@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "scene": "reorderable_list_view/dragged",
+  "state": "held",
+  "platform": "macos",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    300,
+    256
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "row_0": {
+      "kind": "surface",
+      "rect": [
+        0,
+        0,
+        300,
+        56
+      ]
+    },
+    "text_0": {
+      "kind": "text",
+      "rect": [
+        12,
+        18,
+        39.702,
+        20
+      ],
+      "baseline": 32.795
+    },
+    "row_1": {
+      "kind": "surface",
+      "rect": [
+        0,
+        166,
+        300,
+        72
+      ]
+    },
+    "text_1": {
+      "kind": "text",
+      "rect": [
+        12,
+        192,
+        39.702,
+        20
+      ],
+      "baseline": 206.795
+    },
+    "row_2": {
+      "kind": "surface",
+      "rect": [
+        0,
+        56,
+        300,
+        48
+      ]
+    },
+    "text_2": {
+      "kind": "text",
+      "rect": [
+        12,
+        70,
+        39.702,
+        20
+      ],
+      "baseline": 84.795
+    },
+    "row_3": {
+      "kind": "surface",
+      "rect": [
+        0,
+        104,
+        300,
+        64
+      ]
+    },
+    "text_3": {
+      "kind": "text",
+      "rect": [
+        12,
+        126,
+        39.702,
+        20
+      ],
+      "baseline": 140.795
+    },
+    "handle_0": {
+      "kind": "icon",
+      "rect": [
+        268,
+        16,
+        24,
+        24
+      ]
+    },
+    "handle_1": {
+      "kind": "icon",
+      "rect": [
+        268,
+        190,
+        24,
+        24
+      ]
+    },
+    "handle_2": {
+      "kind": "icon",
+      "rect": [
+        268,
+        68,
+        24,
+        24
+      ]
+    },
+    "handle_3": {
+      "kind": "icon",
+      "rect": [
+        268,
+        124,
+        24,
+        24
+      ]
+    },
+    "proxy": {
+      "kind": "surface",
+      "rect": [
+        0,
+        166,
+        300,
+        72
+      ]
+    }
+  }
+}

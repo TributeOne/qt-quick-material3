@@ -43,6 +43,7 @@ import 'scenes/progress.dart';
 import 'scenes/radio.dart';
 import 'scenes/range_slider.dart';
 import 'scenes/refresh_indicator.dart';
+import 'scenes/reorderable_list_view.dart';
 import 'scenes/scrollbar.dart';
 import 'scenes/search_anchor.dart';
 import 'scenes/search_bar.dart';
@@ -84,6 +85,7 @@ final List<Scene> allScenes = <Scene>[
   ...choiceChipScenes,
   ...inputChipScenes,
   ...listTileScenes,
+  ...reorderableListViewScenes,
   ...expansionPanelScenes,
   ...expansionTileScenes,
   ...stepperScenes,

@@ -33,7 +33,9 @@ item of a button of 64 x 48 with paddings of 12 was 40 x 24, the line of its lab
 - Every other component is an **extra type named like the original's widget**
   (`TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`,
   `FloatingActionButton`, `ListTile`,
-  `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ExpansionTile`,
+  `SwitchListTile`, `CheckboxListTile`, `RadioListTile`,
+  `ReorderableListView` (with `ReorderableDragStartListener` and
+  `ReorderableDelayedDragStartListener`), `ExpansionTile`,
   `ExpansionPanelList`, `ExpansionPanel`,
   `Stepper` (with `Step`, a description of a step), `CalendarDatePicker`, `YearPicker`,
   `DataTable` (with `DataColumn`, `DataRow` and `DataCell`), `PaginatedDataTable`,

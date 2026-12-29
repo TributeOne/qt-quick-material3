@@ -212,8 +212,10 @@ and plays them; the QML scene does not repeat them.
   point where the dragged thing follows it: slower and slower, or faster and faster. A
   finger that goes faster and faster by the same amount each frame is on a parabola, which
   the original's velocity tracker fits exactly.
-- **The distance before a drag begins** is not the same on both sides (8 dp of the
-  platform's touch slop in the original; the port's is its own). A gesture that first goes
+- **The distance before a drag begins** is not the same on both sides. The original's is
+  the platform's touch slop: 16 dp in the runs of this tool, where Robolectric sets it
+  (4.18.1: `ShadowViewConfiguration.TOUCH_SLOP`), and 8 dp in Android itself
+  (`config_viewConfigurationTouchSlop`). The port's is its own. A gesture that first goes
   where the thing cannot follow, an open sheet upwards, is past it on both sides before the
   thing moves, and both then follow the finger from the turn on
   (`scenes/BottomSheetScenes.kt`).

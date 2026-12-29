@@ -72,7 +72,8 @@ private fun Sheet(hide: Boolean) {
 // Every one but the short fling begins at (120, 200) with a stroke of 32 upwards in two
 // frames. An open sheet goes no higher, on both sides; the stroke is there for the
 // distances a finger has to go before a drag begins, which are not the same: the
-// original's is the touch slop of the platform (8 dp), and the first move is counted less
+// original's is the touch slop of the platform (16 dp in these runs, README.md, "The
+// distance before a drag begins"), and the first move is counted less
 // that distance; the port's is 18, and the drag begins where the finger is then (the
 // port's docs/components.md, "BottomSheet"). After the stroke both sides are dragging, and
 // both have
@@ -174,7 +175,7 @@ private val swipeUpAboveHalf =
 // A short fling downwards, 64 ms in all, without the stroke upwards first: down by 144,
 // faster and faster (24, 32, 40, 48: a parabola), and let go on the way. The first move,
 // 24 down, is farther than the distance a finger has to go before a drag begins on either
-// side (8 dp in the original, 18 in the port), so both sides begin their drag with the
+// side (16 dp in the original, 18 in the port), so both sides begin their drag with the
 // same event, the move at 16 ms. That is what this gesture is for: the original gives its
 // velocity tracker the touch-down, the move that begins the drag and the moves after it,
 // and none of the moves before the drag began (compose foundation 1.12.0,

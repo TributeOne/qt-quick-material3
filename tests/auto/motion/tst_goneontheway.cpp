@@ -101,6 +101,21 @@ void tst_GoneOnTheWay::goes_data()
           "NavigationDestination { text: \"One\"; icon.name: \"add\" }\n"
           "NavigationDestination { text: \"Two\"; icon.name: \"close\" } }" },
         { "switch", "Switch { checked: scene.on }" },
+        { "search bar whose hint comes",
+          "SearchBar { placeholderText: \"Search\"; text: scene.on ? \"\" : \"One\" }" },
+        { "search view that opens",
+          "SearchAnchor { id: anchor; viewHintText: \"Search\"; suggestions: [\"One\"]\n"
+          "delegate: Item { implicitHeight: 48 }\n"
+          "readonly property Connections opens: Connections { target: scene\n"
+          "function onOnChanged() { anchor.openView() } } }" },
+        { "search view that closes",
+          "SearchAnchor { id: anchor; viewHintText: \"Search\"; suggestions: [\"One\"]\n"
+          "delegate: Item { implicitHeight: 48 }\n"
+          "Component.onCompleted: anchor.openView()\n"
+          "readonly property Connections closes: Connections { target: scene\n"
+          "function onOnChanged() { anchor.closeView() } } }" },
+        { "text field whose label floats",
+          "TextField { labelText: \"Name\"; text: scene.on ? \"One\" : \"\" }" },
     };
     static constexpr const char *ways[] = { "delete", "delete page", "destroy", "destroy page",
                                             "loader inactive", "loader", "list", "repeater" };

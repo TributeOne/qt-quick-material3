@@ -569,6 +569,8 @@ The existing parts:
   that way in `src/material3/warmup/ShaderWays.qml`. Run `material3_pipelines` once the part has
   its scenes and its page: it ends with 1 and names what `ShaderWarmup` does not draw
   ([its README](tools/pipelines/README.md)).
+  It ends with 1 as well for a scene file that `tools/golden/reference/index.json` does not list
+  and for an entry without a file, and with 2 for an `--only` that matches nothing.
 - A new or changed page needs its counterpart in the counter gallery
   `tools/gallery_reference`, built from the original, in the same commit
   ([its README](tools/gallery_reference/README.md)). The CTest entry

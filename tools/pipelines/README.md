@@ -12,8 +12,8 @@ draw: whatever is left is missing in `src/material3/warmup/ShaderWays.qml` and i
 the first scene that draws it. What is left out there on purpose stands in `exceptions.txt`, with
 the reason. The tool also fails when `ShaderWarmup` changes a pixel of a white or a black window.
 
-For the Mac that builds. The program draws with Metal and shows no window; a run takes about a
-minute.
+For the Mac that builds. The program draws with Metal and shows no window; a run takes about
+two minutes.
 
 ## Build and run
 
@@ -30,21 +30,32 @@ build/tools/pipelines/material3_pipelines --only 'gallery: Menu'
 
 | Option | Meaning |
 |---|---|
-| `--only <glob>` | only the scenes (`<component>/<scene>`) and the pages (`gallery: <title>`) that match |
+| `--only <glob>` | only the scenes (`<component>/<scene>`) and the pages (`gallery: <title>`) that match; one that matches nothing is an error |
+| `--index <file>` | the list of the scenes; `tools/golden/reference/index.json` otherwise |
 | `--samples <n>` | the samples of the window: 1 as Qt's own default, 4 for an app that asks for them |
 | `--out <file>` | where the list goes; on the terminal otherwise |
 | `--pictures <dir>` | a small picture of each state and of each control of a page, to see that the tool draws what it should |
 
 It ends with 0 when everything was drawn, with 1 when a scene or a page failed, anything printed
-a warning or `ShaderWarmup` misses a kind, and with 2 when it could not start. Text has gray edges on iOS when an app
+a warning, `ShaderWarmup` misses a kind or a scene was left out (below), and with 2 when it could
+not start; `--only` with nothing to draw is an argument that is wrong, so it ends with 2 before
+the first picture. The last line gives the number of the scenes and pages, each state, platform
+and theme counted, apart from the basic pictures that come before them. Text has gray edges on iOS when an app
 asks for them (`examples/gallery/main.cpp`) and edges in the stripes of a pixel otherwise, and
 each is a kind of its own: run it a second time with `QSG_DISTANCEFIELD_ANTIALIASING=gray`.
 
+The self-test runs the program on a scene and a page and shows no window:
+`ctest --test-dir build -R material3_pipelines`.
+
 ## What it draws
 
-- Every scene of `tools/compare/scenes` that has a file, in every state, for every platform and
+- Every scene of `tools/compare/scenes`, in every state, for every platform and
   both themes that `tools/golden/reference/index.json` lists, up to the time point of the
   state and then until everything has come to rest: the end of a fade is drawn too.
+  A scene that is only in one of the two is not drawn, is named and makes the run end with 1:
+  a file that the index does not list, and an entry of the index without a file. With `--only`
+  it does so for those that match. A file whose name starts with a capital letter is a helper
+  and no scene (`tools/compare/README.md`, "Write a scene").
 - Every page of the gallery, for macOS and iOS: opened from the start page with the page
   stack's movement, then each control that is there hovered, focused and pressed, text typed
   and selected, the popup that came up and the first control in it; before that the page pulled

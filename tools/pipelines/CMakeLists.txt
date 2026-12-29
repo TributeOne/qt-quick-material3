@@ -68,3 +68,16 @@ if(TARGET Material3GalleryQml)
     )
     target_compile_definitions(material3_pipelines PRIVATE MATERIAL3_PIPELINES_GALLERY)
 endif()
+
+if(MATERIAL3_BUILD_TESTS)
+    # The test runs the program.
+    qt_add_executable(tst_material3_pipelines tests/tst_pipelines.cpp)
+    target_link_libraries(tst_material3_pipelines PRIVATE Qt6::Test)
+    target_compile_definitions(tst_material3_pipelines PRIVATE
+        PIPELINES_PROGRAM="$<TARGET_FILE:material3_pipelines>")
+    if(TARGET Material3GalleryQml)
+        target_compile_definitions(tst_material3_pipelines PRIVATE PIPELINES_GALLERY)
+    endif()
+    add_dependencies(tst_material3_pipelines material3_pipelines)
+    add_test(NAME material3_pipelines COMMAND tst_material3_pipelines)
+endif()

@@ -128,6 +128,13 @@ list(REMOVE_DUPLICATES material3_public_libraries)
 list(REMOVE_DUPLICATES material3_private_libraries)
 list(REMOVE_DUPLICATES material3_object_libraries)
 
+# AUTOMOC does not run by itself when only new files join the list of the sources, as those of a part
+# that comes to an existing build folder: its classes with Q_OBJECT would not link. It runs when a
+# header it knows is newer; this one is written anew when the list is another one, and only then.
+file(CONFIGURE OUTPUT material3sources.h @ONLY
+    CONTENT "// ${material3_sources}\n")
+list(APPEND material3_sources "${CMAKE_CURRENT_BINARY_DIR}/material3sources.h")
+
 # The qmldir names no fallback style on purpose (no "import QtQuick.Controls.Basic auto"):
 # a fallback can be chosen at run time only if the style's qmldir does not choose one
 # (docs/decisions/0003).

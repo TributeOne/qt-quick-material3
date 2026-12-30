@@ -524,9 +524,6 @@ The existing parts:
   as the logical size offscreen, twice as many in a window on a screen with the ratio 2,
   where `image.pixel(x, y)` at logical coordinates reads the wrong place. Run a test that
   reads pixels once in a window on such a screen, or with `QT_SCALE_FACTOR=2`.
-- A part that adds a header with `Q_OBJECT` to an existing build folder can fail to link
-  there (`staticMetaObject` undefined). Delete
-  `<build>/src/material3/Material3_autogen/timestamp` and build again.
 - `enable_testing()` is called in the top-level `CMakeLists.txt`, before any directory
   adds a test. A part or a directory of tests that adds a test does not call it.
 - Pixel tests of animations use `tests/auto/ink/steppedscene.h`: a scene in a window

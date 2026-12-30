@@ -54,7 +54,7 @@ foreach(file IN LISTS cpp_tests)
         target_link_libraries(${target} PRIVATE Qt6::GuiPrivate)
     endif()
     # touches on scroll views at the times a test gives (gesture/timedtouch.h)
-    if(target MATCHES "^tst_(gesture_releasevelocityofscrollviews|tabs_tabbarview.*|carousel_carouselview.*)$")
+    if(target MATCHES "^tst_(gesture_(draggedplace|releasevelocityofscrollviews)|tabs_tabbarview.*|carousel_carouselview.*)$")
         target_link_libraries(${target} PRIVATE Qt6::GuiPrivate)
     endif()
     # the on-screen keyboard of the text fields' test (QPlatformInputContext), and the window that

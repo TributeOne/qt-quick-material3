@@ -213,6 +213,19 @@ signals:
     void itemChanged();
     void trackerChanged();
     void velocityChanged();
+    // Of a scroll view alone, and sent before the item hears of the event. pressed(): a finger came
+    // down on the item, or two on a touchpad; wasAlone() says if it is the first. lifted(): once
+    // after any number of these, when the last finger is up or canceled, and also when the item
+    // is hidden, deleted, taken out of its window or not followed any longer, or its window is
+    // hidden. Where the item itself is deleted it comes from its destroyed(), and item() is null.
+    // Out of its window, or in the destructor of what it lies in, the item is hidden, and it comes
+    // at once. Straight from one window into another it stays visible: it comes with the next turn
+    // of the event loop. Two fingers on a touchpad go on after the item was hidden: it comes with
+    // their end.
+    // The item may be deleted in a slot of these, and this with it. As with any signal of an item,
+    // it is to be deleted later where it is told because the item is hidden.
+    void pressed();
+    void lifted();
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -242,6 +255,8 @@ private:
     void pressFinger(const QPointingDevice *device, int id, qint64 time, QPointF scenePos);
     void moveFinger(Finger *finger, qint64 time, QPointF position);
     void lift(Finger *finger);
+    void tellLifted();
+    void tellHidden();
 
     QPointer<QQuickItem> m_item;
     QPointer<QQuickWindow> m_window;
@@ -272,6 +287,9 @@ private:
     QPointF m_pan;
     FingerWay m_liftedWay;
     bool m_alone = true;
+    // one came down with the event that is being handled; pressed() was told, lifted() not yet
+    bool m_cameDown = false;
+    bool m_toldDown = false;
     qreal m_x = 0.0;
     qreal m_y = 0.0;
 };

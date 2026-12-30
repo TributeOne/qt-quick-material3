@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace Material3 {
 
@@ -124,13 +125,23 @@ void ReleaseVelocity::setItem(QQuickItem *item)
 {
     if (m_item == item)
         return;
+    const QPointer<ReleaseVelocity> self(this);
     disconnect(m_windowChanged);
+    if (m_item) {
+        disconnect(m_item, &QQuickItem::visibleChanged, this, &ReleaseVelocity::tellHidden);
+        disconnect(m_item, &QObject::destroyed, this, &ReleaseVelocity::tellLifted);
+    }
     m_item = item;
-    if (item)
+    if (item) {
         m_windowChanged = connect(item, &QQuickItem::windowChanged, this,
                                   &ReleaseVelocity::watchWindow);
+        connect(item, &QQuickItem::visibleChanged, this, &ReleaseVelocity::tellHidden);
+        connect(item, &QObject::destroyed, this, &ReleaseVelocity::tellLifted);
+    }
     watchWindow();
     emit itemChanged();
+    if (self)
+        tellLifted();
 }
 
 void ReleaseVelocity::setTracker(Tracker tracker)
@@ -142,8 +153,11 @@ void ReleaseVelocity::setTracker(Tracker tracker)
     m_device = nullptr;
     m_dragging = false;
     m_fingers.clear();
+    const QPointer<ReleaseVelocity> self(this);
     setVelocity(0.0, 0.0);
     emit trackerChanged();
+    if (self)
+        tellLifted();
 }
 
 void ReleaseVelocity::setScrollPlatform(ScrollFling::Platform platform)
@@ -152,7 +166,10 @@ void ReleaseVelocity::setScrollPlatform(ScrollFling::Platform platform)
         return;
     m_scrollPlatform = platform;
     m_fingers.clear();
+    const QPointer<ReleaseVelocity> self(this);
     setVelocity(0.0, 0.0);
+    if (self)
+        tellLifted();
 }
 
 // sendDragStart() and the sendDragEvent() after it (compose foundation 1.12.0:
@@ -205,6 +222,15 @@ void ReleaseVelocity::watchWindow()
     setVelocity(0.0, 0.0);
     if (window)
         window->installEventFilter(this);
+    // ~QQuickItem() takes the item out of its window, and nothing may be asked of it then: its
+    // destroyed() comes first. One that lives is hidden by it, and that tells at once, but for one
+    // that goes straight into another window.
+    if (m_toldDown) {
+        QMetaObject::invokeMethod(this, [this] {
+            if (m_fingers.isEmpty())
+                tellLifted();
+        }, Qt::QueuedConnection);
+    }
 }
 
 // A release of a point that is not followed has no velocity: the place decides
@@ -253,6 +279,7 @@ void ReleaseVelocity::pressFinger(const QPointingDevice *device, int id, qint64 
     const QPointF position = toItem.map(scenePos);
     if (!invertible || !m_item->contains(position))
         return;
+    m_cameDown = true;
     m_fingers.append({ device, id, toItem, ScrollFling(m_scrollPlatform),
                        ScrollFling(m_scrollPlatform), FingerWay(), QElapsedTimer() });
     m_alone = std::count_if(m_fingers.cbegin(), m_fingers.cend(), [device](const Finger &finger) {
@@ -288,6 +315,20 @@ void ReleaseVelocity::lift(Finger *finger)
     m_liftedWay = touches ? finger->way : FingerWay();
     m_fingers.removeAt(finger - m_fingers.data());
     setVelocity(velocity.x(), velocity.y());
+}
+
+void ReleaseVelocity::tellLifted()
+{
+    if (std::exchange(m_toldDown, false))
+        emit lifted();
+}
+
+// Its fingers go on being followed, for the velocity. Those on a touchpad are no grab that is lost
+// with it: a Flickable that is shown again scrolls on.
+void ReleaseVelocity::tellHidden()
+{
+    if (m_item && !m_item->isVisible() && !(m_fingers.size() == 1 && m_fingers[0].id == touchpad))
+        tellLifted();
 }
 
 void ReleaseVelocity::followFingers(const QPointerEvent *event)
@@ -388,9 +429,16 @@ void ReleaseVelocity::followTouchpad(const QWheelEvent *event)
 
 bool ReleaseVelocity::eventFilter(QObject *watched, QEvent *event)
 {
+    // Nothing more comes to a window that is hidden
+    if (event->type() == QEvent::Hide) {
+        tellLifted();
+        return false;
+    }
     if (!event->isPointerEvent() || !m_item)
         return QObject::eventFilter(watched, event);
     if (m_tracker == ScrollView) {
+        const QPointer<ReleaseVelocity> self(this);
+        m_cameDown = false;
         switch (event->type()) {
         case QEvent::Wheel:
             followTouchpad(static_cast<const QWheelEvent *>(event));
@@ -416,7 +464,16 @@ bool ReleaseVelocity::eventFilter(QObject *watched, QEvent *event)
         default:
             break;
         }
-        return QObject::eventFilter(watched, event);
+        // a slot of velocityChanged() may have deleted this, and one of these two may too
+        if (!self)
+            return false;
+        if (m_cameDown) {
+            m_toldDown = true;
+            emit pressed();
+        } else if (m_fingers.isEmpty()) {
+            tellLifted();
+        }
+        return false;
     }
     auto *pointerEvent = static_cast<QPointerEvent *>(event);
     const bool mouse = event->type() == QEvent::MouseButtonPress

@@ -3,10 +3,14 @@
 
 #include "gesture/pointervelocity.h"
 
+#include <QtCore/QPointer>
+#include <QtCore/QRegularExpression>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
+#include <QtTest/QSignalSpy>
 #include <QtTest/QTest>
 
+#include <functional>
 #include <iterator>
 #include <memory>
 #include <utility>
@@ -48,6 +52,12 @@ private slots:
     void touchpad();
     void touchpadWithMomentum();
     void takesNothing();
+    void tellsOfTheLift_data();
+    void tellsOfTheLift();
+    void tellsOfEachPress();
+    void tellsOfAScrollViewOnly();
+    void itemGoesInASignal_data();
+    void itemGoesInASignal();
 
 private:
     void touch(ulong time, const QList<TimedFinger> &fingers, QQuickWindow *window = nullptr);
@@ -534,6 +544,240 @@ void tst_ReleaseVelocityOfScrollViews::takesNothing()
     touch(1048, { { Released, { 202, 100 } } });
     QCOMPARE(counter.begun, 1);
     QCOMPARE(counter.ended, 1);
+}
+
+// Ways of a finger to go from the item, whether lifted() tells it with the next turn of the event
+// loop only, and whether the item is there to be asked then. An item that is taken from its parent
+// is hidden (Qt 6.11.3: qquickitem.cpp:6753-6757, 6793), and one that goes takes its children from
+// it before they go (2409-2410).
+void tst_ReleaseVelocityOfScrollViews::tellsOfTheLift_data()
+{
+    QTest::addColumn<QString>("way");
+    QTest::addColumn<bool>("late");
+    QTest::addColumn<bool>("gone");
+    QTest::addColumn<bool>("there");
+    QTest::newRow("lifted") << "lifted" << false << false << true;
+    QTest::newRow("canceled") << "canceled" << false << false << true;
+    QTest::newRow("the item is hidden") << "hidden" << false << false << true;
+    QTest::newRow("what it lies in is hidden") << "parent hidden" << false << false << true;
+    QTest::newRow("the item leaves its window") << "leaves" << false << false << true;
+    QTest::newRow("the item goes to another window")
+            << "to another window" << true << false << true;
+    QTest::newRow("the item is deleted") << "deleted" << false << true << false;
+    QTest::newRow("what it lies in is deleted") << "parent deleted" << false << true << true;
+    QTest::newRow("the window is hidden") << "window hidden" << false << false << true;
+    QTest::newRow("the window is deleted") << "window deleted" << false << true << true;
+    QTest::newRow("the window is deleted and the item is not")
+            << "window alone" << false << false << true;
+    QTest::newRow("another item") << "another" << false << false << true;
+    QTest::newRow("no item") << "none" << false << false << false;
+    QTest::newRow("another platform") << "platform" << false << false << true;
+    QTest::newRow("another tracker") << "tracker" << false << false << true;
+}
+
+void tst_ReleaseVelocityOfScrollViews::tellsOfTheLift()
+{
+    QFETCH(QString, way);
+    QFETCH(bool, late);
+    QFETCH(bool, gone);
+    QFETCH(bool, there);
+    std::unique_ptr<QQuickWindow> otherWindow;
+    auto *parent = new QQuickItem(m_window->contentItem());
+    m_item->setParentItem(parent);
+    m_item->setParent(way == QLatin1String("window alone") ? nullptr : parent);
+    const QPointer<QQuickItem> item(m_item);
+    QSignalSpy pressed(m_release.get(), &ReleaseVelocity::pressed);
+    int lifted = 0;
+    // An item in its destructor is not to be had in the signal: nobody can ask it for anything
+    bool wasThere = false;
+    connect(m_release.get(), &ReleaseVelocity::lifted, this, [&] {
+        ++lifted;
+        wasThere = m_release->item();
+    });
+    swipeLeft(1000);
+    QCOMPARE(int(pressed.size()), 1);
+    QCOMPARE(lifted, 0);
+
+    if (way == QLatin1String("lifted")) {
+        touch(1048, { { Released, { 202, 100 } } });
+    } else if (way == QLatin1String("canceled")) {
+        QWindowSystemInterface::handleTouchCancelEvent<QWindowSystemInterface::SynchronousDelivery>(
+                m_window.get(), 1048, timedTouchDevice());
+    } else if (way == QLatin1String("hidden")) {
+        m_item->setVisible(false);
+    } else if (way == QLatin1String("parent hidden")) {
+        parent->setVisible(false);
+    } else if (way == QLatin1String("leaves")) {
+        m_item->setParentItem(nullptr);
+    } else if (way == QLatin1String("to another window")) {
+        otherWindow = open();
+        QVERIFY(otherWindow);
+        QCOMPARE(lifted, 0);
+        m_item->setParentItem(otherWindow->contentItem());
+        QVERIFY(m_item->isVisible());
+    } else if (way == QLatin1String("deleted")) {
+        delete m_item;
+    } else if (way == QLatin1String("parent deleted")) {
+        delete parent;
+    } else if (way == QLatin1String("window hidden")) {
+        m_window->hide();
+    } else if (way.startsWith(QLatin1String("window"))) {
+        m_window.reset();
+    } else if (way == QLatin1String("another")) {
+        auto *other = new QQuickItem(m_window->contentItem());
+        other->setSize(QSizeF(300, 200));
+        m_release->setItem(other);
+    } else if (way == QLatin1String("none")) {
+        m_release->setItem(nullptr);
+    } else if (way == QLatin1String("platform")) {
+        m_release->setScrollPlatform(ScrollFling::IOS);
+    } else {
+        m_release->setTracker(ReleaseVelocity::Flutter);
+    }
+    QCOMPARE(lifted, late ? 0 : 1);
+    QCoreApplication::processEvents();
+    QCOMPARE(lifted, 1);
+    QCOMPARE(item.isNull(), gone);
+    QCOMPARE(wasThere, there);
+
+    // the finger itself may go after that, and is not told again
+    if (m_window && way != QLatin1String("lifted") && way != QLatin1String("canceled")) {
+        touch(1100, { { Released, { 202, 100 } } });
+        QCoreApplication::processEvents();
+    }
+    QCOMPARE(int(pressed.size()), 1);
+    QCOMPARE(lifted, 1);
+    m_release.reset();
+    if (way == QLatin1String("window alone"))
+        delete m_item;
+}
+
+void tst_ReleaseVelocityOfScrollViews::tellsOfEachPress()
+{
+    QSignalSpy pressed(m_release.get(), &ReleaseVelocity::pressed);
+    QSignalSpy lifted(m_release.get(), &ReleaseVelocity::lifted);
+    // one beside the item is none
+    touch(1000, { { Pressed, { 350, 100 } } });
+    touch(1010, { { Released, { 350, 100 } } });
+    QCOMPARE(int(pressed.size()), 0);
+    QCOMPARE(int(lifted.size()), 0);
+    touch(2000, { { Pressed, { 250, 100 }, 0 } });
+    QCOMPARE(int(pressed.size()), 1);
+    QVERIFY(m_release->wasAlone());
+    touch(2010, { { Stationary, { 250, 100 }, 0 }, { Pressed, { 150, 100 }, 1 } });
+    QCOMPARE(int(pressed.size()), 2);
+    QVERIFY(!m_release->wasAlone());
+    touch(2020, { { Released, { 250, 100 }, 0 }, { Stationary, { 150, 100 }, 1 } });
+    QCOMPARE(int(lifted.size()), 0);
+    touch(2030, { { Released, { 150, 100 }, 1 } });
+    QCOMPARE(int(lifted.size()), 1);
+    // the next one, before the turn of the event loop in which it is asked if the last one has gone
+    touch(3000, { { Pressed, { 250, 100 } } });
+    m_item->setParentItem(nullptr);
+    m_item->setParentItem(m_window->contentItem());
+    touch(3100, { { Released, { 250, 100 } } });
+    touch(4000, { { Pressed, { 250, 100 } } });
+    QCoreApplication::processEvents();
+    QCOMPARE(int(pressed.size()), 4);
+    const int before = int(lifted.size());
+    touch(4010, { { Released, { 250, 100 } } });
+    QCOMPARE(int(lifted.size()), before + 1);
+    // two fingers on a touchpad
+    wheel(0, Qt::ScrollBegin, 5000);
+    QCOMPARE(int(pressed.size()), 5);
+    wheel(-8, Qt::ScrollUpdate, 5008);
+    // they scroll on when the item is there again
+    m_item->setVisible(false);
+    m_item->setVisible(true);
+    QCOMPARE(int(lifted.size()), before + 1);
+    wheel(-8, Qt::ScrollMomentum, 5016);
+    QCOMPARE(int(lifted.size()), before + 2);
+    wheel(0, Qt::ScrollEnd, 5024);
+    QCOMPARE(int(pressed.size()), 5);
+    QCOMPARE(int(lifted.size()), before + 2);
+}
+
+void tst_ReleaseVelocityOfScrollViews::tellsOfAScrollViewOnly()
+{
+    QSignalSpy pressed(m_release.get(), &ReleaseVelocity::pressed);
+    QSignalSpy lifted(m_release.get(), &ReleaseVelocity::lifted);
+    ulong from = 1000;
+    for (const auto tracker : { ReleaseVelocity::Android, ReleaseVelocity::Compose,
+                                ReleaseVelocity::Flutter }) {
+        m_release->setTracker(tracker);
+        swipeLeft(from);
+        touch(from + 48, { { Released, { 202, 100 } } });
+        swipeLeft(from + 100);
+        m_item->setVisible(false);
+        m_item->setVisible(true);
+        touch(from + 148, { { Released, { 202, 100 } } });
+        from += 1000;
+    }
+    m_window->hide();
+    QCoreApplication::processEvents();
+    QCOMPARE(int(pressed.size()), 0);
+    QCOMPARE(int(lifted.size()), 0);
+}
+
+void tst_ReleaseVelocityOfScrollViews::itemGoesInASignal_data()
+{
+    QTest::addColumn<bool>("inPressed");
+    QTest::addColumn<bool>("later");
+    QTest::addColumn<bool>("child");
+    for (const bool inPressed : { true, false }) {
+        for (const bool later : { false, true }) {
+            for (const bool child : { false, true }) {
+                QTest::addRow("%s, %s, %s", inPressed ? "pressed()" : "lifted()",
+                              later ? "deleted later" : "deleted at once",
+                              child ? "with this" : "this stays")
+                        << inPressed << later << child;
+            }
+        }
+    }
+}
+
+// The item goes in one of the two signals: nothing is asked of it after that, and each comes once
+void tst_ReleaseVelocityOfScrollViews::itemGoesInASignal()
+{
+    QFETCH(bool, inPressed);
+    QFETCH(bool, later);
+    QFETCH(bool, child);
+    const QPointer<ReleaseVelocity> release(m_release.get());
+    if (child)
+        m_release.release()->setParent(m_item);
+    const QPointer<QQuickItem> item(m_item);
+    int pressed = 0;
+    int lifted = 0;
+    // called more than once it is counted all the same
+    const std::function<void()> go = [&] {
+        if (!item)
+            return;
+        if (later)
+            item->deleteLater();
+        else
+            delete item.get();
+    };
+    connect(release, &ReleaseVelocity::pressed, this, [&] {
+        ++pressed;
+        if (inPressed)
+            go();
+    });
+    connect(release, &ReleaseVelocity::lifted, this, [&] {
+        ++lifted;
+        if (!inPressed)
+            go();
+    });
+    QTest::failOnWarning(QRegularExpression(QStringLiteral(".*")));
+    swipeLeft(1000);
+    touch(1048, { { Released, { 202, 100 } } });
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(!item);
+    QCOMPARE(release.isNull(), child);
+    swipeLeft(2000);
+    touch(2048, { { Released, { 202, 100 } } });
+    QCoreApplication::processEvents();
+    QCOMPARE(pressed, 1);
+    QCOMPARE(lifted, 1);
 }
 
 QTEST_MAIN(tst_ReleaseVelocityOfScrollViews)

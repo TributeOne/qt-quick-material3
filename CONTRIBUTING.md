@@ -288,7 +288,7 @@ The existing parts:
 | `accessibility` | Not for apps: the singleton `FadedIn`, with which a popup whose contents fade in tells iOS that they are there (`Menu`), and `TellsChecked`, with which a button that is selected or not tells each platform so in the way it hears (the segments of `SegmentedButton`, `TabButton`, `NavigationDestination`, `NavigationRailDestination`, `FilterChip`, `ChoiceChip`, `InputChip`, and a checkable `FilledButton`, `OutlinedButton` or `ElevatedButton` of Material 3 Expressive through `ButtonToggle`) |
 | `theme` | The attached type `Theme` |
 | `controls` | The controls of the style: `ApplicationWindow`, `Page`, `Label` |
-| `color` | The value type of `Theme.colorScheme` (baseline and seed schemes), the singleton `ElevationOverlay`. Not for apps: the source's arithmetic with colors (`colormath.h`) |
+| `color` | The value type of `Theme.colorScheme` (baseline and seed schemes), the singleton `ElevationOverlay`; the type `ImageSeed`, the seed color of an image, with it as a function for C++ code (`imageseedcolor.h`). Not for apps: the source's arithmetic with colors (`colormath.h`), the colors of an image (`colorquantizer.h`) and which of them is the seed (`colorscore.h`) |
 | `typography` | The value types of `Theme.textTheme`, with the fifteen styles and their emphasized variants of Material 3 Expressive, and the singleton `TextLeading` |
 | `density` | The value type of `Theme.visualDensity` |
 | `motion` | The singletons `Durations` and `Easings`; for C++ code, the framework's curves that several parts evaluate (`curves.h`: `ThreePointCubic`, `Curves::easeInOutCubicEmphasized`). Not for apps: `AnimationController`, the source's controller on the clock of a control, and `MotionClock`, the one animation that moves the toggles, the expansion tiles, the expansion panels, the steps of a `Stepper`, the arrows of a `DataTable` and the colors of the list tiles, and whether somebody sees a change that would move (`itemseen.h`) |
@@ -415,6 +415,11 @@ The existing parts:
   sdk/lib/internal/sort.dart:64`, below the root of the Dart SDK's repository. A file with
   many such references says once which files its short references mean
   (`src/material3/polygon/morph.cpp`).
+- What the seed color of an image takes from the Dart package that the Material library computes
+  colors with ([decision 0039](docs/decisions/0039-seed-color-of-an-image-ported-from-dart.md)) is
+  written with its name and version, pinned there too, `material_color_utilities 0.13.0:
+  lib/score/score.dart:70`, below the package's root, and the random numbers of the Dart SDK as the
+  sort above (`src/material3/color/colorquantizer.cpp`).
 - A code point of an icon font is written with the list of that font and its line, at the
   commit in `cmake/SourcePin.cmake`: `MaterialIcons-Regular.codepoints:1509`. The lists lie
   beside the fonts in `src/material3/icons/`.

@@ -43,6 +43,7 @@ before changing it.
 | [0035](0035-the-rest-of-the-component-library.md) | The rest of the component library enters before an app needs it |
 | [0036](0036-a-stackview-with-the-page-transitions.md) | The style brings a StackView with the source's page transitions |
 | [0038](0038-material-symbols-rounded-as-a-second-icon-set.md) | Material Symbols Rounded as a second set of icons |
+| [0039](0039-seed-color-of-an-image-ported-from-dart.md) | The seed color of an image is ported from Dart |
 
 ## Adding a record
 

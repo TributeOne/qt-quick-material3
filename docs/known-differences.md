@@ -101,6 +101,12 @@ Each is stated where the code is, with its sources; the file is named here.
   ([decision 0008](decisions/0008-shadow-model.md),
   `src/material3/shadow/physicalshadow.h`). The shadow of a surface without rounded corners
   has a miter at its corners, where the original's is round.
+- **The seed color of an image** (`ImageSeed`) is the original's for the same pixels, as its
+  software renderer scales them; on a graphics card the original takes the neighbor of some
+  pixels and can find another color. Qt's decoder can give other pixels for a JPEG file. An
+  image more than 112 times as long as it is wide has a seed here and fails there. The type ends
+  at the seed, reads no network, and keeps the last color while it loads the next image
+  (`src/material3/color/imageseed.h`, `src/material3/color/imageseedcolor.cpp`, decision 0039).
 - **`Icon`'s default color is not a role of the color scheme**: black at 87 % on a light
   theme (`#dd000000`) and white on a dark one, as the source sets it in Material 3 too
   (`theme_data.dart:622-624`, `constants.dart:63` and `:69`, cited in

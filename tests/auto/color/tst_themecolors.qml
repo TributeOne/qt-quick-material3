@@ -47,6 +47,7 @@ TestCase {
 
     function cleanup() {
         schemeSpy.target = null;
+        variantSpy.target = null;
         Application.styleHints.colorScheme = Qt.ColorScheme.Unknown;
     }
 
@@ -160,6 +161,173 @@ TestCase {
         verify(first.Theme.colorScheme === second.Theme.colorScheme);
         second.Theme.brightness = Theme.Light;
         verify(first.Theme.colorScheme !== second.Theme.colorScheme);
+    }
+
+    // Every variant gives the scheme that the reference has for it, so that no enumerator of
+    // Theme stands for another one's scheme. tests/auto/color/data/seed_schemes.csv, the seed
+    // FF4285F4 at the contrast level 0.0: primary and primaryContainer of the light schemes and
+    // primary of the dark ones.
+    function test_variantOfTheSeedsScheme_data(): var {
+        return [
+            {
+                tag: "tonalSpot",
+                variant: Theme.TonalSpot,
+                primary: "#445e91",
+                container: "#d8e2ff",
+                dark: "#adc6ff"
+            },
+            {
+                tag: "fidelity",
+                variant: Theme.Fidelity,
+                primary: "#0058bd",
+                container: "#2771df",
+                dark: "#adc6ff"
+            },
+            {
+                tag: "monochrome",
+                variant: Theme.Monochrome,
+                primary: "#000000",
+                container: "#3b3b3b",
+                dark: "#ffffff"
+            },
+            {
+                tag: "neutral",
+                variant: Theme.Neutral,
+                primary: "#595e6c",
+                container: "#dee2f2",
+                dark: "#c2c6d6"
+            },
+            {
+                tag: "vibrant",
+                variant: Theme.Vibrant,
+                primary: "#005ac1",
+                container: "#d8e2ff",
+                dark: "#adc6ff"
+            },
+            {
+                tag: "expressive",
+                variant: Theme.Expressive,
+                primary: "#356a35",
+                container: "#b6f2af",
+                dark: "#9bd595"
+            },
+            {
+                tag: "content",
+                variant: Theme.Content,
+                primary: "#0058bd",
+                container: "#2771df",
+                dark: "#adc6ff"
+            },
+            {
+                tag: "rainbow",
+                variant: Theme.Rainbow,
+                primary: "#315da8",
+                container: "#d8e2ff",
+                dark: "#adc6ff"
+            },
+            {
+                tag: "fruitSalad",
+                variant: Theme.FruitSalad,
+                primary: "#006879",
+                container: "#aaedff",
+                dark: "#54d6f3"
+            }
+        ];
+    }
+
+    function test_variantOfTheSeedsScheme(data: var) {
+        const tree = createTree();
+        tree.Theme.brightness = Theme.Light;
+        tree.Theme.colorSchemeSeed = seed;
+        tree.Theme.colorSchemeVariant = data.variant;
+        compare(tree.Theme.colorSchemeVariant, data.variant);
+        compareColor(tree.Theme.colorScheme.primary, data.primary, "light primary");
+        compareColor(tree.Theme.colorScheme.primaryContainer, data.container, "light container");
+        tree.Theme.brightness = Theme.Dark;
+        compareColor(tree.Theme.colorScheme.primary, data.dark, "dark primary");
+    }
+
+    function test_variantIsTonalSpotByDefault() {
+        const tree = createTree();
+        compare(tree.Theme.colorSchemeVariant, Theme.TonalSpot);
+        compare(tree.grandchild.Theme.colorSchemeVariant, Theme.TonalSpot);
+    }
+
+    function test_variantIsInheritedAndReset() {
+        const tree = createTree();
+        tree.Theme.brightness = Theme.Light;
+        tree.Theme.colorSchemeSeed = seed;
+        tree.Theme.colorSchemeVariant = Theme.Rainbow;
+        compare(tree.grandchild.Theme.colorSchemeVariant, Theme.Rainbow);
+        compareColor(tree.boundPrimary, "#315da8", "inherited");
+
+        // a value set further down wins from there on
+        tree.child.Theme.colorSchemeVariant = Theme.Monochrome;
+        compareColor(tree.Theme.colorScheme.primary, "#315da8", "parent");
+        compareColor(tree.boundPrimary, "#000000", "grandchild");
+
+        tree.child.Theme.colorSchemeVariant = undefined;
+        compare(tree.child.Theme.colorSchemeVariant, Theme.Rainbow);
+        compareColor(tree.boundPrimary, "#315da8", "child reset");
+        tree.Theme.colorSchemeVariant = undefined;
+        compare(tree.grandchild.Theme.colorSchemeVariant, Theme.TonalSpot);
+        compareColor(tree.boundPrimary, seedLightPrimary, "parent reset");
+    }
+
+    function test_variantChangeSignals() {
+        const tree = createTree();
+        tree.Theme.brightness = Theme.Light;
+        variantSpy.target = tree.grandchild.Theme;
+        schemeSpy.target = tree.grandchild.Theme;
+        variantSpy.clear();
+        schemeSpy.clear();
+
+        // without a seed the variant is told, and the baseline scheme stays
+        tree.Theme.colorSchemeVariant = Theme.Rainbow;
+        compare(variantSpy.count, 1);
+        compare(schemeSpy.count, 0);
+        compareColor(tree.boundPrimary, baselineLightPrimary, "no seed");
+        tree.Theme.colorSchemeVariant = Theme.Rainbow;
+        compare(variantSpy.count, 1);
+
+        tree.Theme.colorSchemeSeed = seed;
+        compare(schemeSpy.count, 1);
+        tree.Theme.colorSchemeVariant = Theme.Monochrome;
+        compare(variantSpy.count, 2);
+        compare(schemeSpy.count, 2);
+        tree.Theme.colorSchemeVariant = undefined;
+        compare(variantSpy.count, 3);
+        compare(schemeSpy.count, 3);
+    }
+
+    // The last schemes are kept by what they were computed from (theme.cpp), the variant and the
+    // overrides among it
+    function test_keptSchemesDoNotMixVariants() {
+        const first = createTree();
+        const second = createTree();
+        for (const tree of [first, second]) {
+            tree.Theme.brightness = Theme.Light;
+            tree.Theme.colorSchemeSeed = seed;
+        }
+        first.Theme.colorSchemeVariant = Theme.Rainbow;
+        for (let i = 0; i < 3; ++i) {
+            second.Theme.colorSchemeVariant = Theme.Monochrome;
+            compareColor(second.Theme.colorScheme.primary, "#000000", "monochrome");
+            second.Theme.colorSchemeVariant = Theme.TonalSpot;
+            compareColor(second.Theme.colorScheme.primary, seedLightPrimary, "tonal spot");
+            second.Theme.colorSchemeVariant = Theme.Rainbow;
+            verify(first.Theme.colorScheme === second.Theme.colorScheme);
+        }
+        first.Theme.colorSchemeOverrides = {
+            error: "#123456"
+        };
+        second.Theme.colorSchemeOverrides = {
+            error: "#123456"
+        };
+        second.Theme.colorSchemeVariant = Theme.Monochrome;
+        compareColor(first.Theme.colorScheme.primary, "#315da8", "rainbow with an override");
+        compareColor(second.Theme.colorScheme.primary, "#000000", "monochrome with an override");
+        compareColor(second.Theme.colorScheme.error, "#123456", "the override");
     }
 
     function test_overridesStandInTheScheme() {
@@ -282,6 +450,12 @@ TestCase {
         id: overridesSpy
 
         signalName: "colorSchemeOverridesChanged"
+    }
+
+    SignalSpy {
+        id: variantSpy
+
+        signalName: "colorSchemeVariantChanged"
     }
 
     SignalSpy {

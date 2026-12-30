@@ -19,7 +19,10 @@ a color scheme from a seed color with it
   directories `cam`, `contrast`, `dislike`, `dynamiccolor`, `palettes`, `scheme`,
   `temperature` and `utils`, without their tests (`*_test.cc`), and from `quantize` only
   `lab.h` and `lab.cc`, which `temperature` needs. Not copied: `blend`, `score`, the rest of
-  `quantize`, and upstream's implementations in other languages.
+  `quantize`, and upstream's implementations in other languages. `score` and `quantize` would find
+  the seed color of an image, but at the pinned commit they give other colors than the Dart
+  package, so `src/material3/color` ports that from Dart
+  ([decision 0039](../docs/decisions/0039-seed-color-of-an-image-ported-from-dart.md)).
 - What was changed: one file, `cpp/utils/utils.cc`. `HexFromArgb()` used Abseil
   (`absl::StrCat(absl::Hex(argb))`); it uses `snprintf()` now, and the include of
   `absl/strings/str_cat.h` is gone, so that the copy needs no Abseil. The change is marked in
@@ -48,4 +51,6 @@ colors as that package.
 5. Compare again: regenerate the reference data as
    [`tools/color_reference/README.md`](../tools/color_reference/README.md) says and run the
    test `color/colorscheme`, which compares every color of the reference with what the copy
-   computes.
+   computes, and `color/imageseedcolor`, which does the same for the seed colors of images. When
+   the version of the Dart package changed, compare `src/material3/color/colorquantizer.cpp` and
+   `colorscore.cpp` with it first.

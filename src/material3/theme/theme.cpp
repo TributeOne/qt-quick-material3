@@ -53,17 +53,29 @@ static bool systemIsDark()
 static_assert(int(ColorScheme::Light) == int(Theme::Light));
 static_assert(int(ColorScheme::Dark) == int(Theme::Dark));
 
+// ColorScheme::Variant has the values of Theme's enumeration of the same thing
+static_assert(int(ColorScheme::Variant::TonalSpot) == int(Theme::TonalSpot));
+static_assert(int(ColorScheme::Variant::Fidelity) == int(Theme::Fidelity));
+static_assert(int(ColorScheme::Variant::Monochrome) == int(Theme::Monochrome));
+static_assert(int(ColorScheme::Variant::Neutral) == int(Theme::Neutral));
+static_assert(int(ColorScheme::Variant::Vibrant) == int(Theme::Vibrant));
+static_assert(int(ColorScheme::Variant::Expressive) == int(Theme::Expressive));
+static_assert(int(ColorScheme::Variant::Content) == int(Theme::Content));
+static_assert(int(ColorScheme::Variant::Rainbow) == int(Theme::Rainbow));
+static_assert(int(ColorScheme::Variant::FruitSalad) == int(Theme::FruitSalad));
+
 // The scheme for a seed color, or the baseline scheme without one (theme_data.dart:532-540),
 // with the overridden roles in it. The seed's is the one of ThemeData(colorSchemeSeed:)
-// (theme_data.dart:534-538): ColorScheme.fromSeed with its default variant, tonal spot, and
-// ThemeData's default contrast level, 0 (theme_data.dart:502).
+// (theme_data.dart:534-538) where the variant is the default, tonal spot: ColorScheme.fromSeed
+// with ThemeData's default contrast level, 0 (theme_data.dart:502).
 //
 // Every item with a Theme object resolves its own scheme, and all items below the one that
-// sets the seed or the overrides ask for the same: the last few results are kept, so that a
-// change of the theme computes a scheme once and not once per item. The seed's own scheme is
-// one of them, so that overrides that change often, as an animated color, do not compute it
-// each time.
-static ColorScheme colorSchemeFor(const QColor &seed, const QVariantMap &overrides, bool dark)
+// sets the seed, its variant or the overrides ask for the same: the last few results are kept,
+// so that a change of the theme computes a scheme once and not once per item. The seed's own
+// scheme is one of them, so that overrides that change often, as an animated color, do not
+// compute it each time.
+static ColorScheme colorSchemeFor(const QColor &seed, ColorScheme::Variant variant,
+                                  const QVariantMap &overrides, bool dark)
 {
     if (!seed.isValid() && overrides.isEmpty())
         return dark ? ColorScheme::dark() : ColorScheme::light();
@@ -71,6 +83,7 @@ static ColorScheme colorSchemeFor(const QColor &seed, const QVariantMap &overrid
     struct Entry
     {
         std::optional<QRgb> seed;
+        ColorScheme::Variant variant;
         QVariantMap overrides;
         bool dark;
         ColorScheme scheme;
@@ -83,7 +96,8 @@ static ColorScheme colorSchemeFor(const QColor &seed, const QVariantMap &overrid
     const std::optional<QRgb> rgb = seed.isValid() ? std::optional(seed.rgb()) : std::nullopt;
     QMutexLocker locker(&mutex);
     for (int i = 0; i < entries.size(); ++i) {
-        if (entries.at(i).seed == rgb && entries.at(i).dark == dark
+        if (entries.at(i).seed == rgb && entries.at(i).variant == variant
+            && entries.at(i).dark == dark
             && entries.at(i).overrides == overrides) {
             if (i > 0)
                 entries.move(i, 0);
@@ -92,13 +106,13 @@ static ColorScheme colorSchemeFor(const QColor &seed, const QVariantMap &overrid
     }
     locker.unlock();
     const ColorScheme scheme = !overrides.isEmpty()
-            ? colorSchemeFor(seed, {}, dark).copyWith(overrides)
+            ? colorSchemeFor(seed, variant, {}, dark).copyWith(overrides)
             : ColorScheme::fromSeed(QColor::fromRgb(*rgb),
-                                    dark ? ColorScheme::Dark : ColorScheme::Light);
+                                    dark ? ColorScheme::Dark : ColorScheme::Light, variant);
     locker.relock();
     if (entries.size() == maxEntries)
         entries.removeLast();
-    entries.prepend({ rgb, overrides, dark, scheme });
+    entries.prepend({ rgb, variant, overrides, dark, scheme });
     return scheme;
 }
 
@@ -163,6 +177,7 @@ bool Theme::Inputs::resolvesAs(const Inputs &other) const
 {
     return brightness == other.brightness && platform == other.platform
             && fontFamily == other.fontFamily && colorSchemeSeed == other.colorSchemeSeed
+            && colorSchemeVariant == other.colorSchemeVariant
             && colorSchemeOverrides == other.colorSchemeOverrides
             && textScale == other.textScale && nativeTracking == other.nativeTracking
             && nativeLineHeight == other.nativeLineHeight
@@ -274,6 +289,18 @@ void Theme::setColorSchemeSeed(const QColor &colorSchemeSeed)
 void Theme::resetColorSchemeSeed()
 {
     resetInput(ColorSchemeSeedInput);
+}
+
+void Theme::setColorSchemeVariant(DynamicSchemeVariant colorSchemeVariant)
+{
+    Inputs inputs = m_inputs;
+    inputs.colorSchemeVariant = colorSchemeVariant;
+    setExplicit(ColorSchemeVariantInput, inputs);
+}
+
+void Theme::resetColorSchemeVariant()
+{
+    resetInput(ColorSchemeVariantInput);
 }
 
 void Theme::setColorSchemeOverrides(const QVariantMap &colorSchemeOverrides)
@@ -656,6 +683,8 @@ Theme::Inputs Theme::inheritedInputs(const Theme *parent) const
         inputs.fontFamily = m_inputs.fontFamily;
     if (m_explicit & ColorSchemeSeedInput)
         inputs.colorSchemeSeed = m_inputs.colorSchemeSeed;
+    if (m_explicit & ColorSchemeVariantInput)
+        inputs.colorSchemeVariant = m_inputs.colorSchemeVariant;
     if (m_explicit & ColorSchemeOverridesInput)
         inputs.colorSchemeOverrides = m_inputs.colorSchemeOverrides;
     if (m_explicit & TextScaleInput)
@@ -727,6 +756,8 @@ void Theme::setInputs(const Inputs &inputs)
         emit fontFamilyChanged();
     if (old.colorSchemeSeed != m_inputs.colorSchemeSeed)
         emit colorSchemeSeedChanged();
+    if (old.colorSchemeVariant != m_inputs.colorSchemeVariant)
+        emit colorSchemeVariantChanged();
     if (old.colorSchemeOverrides != m_inputs.colorSchemeOverrides)
         emit colorSchemeOverridesChanged();
     if (old.textScale != m_inputs.textScale)
@@ -775,8 +806,9 @@ void Theme::resolve()
 {
     const bool dark = m_inputs.brightness == System ? systemIsDark()
                                                     : m_inputs.brightness == Dark;
-    const ColorScheme colorScheme = colorSchemeFor(m_inputs.colorSchemeSeed,
-                                                   m_inputs.colorSchemeOverrides, dark);
+    const ColorScheme colorScheme = colorSchemeFor(
+            m_inputs.colorSchemeSeed, ColorScheme::Variant(int(m_inputs.colorSchemeVariant)),
+            m_inputs.colorSchemeOverrides, dark);
 
     // theme_data.dart:601-608, scaled as the source's text is drawn with the TextScaler of
     // its MediaQuery (textstyle.h)

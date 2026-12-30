@@ -108,7 +108,8 @@ What an app sets:
 | `Theme.brightness` | `Theme.System` (the default: the system's color scheme, followed while the app runs), `Theme.Light`, `Theme.Dark` |
 | `Theme.platform` | Whose conventions the controls follow: `Theme.Android`, `Theme.Fuchsia`, `Theme.IOS`, `Theme.Linux`, `Theme.MacOS`, `Theme.Windows`. Default: the platform the app runs on |
 | `Theme.fontFamily` | The font family. Default empty: the platform's own |
-| `Theme.colorSchemeSeed` | A color to compute the color scheme from. Default unset: the fixed baseline scheme |
+| `Theme.colorSchemeSeed` | A color to compute the color scheme from. Default unset: the fixed baseline scheme. The one of an image: [`ImageSeed`](#imageseed) |
+| `Theme.colorSchemeVariant` | How the scheme is computed from the seed, the original's `dynamicSchemeVariant`: `Theme.TonalSpot` (the default), `Theme.Fidelity`, `Theme.Monochrome`, `Theme.Neutral`, `Theme.Vibrant`, `Theme.Expressive`, `Theme.Content`, `Theme.Rainbow`, `Theme.FruitSalad`. `Theme.Monochrome` has no color at all, `Theme.Rainbow` colorful accents on grey surfaces. Without a seed it has no effect. `Theme.Expressive` is this palette and not Material 3 Expressive, which `Theme.styleVariant` switches on |
 | `Theme.colorSchemeOverrides` | Colors for single roles in the place of the scheme's own, by the names of `Theme.colorScheme`: `({ primary: "#007aff", onPrimary: "white" })`. The other roles stay as they are, `surfaceTint` too, which does not follow a new `primary`. They hold in light and dark: bind them to `Theme.dark` where the two differ. A map set further down replaces the inherited one, `({})` takes it away. Default empty |
 | `Theme.textScale` | How large text is drawn: the factor of the original's linear `TextScaler`, which an app there has from its `MediaQuery`. Default 1. It scales `Theme.textTheme` (see [Text](#text)). A value that is not finite, below 0 or above 100 is refused with a warning, and the value stays. Qt reports no text scale of the system: an app that follows one sets it here (decision 0026) |
 | `Theme.nativeTracking` | Whether text in Apple's system font is spaced as native apps space it: the font's own tracking once and none of the letter spacing of Material 3. Default `false`: the original's spacing. Only where the first family of the text theme is the system font, `.AppleSystemUIFont`: the platform's own on iOS and macOS, or that name set as `Theme.fontFamily`, which then also draws the font's own optical size. Other families keep the original's spacing (see [Text](#text), decision 0029) |
@@ -144,6 +145,34 @@ Popup {
     Theme.brightness: Theme.Dark
 }
 ```
+
+#### ImageSeed
+
+`ImageSeed` finds the seed color of an image, as the original's `ColorScheme.fromImageProvider`
+does, for a theme in the colors of a cover:
+
+```qml
+Item {
+    // without a seed while there is no image, and for one without a color that suits
+    Theme.colorSchemeSeed: cover.seedColor.a > 0 ? cover.seedColor : undefined
+
+    ImageSeed {
+        id: cover
+        source: "file:///music/cover.jpg"
+        fallbackColor: "transparent"
+    }
+}
+```
+
+| Property | Meaning |
+|---|---|
+| `source` | The image: a local file or a resource (`file:`, `qrc:`, on Android also `assets:` and `content:`). Any other URL is an error: nothing is fetched from a network. A relative URL is resolved as that of an `Image` |
+| `seedColor` | Read-only. Not a valid color without a source and after an error; as a seed that is none, the baseline scheme. While another source is loading it stays the last one's, so a theme goes from one image to the next without the baseline scheme in between |
+| `status` | Read-only: `ImageSeed.Null`, `ImageSeed.Ready`, `ImageSeed.Loading`, `ImageSeed.Error` (a warning says why) |
+| `fallbackColor` | What `seedColor` is for an image without a color that suits a scheme, as a grey one. Default: the original's, `#4285f4`. `"transparent"` tells such an image from a blue one |
+
+The image is read and computed with on another thread. C++ code calls
+`Material3::imageSeedColor(image)` (`color/imageseedcolor.h`) with a `QImage`, on any thread.
 
 ### Safe area
 

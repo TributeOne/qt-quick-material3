@@ -58,6 +58,9 @@ class Theme : public QQuickAttachedPropertyPropagator
                NOTIFY fontFamilyChanged FINAL)
     Q_PROPERTY(QColor colorSchemeSeed READ colorSchemeSeed WRITE setColorSchemeSeed
                RESET resetColorSchemeSeed NOTIFY colorSchemeSeedChanged FINAL)
+    Q_PROPERTY(DynamicSchemeVariant colorSchemeVariant READ colorSchemeVariant
+               WRITE setColorSchemeVariant RESET resetColorSchemeVariant
+               NOTIFY colorSchemeVariantChanged FINAL)
     Q_PROPERTY(QVariantMap colorSchemeOverrides READ colorSchemeOverrides
                WRITE setColorSchemeOverrides RESET resetColorSchemeOverrides
                NOTIFY colorSchemeOverridesChanged FINAL)
@@ -120,6 +123,23 @@ public:
         Windows,
     };
     Q_ENUM(Platform)
+
+    // The enumerators of DynamicSchemeVariant, in its order (color_scheme.dart:30-63): how a
+    // color scheme is computed from a seed color. ColorScheme::Variant has the same, which is no
+    // enumeration of QML's; theme.cpp holds the two together. Expressive is a palette and has
+    // nothing to do with Material3Expressive below.
+    enum DynamicSchemeVariant {
+        TonalSpot, // the default: calm, the seed's hue at a low chroma
+        Fidelity, // the containers match the seed, also when it is very bright or dark
+        Monochrome, // black, white and greys
+        Neutral, // next to grey
+        Vibrant, // the hue at the highest chroma
+        Expressive, // other hues than the seed's
+        Content, // next to Fidelity, with a tertiary color beside the seed's
+        Rainbow, // colorful accents on grey surfaces
+        FruitSalad, // accents of another hue, the seed's for the tertiary color
+    };
+    Q_ENUM(DynamicSchemeVariant)
 
     // The enumerators of MaterialTapTargetSize, in its order (theme_data.dart:187-198)
     enum TapTargetSize {
@@ -212,6 +232,15 @@ public:
     QColor colorSchemeSeed() const { return m_inputs.colorSchemeSeed; }
     void setColorSchemeSeed(const QColor &colorSchemeSeed);
     void resetColorSchemeSeed();
+
+    // How colorScheme is computed from colorSchemeSeed: the argument dynamicSchemeVariant of
+    // ColorScheme.fromSeed (color_scheme.dart:283), named after colorSchemeSeed, which it goes
+    // with. Default: TonalSpot, the source's. The source's ThemeData(colorSchemeSeed:) has no
+    // such argument and always takes the default (theme_data.dart:534-538); an app there hands
+    // it a scheme of its own instead. No effect without a seed.
+    DynamicSchemeVariant colorSchemeVariant() const { return m_inputs.colorSchemeVariant; }
+    void setColorSchemeVariant(DynamicSchemeVariant colorSchemeVariant);
+    void resetColorSchemeVariant();
 
     // Colors by the name of their role that stand in colorScheme in the place of the ones of
     // the baseline scheme or of the seed, as ColorScheme.fromSeed takes them for single roles
@@ -347,7 +376,7 @@ public:
     bool isDark() const { return m_dark; }
 
     // The colors in effect. Without a seed color the baseline scheme of the brightness in
-    // effect (theme_data.dart:540), with one the scheme computed from it
+    // effect (theme_data.dart:540), with one the scheme computed from it by colorSchemeVariant
     // (theme_data.dart:533-539).
     ColorScheme colorScheme() const { return m_colorScheme; }
 
@@ -389,6 +418,7 @@ signals:
     void platformChanged();
     void fontFamilyChanged();
     void colorSchemeSeedChanged();
+    void colorSchemeVariantChanged();
     void colorSchemeOverridesChanged();
     void textScaleChanged();
     void nativeTrackingChanged();
@@ -425,6 +455,7 @@ private:
         Platform platform;
         QString fontFamily;
         QColor colorSchemeSeed;
+        DynamicSchemeVariant colorSchemeVariant = TonalSpot;
         QVariantMap colorSchemeOverrides; // of roles that exist, each a valid QColor
         qreal textScale = 1.0;
         bool nativeTracking = false;
@@ -469,6 +500,7 @@ private:
         MotionSchemeInput = 0x8000,
         ColorSchemeOverridesInput = 0x10000,
         IconSetInput = 0x20000,
+        ColorSchemeVariantInput = 0x40000,
     };
 
     // the property is named like the constant, which a member function cannot be

@@ -41,7 +41,9 @@ carry a header saying so:
   `animated_icons/data/play_pause.g.dart`)
 - `src/material3/color/colorscheme.h`, `src/material3/color/colorscheme.cpp`,
   `src/material3/color/elevationoverlay.h`, `src/material3/color/elevationoverlay.cpp`,
-  `tools/color_reference/bin/color_reference.dart`
+  `src/material3/color/imageseedcolor.h`, `src/material3/color/imageseedcolor.cpp`,
+  `tools/color_reference/bin/color_reference.dart`,
+  `tools/color_reference/bin/image_seed_reference.dart`
 - `src/material3/typography/textstyle.h`, `src/material3/typography/textstyle.cpp`,
   `src/material3/typography/texttheme.h`, `src/material3/typography/texttheme_p.h`,
   `src/material3/typography/texttheme.cpp`, `src/material3/typography/typography.h`,
@@ -465,7 +467,7 @@ file at that commit, neither at its root, where its `LICENSE.txt` lies, nor in
 published as were not looked at for this. (Compose Material 3 is also an origin of its own for
 other parts, at a pinned version: see "Material's library for Jetpack Compose" below.)
 
-## Dart SDK (the order of a sorted list)
+## Dart SDK (the order of a sorted list, random numbers)
 
 A morph maps the corners of two shapes in the order of their distances, which the original
 gets from the sort of a Dart list. Corners of shapes that repeat can have the same distance,
@@ -473,7 +475,15 @@ and the order of equal entries is that sort's, so `src/material3/polygon/morph.c
 port of it: the class `Sort` of the Dart SDK (https://github.com/dart-lang/sdk,
 `sdk/lib/internal/sort.dart`, at the version of the Dart SDK that the pinned Flutter SDK
 brings, 3.13.7), "Copyright (c) 2011, the Dart project authors". The file carries a header
-saying so. The Dart SDK is distributed under the following license:
+saying so.
+
+The colors of an image are found with a few pixels that the original picks by chance, always the
+same ones, so `src/material3/color/colorquantizer.h` and `src/material3/color/colorquantizer.cpp`
+have a port of the numbers behind it: the class `_Random` of the same SDK
+(`sdk/lib/_internal/vm/lib/math_patch.dart`), "Copyright (c) 2012, the Dart project authors". Both
+files carry a header saying so. (They are derived from material-color-utilities as well, see below.)
+
+The Dart SDK is distributed under the following license:
 
 ```
 Copyright 2012, the Dart project authors.
@@ -568,6 +578,17 @@ changed: `cpp/utils/utils.cc` no longer uses the Abseil library (`HexFromArgb()`
 `snprintf()` instead of `absl::StrCat`), and says so at the place of the change. The other
 copied files are unchanged. `third_party/material_color_utilities/CMakeLists.txt` is not
 upstream's but part of this project. `third_party/README.md` lists what was copied.
+
+The colors of an image and the choice of the seed among them are not copied but rewritten in C++
+from the Dart implementation of the same project, the package `material_color_utilities`
+(https://pub.dev/packages/material_color_utilities) at the version in `cmake/SourcePin.cmake`,
+"Copyright 2021 Google LLC", under the same license. The following files are derived from it and
+carry a header saying so:
+
+- `src/material3/color/colorquantizer.h`, `src/material3/color/colorquantizer.cpp` (with the Dart
+  SDK, see above), from `lib/quantize/`
+- `src/material3/color/colorscore.h`, `src/material3/color/colorscore.cpp`, from
+  `lib/score/score.dart` and, for the hue and the chroma, `lib/hct/` and `lib/utils/`
 
 ## Skia (the shadow of an elevated surface, the stroke of an outline, text lines)
 

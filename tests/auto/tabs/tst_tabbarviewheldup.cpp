@@ -85,12 +85,16 @@ void tst_TabBarViewHeldUp::swipe()
         const int lift = moves * every + 2;
         QElapsedTimer clock;
         QElapsedTimer sinceMove;
+        QElapsedTimer sinceServed;
         clock.start();
         touchAt(window, 1000, QEventPoint::Pressed, QPointF(250, 150));
         for (int i = 1; i <= moves + 1; ++i) {
             const int time = i <= moves ? i * every : lift;
             const bool waited = served(time) != time;
-            while (clock.elapsed() < served(time)) {
+            // It stands still from the last event it has served, also where a busy machine was
+            // late with that one
+            while (clock.elapsed() < served(time)
+                   || (waited && sinceServed.elapsed() < stands)) {
                 if (!waited)
                     QTest::qWait(1);
             }
@@ -101,6 +105,8 @@ void tst_TabBarViewHeldUp::swipe()
             }
             sinceMove.start();
             touchAt(window, 1000 + ulong(time), QEventPoint::Updated, at);
+            if (!waited)
+                sinceServed.start();
             const int next = i < moves ? (i + 1) * every : lift;
             if (served(next) > served(time) && served(next) == next)
                 QVERIFY(frame());

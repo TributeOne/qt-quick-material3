@@ -48,6 +48,8 @@ CarouselFlow::CarouselFlow(QQuickItem *parent) : QQuickItem(parent)
 {
     connect(this, &CarouselFlow::inputsChanged, this, &QQuickItem::polish);
     m_release.setTracker(ReleaseVelocity::ScrollView);
+    connect(&m_release, &ReleaseVelocity::pressed, this, &CarouselFlow::fingerCameDown);
+    connect(&m_place, &DraggedPlace::moved, this, &CarouselFlow::viewMoved);
     // to see what a finger comes down on
     setFiltersChildMouseEvents(true);
     connect(this, &CarouselFlow::inputsChanged, this, [this] {
@@ -91,17 +93,29 @@ void CarouselFlow::setView(QQuickItem *view)
     m_view = view;
     // of nobody's use where the app tells who moves it
     m_release.setItem(m_told ? nullptr : view);
-    if (view) {
-        // by name: Flickable's class is private
-        for (const char *signal : { SIGNAL(draggingHorizontallyChanged()),
-                                    SIGNAL(draggingVerticallyChanged()),
-                                    SIGNAL(movingHorizontallyChanged()),
-                                    SIGNAL(movingVerticallyChanged()) })
-            connect(view, signal, this, SLOT(readMovement()));
-        connect(view, SIGNAL(contentXChanged()), this, SLOT(viewMoved()));
-        connect(view, SIGNAL(contentYChanged()), this, SLOT(viewMoved()));
-    }
+    followView();
     emit inputsChanged();
+}
+
+void CarouselFlow::followView()
+{
+    if (m_view)
+        disconnect(m_view, nullptr, this, nullptr);
+    m_followed = m_orientation;
+    // Before m_place, which tells that it is somewhere else. By name: Flickable's class is private.
+    if (m_view) {
+        connect(m_view, isVertical() ? SIGNAL(contentYChanged()) : SIGNAL(contentXChanged()), this,
+                SLOT(viewSteps()));
+    }
+    // before the signals below: they come with the content where it is seen
+    m_place.follow(m_view, m_orientation, &m_release);
+    if (!m_view)
+        return;
+    for (const char *signal : { SIGNAL(draggingHorizontallyChanged()),
+                                SIGNAL(draggingVerticallyChanged()),
+                                SIGNAL(movingHorizontallyChanged()),
+                                SIGNAL(movingVerticallyChanged()) })
+        connect(m_view, signal, this, SLOT(readMovement()));
 }
 
 void CarouselFlow::setContents(QQuickItem *contents)
@@ -302,6 +316,9 @@ void CarouselFlow::updatePolish()
         dropFrames();
     }
 
+    if (m_followed != m_orientation)
+        followView();
+
     CarouselGeometry after = geometry(m_children);
     after.base = m_geometry.base;
     CarouselGeometry sameItems = after;
@@ -342,7 +359,9 @@ void CarouselFlow::relayOut(const CarouselGeometry &after)
     if (m_scroll)
         m_scroll->stop();
     m_scrolling = false;
-    m_laidOutInTheDrag = m_dragging;
+    if (m_dragging)
+        m_restsAsSeen = true;
+    m_caughtAt.reset();
     m_restsFrom.reset();
     const double position = after.isValid() ? positionAfter(after) : 0.0;
     // Nothing to show, a view without a size for example: what was seen is seen again afterwards
@@ -788,20 +807,56 @@ void CarouselFlow::readMovement()
         // the content goes against the finger
         m_velocity = m_flipped ? velocity : -velocity;
         const FingerWay &way = m_release.liftedWay();
-        if (m_release.wasAlone() && way.began() && !m_pressedOnTheWay && !m_laidOutInTheDrag) {
+        if (m_release.wasAlone() && way.began() && !m_restsAsSeen) {
             if (isDragOf(m_orientation, m_rivals, way)) {
                 m_restsFrom = positionOf(way);
             } else {
                 // the Flickable has taken a finger that is a list's
                 m_velocity = 0.0;
-                m_restsFrom = m_pressedAt;
+                m_restsFrom = m_draggedFrom;
             }
         }
     }
+    if (dragging && !m_dragging)
+        beginDrag();
     if (moving)
         changeMoving(true);
     changeDragging(dragging);
     changeMoving(moving);
+}
+
+// Before the items under it hear of it
+void CarouselFlow::fingerCameDown()
+{
+    if (!m_release.wasAlone())
+        return;
+    m_caughtAt = m_scrolling ? std::optional(m_position) : std::nullopt;
+    m_pressPlace = contentPlace();
+    m_seenAt.reset();
+}
+
+// Whoever has moved it. The first step of a drag comes before the Flickable says that it drags. It
+// goes to the place of the press, or to an end where that place is beyond it.
+void CarouselFlow::viewSteps()
+{
+    m_seenAt.reset();
+    if (std::abs(contentPlace() - m_pressPlace) > nothing)
+        m_seenAt = m_position;
+}
+
+// As in TabPages (tabs/tabpages.cpp): it goes on from where it is seen, and one that was on its way
+// by itself goes back to where the finger came down on it. One that the Flickable moves is held by
+// it. On which item it rests goes by where it was seen, also where the Flickable takes it back.
+void CarouselFlow::beginDrag()
+{
+    const std::optional<double> caughtAt = std::exchange(m_caughtAt, std::nullopt);
+    m_restsAsSeen = caughtAt || m_moving;
+    if (caughtAt && *caughtAt != m_position) {
+        write(*caughtAt);
+        placeItems();
+    }
+    const double seenAt = std::exchange(m_seenAt, std::nullopt).value_or(m_position);
+    m_draggedFrom = caughtAt.value_or(seenAt);
 }
 
 void CarouselFlow::setDragging(bool dragging)
@@ -849,18 +904,14 @@ void CarouselFlow::hold()
     if (m_dragging) {
         m_velocity = 0.0;
         m_restsFrom.reset();
-        m_laidOutInTheDrag = false;
     }
 }
 
 // As in TabPages (tabs/tabpages.cpp): it takes nothing away
 bool CarouselFlow::childMouseEventFilter(QQuickItem *item, QEvent *event)
 {
-    if (event->type() == QEvent::TouchBegin) {
+    if (event->type() == QEvent::TouchBegin)
         m_rivals = rivalsOf(m_view, m_orientation, item);
-        m_pressedAt = m_position;
-        m_pressedOnTheWay = isBusy();
-    }
     return QQuickItem::childMouseEventFilter(item, event);
 }
 
@@ -869,7 +920,7 @@ double CarouselFlow::positionOf(const FingerWay &finger) const
 {
     const QPointF way = finger.sinceBegan();
     const double along = isVertical() ? way.y() : way.x();
-    const double position = m_pressedAt + (m_flipped ? along : -along);
+    const double position = m_draggedFrom + (m_flipped ? along : -along);
     return m_geometry.infinite ? position : std::clamp(position, 0.0, m_geometry.maxPosition());
 }
 
@@ -877,6 +928,8 @@ void CarouselFlow::viewMoved()
 {
     if (m_writing || !m_geometry.isValid())
         return;
+    if (!m_dragging && m_view->property("dragging").toBool())
+        m_seenAt = m_position;
     m_position = placeOf(contentPlace());
     placeItems();
     if (m_scrolling) {
@@ -884,8 +937,8 @@ void CarouselFlow::viewMoved()
             rest(m_goal);
         return;
     }
-    // The first step of a Flickable's drag, which it tells after it, or somebody who has written
-    // the place: the next polish knows
+    // The first step of a Flickable's drag where it goes back to the press (draggedplace.h), which
+    // it tells after it, or somebody who has written the place: the next polish knows
     if (!isBusy())
         polish();
 }
@@ -953,6 +1006,7 @@ void CarouselFlow::animateToItem(int index, int duration)
         if (!m_told)
             QMetaObject::invokeMethod(m_view, "cancelFlick");
     }
+    m_caughtAt.reset();
     m_goal = m_geometry.positionOf(index, m_position);
     m_goalItem = index;
     if (duration <= 0 || std::abs(m_goal - m_position) <= nothing) {
@@ -970,6 +1024,7 @@ void CarouselFlow::animateToItem(int index, int duration)
 
 void CarouselFlow::rest(double position)
 {
+    m_caughtAt.reset();
     m_scrolling = false;
     if (m_scroll)
         m_scroll->stop();

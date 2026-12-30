@@ -317,10 +317,12 @@ Each is stated where the code is, with its sources; the file is named here.
   and `enableSplash: false`. An item that is a child cannot be seen twice, so an `infinite`
   carousel whose children do not fill it has an empty surface at the second place. While a finger
   scrolls it without `itemSnapping`, Qt's `Flickable` decides how it runs on. A finger on a
-  carousel that is coming to rest holds it from its first move on, not from its touch. With
-  `itemSnapping` a finger, a second one, a pen and two fingers on a touchpad differ from the
-  original as on a `TabBarView`, and which finger is the carousel's and which a list's goes by the
-  same rule. A carousel that is laid out anew while a finger drags is held between the ends its
+  carousel that is coming to rest holds it from its first move on, not from its touch. If it has
+  come to rest by then, the drag goes on from there, since it would else jump back under the
+  finger, where the original's goes on from the touch. With `itemSnapping` a finger, a second one,
+  a pen and two fingers on a touchpad differ from the original as on a `TabBarView`, and which
+  finger is the carousel's and which a list's goes by the same rule. A carousel that is laid out
+  anew under a finger, whether it rests on it or drags, is held in that drag between the ends its
   content had at the press, where the original keeps its place. That is read in `Flickable` (Qt
   6.11.3): with a larger `itemExtent`, in a wider view, or when `reverse` or a mirrored layout is
   taken back, the finger's next move brings a place beyond the old end back to it, on iOS and

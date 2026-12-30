@@ -23,6 +23,13 @@ private slots:
     void atItsEnds();
     void caughtOnItsWayBack();
     void laidOutOnItsWayBack();
+    void goesOnFromWhereItIs_data();
+    void goesOnFromWhereItIs();
+    void writtenByTheApp_data();
+    void writtenByTheApp();
+    void goesBackToWhereItWasCaught();
+    void secondFingerComesAndGoes();
+    void caughtItRestsAsSeen();
     void momentumIsNoFling_data();
     void momentumIsNoFling();
 };
@@ -403,6 +410,361 @@ void tst_CarouselViewSwipes::laidOutOnItsWayBack()
     settle(scene);
     QCOMPARE(view->property("leadingItem").toInt(), 8);
     QCOMPARE(placeOf(scene, "contentX"), 2400.0);
+}
+
+// It is moved under a finger that rests on it, and drags on from where the finger finds it, as the
+// source's does (gesture/draggedplace.h): 60 on, less than it takes to the next item, then the
+// finger rests and lifts. On a TabBarView: tabs/tst_tabbarviewswipes.cpp.
+struct Moved
+{
+    const char *name;
+    QByteArray properties;
+    // of the finger
+    QPoint way;
+    // the finger comes down as it goes from the third item to the fourth one
+    bool caught;
+    QByteArray change;
+    // for so long, or until it rests
+    int milliseconds;
+    // in pixels of the content from the third item: between which places the finger finds it, how
+    // far it goes back as it is dragged, and where it rests
+    double from;
+    double to;
+    double back;
+    double rests;
+};
+Q_DECLARE_METATYPE(Moved)
+
+void tst_CarouselViewSwipes::goesOnFromWhereItIs_data()
+{
+    QTest::addColumn<Moved>("moved");
+    const QByteArray on = "animateToItem(4)";
+    // Three of them are seen, and the one under the finger stays in sight: a finger on an item that
+    // is hidden meanwhile has nothing any more to drag
+    const QByteArray narrow = "itemExtent: 100\n";
+    const QByteArray wide = "itemExtent: 300\n";
+    const QByteArray vertical = "itemExtent: 100\nComponent.onCompleted: orientation = Qt.Vertical";
+    const QByteArray horizontal = "itemExtent: 100; orientation: Qt.Vertical\n"
+                                  "Component.onCompleted: orientation = Qt.Horizontal";
+    const Moved rows[] = {
+        { "another item", narrow, { -1, 0 }, false, on, 0, 200, 200, 0, 200 },
+        { "another item, reverse", narrow + "reverse: true", { 1, 0 }, false, on, 0, -200, -200, 0,
+          -200 },
+        { "another item, vertical", vertical, { 0, -1 }, false, on, 0, 200, 200, 0, 200 },
+        { "another item, horizontal again", horizontal, { -1, 0 }, false, on, 0, 200, 200, 0,
+          200 },
+        { "another item, infinite", narrow + "infinite: true", { -1, 0 }, false, on, 0, 200, 200, 0,
+          200 },
+        { "on the way to another item", wide, { -1, 0 }, false, "animateToItem(3)", 150, 200, 295,
+          0, 300 },
+        { "another extent", wide, { -1, 0 }, false, "itemExtent = 150", 0, -300, -300, 0, -300 },
+        { "turned to reverse", wide, { -1, 0 }, false, "reverse = true", 0, -1200, -1200, 0,
+          -1200 },
+        { "caught on its way, and at rest since", wide, { -1, 0 }, true, "", 0, 300, 300, 0, 300 },
+        { "caught on its way, and on another one since", wide, { -1, 0 }, true, on, 150, 450, 590,
+          0, 600 },
+        { "caught on its way, and another extent since", wide, { -1, 0 }, true, "itemExtent = 150",
+          16, -260, -215, 0, -150 },
+        // Known difference: it lies beyond the end the Flickable had at the press, and goes back
+        // to that end or to the place of the press. It rests on the item the source's rests on:
+        // another direction makes no new position there (flutter 3.47.9: widgets/scrollable.dart:
+        // 678-699), and the lift takes it to the item it is on (carousel.dart:1529-1555). With
+        // another extent the leading item stays (:1702-1712).
+        { "turned back from reverse", wide + "reverse: true", { -1, 0 }, false, "reverse = false",
+          0, 1200, 1200, 600, 1200 },
+        { "another extent, from the end", "itemExtent: 37.5\n", { 1, 0 }, false,
+          "itemExtent = 150", 0, 225, 225, 225, 225 },
+    };
+    for (const Moved &row : rows)
+        QTest::newRow(row.name) << row;
+}
+
+// Steps of 5 of 60 in all, each 8 ms and with a frame, and a rest before the lift
+static void dragBy60(SwipePlayer &player, QQuickWindow *window, ulong time, QPointF press,
+                     QPointF way, const std::function<void(int gone)> &look)
+{
+    for (int gone = 5; gone <= 60; gone += 5) {
+        time += 8;
+        touchAt(window, time, QEventPoint::Updated, press + gone * way);
+        player.draw();
+        look(gone);
+    }
+    liftAtRest(window, time, press + 60 * way);
+}
+
+// From the third item on to the fourth one, and there until it is past that place. False where the
+// machine came too late to the lift.
+static bool goOnTo(SteppedScene &scene, SwipePlayer &player, double place)
+{
+    player.play(swipeNamed("swipe 80ms 120Hz 100,0"), QPointF(240, 150), 120, 0.5);
+    for (int i = 0; i < 120 && placeOf(scene, "contentX") < place; ++i)
+        scene.step(4);
+    return !player.heldUp();
+}
+
+void tst_CarouselViewSwipes::goesOnFromWhereItIs()
+{
+    QFETCH(Moved, moved);
+    const char *axis = moved.way.x() ? "contentX" : "contentY";
+    for (int attempt = 0;; ++attempt) {
+        SteppedScene scene(carouselQml("initialItem: 2\nfunction change() { "
+                                       + moved.change + " }\n" + moved.properties));
+        QVERIFY(scene.isValid());
+        QTest::qWait(20);
+        settle(scene);
+        auto *view = scene.find(QStringLiteral("view"));
+        QCOMPARE(view->property("leadingItem").toInt(), 2);
+        const double start = placeOf(scene, axis);
+        const auto at = [&] { return placeOf(scene, axis) - start; };
+        QQuickWindow *window = scene.root()->window();
+        SwipePlayer player(window);
+        if (moved.caught) {
+            const bool quick = goOnTo(scene, player, 735);
+            if (!quick && attempt < 20)
+                continue;
+            if (!quick)
+                QSKIP("The machine is too busy for a lift within 40 ms.");
+            QVERIFY2(at() >= 135 && at() < 150, qPrintable(QString::number(at())));
+        }
+        const QPointF press = QPointF(150, 150) - 90 * QPointF(moved.way);
+        const ulong time = SwipePlayer::later();
+        touchAt(window, time, QEventPoint::Pressed, press);
+        QVERIFY(QMetaObject::invokeMethod(view, "change"));
+        scene.frame();
+        if (moved.milliseconds > 0) {
+            scene.step(0);
+            scene.step(moved.milliseconds);
+        } else {
+            settle(scene);
+        }
+        const double seen = at();
+        QVERIFY2(seen >= moved.from - 0.01 && seen <= moved.to + 0.01,
+                 qPrintable(QString::number(seen)));
+        const auto *flickable = view->property("flickable").value<QQuickItem *>();
+        QStringList jumps;
+        bool dragged = false;
+        // the content goes against the finger
+        const int sign = moved.way.x() + moved.way.y() < 0 ? 1 : -1;
+        dragBy60(player, window, time + 2000, press, moved.way, [&](int gone) {
+            dragged = flickable->property("dragging").toBool();
+            const double on = sign * (at() - (dragged ? seen - moved.back : seen));
+            if (on < -0.01 || on > gone + 0.01)
+                jumps << QStringLiteral("%1 after %2").arg(at()).arg(gone);
+        });
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QVERIFY(dragged);
+        QVERIFY2(jumps.isEmpty(), qPrintable(QStringLiteral("seen at %1: ").arg(seen)
+                                             + jumps.join(QStringLiteral(", "))));
+        QCoreApplication::processEvents();
+        settle(scene);
+        QVERIFY2(std::abs(at() - moved.rests) < 0.01, qPrintable(QString::number(at())));
+        return;
+    }
+}
+
+// Whether something is so as the items are laid out for the first time from now on
+class FirstPolish : public QQuickItem
+{
+public:
+    FirstPolish(QQuickItem *parent, const std::function<bool()> &asks)
+        : QQuickItem(parent), m_asks(asks)
+    {
+        polish();
+    }
+    QList<bool> found;
+
+protected:
+    void updatePolish() override { found.append(m_asks()); }
+
+private:
+    std::function<bool()> m_asks;
+};
+
+// An app may write the place itself. The drag counts from where the carousel is then, and not from
+// where it was before that.
+void tst_CarouselViewSwipes::writtenByTheApp_data()
+{
+    QTest::addColumn<QList<int>>("before");
+    QTest::addColumn<QList<int>>("under");
+    // with the step before the one that begins the drag, and no frame until that one
+    QTest::addColumn<bool>("late");
+    QTest::addColumn<int>("rests");
+    const QList<int> none;
+    QTest::newRow("before the press") << QList<int> { 400 } << none << false << 400;
+    QTest::newRow("there and back under the finger")
+            << none << QList<int> { 400, 200 } << false << 200;
+    QTest::newRow("under the finger") << none << QList<int> { 400 } << false << 400;
+    QTest::newRow("right before the drag") << none << QList<int> { 400 } << true << 400;
+}
+
+void tst_CarouselViewSwipes::writtenByTheApp()
+{
+    QFETCH(QList<int>, before);
+    QFETCH(QList<int>, under);
+    QFETCH(bool, late);
+    QFETCH(int, rests);
+    SteppedScene scene(carouselQml("initialItem: 2; itemExtent: 100"));
+    QVERIFY(scene.isValid());
+    QTest::qWait(20);
+    settle(scene);
+    auto *view = scene.find(QStringLiteral("view"));
+    auto *flickable = view->property("flickable").value<QQuickItem *>();
+    QCOMPARE(placeOf(scene, "contentX"), 200.0);
+    for (const int place : before)
+        flickable->setProperty("contentX", place);
+    settle(scene);
+    QQuickWindow *window = scene.root()->window();
+    SwipePlayer player(window);
+    const QPointF press(240, 150);
+    const ulong time = SwipePlayer::later();
+    touchAt(window, time, QEventPoint::Pressed, press);
+    const auto isDragged = [flickable] { return flickable->property("dragging").toBool(); };
+    if (late) {
+        // This step goes far enough for a drag, and the next one begins it, before anything is
+        // laid out
+        touchAt(window, time + 1992, QEventPoint::Updated, press - QPointF(30, 0));
+        player.draw();
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QVERIFY(!isDragged());
+        FirstPolish polish(scene.root(), isDragged);
+        for (const int place : under)
+            flickable->setProperty("contentX", place);
+        QVERIFY(!isDragged());
+        QVERIFY(polish.found.isEmpty());
+        touchAt(window, time + 2000, QEventPoint::Updated, press - QPointF(35, 0));
+        player.draw();
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QCOMPARE(polish.found, QList<bool> { true });
+        for (int gone = 40; gone <= 60; gone += 5) {
+            touchAt(window, time + 2000 + (gone - 35) / 5 * 8, QEventPoint::Updated,
+                    press - QPointF(gone, 0));
+            player.draw();
+        }
+        QVERIFY(isDragged());
+        liftAtRest(window, time + 2040, press - QPointF(60, 0));
+    } else {
+        for (const int place : under)
+            flickable->setProperty("contentX", place);
+        settle(scene);
+        bool dragged = false;
+        dragBy60(player, window, time + 2000, press, { -1, 0 },
+                 [&](int) { dragged = isDragged(); });
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QVERIFY(dragged);
+    }
+    QCoreApplication::processEvents();
+    settle(scene);
+    QCOMPARE(placeOf(scene, "contentX"), double(rests));
+}
+
+// One that comes to rest is held in the source from the press on. Here it goes on until the
+// Flickable drags, and then goes back to where the finger came down on it.
+void tst_CarouselViewSwipes::goesBackToWhereItWasCaught()
+{
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        SteppedScene scene(carouselQml("initialItem: 2; itemExtent: 300"));
+        QVERIFY(scene.isValid());
+        QTest::qWait(20);
+        settle(scene);
+        QQuickWindow *window = scene.root()->window();
+        SwipePlayer player(window);
+        if (!goOnTo(scene, player, 735))
+            continue;
+        const double pressed = placeOf(scene, "contentX");
+        const QPointF press(240, 150);
+        const ulong time = SwipePlayer::later();
+        touchAt(window, time, QEventPoint::Pressed, press);
+        for (int i = 0; i < 3; ++i)
+            scene.step(16);
+        const double seen = placeOf(scene, "contentX");
+        double dragged = 0;
+        dragBy60(player, window, time, press, QPointF(-1, 0),
+                 [&](int) { dragged = placeOf(scene, "contentX"); });
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QVERIFY2(pressed >= 735 && pressed < 750, qPrintable(QString::number(pressed)));
+        QVERIFY2(seen > pressed + 20.01, qPrintable(QString::number(seen)));
+        // the Flickable is behind the finger by the moves it takes to begin
+        QVERIFY2(dragged > pressed + 30 && dragged <= pressed + 60.01,
+                 qPrintable(QStringLiteral("%1 from %2").arg(dragged).arg(pressed)));
+        QCoreApplication::processEvents();
+        settle(scene);
+        QCOMPARE(placeOf(scene, "contentX"), 900.0);
+        return;
+    }
+    QSKIP("The machine is too busy for a lift within 40 ms.");
+}
+
+// A second finger that comes down and lifts before the first one drags changes nothing in that
+void tst_CarouselViewSwipes::secondFingerComesAndGoes()
+{
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        SteppedScene scene(carouselQml("initialItem: 2; itemExtent: 300"));
+        QVERIFY(scene.isValid());
+        QTest::qWait(20);
+        settle(scene);
+        QQuickWindow *window = scene.root()->window();
+        SwipePlayer player(window);
+        if (!goOnTo(scene, player, 735))
+            continue;
+        const double pressed = placeOf(scene, "contentX");
+        const QPointF press(240, 150);
+        const QPointF second(200, 50);
+        const ulong time = SwipePlayer::later();
+        touchAt(window, time, QEventPoint::Pressed, press);
+        for (int i = 0; i < 3; ++i)
+            scene.step(16);
+        const double seen = placeOf(scene, "contentX");
+        touchAt(window, time + 48, { { QEventPoint::Stationary, press },
+                                     { QEventPoint::Pressed, second, 1 } });
+        touchAt(window, time + 56, { { QEventPoint::Stationary, press },
+                                     { QEventPoint::Released, second, 1 } });
+        double dragged = 0;
+        dragBy60(player, window, time + 56, press, QPointF(-1, 0),
+                 [&](int) { dragged = placeOf(scene, "contentX"); });
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QVERIFY2(pressed >= 735 && pressed < 750, qPrintable(QString::number(pressed)));
+        // more than the Flickable is behind the finger
+        QVERIFY2(seen > pressed + 20.01, qPrintable(QString::number(seen)));
+        QVERIFY2(dragged > pressed + 30 && dragged <= pressed + 60.01,
+                 qPrintable(QStringLiteral("%1 from %2").arg(dragged).arg(pressed)));
+        return;
+    }
+    QSKIP("The machine is too busy for a lift within 40 ms.");
+}
+
+// Caught at 840 of 900 it goes back by what is seen of the finger, as the pages of a TabBarView do
+// with the same stroke (tabs/tst_tabbarviewswipes.cpp)
+void tst_CarouselViewSwipes::caughtItRestsAsSeen()
+{
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        SteppedScene scene(carouselQml("initialItem: 2; itemExtent: 300"));
+        QVERIFY(scene.isValid());
+        QTest::qWait(20);
+        settle(scene);
+        QQuickWindow *window = scene.root()->window();
+        SwipePlayer player(window);
+        if (!goOnTo(scene, player, 838))
+            continue;
+        const double pressed = placeOf(scene, "contentX");
+        const QPointF press(60, 150);
+        ulong time = SwipePlayer::later();
+        touchAt(window, time, QEventPoint::Pressed, press);
+        for (const int gone : { 11, 17, 34, 55, 76, 97, 118 }) {
+            time += 8;
+            touchAt(window, time, QEventPoint::Updated, press + QPointF(gone, 0));
+            player.draw();
+        }
+        const double seen = placeOf(scene, "contentX");
+        liftAtRest(window, time, press + QPointF(118, 0));
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QVERIFY2(pressed >= 838 && pressed < 850, qPrintable(QString::number(pressed)));
+        QVERIFY2(std::abs(seen - pressed + 101) < 0.01, qPrintable(QString::number(seen)));
+        QCoreApplication::processEvents();
+        settle(scene);
+        QCOMPARE(placeOf(scene, "contentX"), 600.0);
+        return;
+    }
+    QSKIP("The machine is too busy for a lift within 40 ms.");
 }
 
 // As on the pages of a TabBarView (tabs/tst_tabbarviewtouchpad.cpp): it takes the item it is

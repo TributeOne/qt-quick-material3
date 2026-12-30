@@ -11,6 +11,7 @@
 #pragma once
 
 #include "carouselgeometry.h"
+#include "gesture/draggedplace.h"
 #include "gesture/pointervelocity.h"
 
 #include <QtGui/QColor>
@@ -147,7 +148,9 @@ protected:
 
 private slots:
     void readMovement();
+    void viewSteps();
     void viewMoved();
+    void fingerCameDown();
     void readHover();
     void textsMoved();
     void shownChanged();
@@ -179,6 +182,7 @@ private:
     void relayOut(const CarouselGeometry &after);
     // Where an infinite carousel begins, and its middle
     static double middleOf(const CarouselGeometry &geometry);
+    void followView();
 
     static QList<QQuickItem *> layersIn(const QList<QQuickItem *> &items);
     void placeItems();
@@ -198,6 +202,7 @@ private:
     bool isBusy() const { return m_dragging || m_moving || m_scrolling; }
     void changeDragging(bool dragging);
     void changeMoving(bool moving);
+    void beginDrag();
     void hold();
     void settle();
     double positionOf(const FingerWay &finger) const;
@@ -268,12 +273,24 @@ private:
     // At the end of a drag, in units a second along the scroll
     double m_velocity = 0.0;
     ReleaseVelocity m_release;
-    // As a finger came down: who else hears it, where it was, and whether it was on its way
+    DraggedPlace m_place;
+    // The way m_place follows. It may be another one than was laid out.
+    Qt::Orientation m_followed = Qt::Horizontal;
+    // Who else hears the finger
     FingerRivals m_rivals;
-    double m_pressedAt = 0.0;
-    bool m_pressedOnTheWay = false;
-    // Laid out anew during the drag: the finger's way before that is in another measure
-    bool m_laidOutInTheDrag = false;
+    // Where it was as a finger came down on it on its way by itself, until it has come to rest,
+    // goes another way or is laid out anew
+    std::optional<double> m_caughtAt;
+    // Where the content was as the finger came down
+    double m_pressPlace = 0.0;
+    // Where it was seen before the last step, which may be the first one of a drag. None where that
+    // step has gone to the place of the press: that one is DraggedPlace's to tell.
+    std::optional<double> m_seenAt;
+    // Where it was seen as the drag began
+    double m_draggedFrom = 0.0;
+    // It rests by what is seen: the drag has caught it on its way, or it was laid out anew since,
+    // and the finger's way before that is in another measure
+    bool m_restsAsSeen = false;
     // Where the source has it at the lift. The Flickable is behind it by the moves it takes to
     // begin, and this alone says on which item it rests.
     std::optional<double> m_restsFrom;

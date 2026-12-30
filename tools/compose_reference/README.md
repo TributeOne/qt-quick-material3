@@ -434,7 +434,8 @@ python3 tools/compose_reference/compare_series.py \
 This runs the capture program of `tools/compare` in its series mode
 ([its README](../compare/README.md), "Series"), which plays every checked-in track's scene
 with the port and writes the Qt series to `out/qt/`, and then compares each of them with its
-track. `--only 'switch/*'` takes a part of the scenes. The capture program shows a window;
+track. The texts are drawn in the Roboto of `tools/golden/fonts`, or in the fonts of
+`--font-dir`. `--only 'switch/*'` takes a part of the scenes. The capture program shows a window;
 build it as its README says.
 
 `--only` is a glob of Python's `fnmatch`: `*` for any text, `?` for one character and

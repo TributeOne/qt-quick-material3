@@ -21,6 +21,7 @@ from .synthetic import course, ease, thumb_boxes, write_series
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(os.path.dirname(HERE), "compare_series.py")
+FONTS = os.path.join(os.path.dirname(os.path.dirname(HERE)), "golden", "fonts")
 FRAMES = 30
 
 
@@ -525,7 +526,7 @@ if {silent!r}:
     sys.exit({code!r})
 values = {{}}
 for position, word in enumerate(arguments):
-    if word in ("--series", "--scenes", "--out", "--only"):
+    if word in ("--series", "--scenes", "--font-dir", "--out", "--only"):
         values[word] = arguments[position + 1]
 captures = []
 for component in sorted(os.listdir(values["--series"])):
@@ -906,10 +907,24 @@ class BatchTest(unittest.TestCase):
         self.assertEqual((code, err), (0, ""))
         qt = os.path.join(self.out, "qt")
         self.assertEqual(self.calls(),
-                         [["--series", self.reference, "--scenes", scenes, "--out", qt]])
+                         [["--series", self.reference, "--scenes", scenes,
+                           "--font-dir", FONTS, "--out", qt]])
         self.assertEqual(set(self.verdicts().values()), {"passed"})
         self.assertEqual(self.summary()["captureRun"], {"exitCode": 0})
         self.assertTrue(os.path.exists(os.path.join(qt, "switch", "on.standard", "series.json")))
+
+    def test_the_fonts_that_are_named_are_passed_on_to_the_capture_program(self):
+        self.originals()
+        self.candidates(root="made")
+        fonts = self.path("fonts")
+        code, _, _ = self.compare("--capture", self.program(), "--scenes", self.path("scenes"),
+                                  "--font-dir", fonts)
+        self.assertEqual(code, 0)
+        [call] = self.calls()
+        self.assertEqual(call[call.index("--font-dir") + 1], fonts)
+
+    def test_the_fonts_of_the_pictures_are_there(self):
+        self.assertIn("Roboto-Regular.ttf", os.listdir(FONTS))
 
     def test_only_is_passed_on_to_the_capture_program(self):
         self.originals()
@@ -988,6 +1003,7 @@ class BatchTest(unittest.TestCase):
             batch + ["--capture", self.program(), "--scenes", self.path("scenes")],
             ["--reference-root", self.reference, "--out", self.out, "--capture", self.program()],
             batch + ["--scenes", self.path("scenes")],
+            batch + ["--font-dir", self.path("fonts")],
             batch + ["--candidate", single],
             batch + ["--expectations", self.path("e.json")],
             ["--reference", single, "--candidate", single, "--out", self.out, "--only", "*"],
@@ -1007,7 +1023,8 @@ class BatchTest(unittest.TestCase):
     def test_the_manual_names_every_option(self):
         for option in ("--reference", "--candidate", "--out", "--expectations", "--no-align",
                        "--write-track", "--write-tracks", "--to", "--reference-root",
-                       "--candidate-root", "--only", "--capture", "--scenes"):
+                       "--candidate-root", "--only", "--capture", "--scenes",
+                       "--font-dir"):
             self.assertIn(option + " ", compare_series.__doc__, option)
 
 

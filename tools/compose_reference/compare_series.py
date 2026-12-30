@@ -13,7 +13,8 @@ Usage:
                                                       [--no-align]
   everything:
     python3 tools/compose_reference/compare_series.py --reference-root DIR --out DIR
-                                (--candidate-root DIR | --capture PROGRAM --scenes DIR)
+                                (--candidate-root DIR |
+                                 --capture PROGRAM --scenes DIR [--font-dir DIR])
                                 [--only GLOB] [--no-align]
   the tracks of the original:
     python3 tools/compose_reference/compare_series.py --write-tracks SERIES_ROOT --to DIR
@@ -42,8 +43,8 @@ Usage:
                             program gets the same glob and tries it on <component>/<scene>
                             only: with --capture, a glob that names a scheme captures nothing.
   --capture PROGRAM         run the capture program first, once:
-                              PROGRAM --series REFERENCE_ROOT --scenes DIR --out OUT/qt
-                                      [--only GLOB]
+                              PROGRAM --series REFERENCE_ROOT --scenes DIR
+                                      --font-dir DIR --out OUT/qt [--only GLOB]
                             and compare with what it wrote to OUT/qt. Its result list
                             OUT/qt/captures.series.json says what became of every track.
                             When the program ends with exit code 2 it could not start: the
@@ -51,6 +52,9 @@ Usage:
                             the summary of an earlier run.
   --scenes DIR              the Qt scenes, handed to the capture program
                             (tools/compose_reference/scenes)
+  --font-dir DIR            the fonts, handed to the capture program (default
+                            tools/golden/fonts). The original's texts are in Roboto; without
+                            its files the system would draw them in a font of its own.
 
   --write-tracks SERIES_ROOT  measure every <component>/<scene>.<scheme>/ with a series.json
                             below SERIES_ROOT and write its track to the same place below
@@ -220,7 +224,10 @@ TRACK_FILE = "track.json"
 CAPTURES_FILE = "captures.series.json"  # the capture program's result list
 VERDICTS = ("passed", "deviation", "skipped")  # of a part's quantity
 BATCH_VERDICTS = ("passed", "deviation", "not-captured", "not-implemented", "failed")
-BATCH_OPTIONS = ("reference_root", "candidate_root", "only", "capture", "scenes")
+BATCH_OPTIONS = ("reference_root", "candidate_root", "only", "capture", "scenes",
+                 "font_dir")
+FONT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        "golden", "fonts")
 NO_RESULT = "no result from the capture program"
 CAPTURE_CANNOT_START = 2  # the capture program's exit code when it could not start
 SHEET_REACH = 2  # frames before and after the reported one on a sheet
@@ -263,6 +270,9 @@ def parse_arguments(arguments=None):
                              "series go to OUT/qt")
     parser.add_argument("--scenes", metavar="DIR",
                         help="the Qt scenes, handed to the capture program")
+    parser.add_argument("--font-dir", metavar="DIR",
+                        help="the fonts, handed to the capture program (default: "
+                             "tools/golden/fonts)")
     return parser.parse_args(arguments)
 
 
@@ -870,7 +880,7 @@ def run_single(options):
 def run_capture(options, out):
     """Runs the capture program in its series mode; returns its exit code."""
     command = [options.capture, "--series", options.reference_root, "--scenes", options.scenes,
-               "--out", out]
+               "--font-dir", options.font_dir or FONT_DIR, "--out", out]
     if options.only:
         command += ["--only", options.only]
     sys.stdout.flush()
@@ -966,7 +976,8 @@ def run_batch(options):
                 "series: with --capture they are written to OUT/qt")
         _need(options, ("scenes",), ": the Qt scenes the capture program plays")
     else:
-        _refuse(options, ("scenes",), "is handed to the capture program: it needs --capture")
+        _refuse(options, ("scenes", "font_dir"),
+                "is handed to the capture program: it needs --capture")
         _need(options, ("candidate_root",), ", or --capture PROGRAM with --scenes DIR")
     references = find_places(options.reference_root, (TRACK_FILE, HEADER_FILE))
     if options.only:

@@ -805,6 +805,29 @@ rule: `search_anchor`).
 - The line below the header lies in it, and the one beside it in a wide scene right of it: both have
   a room of 0 (`date_picker.dart:843, 854`).
 
+## time_picker
+
+The picker of the source's `TimePickerDialog`: the scenes build that dialog and show the part of it
+that is no padding and no button, on the dialog's color. On `ios` only, portrait 310 x 420 and
+landscape 524 x 294; light, and dark where a color shows that no other dark scene shows.
+`hour` (7:15; dark too): `enabled`, and `hovered`, `focused` and `pressed-0150` on the minute.
+`period` (dark too), the same three on PM. `minute` (7:23, the minute chosen; dark too), the
+selector between two numbers with its dot; `minute_label` (7:15), on a number. `pm` (19:15).
+`hour_24` and `hour_24_inner` (7:15 and 19:15 with 24 hours; dark too). `landscape`,
+`landscape_24`. `a_h_mm`, `a_h_mm_landscape` (AM and PM first), `dot`, `french_canadian`: formats of
+a language. `rtl`, `rtl_landscape`. `text_scale_2` (310 x 466). `narrow` (240 x 420). `turning`
+(50, 100 and 150 ms after a tap on the 3) and `turning_24` (100 ms, from the inner ring): on to the
+minutes. `dragged`: a finger between two hours.
+
+Parts: `help`, `hour`, `minute`, `am`, `pm` (their Materials) and `hour_text`, `minute_text`,
+`am_text`, `pm_text`, `separator`, `dial` (the circle), `selector`, `dial_<i>` (the numbers, in the
+order the source draws them).
+
+- On `macos` the dialog leaves the picker 4 less height, since its buttons are compact, and what is
+  centered in it stands 2 higher.
+- The press on the minute and on PM begins at once. That on the control that is chosen begins 100 ms
+  late, since a double tap competes there; no scene shows it.
+
 ## checkbox
 
 `unchecked` (value false) and `checked` (value true): states `enabled`,

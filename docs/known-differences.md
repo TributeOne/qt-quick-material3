@@ -478,6 +478,28 @@ Each is stated where the code is, with its sources; the file is named here.
   after them, since the order is that of the places from top to bottom (`date_picker.dart:851-859`;
   flutter 3.47.9: `widgets/focus_traversal.dart:1636-1643`). OK without a date is `accepted()` with
   an invalid date (`src/material3/datepicker/DatePickerDialog.qml`, `InputDatePickerFormField.qml`).
+- **TimePicker:** an extra type of its own, where the original has it inside its dialog only, and
+  without the original's input form so far. So a tap on the hour or the minute that is chosen does
+  nothing: the original waits 300 ms there for a second tap, which opens that form. `initialTime`
+  counts when the picker is made and with `reset()`, as in `CalendarDatePicker`, where the original
+  takes a new time over at once. The time is written as the control's `locale` writes it in all of
+  Qt, and not by the original's own list of formats: of the 119 locales the original has, 58 look
+  another way with Qt 6.11.3. 32 have AM and PM where the original has 24 hours (most of Spanish in
+  Latin America, several languages of India), 4 have 24 hours where it has AM and PM (`zh`,
+  `zh_Hans`, `th`, `sw`), 21 differ in the leading zero of the hour, and `si` has a dot. A separator
+  that is none of the original's `:`, `.` and `h` is drawn as the language has it, with room for it.
+  A person's own setting for 24 hours is as Qt gives it: for the locale of the system Qt asks the
+  platform on macOS, iOS and Android, which was read in Qt's source and not measured. Beside a
+  scroll view a finger and a pen drag the dial after 36 pixels, twice the usual distance, as in the
+  original; for Android see "When a finger drags on Android". A third finger that comes after the
+  first one was a tap, while a second one still rests, does nothing, where its tap begins the drag
+  of the second one in the original. There is no vibration, and two fingers on a touchpad do not
+  turn the dial. With Qt Quick's software renderer the number that is nearest under the selector has
+  the color on it as a whole, where otherwise each number changes it at the selector's edge. Kept as
+  the original has it: in a landscape picker from right to left AM and PM change places but not
+  their corners, so the round ones meet in the middle and the square ones are outside
+  (`time_picker.dart:704-722`); the line of help has the color and the size of a plain text, though
+  the original's defaults name others (`src/material3/timepicker/TimePicker.qml`).
 - **DataTable:** a row is one stop of the keyboard, where in the original each of its cells is one.
   When the row with the focus goes, nobody has the focus, where the original gives it back to what
   had it before. An item of the app in a cell has its own font and color and not those of the
@@ -1188,6 +1210,8 @@ Each is stated where the code is, with its sources; the file is named here.
   "Select date", "Cancel", "OK", "Enter Date", "Invalid format.", "Out of range.", "Switch to
   calendar" and "Switch to input" of `DatePickerDialog`, with "Enter Date", "Invalid format."
   and "Out of range." once more in the context `InputDatePickerFormField`,
+  "Select time" of `TimePicker` and "Select hours" and "Select minutes" in the context
+  `TimePickerNumber`,
   "Rows per page:", "1–5 of 8", "of about", "1 item selected", "2 items selected" and the tooltips
   "First page", "Previous page", "Next page" and "Last page" of `PaginatedDataTable`,
   "Search results found" and "No results found", which `Autocomplete` announces (docs/decisions/0018). The source's "Popup menu", the

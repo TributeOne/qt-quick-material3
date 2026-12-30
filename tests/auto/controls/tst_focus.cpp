@@ -150,6 +150,9 @@ void tst_Focus::controls()
     QTest::newRow("YearPicker, a year")
             << QByteArray("YearPicker { width: 320; height: 200; firstDate: new Date(2001, 0, 1);"
                           " lastDate: new Date(2030, 11, 31); selectedDate: new Date(2001, 0, 1) }");
+    QTest::newRow("TimePicker, the hour")
+            << QByteArray("TimePicker { width: 310; height: 300; landscape: false;"
+                          " initialTime: ({ hour: 7, minute: 15 }) }");
 }
 
 static QQuickItem *buttonIn(QQuickItem *item)

@@ -220,6 +220,10 @@ void tst_ComposedText::isThereWhenClicked_data()
             << QByteArray("YearPicker { width: 320; height: 200; firstDate: new Date(2001, 0, 1);"
                           " lastDate: new Date(2030, 11, 31); selectedDate: new Date(2001, 0, 1) }")
             << false;
+    QTest::newRow("TimePicker, the hour")
+            << QByteArray("TimePicker { width: 310; height: 300; landscape: false;"
+                          " initialTime: ({ hour: 7, minute: 15 }) }")
+            << false;
     QTest::newRow("RowsPerPageButton, in a PaginatedDataTable")
             << QByteArray("RowsPerPageButton { value: 5; options: [5, 10] }") << false;
 }

@@ -3338,6 +3338,398 @@
       ]
     },
     {
+      "id": "time_picker/hour",
+      "size": [
+        310,
+        420
+      ],
+      "states": [
+        "enabled",
+        "hovered",
+        "focused",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/period",
+      "size": [
+        310,
+        420
+      ],
+      "states": [
+        "hovered",
+        "focused",
+        "pressed-0150"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/minute",
+      "size": [
+        310,
+        420
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/minute_label",
+      "size": [
+        310,
+        420
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/pm",
+      "size": [
+        310,
+        420
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/hour_24",
+      "size": [
+        310,
+        420
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/hour_24_inner",
+      "size": [
+        310,
+        420
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/landscape",
+      "size": [
+        524,
+        294
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/landscape_24",
+      "size": [
+        524,
+        294
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/a_h_mm",
+      "size": [
+        310,
+        420
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/a_h_mm_landscape",
+      "size": [
+        524,
+        294
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/dot",
+      "size": [
+        310,
+        420
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/french_canadian",
+      "size": [
+        310,
+        420
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/rtl",
+      "size": [
+        310,
+        420
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/rtl_landscape",
+      "size": [
+        524,
+        294
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/text_scale_2",
+      "size": [
+        310,
+        466
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/narrow",
+      "size": [
+        240,
+        420
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/turning",
+      "size": [
+        310,
+        420
+      ],
+      "states": [
+        "turning-0050",
+        "turning-0100",
+        "turning-0150"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/turning_24",
+      "size": [
+        310,
+        420
+      ],
+      "states": [
+        "turning-0100"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
+      "id": "time_picker/dragged",
+      "size": [
+        310,
+        420
+      ],
+      "states": [
+        "dragged"
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "themes": [
+        "light"
+      ],
+      "notes": [
+        "one platform: picture and parts were identical on ios and android with SDK 3.47.9 and package 1.14.0; on macos the dialog leaves the picker 4 less height, and what is centered in it stands 2 higher, with the same sizes"
+      ]
+    },
+    {
       "id": "checkbox/unchecked",
       "size": [
         96,

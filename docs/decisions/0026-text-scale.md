@@ -84,6 +84,8 @@ at the scale 0 and has no maximum.
   - `DatePickerDialog`'s size at 3; its date at 1.6, or 1.4 beside the button of the entry modes; the
     line above it at that and at most 1.6, or 1.4 in a wide window; its field at 2; its buttons at 3,
     or 1.6 in a wide window (`date_picker.dart:61-75, 652, 715, 788-795, 985-1015`).
+  - `TimePicker`'s hour, minute and what stands between them not at all, its AM, PM and the numbers
+    of its dial at 2 (`time_picker.dart:387-389, 521, 795, 1510`); the line of help is not clamped.
 - What depends on the scale beyond the font, ported where the source has it:
   - the default paddings of `TextButton`, `FilledButton`, `OutlinedButton` and of
     `SegmentedButton`'s segments by `ButtonStyleButton.scaledPadding`

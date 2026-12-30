@@ -1,0 +1,216 @@
+{
+  "schema": 1,
+  "scene": "time_picker/turning_24",
+  "state": "turning-0100",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    310,
+    420
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "help": {
+      "kind": "text",
+      "rect": [
+        0,
+        0,
+        72.313,
+        20
+      ],
+      "baseline": 14.795
+    },
+    "hour": {
+      "kind": "surface",
+      "rect": [
+        0,
+        32,
+        143,
+        80
+      ]
+    },
+    "hour_text": {
+      "kind": "text",
+      "rect": [
+        39.743,
+        40,
+        63.514,
+        64
+      ],
+      "baseline": 91.402
+    },
+    "separator": {
+      "kind": "text",
+      "rect": [
+        148.223,
+        43.5,
+        13.555,
+        57
+      ],
+      "baseline": 91.482
+    },
+    "minute": {
+      "kind": "surface",
+      "rect": [
+        167,
+        32,
+        143,
+        80
+      ]
+    },
+    "minute_text": {
+      "kind": "text",
+      "rect": [
+        206.743,
+        40,
+        63.514,
+        64
+      ],
+      "baseline": 91.402
+    },
+    "dial": {
+      "kind": "surface",
+      "rect": [
+        27,
+        152,
+        256,
+        256
+      ]
+    },
+    "selector": {
+      "kind": "surface",
+      "rect": [
+        125.645,
+        156.143,
+        48,
+        48
+      ]
+    },
+    "dial_0": {
+      "kind": "text",
+      "rect": [
+        145.516,
+        168,
+        18.969,
+        24
+      ],
+      "baseline": 185.469
+    },
+    "dial_1": {
+      "kind": "text",
+      "rect": [
+        195.516,
+        181.397,
+        18.969,
+        24
+      ],
+      "baseline": 198.866
+    },
+    "dial_2": {
+      "kind": "text",
+      "rect": [
+        232.118,
+        218,
+        18.969,
+        24
+      ],
+      "baseline": 235.469
+    },
+    "dial_3": {
+      "kind": "text",
+      "rect": [
+        245.516,
+        268,
+        18.969,
+        24
+      ],
+      "baseline": 285.469
+    },
+    "dial_4": {
+      "kind": "text",
+      "rect": [
+        232.118,
+        318,
+        18.969,
+        24
+      ],
+      "baseline": 335.469
+    },
+    "dial_5": {
+      "kind": "text",
+      "rect": [
+        195.516,
+        354.603,
+        18.969,
+        24
+      ],
+      "baseline": 372.071
+    },
+    "dial_6": {
+      "kind": "text",
+      "rect": [
+        145.516,
+        368,
+        18.969,
+        24
+      ],
+      "baseline": 385.469
+    },
+    "dial_7": {
+      "kind": "text",
+      "rect": [
+        95.516,
+        354.603,
+        18.969,
+        24
+      ],
+      "baseline": 372.071
+    },
+    "dial_8": {
+      "kind": "text",
+      "rect": [
+        58.913,
+        318,
+        18.969,
+        24
+      ],
+      "baseline": 335.469
+    },
+    "dial_9": {
+      "kind": "text",
+      "rect": [
+        45.516,
+        268,
+        18.969,
+        24
+      ],
+      "baseline": 285.469
+    },
+    "dial_10": {
+      "kind": "text",
+      "rect": [
+        58.913,
+        218,
+        18.969,
+        24
+      ],
+      "baseline": 235.469
+    },
+    "dial_11": {
+      "kind": "text",
+      "rect": [
+        95.516,
+        181.397,
+        18.969,
+        24
+      ],
+      "baseline": 198.866
+    }
+  }
+}

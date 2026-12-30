@@ -67,6 +67,7 @@ import 'pages/tab_bar_view_page.dart';
 import 'pages/tabs_page.dart';
 import 'pages/text_field_page.dart';
 import 'pages/theme_page.dart';
+import 'pages/time_picker_page.dart';
 import 'pages/tokens_page.dart';
 import 'pages/tooltip_page.dart';
 import 'pages/typography_page.dart';
@@ -157,6 +158,7 @@ final List<GalleryPage> galleryPages = <GalleryPage>[
   GalleryPage('Tabs', (_) => const TabsPage()),
   GalleryPage('Text Field', (_) => const TextFieldPage()),
   GalleryPage('Theme', (_) => const ThemePage()),
+  GalleryPage('Time Picker', (_) => const TimePickerPage()),
   GalleryPage('Tokens', (_) => const TokensPage()),
   GalleryPage('Tooltip', (_) => const TooltipPage()),
   GalleryPage('Typography', (_) => const TypographyPage()),

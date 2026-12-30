@@ -1190,6 +1190,37 @@ void main() {
       expect(find.text('Android'), findsOneWidget);
     });
 
+    testWidgets('Time Picker: an hour and a minute are chosen', (tester) async {
+      await pumpPage(tester, 'Time Picker');
+      expect(find.byType(TimePickerDialog), findsNWidgets(3));
+      final Finder first = find.byType(TimePickerDialog).first;
+      final Finder dial = find.descendant(
+        of: first,
+        matching: find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is CustomPaint &&
+              widget.painter.runtimeType.toString() == '_DialPainter',
+        ),
+      );
+      Finder shown(String text) =>
+          find.descendant(of: first, matching: find.text(text));
+      expect(shown('7'), findsOneWidget);
+      // a finger on 3, which goes on to the minutes, and then on 30
+      await tester.tapAt(tester.getCenter(dial) + const Offset(100, 0));
+      await tester.pumpAndSettle();
+      expect(shown('3'), findsOneWidget);
+      await tester.tapAt(tester.getCenter(dial) + const Offset(0, 100));
+      await tester.pumpAndSettle();
+      expect(shown('30'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(TimePickerDialog).at(1),
+          matching: find.text('19'),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('Tokens: the levels and the opacities', (tester) async {
       await pumpPage(tester, 'Tokens');
       expect(find.text('Elevations'), findsOneWidget);

@@ -231,6 +231,14 @@ carry a header saying so:
 - `src/material3/datepicker/DatePickerDialog.qml` (with the framework),
   `src/material3/datepicker/InputDatePickerFormField.qml`,
   `src/material3/datepicker/calendarformat.h`, `src/material3/datepicker/calendarformat.cpp`
+- `src/material3/timepicker/TimePicker.qml`, `src/material3/timepicker/TimePickerBox.qml`,
+  `src/material3/timepicker/TimePickerDial.qml`, `src/material3/timepicker/TimePickerNumber.qml`,
+  `src/material3/timepicker/TimePickerPeriod.qml`,
+  `src/material3/timepicker/TimePickerPeriodButton.qml`, `src/material3/timepicker/timedial.h`,
+  `src/material3/timepicker/timedial.cpp`, `src/material3/timepicker/timeformat.h`,
+  `src/material3/timepicker/timeformat.cpp`, `src/material3/timepicker/timeofday.h`,
+  `src/material3/timepicker/timeofday.cpp`, `src/material3/timepicker/timepickermodel.h`,
+  `src/material3/timepicker/timepickermodel.cpp` (timedial and timeformat with the framework)
 - `src/material3/textfield/SelectableText.qml`
 - `src/material3/searchbar/SearchAnchor.qml`, `src/material3/searchbar/searchviewmotion.h`,
   `src/material3/searchbar/searchviewmotion.cpp` (with the framework),

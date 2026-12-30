@@ -7,7 +7,7 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `MenuBar`, `MenuBarItem`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`, `Drawer`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ReorderableListView`, `ReorderableDragStartListener`, `ReorderableDelayedDragStartListener`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `CalendarDatePicker`, `YearPicker`, `DatePickerDialog`, `InputDatePickerFormField`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `PaginatedDataTable`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `MenuAnchor`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `SliverAppBar`, `FlexibleSpaceBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ReorderableListView`, `ReorderableDragStartListener`, `ReorderableDelayedDragStartListener`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `CalendarDatePicker`, `YearPicker`, `DatePickerDialog`, `InputDatePickerFormField`, `TimePicker`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `PaginatedDataTable`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `MenuAnchor`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `SliverAppBar`, `FlexibleSpaceBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `colorSchemeOverrides`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`, with single roles set by `Theme.colorSchemeOverrides`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -1105,6 +1105,53 @@ Column {
   change. The date is written and read in the short form of the `locale`, with two digits for the
   day and the month and four for the year; `1/5/2026` is read as well, and a year of two digits is
   one of the first century.
+- **TimePicker:** an hour and a minute to choose from a dial. A tap or a drag on it chooses the
+  hour and goes on to the minutes; a tap on the hour above it goes back. `initialTime` is the time
+  that is chosen at first, the present one without it, `timeChanged(time)` comes with every other
+  time, and `selectedTime` tells the choice. The `locale` says how a time is written: with 24 hours
+  or with AM and PM, which come first in some languages; `alwaysUse24HourFormat` makes 24 hours
+  everywhere. `landscape` puts the dial beside the numbers and follows the window by default; an app
+  that sets it goes by the room, not by the size of the picker, which follows it. The picker has no
+  fill; in portrait it is 310 x 420 by itself, and up to 467 high with a larger `Theme.textScale`;
+  its dial gets smaller with it.
+  `initialTime` counts when the picker is made; `reset()` begins again with it, also from a handler
+  or while a finger is down, whose gesture ends then:
+
+  ```qml
+  TimePicker {
+      initialTime: ({ hour: 7, minute: 15 })
+      onTimeChanged: time => page.alarm = time
+  }
+  ```
+
+  A time is a value of the type `timeOfDay`: `hour`, 0 to 23, and `minute`, a whole number each,
+  without a day and a time zone. A property for one is `property timeOfDay alarm: ({ hour: 7,
+  minute: 15 })`; a number that is left out is 0. Any other number makes a value whose `valid` is
+  false, with -1 for that number; a picker refuses it as `initialTime` with a warning and keeps the
+  time before. A number that is `undefined` is 0 like one that is left out, since QML does not tell
+  them apart, and a text that is no number makes a value that is not valid; a text for the whole time, such
+  as `"7:15"`, is not assigned at all. From a `Date` and back it goes by its two numbers. A `Date` itself becomes 0:00,
+  without a word of QML:
+
+  ```qml
+  initialTime: ({ hour: date.getHours(), minute: date.getMinutes() })
+  onTimeChanged: time => date = new Date(2026, 2, 14, time.hour, time.minute)
+  ```
+
+  A `QTime` property of C++ comes to QML as a `Date` as well, and the choice goes back as two
+  numbers:
+
+  ```cpp
+  Q_PROPERTY(QTime alarm READ alarm NOTIFY alarmChanged)
+  Q_INVOKABLE void setAlarm(int hour, int minute) { m_alarm = QTime(hour, minute); emit alarmChanged(); }
+  ```
+
+  ```qml
+  TimePicker {
+      initialTime: ({ hour: backend.alarm.getHours(), minute: backend.alarm.getMinutes() })
+      onTimeChanged: time => backend.setAlarm(time.hour, time.minute)
+  }
+  ```
 - **DataTable:** a table whose columns are as wide as what is in them. Its children are the
   columns, `DataColumn` with a `label`, and the rows, `DataRow` with one `DataCell` for each
   column; a `Repeater` makes the rows from a model. `numeric` puts a column on the right. A row
@@ -2092,6 +2139,9 @@ Column {
   years of it and of a `YearPicker` buttons named by their number, both selected or not, and its
   title a button "Select year" with the month in its name (a new month and a new choice are
   announced), the
+  hour and the minute of a `TimePicker` spin boxes "Select hours" and "Select minutes" whose
+  value goes up and down round and round, in a group named by the time, its AM and PM buttons of
+  which one is selected (the dial is not told, as in the original), the
   options of an `Autocomplete` buttons named by their text, of which the highlighted one is
   selected (that there are options, or none any more, is announced), the
   parts of a `DataTable` a table with column headers, rows and cells, where a heading that sorts can

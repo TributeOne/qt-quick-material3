@@ -232,6 +232,16 @@ void tst_GoneOnTheWay::goes_data()
           "model: 12; delegate: Rectangle { width: 300; height: 50 }\n"
           "Connections { target: scene; function onOnChanged() {\n"
           "songs.reorderArea.dragBy(1, Qt.point(0, 60)); songs.reorderArea.letGo() } } }" },
+        { "time picker that goes on to the minutes",
+          "TimePicker { id: time; Layout.fillWidth: true; Layout.fillHeight: true\n"
+          "locale: Qt.locale(\"en_US\"); initialTime: ({ hour: 7, minute: 15 })\n"
+          "Connections { target: scene; function onOnChanged() {\n"
+          "time.dialItem.tap(time.dialItem.numberPlace(2)) } } }" },
+        { "time picker with 24 hours that turns to the hour",
+          "TimePicker { id: time; Layout.fillWidth: true; Layout.fillHeight: true\n"
+          "alwaysUse24HourFormat: true; initialTime: ({ hour: 19, minute: 15 })\n"
+          "Component.onCompleted: minuteItem.click()\n"
+          "Connections { target: scene; function onOnChanged() { time.hourItem.click() } } }" },
         { "search bar whose hint comes",
           "SearchBar { placeholderText: \"Search\"; text: scene.on ? \"\" : \"One\" }" },
         { "search view that opens",

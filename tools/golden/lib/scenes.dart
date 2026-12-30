@@ -63,6 +63,7 @@ import 'scenes/tabs.dart';
 import 'scenes/text_button.dart';
 import 'scenes/text_field.dart';
 import 'scenes/text_selection.dart';
+import 'scenes/time_picker.dart';
 import 'scenes/tooltip.dart';
 import 'scenes/type_scale.dart';
 import 'scenes/wrap.dart';
@@ -93,6 +94,7 @@ final List<Scene> allScenes = <Scene>[
   ...expansionTileScenes,
   ...stepperScenes,
   ...datePickerScenes,
+  ...timePickerScenes,
   ...checkboxScenes,
   ...radioScenes,
   ...switchScenes,

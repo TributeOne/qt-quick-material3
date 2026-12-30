@@ -53,7 +53,8 @@ class ReorderableDragStartListener;
 // application comes before those of an object. It looks at the events of the area's own window, and
 // there at the one point of the press, and at the release of the button of the drag over another
 // window; it takes none, and is there from the press until the release or whatever ends the press
-// or the drag before (watch(), unwatch()).
+// or the drag before (watch(), unwatch()). In a QQuickWidget its own window is one that nobody
+// sees, and the events come to the window of the widget before: that is no other one.
 //
 // The drag. The row goes, as it is, into a popup of the window, the source's overlay
 // (RL:914-917), inside the item that is drawn behind it; there it keeps its place in the

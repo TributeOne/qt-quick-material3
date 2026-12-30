@@ -12,6 +12,7 @@
 #include <QtGui/QStyleHints>
 #include <QtGui/QWheelEvent>
 #include <QtQml/QQmlListReference>
+#include <QtQuick/QQuickRenderControl>
 #include <QtQuick/QQuickWindow>
 
 #include <cmath>
@@ -153,6 +154,9 @@ private slots:
     void listGoes();
     void listGoesInItsHandler_data();
     void listGoesInItsHandler();
+    void inAWidget_data();
+    void inAWidget();
+    void dragEndsFarOverTheHeader();
     void listGoesWithAnotherModel_data();
     void listGoesWithAnotherModel();
     void moveBeforeTheEnd();
@@ -4426,6 +4430,143 @@ void tst_ReorderableListView::listGoesWithAnotherModel()
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QVERIFY(!list);
     run(scene, 100);
+}
+
+// What a QQuickWidget is for a scene: the scene's window is never shown, and what a person does
+// comes to the window of the widget first and is given on (6.11.3: qquickwidget.cpp:1637-1748)
+class WidgetWindow : public QQuickRenderControl
+{
+public:
+    QWindow *renderWindow(QPoint *) override { return &shown; }
+
+    QWindow shown;
+};
+
+void tst_ReorderableListView::inAWidget_data()
+{
+    QTest::addColumn<QByteArray>("how");
+    for (const char *how : { "let go", "grab taken away", "let go over a popup",
+                             "pressed again at once" })
+        QTest::newRow(how) << QByteArray(how);
+}
+
+void tst_ReorderableListView::inAWidget()
+{
+    QFETCH(QByteArray, how);
+    WidgetWindow control;
+    QQuickWindow window(&control);
+    QWindow other;
+    Page page;
+    page.platform = how == "pressed again at once" ? "IOS" : "MacOS";
+    // last, so that it goes first
+    SteppedScene scene(page.qml());
+    for (QWindow *shown : { &control.shown, &other }) {
+        shown->setGeometry(0, 0, 300, 300);
+        shown->show();
+        QVERIFY(QTest::qWaitForWindowExposed(shown));
+    }
+    window.setGeometry(0, 0, 300, 300);
+    scene.root()->setParentItem(window.contentItem());
+    control.polishItems();
+    control.shown.requestActivate();
+    if (!QTest::qWaitForWindowActive(&control.shown))
+        SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(control.shown.isActive());
+    QVERIFY(!window.isActive());
+
+    ulong time = 1000;
+    const auto send = [&](QEvent::Type type, const QPointF &at, Qt::MouseButton button,
+                          Qt::MouseButtons buttons) {
+        for (QWindow *to : { &control.shown, static_cast<QWindow *>(&window) }) {
+            QMouseEvent event(type, at, at, control.shown.mapToGlobal(at), button, buttons,
+                              Qt::NoModifier);
+            event.setTimestamp(time);
+            QCoreApplication::sendEvent(to, &event);
+        }
+    };
+    if (how == "pressed again at once") {
+        // a long press that waits, let go and begun anew before the event loop comes again: it is
+        // the new one that waits then
+        const QPointF at(100, 75);
+        send(QEvent::MouseButtonPress, at, Qt::LeftButton, Qt::LeftButton);
+        run(scene, 100);
+        send(QEvent::MouseButtonRelease, at, Qt::LeftButton, Qt::NoButton);
+        time = 2000;
+        send(QEvent::MouseButtonPress, at, Qt::LeftButton, Qt::LeftButton);
+        QCoreApplication::processEvents();
+        run(scene, 510);
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QVERIFY(areaOf(scene)->isHeld());
+        areaOf(scene)->cancel();
+        return;
+    }
+    QQuickItem *handle = THERE(areaOf(scene)->handleAt(1));
+    const QPointF from = seenAt(handle).center();
+    send(QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::LeftButton);
+    // its start goes to 160, into the first half of r3 (150 to 200)
+    send(QEvent::MouseMove, from + QPointF(0, 110), Qt::NoButton, Qt::LeftButton);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(areaOf(scene)->isHeld());
+    QCOMPARE(seenAt(rowAt(scene, 1)).y(), 160.0);
+    run(scene, 300);
+    if (how == "let go over a popup") {
+        // The window of the widget has the release, and gives it to the popup and not to the scene
+        // (6.11.3: qwidgetwindow.cpp:515-651)
+        QMouseEvent release(QEvent::MouseButtonRelease, from + QPointF(0, 110),
+                            from + QPointF(0, 110), from + QPointF(0, 110), Qt::LeftButton,
+                            Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(&control.shown, &release);
+        QCoreApplication::processEvents();
+        QVERIFY(!areaOf(scene)->isHeld());
+        QVERIFY(!areaOf(scene)->isWatching());
+        QCOMPARE(logOf(scene), QStringList { "start 1" });
+        return;
+    }
+    if (how == "let go") {
+        send(QEvent::MouseButtonRelease, from + QPointF(0, 110), Qt::LeftButton, Qt::NoButton);
+        run(scene, 260);
+        QCOMPARE(logOf(scene), (QStringList { "start 1", "end 3", "move 1 2" }));
+        QCOMPARE(names(scene).mid(0, 4), (QStringList { "r0", "r2", "r1", "r3" }));
+        return;
+    }
+    // Qt takes every grab in a window that is not the active one, and the drag goes on; else it is
+    // somebody who takes it (keepsGrab()). It is the window of the widget that is active or not.
+    other.requestActivate();
+    if (!QTest::qWaitForWindowActive(&other))
+        SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(other.isActive());
+    handle->ungrabMouse();
+    QVERIFY(areaOf(scene)->isHeld());
+    control.shown.requestActivate();
+    if (!QTest::qWaitForWindowActive(&control.shown))
+        SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY(control.shown.isActive());
+    handle->ungrabMouse();
+    QVERIFY(!isReordering(scene));
+    QCOMPARE(logOf(scene), QStringList { "start 1" });
+}
+
+// A ListView lets go of all its rows, also of the dragged one, when it is scrolled back over its
+// header and they are further away than its cacheBuffer and a row (known differences)
+void tst_ReorderableListView::dragEndsFarOverTheHeader()
+{
+    SteppedScene scene(songList("[50]", "header: Item { width: 300; height: 2000 }", true));
+    QVERIFY(scene.isValid());
+    scene.grab();
+    QQuickItem *list = listOf(scene);
+    list->setProperty("contentY", 0.0);
+    run(scene, 25, 25);
+    ReorderArea *area = areaOf(scene);
+    QVERIFY(area->dragBy(3, { 0, 0 }));
+    // the rows are 200 away from the view, and then 450; the cacheBuffer is 320
+    for (const double place : { -250.0, -500.0 }) {
+        list->setProperty("contentY", place);
+        run(scene, 25, 25);
+        QVERIFY(area->isHeld());
+    }
+    list->setProperty("contentY", -750.0);
+    run(scene, 25, 25);
+    QVERIFY(!isReordering(scene));
 }
 
 // The app is told of the move while the drag is not over, as in the source (RL:978-987)

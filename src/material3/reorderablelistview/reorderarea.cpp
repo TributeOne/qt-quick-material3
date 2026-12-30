@@ -17,6 +17,7 @@
 #include <QtQml/QQmlContext>
 #include <QtQml/QQmlInfo>
 #include <QtQml/qqml.h>
+#include <QtQuick/QQuickRenderControl>
 #include <QtQuick/QQuickWindow>
 
 #include <algorithm>
@@ -64,6 +65,14 @@ bool isInUse(const QQuickItem *list)
 {
     const QQmlContext *context = list ? qmlContext(list) : nullptr;
     return list && (!context || context->isValid());
+}
+
+// The window a person has before them: that of the widget for a QQuickWidget, whose own window is
+// never shown and never the active one (as motion/itemseen.cpp asks)
+QWindow *shownWindow(QQuickWindow *window)
+{
+    QWindow *shownIn = QQuickRenderControl::renderWindowFor(window);
+    return shownIn ? shownIn : window;
 }
 
 // The classes of the pointer handlers are private; no other type has this property
@@ -511,10 +520,25 @@ bool ReorderArea::eventFilter(QObject *watched, QEvent *event)
     if (watched != m_watched && watched->isWindowType() && !m_press.touch
         && (m_press.active || m_followed) && event->type() == QEvent::MouseButtonRelease) {
         const auto *mouse = static_cast<const QMouseEvent *>(event);
-        if (mouse->button() == Qt::LeftButton && mouse->pointingDevice() == m_press.device) {
+        if (mouse->button() != Qt::LeftButton || mouse->pointingDevice() != m_press.device)
+            return false;
+        if (watched != shownWindow(m_watched)) {
             losePress();
             cancel();
+            return false;
         }
+        // A widget gives it on to the scene's window at once, unless a popup is open, which gets
+        // it then (6.11.3: qwidgetwindow.cpp:515-651): what still waits for it after that waits in
+        // vain
+        QMetaObject::invokeMethod(
+                this,
+                [this, press = m_press.timestamp] {
+                    if (m_press.timestamp != press || !(m_press.active || m_followed))
+                        return;
+                    losePress();
+                    cancel();
+                },
+                Qt::QueuedConnection);
         return false;
     }
     // Every event of the application comes by meanwhile, those of other windows too
@@ -801,7 +825,7 @@ void ReorderArea::leaveTheList()
 // the item takes the grab back at once, unless somebody else has the pointer.
 bool ReorderArea::keepsGrab(QQuickItem *item)
 {
-    const QQuickWindow *shown = window();
+    const QWindow *shown = shownWindow(window());
     if (!shown || !(m_press.active || (m_followed && m_held)))
         return false;
     if (shown->isActive() && QGuiApplication::applicationState() == Qt::ApplicationActive)

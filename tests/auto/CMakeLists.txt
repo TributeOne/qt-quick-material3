@@ -78,6 +78,15 @@ foreach(file IN LISTS cpp_tests)
         SKIP_REGULAR_EXPRESSION "${window_skip_expression}")
 endforeach()
 
+# Once more without the QML cache. What qmlcachegen has compiled to C++ says nothing where the
+# interpreter finds no Math in a delegate that is the first one its engine makes, and an app
+# may run without that code.
+add_test(NAME motion/goneontheway_interpreted COMMAND tst_motion_goneontheway)
+set_tests_properties(motion/goneontheway_interpreted PROPERTIES
+    ENVIRONMENT "QML_DISABLE_DISK_CACHE=1"
+    FAIL_REGULAR_EXPRESSION "${qml_error_expression}"
+    SKIP_REGULAR_EXPRESSION "${window_skip_expression}")
+
 qt_add_executable(Material3QuickTests quicktestmain.cpp)
 target_link_libraries(Material3QuickTests PRIVATE
     Qt6::QuickTest Qt6::QuickControls2 Material3::Material3 material3_clipboardkeeper)

@@ -79,6 +79,8 @@ protected:
 TabPages::TabPages(QQuickItem *parent) : QQuickItem(parent)
 {
     m_release.setTracker(ReleaseVelocity::ScrollView);
+    connect(&m_release, &ReleaseVelocity::pressed, this, &TabPages::fingerCameDown);
+    connect(&m_place, &DraggedPlace::moved, this, &TabPages::viewMoved);
     // to see what a finger comes down on
     setFiltersChildMouseEvents(true);
 }
@@ -122,14 +124,15 @@ void TabPages::setView(QQuickItem *view)
         disconnect(m_view, nullptr, this, nullptr);
     m_scroll.reset();
     m_view = view;
+    // of nobody's use where the app tells who moves them
+    m_release.setItem(m_told ? nullptr : view);
+    // before the signals below: they come with the pages where they are seen
+    m_place.follow(view, Qt::Horizontal, &m_release);
     if (view) {
         // by name: Flickable's class is private
         connect(view, SIGNAL(draggingHorizontallyChanged()), this, SLOT(readMovement()));
         connect(view, SIGNAL(movingHorizontallyChanged()), this, SLOT(readMovement()));
-        connect(view, SIGNAL(contentXChanged()), this, SLOT(viewMoved()));
     }
-    // of nobody's use where the app tells who moves them
-    m_release.setItem(m_told ? nullptr : view);
     changeInput();
 }
 
@@ -152,7 +155,7 @@ void TabPages::setMirrored(bool mirrored)
     m_mirrored = mirrored;
     // The way of a finger that drags them is one of both directions then: they rest by what is seen
     if (m_dragging)
-        m_pressedOnTheWay = true;
+        m_restsAsSeen = true;
     // the pages are to lie anew
     m_size = QSizeF();
     changeInput();
@@ -348,20 +351,43 @@ void TabPages::readMovement()
         // the pages go against the finger to a later one, in a mirrored layout with it
         m_velocity = m_mirrored ? m_release.x() : -m_release.x();
         const FingerWay &finger = m_release.liftedWay();
-        if (m_release.wasAlone() && finger.began() && !m_pressedOnTheWay && width() > 0.0) {
+        if (m_release.wasAlone() && finger.began() && !m_restsAsSeen && width() > 0.0) {
             if (isDragOf(Qt::Horizontal, m_rivals, finger)) {
                 m_restsFrom = pageOf(finger);
             } else {
                 // the Flickable has taken a finger that is a list's
                 m_velocity = 0.0;
-                m_restsFrom = m_pressedAt;
+                m_restsFrom = m_draggedFrom;
             }
         }
     }
+    if (dragging && !m_dragging)
+        beginDrag();
     if (moving)
         changeMoving(true);
     changeDragging(dragging);
     changeMoving(moving);
+}
+
+// Before the items under it hear of it
+void TabPages::fingerCameDown()
+{
+    if (!m_release.wasAlone())
+        return;
+    m_caughtAt = isBusy() ? std::optional(page()) : std::nullopt;
+}
+
+// The pages go on from where they are seen (gesture/draggedplace.h). The source holds those that
+// are on their way from the press on, and here they go on until the Flickable drags: they go back
+// to where the finger came down on them. Which page they rest on goes by where they were seen, also
+// where the Flickable takes them back to the press.
+void TabPages::beginDrag()
+{
+    const std::optional<double> caughtAt = std::exchange(m_caughtAt, std::nullopt);
+    m_restsAsSeen = caughtAt.has_value();
+    if (caughtAt && *caughtAt != page())
+        write(*caughtAt);
+    m_draggedFrom = caughtAt.value_or(std::exchange(m_seenAt, std::nullopt).value_or(page()));
 }
 
 void TabPages::tellFromOutside()
@@ -424,11 +450,8 @@ void TabPages::hold()
 bool TabPages::childMouseEventFilter(QQuickItem *item, QEvent *event)
 {
     // The one that keeps the finger is asked for last, the view itself where nothing in it does
-    if (event->type() == QEvent::TouchBegin) {
+    if (event->type() == QEvent::TouchBegin)
         m_rivals = rivalsOf(m_view, Qt::Horizontal, item);
-        m_pressedAt = page();
-        m_pressedOnTheWay = isBusy();
-    }
     return QQuickItem::childMouseEventFilter(item, event);
 }
 
@@ -436,7 +459,7 @@ bool TabPages::childMouseEventFilter(QQuickItem *item, QEvent *event)
 double TabPages::pageOf(const FingerWay &finger) const
 {
     const double way = finger.sinceBegan().x();
-    return m_pressedAt + (m_mirrored ? way : -way) / width();
+    return m_draggedFrom + (m_mirrored ? way : -way) / width();
 }
 
 void TabPages::letGo()
@@ -523,6 +546,8 @@ void TabPages::viewMoved()
 {
     if (m_writing || width() <= 0.0)
         return;
+    if (!m_dragging && m_view->property("draggingHorizontally").toBool())
+        m_seenAt = m_page;
     m_page = page();
     showSeen();
     if (!m_strip)
@@ -540,8 +565,8 @@ void TabPages::viewMoved()
             settle();
         return;
     }
-    // The first step of a Flickable's drag, which it tells after it, or somebody else, who has no
-    // say in it: the next polish knows
+    // The first step of a Flickable's drag where it goes back to the press (draggedplace.h), which
+    // it tells after it, or somebody else, who has no say in it: the next polish knows
     polish();
 }
 
@@ -552,6 +577,7 @@ void TabPages::wayBegan()
     if (m_dragging)
         return;
     m_goal = -1;
+    m_caughtAt.reset();
     m_restsFrom.reset();
     if (m_scroll)
         m_scroll->stop();
@@ -653,6 +679,7 @@ bool TabPages::eventFilter(QObject *watched, QEvent *event)
 
 void TabPages::rested()
 {
+    m_caughtAt.reset();
     if (!m_ahead.isActive() && isVisible())
         m_ahead.start(m_hasRested ? laterPause : firstPause, this);
 }

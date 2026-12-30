@@ -4,6 +4,9 @@
 // with Flutter 3.47.9, on Android, iOS and macOS), unless it says that it is a known difference.
 #include "../gesture/swipes.h"
 
+#include <QtGui/QGuiApplication>
+#include <QtGui/QStyleHints>
+
 #include <tuple>
 
 class tst_TabBarViewSwipes : public QObject
@@ -32,6 +35,14 @@ private slots:
     void scaledAndTurned();
     void pagesInPages();
     void ontoPagesOnTheirWay();
+    void goesOnFromWhereTheyAre_data();
+    void goesOnFromWhereTheyAre();
+    void goesBackToWhereItCaughtThem();
+    void secondFingerComesAndGoes();
+    void wheelUnderAFinger();
+    void caughtPagesRestAsSeen();
+    void secondFingerGoesOn();
+    void touchpadUnderAFinger();
     void canceled_data();
     void canceled();
     void fingerBesideThem();
@@ -687,6 +698,393 @@ void tst_TabBarViewSwipes::ontoPagesOnTheirWay()
             }
         }
     }
+}
+
+// Steps of 5 to the left, each 8 ms and with a frame, and a rest of 100 ms before the lift
+static void dragBy60(SwipePlayer &player, QQuickWindow *window, ulong time, QPointF press,
+                     const std::function<void(int gone)> &look)
+{
+    for (int gone = 5; gone <= 60; gone += 5) {
+        time += 8;
+        touchAt(window, time, QEventPoint::Updated, press - QPointF(gone, 0));
+        player.draw();
+        look(gone);
+    }
+    QElapsedTimer rests;
+    rests.start();
+    while (rests.elapsed() < 100)
+        QCoreApplication::processEvents();
+    touchAt(window, time + 100, QEventPoint::Released, press - QPointF(60, 0));
+}
+
+// What has the finger is the Flickable: a page that has it could be hidden
+static QByteArray changingQml(int index, const QByteArray &change)
+{
+    return sceneQml("Android",
+                    "property bool mirrored: "
+                            + QByteArray(change == "mirrored = false" ? "true" : "false")
+                            + "\nfunction change() { " + change
+                            + " }\nLayoutMirroring.enabled: mirrored\n"
+                              "LayoutMirroring.childrenInherit: true\nListModel { id: tabs\n"
+                            + QByteArray("ListElement { name: \"T\" }\n").repeated(6)
+                            + "}\nTabBar { id: bar; objectName: \"bar\"; y: 400; width: 300\n"
+                              "currentIndex: " + QByteArray::number(index)
+                            + "; Repeater { model: tabs; TabButton { text: \"T\" } } }\n"
+                              "TabBarView { objectName: \"view\"; bar: bar; width: 300\n"
+                              "height: 200; Repeater { model: tabs; Item { } } }");
+}
+
+// The pages move under a finger that rests on them, and are where it finds them as it begins to
+// drag: it drags on from there, as the source's does (gesture/draggedplace.h). It goes 60 to the
+// left, less than a page turns by, rests and lifts.
+void tst_TabBarViewSwipes::goesOnFromWhereTheyAre_data()
+{
+    QTest::addColumn<int>("index");
+    // the finger comes down on pages that go from 2 to 3
+    QTest::addColumn<bool>("caught");
+    QTest::addColumn<QByteArray>("change");
+    // in the pixels of the content: between which places the finger finds them, how far they go
+    // back as it drags, and where they rest
+    QTest::addColumn<double>("from");
+    QTest::addColumn<double>("to");
+    QTest::addColumn<double>("back");
+    QTest::addColumn<double>("rests");
+    QTest::addColumn<int>("tab");
+    const QByteArray more = "tabs.insert(0, { name: \"T\" })";
+    QTest::newRow("another tab")
+            << 2 << false << QByteArray("bar.currentIndex = 4") << 1200. << 1200. << 0. << 1200.
+            << 4;
+    QTest::newRow("on the way to another tab")
+            << 2 << false << QByteArray("bar.currentIndex = 3") << 700. << 890. << 0. << 900.
+            << 3;
+    QTest::newRow("a page more before it")
+            << 2 << false << more << 900. << 900. << 0. << 900. << 3;
+    QTest::newRow("a page less before it")
+            << 2 << false << QByteArray("tabs.remove(0)") << 300. << 300. << 0. << 300. << 1;
+    QTest::newRow("turned to the other direction")
+            << 2 << false << QByteArray("mirrored = true") << 900. << 900. << 0. << 900. << 2;
+    QTest::newRow("turned back to the first direction")
+            << 2 << false << QByteArray("mirrored = false") << 600. << 600. << 0. << 600. << 2;
+    QTest::newRow("caught on their way, and at rest since")
+            << 2 << true << QByteArray() << 900. << 900. << 0. << 900. << 3;
+    QTest::newRow("caught on their way, and on another one since")
+            << 2 << true << QByteArray("bar.currentIndex = 4") << 1000. << 1190. << 0. << 1200.
+            << 4;
+    // Known difference: they lie beyond the end the Flickable had at the press, and go back there.
+    // They rest on the page the source's rest on.
+    QTest::newRow("a page more before the last one")
+            << 5 << false << more << 1800. << 1800. << 300. << 1800. << 6;
+}
+
+void tst_TabBarViewSwipes::goesOnFromWhereTheyAre()
+{
+    QFETCH(int, index);
+    QFETCH(bool, caught);
+    QFETCH(QByteArray, change);
+    QFETCH(double, from);
+    QFETCH(double, to);
+    QFETCH(double, back);
+    QFETCH(double, rests);
+    QFETCH(int, tab);
+    for (int attempt = 0;; ++attempt) {
+        SteppedScene scene(changingQml(index, change));
+        QVERIFY(scene.isValid());
+        const Pages pages(scene);
+        QVERIFY(pages.isValid());
+        const auto at = [&] { return pages.at() * 300; };
+        QTest::qWait(20);
+        pages.settle();
+        QCOMPARE(at(), (change == "mirrored = false" ? 5 - index : index) * 300.0);
+        QQuickWindow *window = scene.root()->window();
+        SwipePlayer player(window);
+        if (caught) {
+            player.play(swipeNamed("swipe 80ms 120Hz 100,0"), QPointF(240, 150), 120, 0.5);
+            if (player.heldUp() && attempt < 20)
+                continue;
+            if (player.heldUp())
+                QSKIP("The machine is too busy for a lift within 40 ms.");
+            for (int i = 0; i < 90 && at() < 735; ++i)
+                scene.step(4);
+            QVERIFY2(at() < 870, qPrintable(QString::number(at())));
+        }
+        const QPointF press(240, 150);
+        const ulong time = SwipePlayer::later();
+        touchAt(window, time, QEventPoint::Pressed, press);
+        QVERIFY(QMetaObject::invokeMethod(scene.root(), "change"));
+        player.draw();
+        if (from == to) {
+            pages.settle();
+        } else {
+            scene.step(0);
+            scene.step(100);
+        }
+        const double seen = at();
+        QVERIFY2(seen >= from && seen <= to, qPrintable(QString::number(seen)));
+        const auto *view = scene.find(QStringLiteral("view"));
+        QStringList jumps;
+        bool dragged = false;
+        dragBy60(player, window, time + 2000, press, [&](int gone) {
+            dragged = view->property("dragging").toBool();
+            const double start = dragged ? seen - back : seen;
+            if (at() < start - 0.01 || at() > start + gone + 0.01)
+                jumps << QStringLiteral("%1 after %2").arg(at()).arg(gone);
+        });
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QVERIFY(dragged);
+        QVERIFY2(jumps.isEmpty(), qPrintable(QStringLiteral("seen at %1: ").arg(seen)
+                                             + jumps.join(QStringLiteral(", "))));
+        QCoreApplication::processEvents();
+        pages.settle();
+        QCOMPARE(at(), rests);
+        QCOMPARE(scene.find(QStringLiteral("bar"))->property("currentIndex").toInt(), tab);
+        return;
+    }
+}
+
+// Pages that come to rest are held in the source from the press on. Here they go on until the
+// Flickable drags, and then go back to where the finger came down on them.
+void tst_TabBarViewSwipes::goesBackToWhereItCaughtThem()
+{
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        SteppedScene scene(changingQml(2, {}));
+        QVERIFY(scene.isValid());
+        const Pages pages(scene);
+        QVERIFY(pages.isValid());
+        const auto at = [&] { return pages.at() * 300; };
+        QTest::qWait(20);
+        pages.settle();
+        QQuickWindow *window = scene.root()->window();
+        SwipePlayer player(window);
+        player.play(swipeNamed("swipe 80ms 120Hz 100,0"), QPointF(240, 150), 120, 0.5);
+        if (player.heldUp())
+            continue;
+        for (int i = 0; i < 90 && at() < 735; ++i)
+            scene.step(4);
+        const double pressed = at();
+        const QPointF press(240, 150);
+        const ulong time = SwipePlayer::later();
+        touchAt(window, time, QEventPoint::Pressed, press);
+        scene.step(16);
+        scene.step(16);
+        const double seen = at();
+        double dragged = 0;
+        dragBy60(player, window, time, press, [&](int) { dragged = at(); });
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QVERIFY2(pressed >= 735 && pressed < 750, qPrintable(QString::number(pressed)));
+        QVERIFY2(seen > pressed + 20, qPrintable(QString::number(seen)));
+        // the Flickable is behind the finger by the moves it takes to begin
+        QVERIFY2(dragged > pressed + 30 && dragged <= pressed + 60.01,
+                 qPrintable(QStringLiteral("%1 from %2").arg(dragged).arg(pressed)));
+        QCoreApplication::processEvents();
+        pages.settle();
+        QCOMPARE(at(), 900.0);
+        return;
+    }
+    QSKIP("The machine is too busy for a lift within 40 ms.");
+}
+
+// A second finger that comes down and lifts before the first one drags changes nothing in that
+void tst_TabBarViewSwipes::secondFingerComesAndGoes()
+{
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        SteppedScene scene(changingQml(2, {}));
+        QVERIFY(scene.isValid());
+        const Pages pages(scene);
+        QVERIFY(pages.isValid());
+        const auto at = [&] { return pages.at() * 300; };
+        QTest::qWait(20);
+        pages.settle();
+        QQuickWindow *window = scene.root()->window();
+        SwipePlayer player(window);
+        player.play(swipeNamed("swipe 80ms 120Hz 100,0"), QPointF(240, 150), 120, 0.5);
+        if (player.heldUp())
+            continue;
+        for (int i = 0; i < 90 && at() < 735; ++i)
+            scene.step(4);
+        const double pressed = at();
+        const QPointF press(240, 150);
+        const QPointF second(200, 50);
+        const ulong time = SwipePlayer::later();
+        touchAt(window, time, QEventPoint::Pressed, press);
+        scene.step(16);
+        scene.step(16);
+        const double seen = at();
+        touchAt(window, time + 32, { { QEventPoint::Stationary, press },
+                                     { QEventPoint::Pressed, second, 1 } });
+        touchAt(window, time + 40, { { QEventPoint::Stationary, press },
+                                     { QEventPoint::Released, second, 1 } });
+        double dragged = 0;
+        dragBy60(player, window, time + 40, press, [&](int) { dragged = at(); });
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QVERIFY2(pressed >= 735 && pressed < 750, qPrintable(QString::number(pressed)));
+        // more than the Flickable is behind the finger
+        QVERIFY2(seen > pressed + 20.01, qPrintable(QString::number(seen)));
+        QVERIFY2(dragged > pressed + 30 && dragged <= pressed + 60.01,
+                 qPrintable(QStringLiteral("%1 from %2").arg(dragged).arg(pressed)));
+        return;
+    }
+    QSKIP("The machine is too busy for a lift within 40 ms.");
+}
+
+// Known difference: the wheel of a mouse moves them under a finger that rests on them, by three
+// lines of 24 (Qt 6.11.3: qquickflickable.cpp, wheelEvent()), and the finger that drags then takes
+// them back to where it came down. The Flickable moves already, so it counts the way of the finger
+// from the press on and its first step is none that is known (gesture/draggedplace.h). They rest
+// on the page they were on.
+void tst_TabBarViewSwipes::wheelUnderAFinger()
+{
+    SteppedScene scene(changingQml(2, {}));
+    QVERIFY(scene.isValid());
+    const Pages pages(scene);
+    QVERIFY(pages.isValid());
+    const auto at = [&] { return pages.at() * 300; };
+    QTest::qWait(20);
+    pages.settle();
+    QQuickWindow *window = scene.root()->window();
+    SwipePlayer player(window);
+    const QPointF press(240, 150);
+    const ulong time = SwipePlayer::later();
+    touchAt(window, time, QEventPoint::Pressed, press);
+    QWheelEvent turn(press, window->mapToGlobal(press), QPoint(), QPoint(-120, 0), Qt::NoButton,
+                     Qt::NoModifier, Qt::NoScrollPhase, false);
+    turn.setTimestamp(time + 100);
+    QCoreApplication::sendEvent(window, &turn);
+    pages.settle();
+    QCOMPARE(at(), 600.0 + QGuiApplication::styleHints()->wheelScrollLines() * 24);
+    dragBy60(player, window, time + 2000, press, [&](int gone) {
+        if (gone == 60)
+            QCOMPARE(at(), 660.0);
+    });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    if (QTest::currentTestFailed())
+        return;
+    QCoreApplication::processEvents();
+    pages.settle();
+    QCOMPARE(at(), 600.0);
+    QCOMPARE(scene.find(QStringLiteral("bar"))->property("currentIndex").toInt(), 2);
+}
+
+// They are caught at 840 of 900 and go back by what is seen of the finger. It goes 118; the
+// Flickable drags from its second move on, at 17, and the finger is no tap from 34 on. The source
+// has the pages from the press on and rests on page 2 as well.
+void tst_TabBarViewSwipes::caughtPagesRestAsSeen()
+{
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        SteppedScene scene(changingQml(2, {}));
+        QVERIFY(scene.isValid());
+        const Pages pages(scene);
+        QVERIFY(pages.isValid());
+        const auto at = [&] { return pages.at() * 300; };
+        QTest::qWait(20);
+        pages.settle();
+        QQuickWindow *window = scene.root()->window();
+        SwipePlayer player(window);
+        player.play(swipeNamed("swipe 80ms 120Hz 100,0"), QPointF(240, 150), 120, 0.5);
+        if (player.heldUp())
+            continue;
+        for (int i = 0; i < 90 && at() < 838; ++i)
+            scene.step(4);
+        const double pressed = at();
+        const QPointF press(60, 150);
+        ulong time = SwipePlayer::later();
+        touchAt(window, time, QEventPoint::Pressed, press);
+        for (const int gone : { 11, 17, 34, 55, 76, 97, 118 }) {
+            time += 8;
+            touchAt(window, time, QEventPoint::Updated, press + QPointF(gone, 0));
+            player.draw();
+        }
+        const double seen = at();
+        QElapsedTimer rests;
+        rests.start();
+        while (rests.elapsed() < 100)
+            QCoreApplication::processEvents();
+        touchAt(window, time + 100, QEventPoint::Released, press + QPointF(118, 0));
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QVERIFY2(pressed >= 838 && pressed < 849, qPrintable(QString::number(pressed)));
+        QCOMPARE(seen, pressed - 101);
+        QCoreApplication::processEvents();
+        pages.settle();
+        QCOMPARE(at(), 600.0);
+        return;
+    }
+    QSKIP("The machine is too busy for a lift within 40 ms.");
+}
+
+// Known difference: as the first of two fingers lifts and the second one moves, the pages go back
+// to where they lay as the first one came down, and not to where they lay as the second one did
+void tst_TabBarViewSwipes::secondFingerGoesOn()
+{
+    SteppedScene scene(changingQml(2, {}));
+    QVERIFY(scene.isValid());
+    const Pages pages(scene);
+    QVERIFY(pages.isValid());
+    const auto at = [&] { return pages.at() * 300; };
+    QTest::qWait(20);
+    pages.settle();
+    QQuickWindow *window = scene.root()->window();
+    SwipePlayer player(window);
+    const QPointF first(240, 150);
+    const QPointF second(200, 50);
+    ulong time = SwipePlayer::later();
+    touchAt(window, time, QEventPoint::Pressed, first);
+    for (int gone = 5; gone <= 60; gone += 5) {
+        time += 8;
+        touchAt(window, time, QEventPoint::Updated, first - QPointF(gone, 0));
+        player.draw();
+    }
+    const double before = at();
+    const QPointF last = first - QPointF(60, 0);
+    touchAt(window, time += 8, { { QEventPoint::Stationary, last },
+                                 { QEventPoint::Pressed, second, 1 } });
+    touchAt(window, time += 200, { { QEventPoint::Released, last },
+                                   { QEventPoint::Stationary, second, 1 } });
+    for (int gone = 5; gone <= 60; gone += 5) {
+        time += 8;
+        touchAt(window, time, { { QEventPoint::Updated, second - QPointF(gone, 0), 1 } });
+        player.draw();
+    }
+    const double after = at();
+    touchAt(window, time + 200, { { QEventPoint::Released, second - QPointF(60, 0), 1 } });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY2(before > 630 && before <= 660.01, qPrintable(QString::number(before)));
+    QVERIFY2(after > 630 && after <= 660.01, qPrintable(QString::number(after)));
+}
+
+// Two fingers on a touchpad take them to the next page while a finger rests on them. The Flickable
+// does not hear that finger any more, so nothing jumps.
+void tst_TabBarViewSwipes::touchpadUnderAFinger()
+{
+    SteppedScene scene(changingQml(2, {}));
+    QVERIFY(scene.isValid());
+    const Pages pages(scene);
+    QVERIFY(pages.isValid());
+    const auto at = [&] { return pages.at() * 300; };
+    QTest::qWait(20);
+    pages.settle();
+    QQuickWindow *window = scene.root()->window();
+    SwipePlayer player(window);
+    const QPointF press(240, 150);
+    ulong time = SwipePlayer::later();
+    touchAt(window, time, QEventPoint::Pressed, press);
+    panAt(window, time += 100, Qt::ScrollBegin, QPoint(), press);
+    for (int i = 0; i < 30; ++i)
+        panAt(window, time += 8, Qt::ScrollUpdate, QPoint(-8, 0), press);
+    QVERIFY(scene.find(QStringLiteral("view"))->property("dragging").toBool());
+    panAt(window, time += 200, Qt::ScrollEnd, QPoint(), press);
+    player.draw();
+    pages.settle();
+    QCOMPARE(at(), 900.0);
+    QStringList moved;
+    dragBy60(player, window, time + 500, press, [&](int gone) {
+        if (at() != 900.0)
+            moved << QStringLiteral("%1 after %2").arg(at()).arg(gone);
+    });
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY2(moved.isEmpty(), qPrintable(moved.join(QStringLiteral(", "))));
+    QCoreApplication::processEvents();
+    pages.settle();
+    QCOMPARE(at(), 900.0);
+    QCOMPARE(scene.find(QStringLiteral("bar"))->property("currentIndex").toInt(), 3);
 }
 
 static void addPlatforms()

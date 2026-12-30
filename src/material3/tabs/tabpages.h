@@ -13,6 +13,7 @@
 #pragma once
 
 #include "tabstrip.h"
+#include "gesture/draggedplace.h"
 #include "gesture/pointervelocity.h"
 
 #include <QtQml/qqml.h>
@@ -144,6 +145,7 @@ protected:
 private slots:
     void readMovement();
     void viewMoved();
+    void fingerCameDown();
 
 private:
     void changeInput();
@@ -151,6 +153,7 @@ private:
     void tellFromOutside();
     void changeDragging(bool dragging);
     void changeMoving(bool moving);
+    void beginDrag();
     void wayBegan();
     void barMoved();
     bool isOnItsWay() const { return m_strip && m_strip->isAnimating(); }
@@ -202,11 +205,20 @@ private:
     // At the end of the drag, in points a second
     double m_velocity = 0.0;
     ReleaseVelocity m_release;
-    // As a finger came down: who else hears it, where the pages were, and whether they were on
-    // their way. The last is so as well once they lie in the other direction under its drag.
+    DraggedPlace m_place;
+    // Who else hears the finger
     FingerRivals m_rivals;
-    double m_pressedAt = 0.0;
-    bool m_pressedOnTheWay = false;
+    // Where the pages were as a finger came down on them on their way, until they have come to rest
+    // or go another way
+    std::optional<double> m_caughtAt;
+    // Where they were seen before a drag that goes back to the press all the same
+    // (gesture/draggedplace.h)
+    std::optional<double> m_seenAt;
+    // Where they were seen as the drag began
+    double m_draggedFrom = 0.0;
+    // They rest by what is seen: the drag has caught them on their way, or they lie in the other
+    // direction since
+    bool m_restsAsSeen = false;
     // Where the source has the pages at the lift. The Flickable is behind it by the moves it takes
     // to begin, and this alone says on which page they rest.
     std::optional<double> m_restsFrom;

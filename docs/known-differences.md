@@ -692,6 +692,19 @@ Each is stated where the code is, with its sources; the file is named here.
   page nearest to where it ends; the original drops the momentum and turns one page by the
   velocity of the fingers. A pen does not drag them, as in every `Flickable` here that a mouse
   does not drag; the original's take one (`src/material3/tabs/TabBarView.qml`).
+- **Pages that move under a finger that rests on them:** the original drags on from where they are
+  seen, and so does `TabBarView`. In these cases the drag goes back to the place of the press, or
+  towards it, as in every plain `Flickable`, which holds a drag between the ends it had at the
+  press (Qt 6.11.3). Measured in a `Flickable` with pages 300 wide: with the last page shown and
+  one more before it, by 300. With a view that grows from 300 to 400, by 500 on the last of six
+  pages and by 400 on the one before it, and by 235 to 470 at the next step where it grows while
+  the finger drags already. With the last page shown and one before it gone, by 300. After a turn
+  of a mouse's wheel, which moves them by 72 under the finger, by those 72. Pages that a
+  finger catches on their way go on under it until it drags, where the original holds them. If
+  they have come to rest by then, the drag goes on from there, since they would else jump back
+  under the finger. Read, not measured: caught at 735 on the way from 600 to 900, at rest, and
+  then dragged 60 back, they rest on 900, and those of the original on 600
+  (`src/material3/gesture/draggedplace.h`, `src/material3/tabs/tabpages.cpp`).
 - **Pages that a finger pulls against their end:** `Flickable` counts a drag from the place of the
   press (Qt 6.11.3: `qquickflickable.cpp:1329-1344`), where the original adds up each move and
   drops what goes beyond the end (flutter 3.47.9: `widgets/scroll_physics.dart:850-893`). So a

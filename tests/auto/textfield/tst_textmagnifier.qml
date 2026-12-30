@@ -328,6 +328,59 @@ TestCase {
         testCase.lift(at.x, at.y);
     }
 
+    // A field that goes while a long press holds, or right after one, takes the magnifier, the
+    // handles and the toolbar with it, whether it goes alone or with the item it was made in: none
+    // of them stays in the window, and none asks anything of the field that is gone
+    function test_goesWithTheField_data(): list<var> {
+        const rows = [];
+        for (const platform of [
+            {
+                "tag": "android",
+                "value": Theme.Android
+            },
+            {
+                "tag": "ios",
+                "value": Theme.IOS
+            }
+        ]) {
+            for (const lifted of [false, true]) {
+                for (const alone of [false, true]) {
+                    rows.push({
+                        "tag": `${platform.tag}, ${lifted ? "after" : "during"} the press, ${alone ? "alone" : "with its item"}`,
+                        "platform": platform.value,
+                        "lifted": lifted,
+                        "alone": alone
+                    });
+                }
+            }
+        }
+        return rows;
+    }
+
+    function test_goesWithTheField(row: var) {
+        const stage = createStage(row.platform, Theme.StyleControls);
+        // not declared in the item, but made in it later, as a Loader does
+        const field = fieldComponent.createObject(stage) as TextField;
+        verify(field);
+        const overlay = field.T.Overlay.overlay;
+        const itemsOfWindow = () => Array.from(overlay.parent.children).concat(Array.from(overlay.children));
+        const before = itemsOfWindow();
+        const at = testCase.holdAt(field, 8);
+        const magnifier = field.selectionHandles.magnifier;
+        verify(magnifier);
+        verify(itemsOfWindow().includes(magnifier));
+        if (row.lifted)
+            testCase.lift(at.x, at.y);
+        failOnWarning(/.?/);
+        if (row.alone)
+            field.destroy();
+        else
+            stage.destroy();
+        tryVerify(() => itemsOfWindow().every(item => before.includes(item)), 2000, "something of the field is left in the window");
+        if (!row.lifted)
+            testCase.lift(at.x, at.y);
+    }
+
     // On iOS a long press in a field with the focus moves the cursor, and without the focus it
     // selects words (text_selection.dart:2822-2846)
     function test_iosLongPressDrag() {
@@ -898,6 +951,17 @@ TestCase {
         id: bareComponent
 
         TextMagnifier {}
+    }
+
+    Component {
+        id: fieldComponent
+
+        TextField {
+            x: 40
+            y: 150
+            width: 300
+            text: testCase.words
+        }
     }
 
     Component {

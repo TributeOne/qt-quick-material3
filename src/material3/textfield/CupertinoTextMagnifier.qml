@@ -31,8 +31,10 @@ import QtQuick
 Item {
     id: root
 
-    // What is shown, in their order, and the window's color behind them
-    property list<Item> sources
+    // What is shown, in their order, and the window's color behind them. The items around it but
+    // the magnifiers, asked here and not in TextSelectionHandles: the field can go before this is
+    // deleted, and what goes with it changes them once more.
+    property list<Item> sources: root.parent ? root.itemsOf(root.parent) : []
     property color backdrop: "transparent"
     property color borderColor: "transparent"
 
@@ -62,6 +64,16 @@ Item {
     property bool dismissing: false
     // It has gone after hide()
     signal gone
+
+    function itemsOf(top: Item): list<Item> {
+        const items = [];
+        for (let i = 0; i < top.children.length; ++i) {
+            const child = top.children[i];
+            if (!(child instanceof CupertinoTextMagnifier) && child.visible)
+                items.push(child);
+        }
+        return items;
+    }
 
     // _determineMagnifierPositionAndFocalPoint (:148-209), in the parent's coordinates: the
     // finger, the middle of the caret's line and the window

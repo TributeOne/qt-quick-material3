@@ -545,7 +545,8 @@ Each is stated where the code is, with its sources; the file is named here.
   come from a tool (`Theme.selectionMenu`, `Theme.selectionLoupe`), and the ported Cupertino
   toolbar and magnifier are the fallback without one: the magnifier shows the window's items
   but itself, each taken of the part under the lens, and its elliptical corners and its outer
-  shadow are drawn by a shader that is close and not exact. The toolbar's labels are in the
+  shadow are drawn by a shader that is close and not exact. It goes at once with a field that is
+  destroyed, where the original's still takes its 150 ms out. The toolbar's labels are in the
   theme's font family; the original's
   name none and are in the system's font (`src/material3/textfield/TextSelectionHandles.qml`). The `prefixText` is an element of its own
   for assistive technology in the original, read before the field; here it is the first line of

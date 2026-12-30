@@ -2225,17 +2225,6 @@ QtObject {
         root.magnifier = null;
     }
 
-    // What CupertinoTextMagnifier shows: the window root's items but itself, in their order
-    function cupertinoSources(top: Item): list<Item> {
-        const sources = [];
-        for (let i = 0; i < top.children.length; ++i) {
-            const child = top.children[i];
-            if (!(child instanceof CupertinoTextMagnifier) && child.visible)
-                sources.push(child);
-        }
-        return sources;
-    }
-
     // The x of the carets at the start and at the end of a position's line, in the viewport:
     // before its first letter and after its last one (text_selection.dart:660-676). The end of
     // a line that wraps is the start of the next one for the editor, so it is the layout's
@@ -2261,7 +2250,6 @@ QtObject {
         CupertinoTextMagnifier {
             // above the overlay and all in it (see above)
             z: 1000000
-            sources: parent ? root.cupertinoSources(parent) : []
             backdrop: root.editor.Window.window?.color ?? "transparent"
             // CupertinoTheme's primaryColor, the theme's primary (material_ui: theme_data.dart:
             // 3155-3157; cupertino_ui: magnifier.dart:222)

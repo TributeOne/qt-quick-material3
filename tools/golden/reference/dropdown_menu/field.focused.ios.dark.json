@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "scene": "dropdown_menu/field",
+  "state": "focused",
+  "platform": "ios",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    320,
+    112
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        91.184,
+        28,
+        137.633,
+        56
+      ]
+    },
+    "indicator": {
+      "kind": "surface",
+      "rect": [
+        91.184,
+        28,
+        137.633,
+        56
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        107.184,
+        23,
+        30.861,
+        12
+      ],
+      "baseline": 33.102
+    },
+    "arrow": {
+      "kind": "icon",
+      "rect": [
+        188.816,
+        44,
+        24,
+        24
+      ]
+    },
+    "cursor": {
+      "kind": "surface",
+      "rect": [
+        107.333,
+        43,
+        2,
+        26
+      ]
+    }
+  }
+}

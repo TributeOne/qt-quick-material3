@@ -667,6 +667,16 @@ Each is stated where the code is, with its sources; the file is named here.
   With Qt Quick's software renderer the list is cut to the rectangle of a docked view and not to
   its round corners. No `SearchViewTheme`, `surfaceTintColor`, and no shape but a radius
   (`src/material3/searchbar/SearchAnchor.qml`).
+- **DropdownMenu:** Return leaves the field the focus, as the style's `TextField` does; while the
+  menu is closed it is the field's too. `closeBehavior` `All` closes no more than `Self`: a menu
+  around the `DropdownMenu` is closed by Qt already when this one opens (see MenuAnchor). Without
+  entries nothing opens, as with every `MenuAnchor`. A width that the page gives, the original's
+  `expandedInsets`, cannot be told from its `width`: labels too long for the field wrap in both,
+  where the original's menu grows beyond the field in the first. Off iOS nothing tells assistive
+  technology whether the menu is open: Qt Quick has no such state. No widget as a label, no style of
+  an entry, `decorationBuilder`, `menuStyle` or theme, and one line in the field. No `DropdownMenuFormField`:
+  it is the `DropdownMenu` in the original's `FormField`, and this style has no form; `errorText`
+  shows what an app finds wrong (`src/material3/dropdownmenu/DropdownMenu.qml`).
 - **Autocomplete:** options that are there at once show at once, not just before the next frame,
   and `optionsBuilder` is not asked when only the cursor moved. An answer that comes after an
   option was selected is dropped, where the original opens the list again over the choice, and one
@@ -1244,7 +1254,8 @@ Each is stated where the code is, with its sources; the file is named here.
   `TimePickerNumber`,
   "Rows per page:", "1–5 of 8", "of about", "1 item selected", "2 items selected" and the tooltips
   "First page", "Previous page", "Next page" and "Last page" of `PaginatedDataTable`,
-  "Search results found" and "No results found", which `Autocomplete` announces (docs/decisions/0018). The source's "Popup menu", the
+  "Search results found" and "No results found", which `Autocomplete` announces (docs/decisions/0018). "Expanded" and
+  "Collapsed" are once more in the context `DropdownMenu`. The source's "Popup menu", the
   "Dismiss" of the dialog's and the menu's barrier and the snack bar's "Close" are not
   added yet. An app sets `Accessible.name` or `text` where it needs them; the snack bar's
   close icon is named through the button that `closeIconItem` lies in.

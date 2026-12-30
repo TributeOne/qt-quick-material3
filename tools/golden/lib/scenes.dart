@@ -19,6 +19,7 @@ import 'scenes/data_table.dart';
 import 'scenes/date_picker.dart';
 import 'scenes/divider.dart';
 import 'scenes/drawer.dart';
+import 'scenes/dropdown_menu.dart';
 import 'scenes/elevated_button.dart';
 import 'scenes/elevation.dart';
 import 'scenes/expansion_panel.dart';
@@ -115,6 +116,7 @@ final List<Scene> allScenes = <Scene>[
   ...searchAnchorScenes,
   ...searchBarScenes,
   ...autocompleteScenes,
+  ...dropdownMenuScenes,
   ...alertDialogScenes,
   ...simpleDialogScenes,
   ...bottomSheetScenes,

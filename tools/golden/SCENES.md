@@ -1373,6 +1373,33 @@ and `label_<i>`, its text.
   in a padding of 16 (`:334`).
 - The first option is the highlighted one: `focusColor`, 12 % black or white, over the ink (`:333`).
 
+## dropdown_menu
+
+`DropdownMenu` with the label "Label"; `ios` and `macos`, light and dark. `field` (320 x 112, closed and
+in the middle; `enabled`, `focused`, `disabled`, `error`), `open` (320 x 304, 16 from the upper left
+corner, four entries of which the second is that of the text and the last disabled; `open`,
+`item_hovered` with a mouse pointer on the third, `marked_hovered` with one on the second), `icons` (320 x 256, an icon in the field, one before
+the first entry and one behind the third; `enabled`, `open`), `rtl` (the same, open, right to left)
+`filtered` (320 x 208, after a "g" with `enableFilter`; `open`), `scrolled` (320 x 240, `menuHeight` 150,
+after an "f" that the sixth of eight entries has; `open`), `wrapped` (320 x 240, 160 wide, with a label of
+two lines; `open`) and `select_only` (320 x 112; `focused`).
+
+Parts: `container` and `indicator` (the box of the field's border), `label`, `input`, `prefix_icon`,
+`arrow` (the icon of the button at the end), `supporting` and `cursor` (the rule: `search_anchor`);
+`menu` (the `Material` of the menu), `item_<i>` (that of an entry), `label_<i>` and `icon_<i>`.
+
+- As wide as the widest entry with its paddings of 12 and 12 and a gap of 4, the button with 4 on both
+  sides and 16, or 40 with an icon in the field, and at least 112 (`dropdown_menu.dart:63, 1720-1744`):
+  the button has 56 on `ios` and 48 on `macos`, which are the heights of the field too.
+- The highlighted entry has 12 % of `onSurface` as its ground (`:1058-1060`).
+- An entry is 48 high on both platforms: the menu has the standard density (`:1814`).
+- The labels begin where the field's text does, beside its icon at 52 on `ios` and at 44 on `macos`
+  (`:1002-1015`, `:1123-1131`). An entry's icon begins at 12, where the field's does on `ios`; that is at 8
+  on `macos`.
+- The mouse on the highlighted entry adds 10 % of `onSurface`, on every other 8 % (`:1053-1066`).
+- In `field` the focus comes from the Tab key with `requestFocusOnTap: true`, without which the field
+  of `ios` takes none (`:906-914`).
+
 ## simple_dialog
 
 Opened with `showDialog`, captured settled, in a scene of 400 x 320. `options`

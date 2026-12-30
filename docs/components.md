@@ -7,7 +7,7 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `MenuBar`, `MenuBarItem`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`, `Drawer`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ReorderableListView`, `ReorderableDragStartListener`, `ReorderableDelayedDragStartListener`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `CalendarDatePicker`, `YearPicker`, `DatePickerDialog`, `InputDatePickerFormField`, `TimePicker`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `PaginatedDataTable`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `MenuAnchor`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `SliverAppBar`, `FlexibleSpaceBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ReorderableListView`, `ReorderableDragStartListener`, `ReorderableDelayedDragStartListener`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `CalendarDatePicker`, `YearPicker`, `DatePickerDialog`, `InputDatePickerFormField`, `TimePicker`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `PaginatedDataTable`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `MenuAnchor`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `SliverAppBar`, `FlexibleSpaceBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `DropdownMenu`, `DropdownMenuEntry`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `colorSchemeOverrides`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`, with single roles set by `Theme.colorSchemeOverrides`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -1351,6 +1351,37 @@ Column {
 
   With `Theme.Material3Expressive` its hint fades by a spring: see "SearchBar with Material 3
   Expressive" above.
+- **DropdownMenu:** a text field with a menu of its choices, one `DropdownMenuEntry` for each, with a
+  `value`, a `label`, a `leadingIcon`, a `trailingIcon` and `enabled`. `selected(value)` says that one
+  was chosen, or gives null for a Return while none is highlighted; `initialSelection` is the value
+  of the one the field begins with, and `text` the text of the field, which a choice writes, so that
+  a binding the app has on it ends:
+
+  ```qml
+  DropdownMenu {
+      labelText: qsTr("Color")
+      initialSelection: "blue"
+      onSelected: value => root.color = value
+
+      DropdownMenuEntry { value: "blue"; label: qsTr("Blue") }
+      DropdownMenuEntry { value: "pink"; label: qsTr("Pink") }
+  }
+  ```
+
+  Entries of a model are set as `dropdownMenuEntries`, a list of objects made with a `Component` and
+  `createObject()`. What is typed highlights the first entry that has it (`enableSearch`), or leaves
+  only those that have it (`enableFilter`); `searchCallback(entries, text)` and
+  `filterCallback(entries, text)` take the place of these rules. Up and Down go through the entries,
+  Return chooses, Escape closes. The field can be typed into on macOS, Linux and Windows and is a
+  button on iOS, Android and Fuchsia; `requestFocusOnTap: true` or `false` decides it for all,
+  and `selectOnly: true` makes it a button that can have the focus. With `closeBehavior`
+  `DropdownMenu.All`, the default, or `Self` a press on an entry closes the menu, with `None` it stays.
+
+  It is as wide as the widest of the entries it is made with needs it, or as wide as it is made: give
+  it a width where its entries come later. The menu is as wide as the field at least, moved by
+  `alignmentOffset` and at most `menuHeight` high. `border`, `filled`, `leadingIcon`, `hintText`,
+  `helperText` and `errorText` are those of its `TextField`, which is `fieldItem`;
+  `trailingIcon`, `selectedTrailingIcon` and `showTrailingIcon` are for the button at its end.
 - **SearchAnchor:** a search bar with the search view it opens, or another item with one. With
   no item in it, it is a `SearchBar` with a search icon; a `SearchBar` of the app's put into it
   opens the view when it is tapped or typed into, and an `IconButton` in it calls `openView()`:
@@ -2160,6 +2191,8 @@ Column {
   which one is selected (the dial is not told, as in the original), the
   options of an `Autocomplete` buttons named by their text, of which the highlighted one is
   selected (that there are options, or none any more, is announced), the
+  field of a `DropdownMenu` that takes no typing a button named by its label and its text, with
+  "Expanded" or "Collapsed" as description on iOS, the
   parts of a `DataTable` a table with column headers, rows and cells, where a heading that sorts can
   be pressed and a row that reacts has a button named by its cells, the
   choice of the rows per page of a `PaginatedDataTable` a button with a menu, named by the number,

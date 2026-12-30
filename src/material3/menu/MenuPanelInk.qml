@@ -31,6 +31,9 @@ Item {
     // does not count: its menu opens inside it, where the source asks for the focus when the button
     // is up again (menu_anchor.dart:2354-2363)
     property real focusOpacity: 0.1
+    // The opacity of the hover. An entry that is highlighted like one with the focus, as in a
+    // DropdownMenu, has that of the focus in every state (dropdown_menu.dart:1053-1066)
+    property real hoverOpacity: 0.08
     // Whether a mouse is shown at all; not while the menu closes
     property bool watching: true
 
@@ -55,7 +58,7 @@ Item {
 
         anchors.fill: parent
         color: root.control.Theme.colorScheme.onSurface
-        hoverOpacity: 0.08
+        hoverOpacity: root.hoverOpacity
         focusOpacity: root.focusOpacity
         pressedOpacity: 0.1
         enabled: root.control.enabled

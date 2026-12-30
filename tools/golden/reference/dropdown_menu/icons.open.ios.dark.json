@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "scene": "dropdown_menu/icons",
+  "state": "open",
+  "platform": "ios",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    320,
+    256
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        16,
+        16,
+        211.904,
+        56
+      ]
+    },
+    "indicator": {
+      "kind": "surface",
+      "rect": [
+        16,
+        16,
+        211.904,
+        56
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        68,
+        36,
+        41.148,
+        16
+      ],
+      "baseline": 49.469
+    },
+    "prefix_icon": {
+      "kind": "icon",
+      "rect": [
+        28,
+        32,
+        24,
+        24
+      ]
+    },
+    "arrow": {
+      "kind": "icon",
+      "rect": [
+        187.904,
+        32,
+        24,
+        24
+      ]
+    },
+    "menu": {
+      "kind": "surface",
+      "rect": [
+        16,
+        72,
+        211.904,
+        160
+      ]
+    },
+    "item_0": {
+      "kind": "surface",
+      "rect": [
+        16,
+        80,
+        211.904,
+        48
+      ]
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        68,
+        94,
+        51.904,
+        20
+      ],
+      "baseline": 108.795
+    },
+    "item_1": {
+      "kind": "surface",
+      "rect": [
+        16,
+        128,
+        211.904,
+        48
+      ]
+    },
+    "label_1": {
+      "kind": "text",
+      "rect": [
+        68,
+        142,
+        59.928,
+        20
+      ],
+      "baseline": 156.795
+    },
+    "item_2": {
+      "kind": "surface",
+      "rect": [
+        16,
+        176,
+        211.904,
+        48
+      ]
+    },
+    "label_2": {
+      "kind": "text",
+      "rect": [
+        68,
+        190,
+        51.247,
+        20
+      ],
+      "baseline": 204.795
+    },
+    "icon_0": {
+      "kind": "icon",
+      "rect": [
+        28,
+        92,
+        24,
+        24
+      ]
+    },
+    "icon_2": {
+      "kind": "icon",
+      "rect": [
+        191.904,
+        188,
+        24,
+        24
+      ]
+    }
+  }
+}

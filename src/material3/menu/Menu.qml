@@ -245,10 +245,10 @@ import Material3
 //   closes one that is open (menu_anchor.dart:2243-2252, 2354-2362). An entry that comes to be
 //   under a resting mouse, as the menu opens or scrolls, is the current one, and its submenu opens:
 //   the source waits for the mouse to move (menu_anchor.dart:1357-1358, 2262-2265). The largest
-//   height is that of the safe area, less a keyboard and 16, and the menu scrolls; the source takes
-//   the 16 off the whole overlay (menu_anchor.dart:3486), and a menu too high for the safe area
-//   goes on below it. Not ported: animated (500 ms and 150 ms), hoverOpenDelay other than zero,
-//   crossAxisUnconstrained, layerLink, the style objects.
+//   height is that of the safe area above a keyboard, less twice reservedPadding, and the menu
+//   scrolls; the source takes that off the whole overlay (menu_anchor.dart:3486), and a menu too
+//   high for the safe area goes on below it. Not ported: animated (500 ms and 150 ms),
+//   hoverOpenDelay other than zero, crossAxisUnconstrained, layerLink, the style objects.
 //
 // For measuring and tests: background is the surface as it is at the moment (84 x 40
 // after 50 ms for three entries); the entries are itemAt(i), with their labelItem. With Material

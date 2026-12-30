@@ -5848,6 +5848,156 @@
       ]
     },
     {
+      "id": "dropdown_menu/select_only",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "focused"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "dropdown_menu/scrolled",
+      "size": [
+        320,
+        240
+      ],
+      "states": [
+        "open"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "dropdown_menu/wrapped",
+      "size": [
+        320,
+        240
+      ],
+      "states": [
+        "open"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "dropdown_menu/field",
+      "size": [
+        320,
+        112
+      ],
+      "states": [
+        "enabled",
+        "focused",
+        "disabled",
+        "error"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "dropdown_menu/open",
+      "size": [
+        320,
+        304
+      ],
+      "states": [
+        "open",
+        "item_hovered",
+        "marked_hovered"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "dropdown_menu/icons",
+      "size": [
+        320,
+        256
+      ],
+      "states": [
+        "enabled",
+        "open"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "dropdown_menu/rtl",
+      "size": [
+        320,
+        256
+      ],
+      "states": [
+        "open"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "dropdown_menu/filtered",
+      "size": [
+        320,
+        208
+      ],
+      "states": [
+        "open"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
       "id": "alert_dialog/actions",
       "size": [
         360,

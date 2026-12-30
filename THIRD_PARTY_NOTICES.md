@@ -249,6 +249,10 @@ carry a header saying so:
   `src/material3/autocomplete/AutocompleteOptions.qml`,
   `src/material3/autocomplete/AutocompleteOption.qml`
 - `src/material3/autocomplete/AutocompletePopup.qml` (from the framework)
+- `src/material3/dropdownmenu/DropdownMenu.qml`,
+  `src/material3/dropdownmenu/DropdownMenuEntry.qml`,
+  `src/material3/dropdownmenu/DropdownMenuItem.qml`,
+  `src/material3/dropdownmenu/DropdownMenuParts.qml`
 - `src/material3/textfield/MultilineTextField.qml` (with the framework),
   `src/material3/textfield/TextFieldContainer.qml`
 - `src/material3/textfield/TextSelectionHandles.qml`,

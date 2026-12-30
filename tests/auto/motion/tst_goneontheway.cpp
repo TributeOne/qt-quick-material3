@@ -277,6 +277,34 @@ void tst_GoneOnTheWay::goes_data()
           "optionsBuilder: text => text === \"\" ? [] : [\"One\", \"Two\"]\n"
           "Connections { target: scene; function onOnChanged() {\n"
           "auto.fieldItem.forceActiveFocus(); auto.fieldItem.text = \"o\" } } }" },
+        { "dropdown menu that opens",
+          "Item {\n"
+          "Connections { target: scene; function onOnChanged() {\n"
+          "colors.open() } }\n"
+          "DropdownMenu { id: colors; labelText: \"Number\"\n"
+          "DropdownMenuEntry { value: 1; label: \"One\" }\n"
+          "DropdownMenuEntry { value: 2; label: \"Two\"; leadingIcon: \"add\" } } }" },
+        { "dropdown menu that opens, Material 3",
+          "Item { Theme.styleVariant: Theme.Material3\n"
+          "Connections { target: scene; function onOnChanged() {\n"
+          "colors.open() } }\n"
+          "DropdownMenu { id: colors; labelText: \"Number\"\n"
+          "DropdownMenuEntry { value: 1; label: \"One\" }\n"
+          "DropdownMenuEntry { value: 2; label: \"Two\"; leadingIcon: \"add\" } } }" },
+        { "dropdown menu that filters",
+          "Item {\n"
+          "Connections { target: scene; function onOnChanged() {\n"
+          "colors.fieldItem.insert(0, \"t\") } }\n"
+          "DropdownMenu { id: colors; enableFilter: true; Component.onCompleted: open()\n"
+          "DropdownMenuEntry { value: 1; label: \"One\" }\n"
+          "DropdownMenuEntry { value: 2; label: \"Two\"; leadingIcon: \"add\" } } }" },
+        { "dropdown menu that filters, Material 3",
+          "Item { Theme.styleVariant: Theme.Material3\n"
+          "Connections { target: scene; function onOnChanged() {\n"
+          "colors.fieldItem.insert(0, \"t\") } }\n"
+          "DropdownMenu { id: colors; enableFilter: true; Component.onCompleted: open()\n"
+          "DropdownMenuEntry { value: 1; label: \"One\" }\n"
+          "DropdownMenuEntry { value: 2; label: \"Two\"; leadingIcon: \"add\" } } }" },
         { "calendar that turns",
           "CalendarDatePicker { id: dates; Layout.fillWidth: true\n"
           "firstDate: new Date(2016, 0, 1); lastDate: new Date(2017, 11, 31)\n"

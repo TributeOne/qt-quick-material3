@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "scene": "dropdown_menu/open",
+  "state": "item_hovered",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    320,
+    304
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        16,
+        16,
+        137.633,
+        56
+      ]
+    },
+    "indicator": {
+      "kind": "surface",
+      "rect": [
+        16,
+        16,
+        137.633,
+        56
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        32,
+        10.5,
+        30.861,
+        12
+      ],
+      "baseline": 20.602
+    },
+    "input": {
+      "kind": "text",
+      "rect": [
+        32,
+        32,
+        61.633,
+        24
+      ],
+      "baseline": 49.469
+    },
+    "arrow": {
+      "kind": "icon",
+      "rect": [
+        113.633,
+        32,
+        24,
+        24
+      ]
+    },
+    "menu": {
+      "kind": "surface",
+      "rect": [
+        16,
+        72,
+        137.633,
+        208
+      ]
+    },
+    "item_0": {
+      "kind": "surface",
+      "rect": [
+        16,
+        80,
+        137.633,
+        48
+      ]
+    },
+    "label_0": {
+      "kind": "text",
+      "rect": [
+        32,
+        94,
+        28.099,
+        20
+      ],
+      "baseline": 108.795
+    },
+    "item_1": {
+      "kind": "surface",
+      "rect": [
+        16,
+        128,
+        137.633,
+        48
+      ]
+    },
+    "label_1": {
+      "kind": "text",
+      "rect": [
+        32,
+        142,
+        28.017,
+        20
+      ],
+      "baseline": 156.795
+    },
+    "item_2": {
+      "kind": "surface",
+      "rect": [
+        16,
+        176,
+        137.633,
+        48
+      ]
+    },
+    "label_2": {
+      "kind": "text",
+      "rect": [
+        32,
+        190,
+        37.633,
+        20
+      ],
+      "baseline": 204.795
+    },
+    "item_3": {
+      "kind": "surface",
+      "rect": [
+        16,
+        224,
+        137.633,
+        48
+      ]
+    },
+    "label_3": {
+      "kind": "text",
+      "rect": [
+        32,
+        238,
+        28.933,
+        20
+      ],
+      "baseline": 252.795
+    }
+  }
+}

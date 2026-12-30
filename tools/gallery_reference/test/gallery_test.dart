@@ -538,6 +538,15 @@ void main() {
       expect(tester.getSize(find.byType(Card)).height, closed + 8 * 48);
     });
 
+    testWidgets('Dropdown Menu: a choice comes into the field', (tester) async {
+      await pumpPage(tester, 'Dropdown Menu');
+      await tester.tap(find.byType(EditableText).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pink').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Selected: pink'), findsOneWidget);
+    });
+
     testWidgets('Autocomplete: an option comes into the field', (tester) async {
       await pumpPage(tester, 'Autocomplete');
       final Finder fields = find.byType(EditableText);

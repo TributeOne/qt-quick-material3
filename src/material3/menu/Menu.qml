@@ -114,7 +114,8 @@ import Material3
 //   its first entry is level with it; the menu of a bar or an anchor at the lower start corner of
 //   its item. alignmentOffset moves both. A submenu without room goes to the other side of its
 //   entry. They go to the edges of the window's safe area and of the on-screen keyboard
-//   (MA: _MenuLayout), and are 16 lower than what these leave at most.
+//   (MA: _MenuLayout), and are at most as large as what these leave less reservedPadding, 8, on
+//   every side.
 // - They have no barrier: a press beside the menus of a bar or an anchor closes all of them and
 //   reaches what is there (MA: consumeOutsideTap). Below a popup menu that menu's barrier takes it.
 // - A submenu opens as soon as its entry is the current one, by a mouse or by the arrow keys (MA:
@@ -247,7 +248,7 @@ import Material3
 //   height is that of the safe area, less a keyboard and 16, and the menu scrolls; the source takes
 //   the 16 off the whole overlay (menu_anchor.dart:3486), and a menu too high for the safe area
 //   goes on below it. Not ported: animated (500 ms and 150 ms), hoverOpenDelay other than zero,
-//   crossAxisUnconstrained, reservedPadding, layerLink, the style objects.
+//   crossAxisUnconstrained, layerLink, the style objects.
 //
 // For measuring and tests: background is the surface as it is at the moment (84 x 40
 // after 50 ms for three entries); the entries are itemAt(i), with their labelItem. With Material
@@ -271,6 +272,11 @@ T.Menu {
     // mirrored layout (menu_anchor.dart: alignmentOffset of MenuAnchor and of SubmenuButton).
     // Nothing for a popup menu, which has x and y.
     property point alignmentOffset: Qt.point(0, 0)
+
+    // How much smaller than the window such a menu stays at each side, at most: it scrolls beyond
+    // that. It still goes to the edges (menu_anchor.dart:500-503, 762, 3483-3487: reservedPadding of
+    // MenuAnchor, here one number for all sides). Nothing for a popup menu, which has margins.
+    property real reservedPadding: 8
 
     // Whether the MenuGroups of the menu are set apart, with either level and in a menu that is
     // shown natively. While it is false their entries stand in the menu as if they had no group:
@@ -338,7 +344,7 @@ T.Menu {
         if (!overlay)
             return control.implicitHeight;
         // menu_anchor.dart: _MenuLayout.getConstraintsForChild() with reservedPadding
-        const reserved = control.panel ? 2 * 8 : 0;
+        const reserved = control.panel ? 2 * control.reservedPadding : 0;
         const room = overlay.height - Math.max(0, control.topMargin) - Math.max(0, control.bottomMargin) - reserved;
         return Math.min(control.implicitHeight, Math.max(0, room));
     }
@@ -608,11 +614,11 @@ T.Menu {
         control.surfaces.fading = Qt.binding(() => control.opacity < 1);
     }
 
-    // As wide as the widest entry, at most the window less 8 at each side (menu_anchor.dart:
-    // _MenuPanel, _MenuLayout)
+    // As wide as the widest entry, at most the window less reservedPadding at each side
+    // (menu_anchor.dart: _MenuPanel, _MenuLayout)
     function panelWidth(): real {
         const overlay = control.T.Overlay.overlay;
-        return overlay ? Math.min(entries.entryImplicitWidth, Math.max(0, overlay.width - 2 * 8)) : entries.entryImplicitWidth;
+        return overlay ? Math.min(entries.entryImplicitWidth, Math.max(0, overlay.width - 2 * control.reservedPadding)) : entries.entryImplicitWidth;
     }
 
     // The margin of an edge with an inset of the safe area; with margins below 0 the menu

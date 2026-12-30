@@ -920,13 +920,16 @@ Each is stated where the code is, with its sources; the file is named here.
   close when what the anchor is in scrolls or the window changes its size, but go with the anchor;
   not with one that is moved by its `transform`. With `consumeOutsideTap` a press on the anchor
   closes the menu and does not click; the original clicks. A menu is at most as high as the safe
-  area above a keyboard, less 16, and scrolls; the original takes the 16 off the whole window, and
-  a longer menu goes on below the safe area. They always close when an entry is chosen
-  (`closeOnActivate`). Nothing tells assistive technology that an entry's submenu is open: Qt
-  Quick has no such state for an item. Of an entry's shortcut the names of modifiers and keys are
+  area above a keyboard, less twice its `reservedPadding`, and scrolls; the original takes that off
+  the whole window, and a longer menu goes on below the safe area. `reservedPadding` is one number
+  for all sides, on the `Menu`. Nothing tells assistive technology that an entry's submenu is open:
+  Qt Quick has no such state for an item. Of an entry's shortcut the names of modifiers and keys are
   English. Not ported: `animated`, a `hoverOpenDelay` other than zero,
-  `tristate`, `isError`, `toggleable`, `submenuIcon`, `reservedPadding`, `crossAxisUnconstrained`,
+  `tristate`, `isError`, `toggleable`, `submenuIcon`, `crossAxisUnconstrained`,
   `layerLink`, the styles.
+  A `MenuAnchor` in an entry of a menu closes that menu when it opens its own, where the original
+  leaves it open: Qt's `Menu` closes every other one of the window when one opens that is no submenu
+  (Qt 6.11.3: `qquickmenu.cpp`, `setVisible()`).
 - **MenuBar:** on macOS Qt shows it in the bar of the system (`Qt::AA_DontUseNativeMenuBar`
   turns that off). Up closes the open menu, where the original goes to its last entry. While no
   menu is open and the keys are in the bar, Left and Right stop at a disabled item too. A mouse

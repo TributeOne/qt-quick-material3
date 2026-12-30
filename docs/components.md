@@ -1694,11 +1694,16 @@ Column {
   there is no `trailingText` ("⌘ S" on Apple platforms, "Ctrl+S" elsewhere). A `checkable` entry
   shows a check box (`CheckboxMenuButton`), one of several by a `ButtonGroup`, an `ActionGroup` or
   `autoExclusive` a radio button (`RadioMenuButton`). Such a menu opens at once, below the start
-  of its anchor, and `Menu.alignmentOffset` moves it. A press beside it closes it and reaches
+  of its anchor, and `Menu.alignmentOffset` moves it. It is at most as large as the window less
+  `Menu.reservedPadding`, 8 by default, on every side. A press beside it closes it and reaches
   what is there, unless `consumeOutsideTap` is true. It keeps free of the safe area and of the
   on-screen keyboard (`ViewInsets.bottom`), and goes with its anchor when that is scrolled.
   What has the focus in these menus and in a bar shows it until a finger or a stylus is used, and
   again after a key; on iOS and Android it starts hidden while no mouse is connected.
+
+  `closeOnActivate: false` on a `MenuItem` leaves the menus open when the entry is chosen, as for a
+  check box of which one sets several, in any menu that is not shown natively: the system closes
+  those, among them a `MenuBar` on macOS unless the app sets `Qt::AA_DontUseNativeMenuBar`.
 - **MenuBar:** the original's `MenuBar`: a surface with the corner radius 4 and the elevation 3 with
   an item for each `Menu` in it. A press opens a menu; while one is open, a mouse on another item
   and Left and Right open that one, around the ends. An item whose menu is empty or disabled is

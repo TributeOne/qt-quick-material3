@@ -165,6 +165,12 @@ bool MenuPanel::isAlive(const QObject *object)
     return !context->engine()->toScriptValue(const_cast<QObject *>(object)).isNull();
 }
 
+void MenuPanel::keepOpen(QObject *entry, QObject *menu)
+{
+    if (entry && menu)
+        QObject::disconnect(entry, SIGNAL(triggered()), menu, nullptr);
+}
+
 qreal MenuPanel::padding(qreal densityWidth, qreal fontSizeMultiplier)
 {
     // ButtonStyleButton.scaledPadding() with a second and a third value of 8

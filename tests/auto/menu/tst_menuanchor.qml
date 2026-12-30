@@ -1442,6 +1442,162 @@ TestCase {
         compare(list.height, 480 - 16 - 16);
     }
 
+    // menu_anchor.dart:500-503, 762, 3483-3487
+    function test_reservedPadding_data(): var {
+        return [
+            {
+                tag: "by default",
+                padding: undefined,
+                less: 16
+            },
+            {
+                tag: "none",
+                padding: 0,
+                less: 0
+            },
+            {
+                tag: "20",
+                padding: 20,
+                less: 40
+            }
+        ];
+    }
+
+    function test_reservedPadding(data: var) {
+        const scene = createScene({});
+        compare(scene.menu.reservedPadding, 8);
+        if (data.padding !== undefined)
+            scene.menu.reservedPadding = data.padding;
+        let text = "";
+        for (let i = 0; i < 40; ++i)
+            text += "A long line ";
+        for (let i = 0; i < 20; ++i)
+            scene.menu.addAction(createTemporaryQmlObject(`import QtQuick.Controls; Action { text: "${text}" }`, scene) as Action);
+        openSettled(scene);
+        const menu = box(scene.menu.background);
+        compare(menu.width, 640 - data.less);
+        compare(menu.height, 480 - data.less);
+        // it goes to the edges all the same
+        compare(menu.x + menu.width, 640);
+        compare(menu.y + menu.height, 480);
+    }
+
+    // menu_anchor.dart:1098-1104, 1376-1377
+    function test_closeOnActivate_data(): var {
+        const rows = [];
+        for (const stays of [false, true]) {
+            for (const where of ["the menu", "a submenu"]) {
+                for (const way of ["mouse", "finger", "key"])
+                    rows.push({
+                        tag: `${way}, ${where}, ${stays ? "stays" : "closes"}`,
+                        stays: stays,
+                        sub: where === "a submenu",
+                        way: way
+                    });
+            }
+        }
+        return rows;
+    }
+
+    function test_closeOnActivate(data: var) {
+        if (data.way === "key")
+            needKeys();
+        const scene = createScene({});
+        const menu = data.sub ? scene.sub : scene.menu;
+        const entry = data.sub ? scene.subFirst : scene.first;
+        compare(entry.closeOnActivate, true);
+        entry.closeOnActivate = !data.stays;
+        openSettled(scene);
+        if (data.sub) {
+            mouseClick(entryOf(scene.sub));
+            tryCompare(scene.sub, "opened", true);
+            waitForRendering(testCase);
+        }
+        for (let times = 1; times <= (data.stays ? 2 : 1); ++times) {
+            if (data.way === "mouse") {
+                mouseClick(entry);
+            } else if (data.way === "finger") {
+                tap(entry, 20, 20);
+            } else {
+                menu.currentIndex = 0;
+                keyClick(Qt.Key_Return);
+            }
+            skipIfActivationLost();
+            compare(scene.chosen, times);
+        }
+        if (!data.stays) {
+            tryCompare(scene.menu, "visible", false);
+            compare(menu.visible, false);
+            return;
+        }
+        wait(50);
+        compare(scene.menu.opened, true);
+        compare(menu.opened, true);
+        // and closes again once it is to
+        entry.closeOnActivate = true;
+        mouseClick(entry);
+        skipIfActivationLost();
+        compare(scene.chosen, 3);
+        tryCompare(scene.menu, "visible", false);
+    }
+
+    // An entry that an app adds, and one that goes from a menu into another
+    function test_closeOnActivateOfAnAddedEntry() {
+        const scene = createScene({});
+        const added = createTemporaryQmlObject("import Material3; MenuItem { text: 'Added'; closeOnActivate: false }", scene) as MenuItem;
+        scene.menu.addItem(added);
+        openSettled(scene);
+        mouseClick(added);
+        skipIfActivationLost();
+        compare(scene.menu.visible, true);
+        scene.anchor.close();
+        tryCompare(scene.menu, "visible", false);
+        scene.menu.takeItem(scene.menu.count - 1);
+        scene.plainMenu.addItem(added);
+        scene.plainMenu.popup(scene, 40, 40);
+        tryCompare(scene.plainMenu, "opened", true);
+        waitForRendering(testCase);
+        mouseClick(added);
+        skipIfActivationLost();
+        wait(50);
+        compare(scene.plainMenu.opened, true);
+        scene.plainMenu.dismiss();
+        tryCompare(scene.plainMenu, "visible", false);
+    }
+
+    // A binding that follows the menu changes while the menu takes the entry, before the template
+    // connects to it (Qt 6.11.3: qquickmenu.cpp, insertItem())
+    function test_closeOnActivateThatFollowsTheMenu() {
+        const scene = createScene({});
+        scene.menu.title = "Stays";
+        const added = createTemporaryQmlObject("import Material3; MenuItem { text: 'Added'; closeOnActivate: menu?.title !== 'Stays' }", scene) as MenuItem;
+        compare(added.closeOnActivate, true);
+        scene.menu.addItem(added);
+        compare(added.closeOnActivate, false);
+        openSettled(scene);
+        mouseClick(added);
+        skipIfActivationLost();
+        wait(50);
+        compare(scene.menu.opened, true);
+        scene.menu.title = "Closes";
+        compare(added.closeOnActivate, true);
+        mouseClick(added);
+        skipIfActivationLost();
+        tryCompare(scene.menu, "visible", false);
+    }
+
+    // The entry of a submenu opens it whatever it says
+    function test_closeOnActivateOfASubmenusEntry() {
+        const scene = createScene({});
+        entryOf(scene.sub).closeOnActivate = false;
+        openSettled(scene);
+        mouseClick(entryOf(scene.sub));
+        skipIfActivationLost();
+        tryCompare(scene.sub, "opened", true);
+        compare(scene.sub.currentIndex, 0);
+        compare(scene.menu.visible, true);
+    }
+
     // A finger and a wheel scroll it, a mouse with its button down does not (flutter 3.47.9:
     // widgets/scroll_configuration.dart:29-38, 120); a touchpad is in tst_menuscroll.cpp
     function test_whatScrollsALongSubmenu() {

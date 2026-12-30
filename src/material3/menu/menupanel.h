@@ -22,9 +22,9 @@
 namespace Material3 {
 
 // The singleton MenuPanel: what the source's menu anchor, submenus and menu bar have beyond its
-// popup menu, as functions of their arguments alone, with letGo() and isAlive(). It is the inside
-// of Menu, MenuItem, MenuBar and MenuBarItem and not an interface for apps; it may change with them
-// at any time.
+// popup menu, as functions of their arguments alone, with letGo(), isAlive() and keepOpen(). It
+// is the inside of Menu, MenuItem, MenuBar and MenuBarItem and not an interface for apps; it may
+// change with them at any time.
 //
 // Short reference: MA is menu_anchor.dart.
 class MenuPanel : public QObject
@@ -82,6 +82,10 @@ public:
     // waits for its deleteLater() (qqmlengine.cpp, markAsDeleted()). QML that Qt has compiled to
     // C++ does not see that by "=== null" and throws with the next read (CONTRIBUTING.md, QML).
     Q_INVOKABLE static bool isAlive(const QObject *object);
+
+    // The menu does not close any more when the entry is triggered (MenuItem.closeOnActivate): cuts
+    // the connection by which the template does it, every one from that signal to the menu
+    Q_INVOKABLE static void keepOpen(QObject *entry, QObject *menu);
 
     // The padding at the start and at the end of an entry, for the density's width
     // (VisualDensity.horizontal less than 0 takes from the 12, never below 8) and for the font

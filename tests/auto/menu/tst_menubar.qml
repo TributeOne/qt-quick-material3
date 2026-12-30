@@ -377,6 +377,48 @@ TestCase {
             skip("A real window that is not the active one of the desktop: no keys reach it");
     }
 
+    // An entry that leaves the menu of the bar open (menu_anchor.dart:1098-1104)
+    function test_closeOnActivate_data(): var {
+        return [
+            {
+                tag: "mouse"
+            },
+            {
+                tag: "finger"
+            },
+            {
+                tag: "key"
+            }
+        ];
+    }
+
+    function test_closeOnActivate(data: var) {
+        if (data.tag === "key")
+            needKeys();
+        const scene = createScene({});
+        const entry = scene.file.itemAt(0) as MenuItem;
+        entry.closeOnActivate = false;
+        const choose = item => {
+            if (data.tag === "mouse") {
+                mouseClick(item);
+            } else if (data.tag === "finger") {
+                touchEvent(item).press(0).commit();
+                touchEvent(item).release(0).commit();
+            } else {
+                scene.file.currentIndex = item === entry ? 0 : 1;
+                keyClick(Qt.Key_Return);
+            }
+        };
+        mouseClick(itemAt(scene, 0));
+        tryCompare(scene.file, "opened", true);
+        waitForRendering(testCase);
+        choose(entry);
+        wait(50);
+        compare(scene.file.opened, true);
+        choose(scene.file.itemAt(1));
+        tryCompare(scene.file, "visible", false);
+    }
+
     // The source's SubmenuButton without children is disabled (menu_anchor.dart:2130)
     function test_disabledItems() {
         const scene = createScene({});

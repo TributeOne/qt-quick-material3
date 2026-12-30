@@ -57,8 +57,9 @@ import Material3
 // an app that wants it to go closes it before. In the source an open menu stays open too, and shows
 // the new menuChildren (menu_anchor.dart:568-585).
 //
-// Not ported: animated, layerLink, childFocusNode, crossAxisUnconstrained, clipBehavior,
-// reservedPadding, useRootOverlay, semanticLabel, onAnimationStatusChanged and the style.
+// reservedPadding is that of the menu (Menu.qml). Not ported: animated, layerLink, childFocusNode,
+// crossAxisUnconstrained, clipBehavior, useRootOverlay, semanticLabel, onAnimationStatusChanged and
+// the style.
 //
 // For measuring and tests: the menu's background is the surface.
 Item {

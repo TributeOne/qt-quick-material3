@@ -71,6 +71,9 @@ import Material3
 // - In text the "&" of an accelerator is not shown: "&File" is "File". On platforms with
 //   accelerators the template takes the key (Qt 6.11.3: qquickmenu.cpp, keyPressEvent(); not on
 //   macOS); the line below the letter while Alt is held is not ported.
+// - With closeOnActivate: false the menus stay open when it is chosen (MA:1098-1104, 1376-1377), but
+//   not where they are shown natively: the system closes those (Qt 6.11.3:
+//   qquicknativemenuitem.cpp only passes the choice on).
 //
 // An entry that opens a submenu, which the menu makes for a Menu within it, has an arrow at its end
 // in every menu, 24 (MA: _kDefaultSubmenuIconSize) or 20 with Material 3 Expressive, where
@@ -107,9 +110,10 @@ import Material3
 //   the entry's own icon, and "check" for one without an icon (Compose's app gives both; the
 //   check is that of its sample). Of a ButtonGroup of Qt Quick Controls one entry is checked at
 //   a time.
-// - The menu closes when any entry is chosen, a checkable one too: the template's doing. In
-//   Compose the app closes its menu. So what moves when an entry is checked is seen for as long
-//   as the menu fades, or in full where an app writes checked while the menu is open.
+// - The menu closes when any entry is chosen, a checkable one too, unless its closeOnActivate is
+//   false. In Compose the app closes its menu. So what moves when an entry is checked is seen for
+//   as long as the menu fades, or in full where the menu stays or an app writes checked while it is
+//   open.
 // - A text too long for 280 breaks into lines, and what is at the end keeps its room; in Compose
 //   the text takes it.
 //
@@ -123,8 +127,8 @@ import Material3
 //   (popup_menu.dart:466). indicator and arrow of the template are left unset.
 // - Triggering: the template emits triggered() and closes the menu; the source pops the
 //   route first and calls onTap then (popup_menu.dart:409-414).
-// - Not ported of the buttons of a menu anchor: tristate, isError, toggleable, closeOnActivate (the
-//   menus always close), submenuIcon, semanticsLabel, the style objects.
+// - Not ported of the buttons of a menu anchor: tristate, isError, toggleable, submenuIcon,
+//   semanticsLabel, the style objects.
 //
 // What is seen of an entry, its text and its state layers, is made when its menu opens for the
 // first time: most menus of a page are never opened. The entry itself is there from the start,
@@ -144,6 +148,13 @@ T.MenuItem {
     property string supportingText
     property string trailingText
     property string trailingIcon
+
+    // Whether the menus close when the entry is chosen, in every menu that is not shown natively
+    // (menu_anchor.dart:1098-1104; the source's popup menu always closes). An entry with a submenu
+    // opens that either way.
+    property bool closeOnActivate: true
+    // Whether the template no longer closes the menu (see takeCloseOnActivate()). Not for apps.
+    property bool closesItself: false
 
     property Item labelItem: null
     // The container within the background, null with Theme.Material3, where background is it
@@ -197,6 +208,18 @@ T.MenuItem {
             return;
         sub.beside = false;
         sub.endClosing(control);
+    }
+
+    // The template closes the menus by itself when an entry is triggered, by a connection it makes
+    // when it takes the entry, after it has told of the menu (Qt 6.11.3: qquickmenu.cpp, insertItem(),
+    // onItemTriggered()). An entry that is to leave them open cuts that, and closes them itself
+    // should closeOnActivate become true again. That a menu asks for the entry's submenu goes the
+    // same way, so an entry with one keeps the connection.
+    function takeCloseOnActivate(): void {
+        if (control.closeOnActivate || control.menu === null || control.subMenu !== null)
+            return;
+        MenuPanel.keepOpen(control, control.menu);
+        control.closesItself = true;
     }
 
     // The place among the entries of its group, a MenuEntryTracker.Place that the menu writes
@@ -380,6 +403,8 @@ T.MenuItem {
     onTriggered: {
         if (control.subMenu !== null)
             control.enterSubMenu();
+        else if (control.closesItself && control.closeOnActivate)
+            control.menu?.dismiss();
     }
     // Qt writes enabled from the submenu's enabled alone, before this is told and at every change of
     // that (Qt 6.11.3: qquickmenuitem.cpp, setSubMenu(), updateEnabled()). It does so after the
@@ -392,9 +417,19 @@ T.MenuItem {
         control.enableBySubMenu();
         control.subMenu?.enabledChanged.connect(control, control.enableBySubMenu);
     }
+    onCloseOnActivateChanged: {
+        control.takeCloseOnActivate();
+        // a binding on the menu changes before the connection is there, as below
+        if (!control.closeOnActivate)
+            Qt.callLater(control.takeCloseOnActivate);
+    }
     onMenuChanged: {
+        control.closesItself = false;
         if (control.menu !== null)
             control.makeLookIfSeen();
+        // the connection comes after this
+        if (!control.closeOnActivate)
+            Qt.callLater(control.takeCloseOnActivate);
     }
     onParentChanged: {
         if (control.completed)

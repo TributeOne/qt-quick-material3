@@ -198,7 +198,13 @@ T.MenuBar {
 
     background: Item {
         ElevationShadow {
-            anchors.fill: parent
+            // A native bar has the height 0 and shows none of this. Qt gives it its height back
+            // while an item around it goes, when the shadow's bindings find nothing any more (Qt
+            // 6.11.3: qquickmenubar.cpp, removeNativeMenuBar()). So the shadow is not resized then:
+            // this binding does not run (qqmlbinding.cpp, update()), one of anchors.fill would.
+            readonly property Item room: parent.height > 0 ? parent : null
+
+            anchors.fill: room
             radius: 4 // MD:18-20
             elevation: 3 // MD:13
             color: control.Theme.colorScheme.shadow // MD:33

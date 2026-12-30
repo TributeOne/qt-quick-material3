@@ -130,6 +130,10 @@ void tst_GoneOnTheWay::goes_data()
           "Menu { id: menu; visible: true\n"
           "MenuItem { text: \"One\" }\n"
           "Menu { title: \"Sub\"; MenuItem { text: \"Two\" } } } }" },
+        { "popup menu button whose menu opens",
+          "Item {\n"
+          "Connections { target: scene; function onOnChanged() { button.showButtonMenu() } }\n"
+          "PopupMenuButton { id: button; MenuItem { text: \"One\" } MenuItem { text: \"Two\" } } }" },
         { "menu bar whose menu opens",
           "Item {\n"
           "Connections { target: scene; function onOnChanged() { bar.itemAt(0).triggered() } }\n"

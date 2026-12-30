@@ -82,10 +82,24 @@ struct NativeMenu : QPlatformMenu
     int shown = 0;
 };
 
+struct NativeBar : QPlatformMenuBar
+{
+    NativeBar() { ++count; }
+    ~NativeBar() override { --count; }
+    void insertMenu(QPlatformMenu *, QPlatformMenu *) override { }
+    void removeMenu(QPlatformMenu *) override { }
+    void syncMenu(QPlatformMenu *) override { }
+    void handleReparent(QWindow *) override { }
+    QPlatformMenu *menuForTag(quintptr) const override { return nullptr; }
+
+    static inline int count = 0;
+};
+
 struct NativeTheme : QPlatformTheme
 {
     explicit NativeTheme(QPlatformTheme *platform) : platform(platform) { }
     QPlatformMenu *createPlatformMenu() const override { return new NativeMenu; }
+    QPlatformMenuBar *createPlatformMenuBar() const override { return new NativeBar; }
     QPlatformMenuItem *createPlatformMenuItem() const override { return new NativeItem; }
     const QPalette *palette(Palette type) const override
     {
@@ -117,6 +131,8 @@ private slots:
     void groupsThatEmptyAndGo();
     void nativeForOneOpening();
     void withoutGroups();
+    void barGoesWithAnItem_data();
+    void barGoesWithAnItem();
 
 private:
     std::unique_ptr<NativeTheme> m_theme;
@@ -296,6 +312,44 @@ void tst_MenuNative::withoutGroups()
     QCOMPARE(menu.own(), menu.texts());
     menu.call("none");
     QCOMPARE(menu.texts(), QStringLiteral("x a b c - y"));
+}
+
+void tst_MenuNative::barGoesWithAnItem_data()
+{
+    QTest::addColumn<bool>("destroyed");
+    QTest::newRow("delete") << false;
+    QTest::newRow("destroy") << true;
+}
+
+// An item that goes takes the bar in it out of the window first, and Qt gives a bar that was a
+// native one its height back then (6.11.3: qquickmenubar.cpp, removeNativeMenuBar()). Its surface
+// and the shadow follow, whose objects are gone for QML already. init() has the messages fail.
+void tst_MenuNative::barGoesWithAnItem()
+{
+#ifndef Q_OS_MACOS
+    QSKIP("Qt has a native menu bar on macOS alone");
+#endif
+    QFETCH_GLOBAL(QByteArray, level);
+    QFETCH(bool, destroyed);
+    SteppedScene scene("import QtQuick.Controls\n"
+                       "Item { id: root; width: 300; height: 400\n" + level
+                       + "function drop() { holder.destroy() }\n"
+                         "Item { id: holder; objectName: \"holder\"; width: 300; height: 100\n"
+                         "MenuBar { objectName: \"bar\"\n"
+                         "Menu { title: \"File\"; MenuItem { text: \"New\" } }\n"
+                         "Menu { title: \"View\"; MenuItem { text: \"Zoom\" } } } } }");
+    QVERIFY(scene.isValid());
+    scene.step(0);
+    QCOMPARE(NativeBar::count, 1);
+    QCOMPARE(scene.find(QStringLiteral("bar"))->height(), 0.0);
+    if (destroyed) {
+        QVERIFY(QMetaObject::invokeMethod(scene.root(), "drop"));
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    } else {
+        delete scene.find(QStringLiteral("holder"));
+    }
+    QCOMPARE(NativeBar::count, 0);
+    scene.step(0);
 }
 
 int main(int argc, char *argv[])

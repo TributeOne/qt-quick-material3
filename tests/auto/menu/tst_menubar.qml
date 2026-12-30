@@ -914,8 +914,7 @@ TestCase {
         const start = row.contentX;
         const y = 20 + scene.bar.height / 2;
         const closed = () => compare(scene.file.visible || scene.view.visible, false);
-        // on the first item, all of which is in view: the press opens its menu, and an item that is not
-        // in view would be brought there
+        // on the first item: the press opens its menu
         mousePress(testCase, 80, y);
         for (let x = 75; x >= 25; x -= 5)
             mouseMove(testCase, x, y, 8);
@@ -942,23 +941,99 @@ TestCase {
         closed();
     }
 
-    function test_scrollsWithoutRoom() {
+    // The bar with room for the first item and a part of the second, whose right edge is at right()
+    function narrow(): var {
         const scene = createScene({});
         scene.bar.width = 120;
         waitForRendering(testCase);
         const row = scene.bar.contentItem as ListView;
         compare(row.interactive, true);
         verify(row.contentWidth > row.width);
-        // the current item is brought into view
         const second = itemAt(scene, 1);
         const right = () => box(second).x + second.width;
         const end = box(scene.bar).x + scene.bar.width - 4;
         verify(right() > end + 10);
-        mouseClick(itemAt(scene, 0));
-        tryCompare(scene.file, "opened", true);
-        mouseMove(second, 10, 10);
-        mouseMove(second, 12, 10);
-        tryCompare(scene.view, "visible", true);
-        fuzzyCompare(right(), end, 0.01);
+        return {
+            scene: scene,
+            row: row,
+            start: row.contentX,
+            second: second,
+            right: right,
+            end: end
+        };
+    }
+
+    // A mouse that comes to an item that is cut, a press and a tap open its menu and leave the row
+    // where it is. In the source they ask for the focus of the button and no more
+    // (menu_anchor.dart:2266-2286; 2242-2251, 2352-2368), which scrolls nothing by itself (flutter
+    // 3.41.7: widgets/focus_manager.dart:1153-1191).
+    function test_scrollsWithoutRoom_data(): var {
+        return [
+            {
+                tag: "a mouse that comes"
+            },
+            {
+                tag: "a press"
+            },
+            {
+                tag: "a tap"
+            }
+        ];
+    }
+
+    function test_scrollsWithoutRoom(data: var) {
+        const at = narrow();
+        if (data.tag === "a press") {
+            mouseClick(at.second, 12, 10);
+        } else if (data.tag === "a tap") {
+            const touch = touchEvent(testCase);
+            touch.press(0, at.second, 12, 10).commit();
+            touch.release(0, at.second, 12, 10).commit();
+        } else {
+            mouseClick(itemAt(at.scene, 0));
+            tryCompare(at.scene.file, "opened", true);
+            mouseMove(at.second, 10, 10);
+            mouseMove(at.second, 12, 10);
+        }
+        tryCompare(at.scene.view, "opened", true);
+        waitForRendering(testCase, 100);
+        compare(at.row.contentX, at.start);
+    }
+
+    // A step by a key brings its item into view (menu_anchor.dart:2467-2485; flutter 3.41.7:
+    // widgets/focus_traversal.dart:205-220), also the one a mouse lies on
+    function test_keysScrollWithoutRoom_data(): var {
+        return [
+            {
+                tag: "with an open menu",
+                open: true
+            },
+            {
+                tag: "with the menus closed",
+                open: false
+            }
+        ];
+    }
+
+    function test_keysScrollWithoutRoom(data: var) {
+        const at = narrow();
+        needKeys();
+        const first = itemAt(at.scene, 0);
+        mouseClick(first);
+        tryCompare(at.scene.file, "opened", true);
+        mouseMove(at.second, 10, 10);
+        mouseMove(at.second, 12, 10);
+        tryCompare(at.scene.view, "opened", true);
+        if (!data.open) {
+            mouseClick(at.second, 12, 10);
+            tryCompare(at.scene.view, "visible", false);
+        }
+        keyClick(Qt.Key_Left);
+        tryCompare(first, "highlighted", true);
+        at.row.contentX = at.start;
+        keyClick(Qt.Key_Right);
+        tryCompare(at.second, "highlighted", true);
+        tryCompare(at.scene.view, "visible", data.open);
+        fuzzyCompare(at.right(), at.end, 0.01);
     }
 }

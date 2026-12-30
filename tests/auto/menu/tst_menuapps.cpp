@@ -169,7 +169,7 @@ static const QByteArray two = "MenuItem { text: \"One\" } MenuItem { text: \"Two
 
 void tst_MenuApps::init()
 {
-    // a menu that opens below the pointer is hovered, which brings the hovered entry into view
+    // the entry of a menu that opens below the pointer becomes the current one and shows a hover
     QCursor::setPos(790, 790);
     QTest::failOnWarning(QRegularExpression(QStringLiteral("TypeError|ReferenceError|Binding loop")));
 }

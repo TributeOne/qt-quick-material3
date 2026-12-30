@@ -119,12 +119,6 @@ T.MenuBarItem {
             control.readyMenu();
     }
 
-    // In a bar that scrolls
-    onHighlightedChanged: {
-        if (control.highlighted)
-            control.ListView.view?.positionViewAtIndex(control.ObjectModel.index, ListView.Contain);
-    }
-
     contentItem: Item {
         implicitWidth: label.implicitWidth + control.iconRoom
         implicitHeight: MenuParts.larger(label.implicitHeight, leading.active ? 24 : 0)

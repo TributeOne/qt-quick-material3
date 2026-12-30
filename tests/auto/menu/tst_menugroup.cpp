@@ -3,6 +3,7 @@
 
 #include "menu/menugroup.h"
 
+#include <QtGui/QCursor>
 #include <QtGui/QGuiApplication>
 #include <QtTest/QSignalSpy>
 #include <QtCore/QRegularExpression>
@@ -406,6 +407,8 @@ void tst_MenuGroup::triggeredClosesTheMenu()
 // while it is open, where the current entry stays the current one
 void tst_MenuGroup::notSetApart()
 {
+    // the entry that comes to lie below the pointer would become the current one
+    QCursor::setPos(790, 790);
     SteppedScene loose(sceneOf("MenuItem { text: \"a\" } MenuItem { text: \"b\" } MenuItem { text: \"c\" }"));
     const Menu plain(loose);
     plain.call("open");

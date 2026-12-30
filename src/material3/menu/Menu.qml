@@ -311,6 +311,9 @@ T.Menu {
     readonly property bool expressive: control.Theme.styleVariant === Theme.Material3Expressive
     property MenuSurfaces surfaces: null
     property Scale scaling: null
+    // The entry a mouse has come to, until another becomes the current one: it is not brought into
+    // view (onCurrentIndexChanged). An entry writes it (MenuItem.qml).
+    property T.MenuItem pointedEntry: null
     // Whether the menu is complete and has told its entries of the level
     property bool completed: false
 
@@ -833,8 +836,17 @@ T.Menu {
     }
 
     // The current entry of a menu that scrolls is brought into view here; see
-    // MenuEntries.qml for why the list does not follow currentIndex by a binding.
+    // MenuEntries.qml for why the list does not follow currentIndex by a binding. Not the one a
+    // mouse has just come to: a hover asks for the focus of the entry and no more
+    // (menu_anchor.dart:1359-1372, 2266-2286), and only a step of the focus by a key brings it into
+    // view (flutter 3.41.7: widgets/focus_traversal.dart:205-220).
     onCurrentIndexChanged: {
+        // told twice, the second time out of the entry's focus (Qt 6.11.3:
+        // qquickmenu.cpp:1243-1271)
+        const entry = control.itemAt(control.currentIndex);
+        if (entry !== null && entry === control.pointedEntry)
+            return;
+        control.pointedEntry = null;
         if (control.currentIndex >= 0)
             entries.showEntry(control.currentIndex);
     }

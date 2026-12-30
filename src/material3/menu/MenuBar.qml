@@ -108,6 +108,14 @@ T.MenuBar {
         return found;
     }
 
+    // In a bar that scrolls: only a step by the keys brings its item into view. A mouse that comes
+    // to an item, a press and a tap ask for the focus and no more (MA: 2266-2286, 2242-2251,
+    // 2352-2368), the step goes through the traversal (MA: 2467-2485; flutter 3.41.7:
+    // widgets/focus_traversal.dart:205-220).
+    function showItem(index: int): void {
+        row.positionViewAtIndex(index, ListView.Contain);
+    }
+
     // Before the template's keys, which stop at disabled items and open their menus, and open no
     // menu that still fades (Qt 6.11.3: qquickmenubar.cpp, activateNextItem(), openCurrentMenu())
     function beforeKey(event: var): void {
@@ -115,9 +123,9 @@ T.MenuBar {
         if (event.accepted)
             return;
         const from = control.currentPlace();
-        if (from < 0)
-            return;
         if (event.key === Qt.Key_Down) {
+            if (from < 0)
+                return;
             const item = control.itemAt(from) as MenuBarItem;
             if (item?.enabled)
                 item.readyMenu();
@@ -125,10 +133,16 @@ T.MenuBar {
                 event.accepted = true;
             return;
         }
-        if ((event.key !== Qt.Key_Left && event.key !== Qt.Key_Right) || !control.isOpen())
+        if (event.key !== Qt.Key_Left && event.key !== Qt.Key_Right)
             return;
-        const step = control.mirrored === (event.key === Qt.Key_Left) ? 1 : control.count - 1;
-        const next = (from + step) % control.count;
+        // the template goes to the first or the last item from none
+        const forward = control.mirrored === (event.key === Qt.Key_Left);
+        const step = forward ? 1 : control.count - 1;
+        const next = from < 0 ? (forward ? 0 : control.count - 1) : (from + step) % control.count;
+        if (from < 0 || !control.isOpen()) {
+            control.showItem(next);
+            return;
+        }
         let to = next;
         while (to !== from && !control.itemAt(to).enabled)
             to = (to + step) % control.count;
@@ -137,6 +151,7 @@ T.MenuBar {
         event.accepted = to !== next || to === from;
         if (to === from || item === null)
             return;
+        control.showItem(to);
         if (to === next)
             item.readyMenu();
         else
@@ -154,6 +169,13 @@ T.MenuBar {
     delegate: MenuBarItem {}
 
     Keys.onPressed: event => control.beforeKey(event)
+    // Alt takes the keys to the bar and its first item (Qt 6.11.3: qquickmenubar.cpp,
+    // eventFilter()). Not another item: the bar has the keys for a moment too when a press closes
+    // a menu.
+    onActiveFocusChanged: {
+        if (control.activeFocus && control.currentPlace() === 0)
+            control.showItem(0);
+    }
 
     contentItem: ListView {
         id: row

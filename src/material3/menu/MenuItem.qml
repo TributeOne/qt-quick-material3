@@ -359,6 +359,10 @@ T.MenuItem {
             Qt.callLater(control.followMenu);
     }
     onHoveredChanged: {
+        // before the template makes it the current entry (Qt 6.11.3: qobject.cpp, doActivate())
+        const menu = control.menu as Menu;
+        if (control.hovered && menu !== null)
+            menu.pointedEntry = control;
         const sub = control.subMenu;
         if (!control.hovered || sub === null)
             return;

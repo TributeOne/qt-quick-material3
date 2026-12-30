@@ -35,11 +35,11 @@ private val container = Color(0xFFFF80FF)
 
 // A row of two segments, 200 wide, in the middle of the box, whose first segment is
 // selected or not with the trigger: its check comes or goes, and its label moves aside or
-// back. The check is a square of the icon's size and the label a block of 36 by 20, since
-// neither a check mark nor a text is a block of one color; the second segment has no
-// label. The row has a width of its own, so that a check changes the width of no segment:
-// the port's button without one grows at once when a check comes, which is no motion to
-// compare.
+// back. The check is a square of the icon's size and the label a block of 34.5 by 20, the
+// size of the port's label in Roboto, since neither a check mark nor a text is a block of one
+// color; the second segment has no label. The row has a width of its own, so that a check
+// changes the width of no segment: the port's button without one grows at once when a check
+// comes, which is no motion to compare.
 //
 // Not compared by these scenes: the opacity of the check and the colors of the segment.
 // What is followed is where the boxes of the check and of the label are and how large.
@@ -81,7 +81,7 @@ private fun segmentedButtonScene(name: String, selectedAtFirst: Boolean) =
                         },
                     )
                 },
-                label = { Box(Modifier.size(36.dp, 20.dp).background(label.color)) },
+                label = { Box(Modifier.size(34.5.dp, 20.dp).background(label.color)) },
             )
             SegmentedButton(
                 selected = false,

@@ -244,18 +244,23 @@ private:
     };
     NearRows rows() const;
     // A row in sight that is not the one that moves, with the index and the place in the view it is
-    // to have afterwards; without a row where there is none
+    // to have afterwards; one that is only near where none is in sight, and without a row where
+    // there is neither
     struct KeptRow
     {
         QPointer<QQuickItem> row;
         int index = -1;
         double place = 0.0;
+        bool isInSight = false;
     };
     KeptRow keptRow(int index, int insertIndex) const;
+    // The header or the footer in sight, with the place it has, and no index
+    KeptRow keptEnd() const;
     // The row at the place, in the coordinates of the area, or null where something covers it
     QQuickItem *pressedRow(const QPointF &place) const;
     // How far the list can be scrolled
     std::pair<double, double> bounds() const;
+    bool isAtTheBeginning() const;
     double along(const QPointF &point) const { return m_horizontal ? point.x() : point.y(); }
     QPointF onAxis(double value) const
     {
@@ -346,7 +351,8 @@ private:
     // The row's place in the view when it was picked up, and where it is held
     QPointF m_start;
     QPointF m_place;
-    // Where it goes when it is let go, in the content's coordinates
+    // Where it goes when it is let go, in the content's coordinates, or in those of the view where
+    // the gap is gone (m_isGapGone)
     double m_dropStart = 0.0;
     AnimationController m_proxyWay { proxyDuration };
     ReorderProxyMotion m_motion;

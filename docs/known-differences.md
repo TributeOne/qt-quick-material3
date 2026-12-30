@@ -379,31 +379,33 @@ Each is stated where the code is, with its sources; the file is named here.
   than itself; it does scroll at its edges with `interactive: false`, where the original asks its
   scroll physics. The list is scrolled once right after the handler of `reorderItem`, so that the
   rows in sight stay where the drop left them: a `ListView` would else let them jump when a row is
-  moved over the edge of the view, and go to its beginning when an array is replaced or a model
-  reset. Not for an app that moves its rows later than in the handler or takes the row out and puts
-  it in again, nor where the list has a transition for `move`. With one for `moveDisplaced` or
-  `displaced` the rows in sight can still go by one row, or by two, where the `ListView` lets go of
-  the dropped row: one that goes behind the last row it keeps, or before the first one in sight where
-  the list does not have its rows from the beginning. An app that scrolls in the handler
-  keeps that place, with one exception: where it replaces the array or resets the model and scrolls
-  to the beginning in the same handler, the list goes back to where it was, since a `ListView` is
-  at its beginning by itself then and the two cannot be told apart. The original keeps what the app
-  sets; here the app scrolls to the beginning later (`Qt.callLater()`). A drag also ends, with the
-  row back in its place, when the model is replaced, also by one with as many rows (the original
-  looks at the number only), when the number of rows or the index of the dragged one changes, when
-  the list is hidden or disabled or its window is hidden, or when an app scrolls the list by more
-  than a page at once, since a `ListView` makes all its rows anew then. It ends as well when the
-  list is scrolled back over its header until the rows are further away than its `cacheBuffer` and
-  one row, by the edge too: a `ListView` lets go of all of them there, and the original keeps the
-  drag. The dragged row has a new size when that changes meanwhile; the original keeps the one from
-  the start. The transitions `move` and `moveDisplaced` of an app run after the drop. A finger drags
-  a handle after 18 pixels also where nothing else waits for it, as in a horizontal list with room
-  for all its rows, where the original begins at the press; in a `ReorderableDragStartListener` with
-  an item in it that takes presses it is the drag distance of the platform (`QStyleHints`) instead
-  of 18. Where a first finger has moved about 12 pixels when a second one lands, and both then rest,
-  a `PinchHandler` around the list has the pointers and no row is lifted, while in the original one
-  is (`scale.dart:677-682, 743-750`; read there, not measured). A `TapHandler` of the list itself,
-  not in a row, still taps when a long press has lifted a row and is let go where it was before the
+  moved over the edge of the view, and go to its beginning when an array is replaced, a model is
+  reset or one tells `layoutChanged()` without a hint. Not for an app that moves its rows later than
+  in the handler or takes the row out and puts it in again, nor where the list has a transition for
+  `move`. With one for `moveDisplaced` or `displaced` the rows in sight can still go by one row, or
+  by two, where the `ListView` lets go of the dropped row: one that goes behind the last row it
+  keeps, or before the first one in sight where the list does not have its rows from the beginning.
+  With sections, whose headings the list makes anew with the move, they can be the height of a
+  heading, or of two, from where the drop left them. An app that scrolls in the handler keeps that
+  place, with one exception: where it makes all rows anew in one of these ways and scrolls to the
+  beginning in the same handler, the list goes back to where it was, since a `ListView` is at its
+  beginning by itself then and the two cannot be told apart. The original keeps what the app sets;
+  here the app scrolls to the beginning later (`Qt.callLater()`). A drag also ends, with the row
+  back in its place, when the model is replaced, also by one with as many rows (the original looks
+  at the number only), when the number of rows or the index of the dragged one changes, when the
+  list is hidden or disabled or its window is hidden, or when an app scrolls the list by more than a
+  page at once, since a `ListView` makes all its rows anew then. It ends as well when the list is
+  scrolled back over its header until the rows are further away than its `cacheBuffer` and one row,
+  by the edge too: a `ListView` lets go of all of them there, and the original keeps the drag. The
+  dragged row has a new size when that changes meanwhile; the original keeps the one from the start.
+  The transitions `move` and `moveDisplaced` of an app run after the drop. A finger drags a handle
+  after 18 pixels also where nothing else waits for it, as in a horizontal list with room for all
+  its rows, where the original begins at the press; in a `ReorderableDragStartListener` with an item
+  in it that takes presses it is the drag distance of the platform (`QStyleHints`) instead of 18.
+  Where a first finger has moved about 12 pixels when a second one lands, and both then rest, a
+  `PinchHandler` around the list has the pointers and no row is lifted, while in the original one is
+  (`scale.dart:677-682, 743-750`; read there, not measured). A `TapHandler` of the list itself, not
+  in a row, still taps when a long press has lifted a row and is let go where it was before the
   handler's own time for a long press is over (`QStyleHints.mousePressAndHoldInterval`, or its
   `longPressThreshold`), where that is longer than 500 ms; in the original it has lost to the drag.
   A `TapHandler` in a row whose press ends with the drag sends `canceled` twice, as Qt does with

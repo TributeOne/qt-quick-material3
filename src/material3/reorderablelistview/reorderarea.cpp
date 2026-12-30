@@ -75,6 +75,13 @@ QWindow *shownWindow(QQuickWindow *window)
     return shownIn ? shownIn : window;
 }
 
+// Whether the list has the transition and runs it (6.11.3: qquickitemviewtransition.cpp:135-163)
+bool runsTransition(const QQuickItem *list, const char *name)
+{
+    const QObject *transition = list->property(name).value<QObject *>();
+    return transition && transition->property("enabled").toBool();
+}
+
 // The classes of the pointer handlers are private; no other type has this property
 bool isPointerHandler(const QObject *object)
 {
@@ -253,6 +260,14 @@ std::pair<double, double> ReorderArea::bounds() const
              origin + number(m_horizontal ? "contentWidth" : "contentHeight")
                      + number(m_horizontal ? "rightMargin" : "bottomMargin")
                      - (m_horizontal ? width() : height()) };
+}
+
+// Where a ListView goes by itself when all its rows are made anew
+bool ReorderArea::isAtTheBeginning() const
+{
+    const auto [minimum, maximum] = bounds();
+    return maximum > minimum
+            && std::abs(position() - (m_reversed ? maximum : minimum)) <= 0.01;
 }
 
 ReorderArea *ReorderArea::around(const QQuickItem *item, QQuickItem **row)
@@ -1144,8 +1159,9 @@ void ReorderArea::place()
     if (!m_held) {
         // from where it was let go to its new place (RL:1662-1670)
         const double left = easeOut.transform(m_proxyWay.value);
-        const QPointF drop = m_horizontal ? QPointF(m_dropStart - position(), m_start.y())
-                                          : QPointF(m_start.x(), m_dropStart - position());
+        const double start = m_isGapGone ? m_dropStart : m_dropStart - position();
+        const QPointF drop =
+                m_horizontal ? QPointF(start, m_start.y()) : QPointF(m_start.x(), start);
         place = drop + (m_place - drop) * left;
     }
     // Each of these can run a handler of the app's decorator, which may cancel the drag or hide the
@@ -1252,8 +1268,8 @@ void ReorderArea::release()
         // The gap is on the side of the old place on which the index is, wherever the view is: the
         // list has all rows between the dragged one and the view, so the gap is not among those
         const bool isBehind = (m_insertIndex > m_index) != m_reversed;
-        m_dropStart = position()
-                + (isBehind ? (m_horizontal ? width() : height()) : -extentOf(m_row));
+        // of the view: the list may be scrolled until the row is there
+        m_dropStart = isBehind ? (m_horizontal ? width() : height()) : -extentOf(m_row);
     }
     m_held = false;
     m_scrolling = false;
@@ -1323,7 +1339,11 @@ void ReorderArea::complete()
     // Kept until it is known where the row is now
     if (attached)
         attached->setProperty("delayRemove", true);
-    const KeptRow kept = keptRow(index, insertIndex);
+    KeptRow kept = keptRow(index, insertIndex);
+    if (!kept.isInSight) {
+        if (const KeptRow end = keptEnd(); end.row)
+            kept = end;
+    }
     m_isTakenOut = false;
     if (attached)
         connect(attached, SIGNAL(remove()), this, SLOT(rowTakenOut()));
@@ -1338,15 +1358,15 @@ void ReorderArea::complete()
     // A person who scrolls meanwhile has the list. Where the app has a transition for the row that
     // moves, that row is still where it comes from.
     if (self && isInUse(list()) && !m_reordering && !m_isScrolledByApp
-        && !list()->property("moving").toBool() && !list()->property("move").value<QObject *>()) {
-        const auto has = [this](const char *name) {
-            return list()->property(name).value<QObject *>() != nullptr;
-        };
+        && !list()->property("moving").toBool() && !runsTransition(list(), "move")) {
         const bool isMoved = !row || rowAt(index) != row;
+        // A footer stays the same item when all rows are made anew; requestMove() has asked it then
+        const bool isKept = kept.row
+                && (kept.index < 0 ? !m_isMadeAnew : rowAt(kept.index) == kept.row);
         if (!isGapGone && row && isMoved && rowAt(newIndex) == row) {
             scrollTo(row, place);
-        } else if (isMoved && !m_isTakenOut && !has("moveDisplaced") && !has("displaced")
-                   && kept.row && rowAt(kept.index) == kept.row) {
+        } else if (isMoved && !m_isTakenOut && !runsTransition(list(), "moveDisplaced")
+                   && !runsTransition(list(), "displaced") && isKept) {
             // A ListView does not keep a row that it moves behind its last one, nor one before the
             // first in sight unless it has its rows from the beginning on (6.11.3:
             // qquicklistview.cpp:3833-3843, 3866-3921), and makes it anew when it is needed.
@@ -1380,10 +1400,28 @@ ReorderArea::KeptRow ReorderArea::keptRow(int index, int insertIndex) const
         kept.row = existing.rows.at(i);
         kept.index = before >= ReorderMath::newIndex(index, insertIndex) ? before + 1 : before;
         kept.place = start + ReorderMath::gapOffset(at, index, insertIndex, gap, m_reversed);
+        kept.isInSight = isInView;
         if (isInView)
             break;
     }
     return kept;
+}
+
+ReorderArea::KeptRow ReorderArea::keptEnd() const
+{
+    const double view = m_horizontal ? width() : height();
+    // the header first: where it is does not depend on the rows
+    for (const char *name : { "header", "footer" }) {
+        const QByteArray end(name);
+        auto *item = list()->property((end + "Item").constData()).value<QQuickItem *>();
+        // one that is not ListView.InlineHeader or InlineFooter goes with the view
+        if (!item || list()->property((end + "Positioning").constData()).toInt() != 0)
+            continue;
+        const double start = startOf(item) - position();
+        if (start < view && start + extentOf(item) > 0.0)
+            return { item, -1, start, true };
+    }
+    return {};
 }
 
 void ReorderArea::requestMove(int index, int insertIndex)
@@ -1398,7 +1436,9 @@ void ReorderArea::requestMove(int index, int insertIndex)
     // A ListView goes to its beginning when all its rows are made anew, for a JavaScript array that
     // is replaced or a model that is reset; the source's list stays where it was scrolled to. So a
     // row in sight that stays goes to the place it is to have.
-    const KeptRow kept = keptRow(index, insertIndex);
+    KeptRow kept = keptRow(index, insertIndex);
+    if (!kept.row)
+        kept = keptEnd();
 
     m_isMadeAnew = m_isScrolledByApp = false;
     const double from = position();
@@ -1407,31 +1447,44 @@ void ReorderArea::requestMove(int index, int insertIndex)
     while (model && !qobject_cast<QAbstractItemModel *>(model))
         model = model->property("model").value<QObject *>();
     QMetaObject::Connection resets;
+    QMetaObject::Connection layouts;
     if (const auto *known = qobject_cast<QAbstractItemModel *>(model)) {
         resets = connect(known, &QAbstractItemModel::modelReset, this,
                          [this] { m_isMadeAnew = true; });
+        // The view takes that for a reset too (6.11.3: qqmldelegatemodel.cpp:2157-2177)
+        layouts = connect(known, &QAbstractItemModel::layoutChanged, this,
+                          [this](const QList<QPersistentModelIndex> &,
+                                 QAbstractItemModel::LayoutChangeHint hint) {
+                              if (hint == QAbstractItemModel::NoLayoutChangeHint)
+                                  m_isMadeAnew = true;
+                          });
     }
     const QPointer<ReorderArea> self(this);
     emit moved(index, newIndex);
     if (!self)
         return;
     disconnect(resets);
+    disconnect(layouts);
     m_isScrolledByApp = !m_isMadeAnew && std::abs(position() - from) > 0.01;
-    if (!isInUse(list()) || kept.index < 0 || !m_isMadeAnew || m_reordering
+    if (!isInUse(list()) || (kept.index < 0 && !kept.row) || !m_isMadeAnew || m_reordering
         || list()->property("moving").toBool())
         return;
     QMetaObject::invokeMethod(list(), "forceLayout");
     if (!self || !isInUse(list()))
         return;
     // one that is elsewhere was scrolled there by the app
-    const auto [minimum, maximum] = bounds();
-    if (maximum <= minimum || std::abs(position() - (m_reversed ? maximum : minimum)) > 0.01)
+    if (!isAtTheBeginning())
         return;
-    QMetaObject::invokeMethod(list(), "positionViewAtIndex", Q_ARG(int, kept.index),
-                              Q_ARG(int, containMode));
-    // where the app has a transition for new rows, they are still where that begins
-    const QQuickItem *row = self && isInUse(list()) ? rowAt(kept.index) : nullptr;
-    if (row && !list()->property("populate").value<QObject *>())
+    const QQuickItem *row = kept.row;
+    if (kept.index >= 0) {
+        QMetaObject::invokeMethod(list(), "positionViewAtIndex", Q_ARG(int, kept.index),
+                                  Q_ARG(int, containMode));
+        // where the app has a transition for new rows, they are still where that begins
+        const bool isThere =
+                self && isInUse(list()) && !runsTransition(list(), "populate");
+        row = isThere ? rowAt(kept.index) : nullptr;
+    }
+    if (row)
         scrollTo(row, kept.place);
 }
 

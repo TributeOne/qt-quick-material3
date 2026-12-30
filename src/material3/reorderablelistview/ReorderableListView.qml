@@ -51,18 +51,19 @@ import Material3
 //   in sight stay where the drop left them, as in the source. A ListView whose model moves a row
 //   over the edge of the view keeps the first row in sight in its place, and all others jump by the
 //   moved row: the list is scrolled by just that. And it goes to its beginning where all its rows
-//   are made anew, for a JavaScript array that is replaced or a model that is reset: the list is
-//   scrolled back to where it was. It is not scrolled where the app did not move the row, where it
-//   moves rows later than in the handler, where the model takes the row out and puts it in again,
-//   where the list is being scrolled, and where it has a transition of its own for move, which for
-//   a row that was moved over the edge would begin elsewhere. Nor with one for moveDisplaced or
-//   displaced, where the ListView lets go of the dropped row: that is one that goes behind the last
-//   row it keeps, or before the first one in sight where it does not have its rows from the
-//   beginning.
+//   are made anew, for a JavaScript array that is replaced, a model that is reset or one that tells
+//   layoutChanged() without a hint: the list is scrolled back to where it was. It is not scrolled
+//   where the app did not move the row, where it moves rows later than in the handler, where the
+//   model takes the row out and puts it in again, where the list is being scrolled, and where it
+//   has a transition of its own for move, which for a row that was moved over the edge would begin
+//   elsewhere. Nor with one for moveDisplaced or displaced, where the ListView lets go of the
+//   dropped row: that is one that goes behind the last row it keeps, or before the first one in
+//   sight where it does not have its rows from the beginning.
 //
 // An app that scrolls the list in its handler of reorderItem keeps that place. There is one it has
-// to scroll to later (Qt.callLater()): the beginning, in a handler that also replaces the array or
-// resets the model, since the list is there by itself then.
+// to scroll to later (Qt.callLater()): the beginning, in a handler that also replaces the array,
+// resets the model or has it tell layoutChanged() without a hint, since the list is there by itself
+// then.
 //
 // A mouse does not scroll the list by dragging it, as in the source; an app that wants that sets
 // acceptedButtons. A scroller that holds a press back and gives it again later counts into the long

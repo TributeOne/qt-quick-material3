@@ -120,6 +120,10 @@ class Track:
     colors: dict  # part name -> (r, g, b), the marker color
     parts: dict  # part name -> {"x": [...], "y": [...], "width": [...], "height": [...]}
     extra: dict = field(default_factory=dict)  # the header's other fields, as they are
+    # part name -> the frames in which nothing of the part is more than one step of a channel
+    # from the ground (measure.FAINT); parts without such a frame are not in it. Only what is
+    # measured from pictures has it: it is not in a track file
+    faint: dict = field(default_factory=dict)
 
 
 def _number(value):

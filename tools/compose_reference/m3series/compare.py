@@ -258,6 +258,19 @@ Under "earlier" the part is coming, and nothing is known of its pace before:
 Each is a deviation of the quantity. What a part looks like in the frame after the bound,
 where it is gone, is not judged.
 
+Faint. A part that fades in or out over a tint ends at one step of the 255 a channel has, and
+there 8 bits do not give its size (measure.py). So its width and its height are not judged in
+a frame
+  - that the candidate has alone, as the expectations allow it ("longer", "earlier"), and
+  - of which the measuring says that nothing of the part is more than one step from the ground
+    (Track.faint of the candidate).
+Both have to hold: a frame both sides have is judged whatever it shows, and so is the one the
+candidate has alone at two steps. Only what is measured from pictures says it; a track file
+does not, and is compared as if it had no such frame. The centre and whether the part is there
+are judged as ever. The frames around one that is left out join: the step out of it is that
+from the last frame that was judged, undivided. These frames are in Comparison.unsized, and
+the reports name them.
+
 Modes, from the expectations:
   all          absolute, normalized and jumps (the default)
   normalized   normalized and jumps only. A candidate that does not move where the reference
@@ -331,6 +344,7 @@ CLAMPED = "normalized-clamped"
 MODES = ("all", "normalized", CLAMPED, "skip")
 PRESENCE = "presence"  # in the place of a quantity: the entry is about the part being there
 PRESENCE_MODES = ("longer", "earlier", "shorter")
+SIZES = ("width", "height")  # the quantities 8 bits do not give of a part that is faint
 REST_FRAMES = 3  # frames at the reference's end that must not change, for a tail to be compared
 SHIFT_GAIN = 0.5  # a shift is taken when its misfit is less than this share of shift 0's
 # Slack for the float noise of differences; far below anything measured.
@@ -597,6 +611,19 @@ class Outlast(NamedTuple):
     mode: str = "longer"
 
 
+class Unsized(NamedTuple):
+    """The frames in which the width and the height of a part are not judged: the candidate
+    has it alone there, and nothing of it is more than a step of 8 bits from the ground."""
+
+    part: str
+    quantities: tuple  # those of the two that are looked at elsewhere
+    frames: tuple  # of the candidate, in order
+
+    def runs(self):
+        """[(first, last)] of the frames that follow each other."""
+        return _runs(self.frames)
+
+
 class TimeFrame(NamedTuple):
     """When a skipped quantity begins to change and from when on it rests, on both sides
     ("timeFrame"). A frame is None on a side on which the quantity never changes."""
@@ -693,6 +720,7 @@ class Comparison:
     step_ms: float
     still: bool = False  # the reference says that its scene is expected to stand still
     outlasts: list = dataclasses.field(default_factory=list)  # Outlast, by candidate frame
+    unsized: list = dataclasses.field(default_factory=list)  # Unsized, parts in their order
 
     @property
     def jumps(self):
@@ -862,7 +890,8 @@ def _alone_problem(theirs, context, alone, after, span, slack, leap, frames):
     candidate's range over the frames both sides have, `slack` what a value may be off in
     logical pixels, `leap` what a step may differ from the next one in logical pixels (the
     jump limit, of what the candidate's progress is a share of).
-    The frames of `alone` and `context` follow each other without a gap.
+    The frames of `alone` and `context` follow each other, but for those that are not judged:
+    a step is that from the frame before it in these.
     """
     order = sorted(alone + context)
     values = [theirs[index] for index in order]
@@ -872,24 +901,24 @@ def _alone_problem(theirs, context, alone, after, span, slack, leap, frames):
                 f"{turn[1]:.2f} lp from the furthest it had come, at candidate frame "
                 f"{frames.frames(order[turn[0]])[1]} (limit {slack:.2f} lp)")
     # the steps between the frames it has alone and into or out of them
-    inside = [index for index in order[1:]
-              if index in alone or (after and index - 1 in alone)]
+    inside = [(before, index) for before, index in zip(order, order[1:])
+              if index in alone or (after and before in alone)]
+    total = sum(abs(theirs[index] - theirs[before]) for before, index in inside)
     gone = 0.0
-    for index in inside:
-        gone += abs(theirs[index] - theirs[index - 1])
+    for before, index in inside:
+        gone += abs(theirs[index] - theirs[before])
         if gone > span + slack + _EPSILON:
-            total = sum(abs(theirs[index] - theirs[index - 1]) for index in inside)
             return (f"in the frames the candidate has alone it goes {total:.2f} lp, further "
                     f"than its range over the frames both sides have, {span:.2f} lp (limit "
                     f"{span + slack:.2f} lp), from candidate frame "
                     f"{frames.frames(index)[1]} on")
     if leap is not None:
-        for index in order[2:]:
-            step = theirs[index] - theirs[index - 1]
-            before = theirs[index - 1] - theirs[index - 2]
+        for first, middle, index in zip(order, order[1:], order[2:]):
+            step = theirs[index] - theirs[middle]
+            before = theirs[middle] - theirs[first]
             if abs(step - before) > leap + _EPSILON:
                 return ("in the frames the candidate has alone its step into candidate "
-                        f"frame {frames.frames(index - 1)[1]}, {before:+.2f} lp, differs "
+                        f"frame {frames.frames(middle)[1]}, {before:+.2f} lp, differs "
                         f"from its next one, {step:+.2f} lp, by more than {leap:.2f} lp")
     return ""
 
@@ -940,17 +969,24 @@ def _largest(differences):
     return abs(value), index
 
 
-def _solo_steps(theirs, alone, span):
-    """{index: (step, step before it)} of the candidate in the frames it has alone, as
-    shares of `span`, what its progress is a share of. There the reference is held and has
-    no course to compare with, so a step is judged by the candidate's own course: against its step before, which for the
-    first of these frames is the last step both sides have (none before the first value)."""
-    def step(index):
-        if index < 1 or theirs[index] is None or theirs[index - 1] is None:
-            return 0.0
-        return (theirs[index] - theirs[index - 1]) / span
-
-    return {index: (step(index), step(index - 1)) for index in alone}
+def _solo_steps(theirs, hold, alone, span):
+    """{index: (step, step before it, step in logical pixels)} of the candidate in the frames
+    it has alone, `alone`, which follow the frame `hold`; the first two are shares of `span`,
+    what its progress is a share of. There the reference is held and has no course to compare
+    with, so a step is judged by the candidate's own course: against its step before, which
+    for the first of these frames is the last step both sides have (none before the first
+    value). A step is that from the last frame that is judged, `hold` or one of `alone`."""
+    if not alone:
+        return {}
+    steps = {}
+    known = hold >= 1 and theirs[hold - 1] is not None
+    before = theirs[hold] - theirs[hold - 1] if known else 0.0
+    last = hold
+    for index in alone:
+        step = theirs[index] - theirs[last]
+        steps[index] = (step / span, before / span, step)
+        before, last = step, index
+    return steps
 
 
 def _jump(part, quantity, frames, hold, start, end, steps, limit, progress, values, solo):
@@ -963,20 +999,22 @@ def _jump(part, quantity, frames, hold, start, end, steps, limit, progress, valu
     if worst in progress[0] and worst - 1 in progress[0]:
         reference_step = progress[0][worst] - progress[0][worst - 1]
         candidate_step = progress[1][worst] - progress[1][worst - 1]
+        candidate_lp = theirs[worst] - theirs[worst - 1]
         reference_lp = ours[worst] - ours[worst - 1]
     else:
-        reference_step, candidate_step, reference_lp = 0.0, solo[worst][0], 0.0
+        reference_step, reference_lp = 0.0, 0.0
+        candidate_step, _, candidate_lp = solo[worst]
     difference = abs(candidate_step) - abs(reference_step)
     larger = ("neither" if abs(difference) <= _EPSILON
               else "candidate" if difference > 0 else "reference")
     reference_frame, candidate_frame = frames.frames(start, hold)
     return Jump(part, quantity, reference_frame, candidate_frame, frames.frames(end)[1],
                 frames.time(start), abs(steps[worst]), limit, candidate_step, reference_step,
-                theirs[worst] - theirs[worst - 1], reference_lp, larger)
+                candidate_lp, reference_lp, larger)
 
 
 def _compare_quantity(part, quantity, ours, theirs, expectation, tolerances, floor, frames,
-                      solo=None, early=None):
+                      solo=None, early=None, faint=()):
     """The QuantityResult for the two lists of values over the compared frames.
 
     `solo`, with a part that may last longer on the candidate: (hold, indices), the frames
@@ -984,6 +1022,7 @@ def _compare_quantity(part, quantity, ours, theirs, expectation, tolerances, flo
     them. They count for the values (mode all) and for the steps, not for the courses.
     `early`, with a part the candidate may show earlier: the frames it has alone before
     the reference's first one with the part. In both the candidate's own course is judged.
+    `faint` are those of these frames in which the quantity is not judged.
     """
     base = dict(part=part, quantity=quantity, mode=expectation.mode, reason=expectation.reason)
     if expectation.mode == "skip":
@@ -991,6 +1030,7 @@ def _compare_quantity(part, quantity, ours, theirs, expectation, tolerances, flo
     both = [index for index, (a, b) in enumerate(zip(ours, theirs))
             if a is not None and b is not None]
     hold, alone = solo or (None, [])
+    alone = [index for index in alone if index not in faint]
     if not both:
         message = "the part is on both sides in no frame that is compared"
         return QuantityResult(verdict="deviation", message=message, worst=message,
@@ -1067,8 +1107,8 @@ def _compare_quantity(part, quantity, ours, theirs, expectation, tolerances, flo
         steps = {index: ((progress_c[index] - progress_c[index - 1])
                          - (progress_r[index] - progress_r[index - 1]))
                  for index in both if index - 1 in progress_r}
-        solo = _solo_steps(theirs, alone, span_c)
-        steps.update({index: step - before for index, (step, before) in solo.items()})
+        solo = _solo_steps(theirs, hold, alone, span_c)
+        steps.update({index: step - before for index, (step, before, _) in solo.items()})
         for start, end in _runs([index for index in sorted(steps)
                                  if abs(steps[index]) > jump_limit + _EPSILON]):
             jumps.append(_jump(part, quantity, frames, hold, start, end, steps,
@@ -1079,7 +1119,8 @@ def _compare_quantity(part, quantity, ours, theirs, expectation, tolerances, flo
     lonely = ""
     if alone:
         lonely = _outlast_problem(theirs, both, hold, alone, floor, frames)
-    if early and not lonely:
+    judged = [index for index in early or () if index not in faint]
+    if judged and not lonely:
         # the frames both sides have right after them, as far as they follow each other
         after = []
         for index in (early[-1] + 1, early[-1] + 2):
@@ -1088,7 +1129,7 @@ def _compare_quantity(part, quantity, ours, theirs, expectation, tolerances, flo
             after.append(index)
         # a step there is judged as a share of what the progress is a share of
         scale = abs(span_c) if span_c is not None else range_c
-        lonely = _alone_problem(theirs, after, early, True, range_c, slack,
+        lonely = _alone_problem(theirs, after, judged, True, range_c, slack,
                                 tolerances.jump * scale + floor, frames)
 
     problem = problem or lonely
@@ -1127,13 +1168,29 @@ def _relation(frames):
             f"{'later' if frames > 0 else 'earlier'}")
 
 
-def _with_time_frame(result, reference, candidate, expectations, starts):
+def _without(track, part, quantity, frames):
+    """The track with the quantity of the part in these frames, which are not judged, as in
+    the judged frame before them, or as in the one after them where the part is not before."""
+    values = list(track.parts[part][quantity])
+    for index in frames:
+        values[index] = values[index - 1] if index > 0 else None
+    for index in reversed(frames):
+        if values[index] is None and index + 1 < len(values):
+            values[index] = values[index + 1]
+    return dataclasses.replace(
+        track, parts={**track.parts, part: {**track.parts[part], quantity: values}})
+
+
+def _with_time_frame(result, reference, candidate, expectations, starts, unsized):
     """The result of a skipped quantity with "timeFrame": compared by when it begins to
     change and from when on it rests, each counted from its side's time zero (`starts`).
     Every other result is returned as it is."""
     entry = expectations.entry(result.part, result.quantity)
     if entry.mode != "skip" or not entry.time_frame:
         return result
+    for left_out in unsized:
+        if left_out.part == result.part and result.quantity in left_out.quantities:
+            candidate = _without(candidate, result.part, result.quantity, left_out.frames)
     one = [(result.part, result.quantity)]
     limit = expectations.tolerances.lead_in
     first = [time_zero(track, one) for track in (reference, candidate)]
@@ -1213,10 +1270,10 @@ def _held(values, start, length):
 
 
 def _compare_from(reference, candidate, expectations, starts, rests):
-    """(results, absences, length, tail, outlasts) for the two tracks compared from the frames
-    `starts` on. `rests` says that the reference is at rest at its end: then the candidate's
-    frames after the reference's last one are compared as well, with the reference's last
-    values."""
+    """(results, absences, length, tail, outlasts, unsized) for the two tracks compared from
+    the frames `starts` on. `rests` says that the reference is at rest at its end: then the
+    candidate's frames after the reference's last one are compared as well, with the
+    reference's last values."""
     start_r, start_c = starts
     ours_left, theirs_left = reference.frames - start_r, candidate.frames - start_c
     tail = max(0, theirs_left - ours_left) if rests else 0
@@ -1226,6 +1283,7 @@ def _compare_from(reference, candidate, expectations, starts, rests):
     results = []
     absences = []
     outlasts = []
+    unsized = []
     for part in reference.parts:
         ours = _held(reference.parts[part]["x"], start_r, length)
         theirs = candidate.parts[part]["x"][start_c:start_c + length]
@@ -1285,16 +1343,25 @@ def _compare_from(reference, candidate, expectations, starts, rests):
                 reference_frame, candidate_frame = frames.frames(first)
                 absences.append(Absence(part, side, reference_frame, candidate_frame,
                                         frames.frames(last)[1], frames.time(first)))
+        faint = [index for index in (solo[1] if solo else early or ())
+                 if frames.frames(index)[1] in candidate.faint.get(part, ())]
+        looked_at = tuple(
+            quantity for quantity in SIZES
+            if expectations.entry(part, quantity).mode != "skip"
+            or expectations.entry(part, quantity).time_frame)
+        if faint and looked_at:
+            unsized.append(Unsized(part, looked_at,
+                                   tuple(frames.frames(index)[1] for index in faint)))
         for quantity in QUANTITIES:
             results.append(_compare_quantity(
                 part, quantity,
                 _held(reference.parts[part][quantity], start_r, length),
                 candidate.parts[part][quantity][start_c:start_c + length],
                 expectations.entry(part, quantity), expectations.tolerances, floor, frames,
-                solo, early))
+                solo, early, faint if quantity in SIZES else ()))
     absences.sort(key=lambda absence: absence.candidate_frame)
     outlasts.sort(key=lambda outlast: outlast.candidate_frame)
-    return results, absences, length, tail, outlasts
+    return results, absences, length, tail, outlasts, unsized
 
 
 def _misfit(results):
@@ -1390,7 +1457,7 @@ def compare_tracks(reference, candidate, expectations=None, align=True):
             if tried[2] > 0 and _misfit(searched(tried)) < best - _EPSILON:
                 best, shift, outcome = _misfit(searched(tried)), other, tried
         starts = _shifted(*starts, shift)
-    results, absences, length, tail, outlasts = outcome
+    results, absences, length, tail, outlasts, unsized = outcome
 
     # A part with a lead-in of its own: its time zero is its own first motion, on both
     # sides, and it is compared from there
@@ -1434,6 +1501,8 @@ def compare_tracks(reference, candidate, expectations=None, align=True):
         outlasts = sorted([outlast for outlast in outlasts if outlast.part != part]
                           + [outlast for outlast in taken[4] if outlast.part == part],
                           key=lambda outlast: outlast.candidate_frame)
+        unsized = ([entry for entry in unsized if entry.part != part]
+                   + [entry for entry in taken[5] if entry.part == part])
         # how long after the scene the part starts, on each side
         stagger_r, stagger_c = begins[0] - starts[0], begins[1] - starts[1]
         placed[part] = PartAlignment(
@@ -1464,9 +1533,10 @@ def compare_tracks(reference, candidate, expectations=None, align=True):
                 f"{_frames(tolerances.lead_in)})")
     order = {part: index for index, part in enumerate(reference.parts)}
     results.sort(key=lambda result: (order[result.part], QUANTITIES.index(result.quantity)))
+    unsized.sort(key=lambda entry: order[entry.part])
     results = [_with_time_frame(
         result, reference, candidate, expectations,
-        (placed[result.part].reference_start, placed[result.part].candidate_start))
+        (placed[result.part].reference_start, placed[result.part].candidate_start), unsized)
         for result in results]
 
     # The compared frames have to show the reference's motion to its end
@@ -1496,4 +1566,4 @@ def compare_tracks(reference, candidate, expectations=None, align=True):
     passed = (not problems and not absences
               and all(result.verdict != "deviation" for result in results))
     return Comparison(passed, results, absences, alignment, expectations.tolerances, problems,
-                      reference.step_ms, still, outlasts)
+                      reference.step_ms, still, outlasts, unsized)

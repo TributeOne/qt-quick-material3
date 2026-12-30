@@ -7,6 +7,7 @@ Usage:
   from m3series.measure import measure_part, measure_series
   box = measure_part(picture, (255, 0, 255), dpr=3)     # Box in logical pixels, or None
   track = measure_series(load_series("out/switch/on.expressive"))    # series.Track
+  track.faint                                                        # {"thumb": (23, 24)}
 
 Closeness. The closeness of a pixel to a marker color is
 
@@ -47,6 +48,18 @@ Measuring a part in a picture:
      on it) keeps its centre as long as its outline is visible: each of its four sides needs
      one pixel that shows.
 
+Where 8 bits no longer give a size. A channel of a picture has 255 steps, so of a part that
+fades over a tint an antialiased edge is in the picture only while its share of the part's
+difference to the ground is at least half a step. Where that whole difference is not more than
+one step (FAINT), a pixel shows the part whole or not at all: an edge is as strong as the
+middle or gone, and the size goes by up to a device pixel at either end while the part does
+not change. The Box says so (`faint`). The difference is that of the part's highest closeness
+to the ground's, so it is in the channel the closeness is of. The ground is here the closest
+color of the region that touches no pixel of the body, since a pixel that touches it can be an
+antialiased edge: not the floor, which beside a narrow tint is the color of the page.
+measure_series lists the pictures in Track.faint. The sizes are measured all the same; the
+comparison decides what it does with them (compare.py, "Faint").
+
 Everything is returned in logical pixels (device pixels / dpr), relative to the picture's top
 left corner. measure_series rounds to 0.01, the precision of a track file, so that a series
 and the track file written from it compare the same.
@@ -58,15 +71,18 @@ from .series import PRECISION, QUANTITIES, Track
 
 BODY = 0.5  # least closeness of a pixel of the body
 REACH = 2  # device pixels around the body's bounding box that are looked at
+FAINT = 1  # steps of 255 to the ground up to which 8 bits do not give a part's size
 
 
 class Box(NamedTuple):
-    """A part in a picture: its centre, width and height in logical pixels."""
+    """A part in a picture: its centre, width and height in logical pixels, and whether
+    nothing of it is more than FAINT steps of a channel from the ground."""
 
     x: float
     y: float
     width: float
     height: float
+    faint: bool = False
 
 
 def closeness(pixel, marker):
@@ -98,6 +114,22 @@ def _side(profile, origin, first, last):
 
     return (first + (1 - cover(first)) - cover(first - 1),
             last + 1 - (1 - cover(last)) + cover(last + 1))
+
+
+def _is_faint(rows):
+    """Whether the highest closeness of the region's `rows` is not more than FAINT steps above
+    that of the ground: of the closest pixel that neither is of the body nor touches it."""
+    peak = max(max(line) for line in rows)
+    if peak - BODY > FAINT / 255:
+        return False  # the ground is below BODY
+
+    def touches(row, column):
+        return any(value >= BODY for line in rows[max(0, row - 1):row + 2]
+                   for value in line[max(0, column - 1):column + 2])
+
+    ground = [value for row, line in enumerate(rows) for column, value in enumerate(line)
+              if value < BODY and not touches(row, column)]
+    return bool(ground) and round((peak - max(ground)) * 255) <= FAINT
 
 
 def measure_part(image, marker, dpr):
@@ -153,7 +185,8 @@ def measure_part(image, marker, dpr):
     low_x, high_x = _side([cover / peak for cover in columns], x0, left, right)
     low_y, high_y = _side([cover / peak for cover in lines], y0, top, bottom)
     return Box((low_x + high_x) / 2 / dpr, (low_y + high_y) / 2 / dpr,
-               (high_x - low_x) / dpr, (high_y - low_y) / dpr)
+               (high_x - low_x) / dpr, (high_y - low_y) / dpr,
+               _is_faint(rows))
 
 
 def measure_series(series):
@@ -163,14 +196,17 @@ def measure_series(series):
     be read or has not the size of the header.
     """
     parts = {name: {quantity: [] for quantity in QUANTITIES} for name in series.parts}
+    faint = {}
     for index in range(series.frames):
         image = series.read_frame(index)
         for name, marker in series.parts.items():
             box = measure_part(image, marker, series.dpr)
+            if box is not None and box.faint:
+                faint[name] = (*faint.get(name, ()), index)
             for quantity in QUANTITIES:
                 parts[name][quantity].append(
                     None if box is None else round(getattr(box, quantity), PRECISION))
     return Track(scene=series.scene, motion_scheme=series.motion_scheme, source=series.source,
                  step_ms=series.step_ms, frames=series.frames, dpr=series.dpr,
                  size=tuple(series.size), colors=dict(series.parts), parts=parts,
-                 extra=dict(series.extra))
+                 extra=dict(series.extra), faint=faint)

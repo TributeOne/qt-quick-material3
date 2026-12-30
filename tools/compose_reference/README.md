@@ -632,6 +632,21 @@ floor. What the part looks like when it is gone after the bound is not judged. E
 goes with the original and comes back, a gap of the original in the middle of its motion,
 an original that shows a part for longer.
 
+In these frames, of `longer` and of `earlier`, the width and the height of a part are not
+judged where 8 bits no longer give them. A part that fades over a tint ends at one step of
+the 255 a channel has. There an antialiased edge is as strong as the middle or gone, and the
+size goes by up to a device pixel at either end while the part itself keeps it: a text of
+12.33 comes out as 11.66 in the last picture of its fade. Two things have to hold. The port
+alone has the part in the picture; a picture both sides have is judged whatever it shows.
+And the strongest pixel of the part there is not more than one step from the ground, in the
+channel the measuring uses; the ground is the color nearest to the part's that lies around
+it without touching it. The measuring finds that in the port's picture
+(`m3series/measure.py`): it is no matter of where the picture lies in the series, there is
+nothing to write into an expectation, and a track does not have it. `x`, `y` and whether the
+part is there are judged in these pictures too. The pictures around one that is left out
+join: the step out of it is that from the last picture that was judged, as if they followed
+each other. The report names each such picture.
+
 Every entry that is not `all` needs a reason, and the reports print it, so nothing is left
 out unseen. An entry for a part or quantity that does not exist makes the file invalid: the
 pair is not compared (exit code 2 for one pair, `failed` in a run of all). `tolerances`
@@ -691,6 +706,9 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   alone has the part, the bound, how many of these frames were compared with the
   original's last values, and the reason; or that the port does not outlast the original
   in this comparison.
+- **Sizes not judged**, when there are any: for each part the frames of the port in which
+  its width and height are not judged, and why (the port alone has the part, at one step of
+  8 bits: [Expectations](#expectations)). `report.json` has them as `notJudged`.
 - **Gesture and still.** The gesture both sides played, and that the scene is expected to
   stand still. Both sides say these in their headers, and a pair that does not agree on
   them is not compared (exit code 2 for one pair, `failed` in a run of all). Two sides
@@ -720,6 +738,17 @@ and jumps, and the worst line (of a pair that passed, the quantity closest to it
   original's is gone, it is about 10: a bar that slides on at its last pace passes.
   The rule hangs on that one last step, so noise of a tenth of a pixel in a capture can
   raise a false alarm; none shows in the captures so far.
+
+- **A size at one step of 8 bits is not judged** in the pictures the port has alone
+  ([Expectations](#expectations)): a part that also shrinks or grows there, at one step from
+  its ground, is not found. At two steps it is, and so is every size in the pictures before.
+  In a picture both sides have, the size is judged at one step too, against a limit of nearly
+  a logical pixel, in which the edges that are rounded away have room. A part that is more
+  than half opaque is never at one step, whatever lies beside it, and one without a tint
+  counts as absent below half its opacity. Only in the one picture in which it is just half
+  opaque can it be taken for one at one step, when something in the tint of its own marker
+  lies within two device pixels of it without touching it. Which frame begins and ends a
+  motion is found from every picture.
 
 - **Alignment on the first motion.** The two sides need different numbers of frames between
   the trigger and the first frame of the animation. Each side's time zero is the frame

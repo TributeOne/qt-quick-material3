@@ -100,7 +100,10 @@ Inputs:
     to untilMs after time zero, in the frames that follow the reference's last one with the
     part. These frames are printed with their number and compared with the reference's last
     values: the values in mode all, and in every mode but skip the steps, each against
-    the candidate's own step before it.
+    the candidate's own step before it. In a frame it has alone, with "longer" and with
+    "earlier", the width and the height of a part of which nothing is more than one of the 255
+    steps of a channel from the ground are not judged: 8 bits do not give them there. The
+    pictures say that, not the expectations (m3series/compare.py, "Faint").
     "tolerances" replaces defaults (absolute 0.5, normalized 0.02, jump 0.05, travel 1.0,
     leadIn 2) and needs its reason like every other entry; the reports print it.
 
@@ -164,8 +167,8 @@ Verdicts of a pair, with --reference-root:
 
 Output of one pair:
   The numbers of frames, the lead-ins and the shift; one line per part and quantity: verdict
-  and the number that is worst against its limit; then the jumps, the absent parts and the
-  totals.
+  and the number that is worst against its limit; then the jumps, the frames in which a size
+  is not judged, the absent parts and the totals.
   OUT/report.md        the same as a table, the limits and the reasons of the
                        expectations, the jumps with the frame numbers of both sides and the
                        time in ms since time zero
@@ -213,7 +216,7 @@ import sys
 
 from m3series.compare import (
     TOLERANCE_KEYS, compare_tracks, gesture_points, load_expectations, parse_expectations)
-from m3series.measure import measure_series
+from m3series.measure import FAINT, measure_series
 from m3series.series import HEADER_FILE, load_series, load_track, write_track
 from m3series.sheet import make_sheet
 
@@ -375,6 +378,10 @@ def report_json(reference, candidate, comparison, expectations, info):
                   "lastTimeMs": outlast.last_time_ms, "frames": outlast.frames}
                  for outlast in comparison.outlasts if outlast.part == part]}
             for part, entry in expectations.presence.items()],
+        "notJudged": [
+            {"part": entry.part, "quantities": list(entry.quantities),
+             "candidateFrames": list(entry.frames), "reason": NOT_JUDGED}
+            for entry in comparison.unsized],
         "sheets": list(info["sheets"]),
         "tracks": {"reference": reference.parts, "candidate": candidate.parts},
     }
@@ -506,6 +513,21 @@ def jump_steps(jump):
             f"{larger}")
 
 
+# Why a size is not judged in a frame (m3series/compare.py, "Faint")
+NOT_JUDGED = (f"the candidate alone has the part there, and no pixel of it is more than {FAINT} "
+              "of 255 steps from the ground, so its antialiased edges are rounded away")
+
+
+def unsized_line(entry):
+    """What the reports say about the frames in which the size of a part is not judged."""
+    runs = [str(first) if first == last else f"{first} to {last}"
+            for first, last in entry.runs()]
+    several = len(entry.quantities) > 1
+    return (f"{entry.part}: {' and '.join(entry.quantities)} {'are' if several else 'is'} not "
+            f"judged in the candidate's frame{'' if len(entry.frames) == 1 else 's'} "
+            f"{', '.join(runs)}: {NOT_JUDGED}")
+
+
 def jump_frames(jump):
     """The candidate frames of a jump as a text: "12", or "12 to 14"."""
     if jump.last_candidate_frame - jump.candidate_frame > 1:
@@ -584,6 +606,9 @@ def report_markdown(reference, candidate, comparison, expectations, info):
                     f"ms after {'time zero' if aligned else 'frame 0'} "
                     f"{PRESENCE_WORDS[entry.mode][1]} on the reference; it "
                     f"does not in this comparison. Reason of the expectation: {entry.reason}")
+    if comparison.unsized:
+        lines += ["", "## Sizes not judged", ""]
+        lines += [f"- {unsized_line(entry)}." for entry in comparison.unsized]
     if comparison.absences:
         lines += ["", "## Parts absent on one side", "",
                   _row("Part", "Absent on", "Candidate frames", "Reference frame", "Time (ms)"),
@@ -862,6 +887,8 @@ def run_single(options):
     for outlast in comparison.outlasts:
         print(f"presence: {outlast_line(outlast, comparison.alignment.aligned)}  "
               f"[{outlast.mode}: {outlast.reason}]")
+    for entry in comparison.unsized:
+        print(f"not judged: {unsized_line(entry)}")
     for absence in comparison.absences:
         print(f"absent: {absence.part} on the {absence.missing_on} side from candidate frame "
               f"{absence.candidate_frame} to {absence.last_candidate_frame}")

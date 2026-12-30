@@ -27,6 +27,9 @@ import Material3
 // drives, the time and the curve are the app's, and the source recommends none. While the
 // progress stands still nothing is drawn anew.
 //
+// With Theme.iconSet: Theme.MaterialSymbolsRounded its corners are round and its ends the glyphs
+// of that set (decision 0038).
+//
 // It is drawn in a square of size by size and takes no input. In an IconButton it is the
 // animatedIcon, which gives it the button's color and icon size (IconButton.qml).
 //
@@ -105,5 +108,6 @@ Item {
         progress: root.progress
         size: root.size
         rightToLeft: root.LayoutMirroring.enabled
+        rounded: root.Theme.iconSet === Theme.MaterialSymbolsRounded
     }
 }

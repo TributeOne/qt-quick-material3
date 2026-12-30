@@ -74,6 +74,11 @@ foreach(file IN LISTS cpp_tests)
         target_link_libraries(${target} PRIVATE Material3GalleryQml Material3GalleryQmlplugin)
         target_compile_definitions(${target} PRIVATE MATERIAL3_TEST_HAS_GALLERY)
     endif()
+    # whether the library has the fonts of Material Symbols Rounded, which the tests of the icons
+    # must not take from the library itself
+    if(MATERIAL3_SYMBOLS_ROUNDED AND target MATCHES "^tst_(icons_icondata|animatedicon_playpause)$")
+        target_compile_definitions(${target} PRIVATE MATERIAL3_TEST_HAS_SYMBOLS)
+    endif()
     # the widths of Core Text that the system font's spacing is measured against
     if(APPLE AND target STREQUAL "tst_typography_systemtracking")
         target_link_libraries(${target} PRIVATE "-framework CoreText"

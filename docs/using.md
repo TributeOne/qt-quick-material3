@@ -122,6 +122,7 @@ What an app sets:
 | `Theme.selectionShare` | Whether the toolbar of `Theme.StyleControls` offers Share, on Android and iOS, where the original does. Default `false`. Qt has no way to share a text: the control (`TextField`, `MultilineTextField`, `SelectableText`) emits its signal `shareRequested(text)` with the selected text, and an app that shares it (with a share sheet of the platform's, through code of its own) sets this to `true`; the toolbar stays. The original always offers it there. Inherited like `Theme.selectionControls` |
 | `Theme.styleVariant` | Which level of Material 3 the components have: `Theme.Material3` (the default) or `Theme.Material3Expressive`, the original's `StyleVariant`. The original has the variant per kind of component, on each component theme; here it is one input of `Theme`, set on a window or on any item for what lies below it. With `Theme.Material3` every component is what it is without the property. Material 3 Expressive is built component by component (decision 0032), and the original marks it as under development: a component may change with a later version |
 | `Theme.motionScheme` | Which of the two sets of springs moves the components of `Theme.Material3Expressive`: `Theme.ExpressiveMotion` (the default: they overshoot and bounce into place) or `Theme.StandardMotion` (they ease into place with little bounce). No effect with `Theme.Material3`, whose components move by durations and curves, but on a component that Material 3 Expressive brought and that is the same in both levels (`MaterialButtonGroup`, `SplitButton`, `FloatingActionButtonMenu` with its button, the floating toolbars), which moves by it in both: by the scheme that is set, and with `Theme.Material3` by the standard scheme where none is set, as the plain theme of Compose Material 3 has it. Not a property of the original, which has both sets and nothing that chooses between them. See `Springs` under [Singletons](#singletons) |
+| `Theme.iconSet` | Which icons are drawn: `Theme.MaterialIcons` (the default, the original's) or `Theme.MaterialSymbolsRounded`, for every icon below the item it is set on, those the components set themselves included. See `Icon` under [Items](#items). Not a property of the original; decision 0038 |
 
 What follows from that, read-only:
 
@@ -440,6 +441,24 @@ no font there has the original's drawing: 25 slightly and 14 clearly, among them
 `settings`, `account_balance`, `bed`, `kitchen`, `desktop_mac` and `desktop_windows`. The
 list is [tools/icons/differing.txt](../tools/icons/differing.txt); the reasons are in
 [decision 0014](decisions/0014-icon-fonts-from-material-design-icons.md).
+
+`Theme.iconSet: Theme.MaterialSymbolsRounded` on the window draws every icon with
+[Material Symbols Rounded](https://github.com/google/material-design-icons) instead, those the
+components set themselves included, and may change while the app runs. The names stay the same; the
+style in a name counts nothing there. An icon is outlined, and filled with the suffix `_filled`:
+
+```qml
+IconButton { icon.name: "bookmark_border"; selectedIcon: "bookmark_filled"; checkable: true }
+```
+
+`AnimatedIcon` follows the set too.
+
+With Material Icons `_filled` is the icon without it, unless the source has a name that ends so
+(`home_filled`). The fonts are in the library only with the CMake option
+`MATERIAL3_SYMBOLS_ROUNDED`, which an app sets before it adds this project; without it the round
+font of Material Icons draws them, with a warning. The names of Material Symbols work with the
+set too, but not without it, and are not mirrored in a right-to-left layout
+([decision 0038](decisions/0038-material-symbols-rounded-as-a-second-icon-set.md)).
 
 `StateLayer` is what a control puts over its container to show that it is hovered, focused
 or pressed, with the ripple. It is given the container's shape, the color of the control's

@@ -255,7 +255,9 @@ Column {
     app's and measures what the level gives it.
 - **AnimatedIcon:** an icon that turns into another one, at a `progress` from 0 to 1, which is
   kept within these; `icon` is a value of `AnimatedIcons`. Of the original's fourteen there is
-  `AnimatedIcons.PlayPause`, the triangle at 0 and the two bars at 1. `size` is 24 and `color`
+  `AnimatedIcons.PlayPause`, the triangle at 0 and the two bars at 1, which turns on its way;
+  `AnimatedIcons.PlayPauseMorph` has the same ends and does not turn, and is not the original's.
+  With `Theme.iconSet: Theme.MaterialSymbolsRounded` both have round corners. `size` is 24 and `color`
   that of an `Icon`. An `IconButton` takes one as its `animatedIcon`, in the place of
   `icon.name`: it is drawn in the button's color, also while that fades and while the button is
   disabled, in its `iconSize`, where the named icon would be. A button for play and pause:

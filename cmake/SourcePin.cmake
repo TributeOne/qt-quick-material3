@@ -164,6 +164,22 @@ set(MATERIAL3_PIN_ICONS_SHA256
     "MaterialIconsSharp-Regular.codepoints=534fc87caafe6c7529a390fbe5b669c158d560caa5e9358c8e49054b817603d8"
     "MaterialDesignIcons_LICENSE.txt=58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd")
 
+# Material Symbols Rounded, the second set of icons (Theme.iconSet, decision 0038), from the
+# directory variablefont/ of the same repository at the same commit. The .codepoints list lies
+# unchanged in src/material3/icons/. The variable font does not: the two font files there are
+# made from it by tools/icons/make_symbol_fonts.py. A build with them stops when one is another
+# file; the list is checked by the test icons/symbols.
+set(MATERIAL3_PIN_SYMBOLS_SOURCE_SHA256
+    "7e74e36533ccee12c2b81e75bfcf3ccf123d3bb7e7e46d65d94445f23db0c97c")
+set(MATERIAL3_PIN_SYMBOLS_CODEPOINTS_SHA256
+    "a7404d9e5a1b63f496cf05ace45d386075886b5a7f123fba9f29527cb6006fde")
+set(MATERIAL3_PIN_SYMBOLS_FONT_FILES
+    "MaterialSymbolsRounded-Outline.ttf"
+    "MaterialSymbolsRounded-Filled.ttf")
+set(MATERIAL3_PIN_SYMBOLS_SHA256
+    "MaterialSymbolsRounded-Outline.ttf=79dcaa6e92dffb5a61dc3332fc0f9d04cb76ac4bb025de9cf4393919dbefb191"
+    "MaterialSymbolsRounded-Filled.ttf=74decad842a51fa453a2051074f9685b39c0bf113a36012e19626779300c0132")
+
 # The font the original draws its icons with: MaterialIcons-Regular.otf of the Flutter SDK
 # at the version above (its artifact material_fonts). It is not in this repository. The
 # optional check tools/icons/check_drawings.py measures the icons against it and accepts

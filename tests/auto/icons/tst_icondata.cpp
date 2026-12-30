@@ -7,6 +7,7 @@
 #include <QtGui/QRawFont>
 #include <QtQuick/QQuickItem>
 #include <QtCore/QHash>
+#include <QtCore/QSet>
 #include <QtTest/QTest>
 
 using Material3::IconData;
@@ -24,6 +25,7 @@ private slots:
     void lookup_data();
     void lookup();
     void counts();
+    void everyNameIsRounded();
     void namesAreSorted();
     void unknownNames_data();
     void unknownNames();
@@ -105,6 +107,49 @@ void tst_IconData::counts()
             ++mirrored;
     }
     QCOMPARE(mirrored, 303);
+}
+
+// Every name of the source is drawn with Material Symbols Rounded too, by a symbol or by the
+// round font of Material Icons, which has the brands: never by another style's font
+void tst_IconData::everyNameIsRounded()
+{
+    const QStringList symbols = IconData::symbolFontFamilies();
+    QCOMPARE(symbols.size(), 2);
+    // a library built without the symbols draws every name with the round font, and says so once
+#ifdef MATERIAL3_TEST_HAS_SYMBOLS
+    const bool built = true;
+#else
+    const bool built = false;
+#endif
+    QCOMPARE(!symbols[0].isEmpty(), built);
+    QCOMPARE(symbols[0] == symbols[1], !built);
+    const QString round = IconData::fontFamilies().value(2);
+    QSet<QString> withoutSymbol;
+    for (const QString &name : IconData::names()) {
+        const QString family = IconData::fontFamily(name, true);
+        const uint codePoint = uint(IconData::codePoint(name, true));
+        QVERIFY2(codePoint != 0, qPrintable(name));
+        QVERIFY2(QRawFont::fromFont(QFont(family)).supportsCharacter(codePoint), qPrintable(name));
+        if (built && symbols.contains(family))
+            continue;
+        QString base = name;
+        for (const char *style : { "_outlined", "_rounded", "_sharp" }) {
+            if (name.endsWith(QLatin1StringView(style)))
+                base = name.chopped(qsizetype(qstrlen(style)));
+        }
+        // a few names have no drawing in the round font: without the symbols they keep their own
+        QVERIFY2(family == round || (!built && IconData::fontFamily(base + u"_rounded"_s) != round),
+                 qPrintable(name + u' ' + family));
+        withoutSymbol += base;
+    }
+    // one drawing for all styles of an icon, also of one whose name with a style is another symbol
+    if (built) {
+        QCOMPARE(IconData::codePoint(u"power_rounded"_s, true), IconData::codePoint(u"power"_s, true));
+        QCOMPARE(IconData::codePoint(u"power_rounded"_s, true), U'\ue63c');
+    }
+    // the section "none" of tools/icons/symbol_aliases.txt
+    if (built)
+        QCOMPARE(withoutSymbol.size(), 21);
 }
 
 void tst_IconData::namesAreSorted()

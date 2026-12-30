@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls
 import QtTest
 import Material3
 
@@ -18,6 +19,49 @@ TestCase {
             id: iconItem
 
             size: 48
+        }
+    }
+
+    // A window with a menu, a dialog and a popup that all stay open
+    component OpenWindow: Window {
+        property alias menu: menuItem
+        property alias dialog: dialogItem
+        property alias popup: popupItem
+
+        // a popup menu draws its entries' icons in this level only
+        Theme.styleVariant: Theme.Material3Expressive
+        width: 400
+        height: 400
+
+        Menu {
+            id: menuItem
+
+            closePolicy: Popup.NoAutoClose
+
+            MenuItem {
+                text: "Edit"
+                icon.name: "edit"
+            }
+        }
+
+        Dialog {
+            id: dialogItem
+
+            closePolicy: Popup.NoAutoClose
+            contentItem: Item {
+                // its icon is the style's own
+                CloseButton {}
+            }
+        }
+
+        Popup {
+            id: popupItem
+
+            closePolicy: Popup.NoAutoClose
+
+            Icon {
+                name: "home"
+            }
         }
     }
 
@@ -121,6 +165,113 @@ TestCase {
         ignoreWarning(/no icon named "10k"/);
         icon.name = "10k";
         compare(icon.valid, false);
+    }
+
+    // The same names with Material Symbols Rounded, switched while the icon is there
+    function test_iconSet_data() {
+        return [
+            {
+                tag: "outline",
+                name: "settings",
+                // MaterialSymbolsRounded.codepoints
+                code: 0xe8b8,
+                family: "Material Symbols Rounded Outline"
+            },
+            {
+                tag: "the style in a name counts nothing",
+                name: "home_outlined",
+                code: 0xe9b2,
+                family: "Material Symbols Rounded Outline"
+            },
+            {
+                tag: "filled",
+                name: "play_arrow_filled",
+                code: 0xe037,
+                family: "Material Symbols Rounded Filled"
+            },
+            {
+                tag: "another name there",
+                name: "info_outline",
+                code: 0xe88e,
+                family: "Material Symbols Rounded Outline"
+            },
+            {
+                tag: "no symbol",
+                name: "wordpress",
+                // MaterialIconsRound-Regular.codepoints:2185
+                code: 0xea9f,
+                family: "Material Icons Round"
+            }
+        ];
+    }
+
+    // The first Icon that draws a name below an item
+    function iconBelow(item: Item): Icon {
+        for (const child of item.children) {
+            const icon = child as Icon;
+            const found = icon !== null && icon.name !== "" ? icon : iconBelow(child);
+            if (found !== null)
+                return found;
+        }
+        return null;
+    }
+
+    // What is open follows a change of the set at once: a menu, a dialog and a popup, with
+    // icons the app set and icons the style's parts set
+    function test_iconSetReachesWhatIsOpen() {
+        if (IconData.symbolFontFamilies()[0] === "")
+            skip("built without Material Symbols Rounded");
+        const window = createTemporaryObject(openComponent, testCase) as OpenWindow;
+        window.show();
+        window.menu.open();
+        window.dialog.open();
+        window.popup.open();
+        tryCompare(window.popup, "opened", true);
+        tryCompare(window.dialog, "opened", true);
+        tryCompare(window.menu, "opened", true);
+        const icons = [iconBelow(window.menu.itemAt(0)), iconBelow(window.dialog.contentItem), iconBelow(window.popup.contentItem)];
+        for (const icon of icons) {
+            verify(icon);
+            compare(glyphOf(icon).font.family, "Material Icons");
+        }
+        window.Theme.iconSet = Theme.MaterialSymbolsRounded;
+        for (const icon of icons)
+            compare(glyphOf(icon).font.family, "Material Symbols Rounded Outline");
+        window.Theme.iconSet = undefined;
+        for (const icon of icons)
+            compare(glyphOf(icon).font.family, "Material Icons");
+    }
+
+    function test_iconSet(data: var) {
+        if (IconData.symbolFontFamilies()[0] === "")
+            skip("built without Material Symbols Rounded");
+        const icon = createIcon({
+            name: data.name
+        });
+        const glyph = glyphOf(icon);
+        const before = [glyph.text, glyph.font.family];
+        verify(icon.valid);
+        icon.Theme.iconSet = Theme.MaterialSymbolsRounded;
+        verify(icon.valid);
+        compare(glyph.font.family, data.family);
+        compare(glyph.text.codePointAt(0), data.code);
+        // the lines of all the fonts are one em high, so the glyph is centered as before
+        compare(glyph.height, icon.size);
+        icon.Theme.iconSet = undefined;
+        compare([glyph.text, glyph.font.family], before);
+    }
+
+    // With the source's icons _filled is the icon without it, unless that is a name itself
+    function test_filledOfTheSourcesIcons() {
+        const icon = createIcon({
+            name: "play_arrow"
+        });
+        const glyph = glyphOf(icon);
+        const playArrow = glyph.text;
+        icon.name = "play_arrow_filled";
+        compare(icon.valid, true);
+        compare(glyph.text, playArrow);
+        compare(glyph.font.family, "Material Icons");
     }
 
     function test_glyphIsTheCodePoint() {
@@ -392,6 +543,12 @@ TestCase {
         id: iconComponent
 
         Icon {}
+    }
+
+    Component {
+        id: openComponent
+
+        OpenWindow {}
     }
 
     Component {

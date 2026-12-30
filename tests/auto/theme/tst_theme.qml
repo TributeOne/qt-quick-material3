@@ -352,6 +352,26 @@ TestCase {
         compare(Theme.Material3Expressive, 1);
     }
 
+    // Which icons are drawn: the source's unless set, inherited and reset in the same way, in a
+    // popup too
+    function test_iconSetInherited() {
+        const tree = createTree();
+        compare(tree.grandchild.Theme.iconSet, Theme.MaterialIcons);
+        tree.Theme.iconSet = Theme.MaterialSymbolsRounded;
+        compare(tree.grandchild.Theme.iconSet, Theme.MaterialSymbolsRounded);
+        tree.child.Theme.iconSet = Theme.MaterialIcons;
+        compare(tree.grandchild.Theme.iconSet, Theme.MaterialIcons);
+        tree.child.Theme.iconSet = undefined;
+        compare(tree.grandchild.Theme.iconSet, Theme.MaterialSymbolsRounded);
+        tree.Theme.iconSet = undefined;
+        compare(tree.grandchild.Theme.iconSet, Theme.MaterialIcons);
+
+        const window = createTemporaryObject(windowComponent, testCase) as PopupWindow;
+        verify(window);
+        window.Theme.iconSet = Theme.MaterialSymbolsRounded;
+        compare(window.popupContent.Theme.iconSet, Theme.MaterialSymbolsRounded);
+    }
+
     // Which of the two sets of springs moves the components of Material 3 Expressive: the
     // expressive one unless set, inherited and reset in the same way
     function test_motionSchemeInherited() {

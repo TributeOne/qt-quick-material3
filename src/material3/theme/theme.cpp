@@ -155,7 +155,8 @@ bool Theme::Inputs::operator==(const Inputs &other) const
             && selectionLook == other.selectionLook
             && selectionShare == other.selectionShare && selectionMenu == other.selectionMenu
             && selectionLoupe == other.selectionLoupe && styleVariant == other.styleVariant
-            && motionScheme == other.motionScheme && motionSchemeSet == other.motionSchemeSet;
+            && motionScheme == other.motionScheme && motionSchemeSet == other.motionSchemeSet
+            && iconSet == other.iconSet;
 }
 
 bool Theme::Inputs::resolvesAs(const Inputs &other) const
@@ -347,6 +348,18 @@ void Theme::setMotionScheme(MotionScheme motionScheme)
 void Theme::resetMotionScheme()
 {
     resetInput(MotionSchemeInput);
+}
+
+void Theme::setIconSet(IconSet iconSet)
+{
+    Inputs inputs = m_inputs;
+    inputs.iconSet = iconSet;
+    setExplicit(IconSetInput, inputs);
+}
+
+void Theme::resetIconSet()
+{
+    resetInput(IconSetInput);
 }
 
 void Theme::setNativeTracking(bool nativeTracking)
@@ -671,6 +684,8 @@ Theme::Inputs Theme::inheritedInputs(const Theme *parent) const
         inputs.motionScheme = m_inputs.motionScheme;
         inputs.motionSchemeSet = true;
     }
+    if (m_explicit & IconSetInput)
+        inputs.iconSet = m_inputs.iconSet;
     return inputs;
 }
 
@@ -699,8 +714,8 @@ void Theme::setInputs(const Inputs &inputs)
     const Inputs old = std::exchange(m_inputs, inputs);
 
     // first everything derived, so that a binding that runs on any of the signals below
-    // reads values that fit together; the ones of the selection, the style variant and the
-    // motion scheme derive nothing
+    // reads values that fit together; the ones of the selection, the style variant, the
+    // motion scheme and the icon set derive nothing
     if (!old.resolvesAs(m_inputs))
         resolve();
 
@@ -734,6 +749,8 @@ void Theme::setInputs(const Inputs &inputs)
         emit styleVariantChanged();
     if (old.motionScheme != m_inputs.motionScheme)
         emit motionSchemeChanged();
+    if (old.iconSet != m_inputs.iconSet)
+        emit iconSetChanged();
 
     // the popups that follow this object (setSource()); a copy, as a follower can change its
     // source while it takes the change

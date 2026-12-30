@@ -82,6 +82,8 @@ class Theme : public QQuickAttachedPropertyPropagator
                RESET resetStyleVariant NOTIFY styleVariantChanged FINAL)
     Q_PROPERTY(MotionScheme motionScheme READ motionScheme WRITE setMotionScheme
                RESET resetMotionScheme NOTIFY motionSchemeChanged FINAL)
+    Q_PROPERTY(IconSet iconSet READ iconSet WRITE setIconSet RESET resetIconSet
+               NOTIFY iconSetChanged FINAL)
     Q_PROPERTY(bool dark READ isDark NOTIFY darkChanged FINAL)
     Q_PROPERTY(Material3::ColorScheme colorScheme READ colorScheme NOTIFY colorSchemeChanged
                FINAL)
@@ -174,6 +176,14 @@ public:
         ExpressiveMotion, // overshoots and bounces into place
     };
     Q_ENUM(MotionScheme)
+
+    // Which icons an Icon draws, those the style's own parts set included. Not from the
+    // source, which has Material Icons alone (decision 0038).
+    enum IconSet {
+        MaterialIcons, // the source's: a name decides on its style too, filled without a suffix
+        MaterialSymbolsRounded, // round ones, outlined, and filled with the suffix _filled
+    };
+    Q_ENUM(IconSet)
 
     // The smallest width and height of what takes taps when tapTargetSize is Padded:
     // kMinInteractiveDimension (constants.dart:27)
@@ -326,6 +336,13 @@ public:
     void setMotionScheme(MotionScheme motionScheme);
     void resetMotionScheme();
 
+    // Default: MaterialIcons. MaterialSymbolsRounded needs a library that is built with it
+    // (the CMake option MATERIAL3_SYMBOLS_ROUNDED); without, the round font of Material Icons
+    // draws the source's names, but for the few it lacks, and a warning says so once.
+    IconSet iconSet() const { return m_inputs.iconSet; }
+    void setIconSet(IconSet iconSet);
+    void resetIconSet();
+
     // The brightness in effect: System resolved against the system's color scheme
     bool isDark() const { return m_dark; }
 
@@ -383,6 +400,7 @@ signals:
     void selectionLoupeChanged();
     void styleVariantChanged();
     void motionSchemeChanged();
+    void iconSetChanged();
     void darkChanged();
     void colorSchemeChanged();
     void textThemeChanged();
@@ -422,6 +440,7 @@ private:
         MotionScheme motionScheme = ExpressiveMotion;
         // whether an app has set the scheme, on this object or on one it inherits from
         bool motionSchemeSet = false;
+        IconSet iconSet = MaterialIcons;
         // null again when the tool is destroyed, without a signal
         QPointer<QObject> selectionMenu;
         QPointer<QObject> selectionLoupe;
@@ -449,6 +468,7 @@ private:
         StyleVariantInput = 0x4000,
         MotionSchemeInput = 0x8000,
         ColorSchemeOverridesInput = 0x10000,
+        IconSetInput = 0x20000,
     };
 
     // the property is named like the constant, which a member function cannot be

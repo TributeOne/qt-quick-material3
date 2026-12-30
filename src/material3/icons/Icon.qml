@@ -16,6 +16,10 @@ import Material3
 // (https://github.com/google/material-design-icons), one per style; the name decides
 // which one draws it.
 //
+// With Theme.iconSet: Theme.MaterialSymbolsRounded the same names are drawn with the round
+// symbols of the same repository: outlined, whatever style the name has, and filled with the
+// suffix _filled ("home_filled"), for what is selected for example (decision 0038).
+//
 // Without a name it is an empty square (flutter: widgets/icon.dart:286-291). So it is with
 // a name that does not exist, which is also warned about once.
 //
@@ -44,12 +48,15 @@ Item {
     // it; transparent: none. Not for apps, which set color.
     property color themeColor: "transparent"
 
+    // Whether Material Symbols Rounded draw the icon. Not for apps, which set Theme.iconSet.
+    readonly property bool rounded: root.Theme.iconSet === Theme.MaterialSymbolsRounded
+
     // Whether name is the name of an icon
-    readonly property bool valid: IconData.contains(root.name)
+    readonly property bool valid: IconData.contains(root.name, root.rounded)
 
     function warnIfUnknown() {
         // not by valid: its binding may not have followed the new name yet
-        if (root.name !== "" && !IconData.contains(root.name))
+        if (root.name !== "" && !IconData.contains(root.name, root.Theme.iconSet === Theme.MaterialSymbolsRounded))
             IconData.warnUnknownName(root, root.name);
     }
 
@@ -58,6 +65,7 @@ Item {
     implicitHeight: root.size
 
     onNameChanged: root.warnIfUnknown()
+    onRoundedChanged: root.warnIfUnknown()
     Component.onCompleted: root.warnIfUnknown()
 
     Text {
@@ -71,12 +79,12 @@ Item {
         Accessible.ignored: true
         // String.fromCharCode(icon.codePoint) (flutter: widgets/icon.dart:331), with the
         // code point the icon has in its font here
-        text: IconData.glyph(root.name)
+        text: IconData.glyph(root.name, root.rounded)
         textFormat: Text.PlainText
         color: root.color
         // fontFamily: icon.fontFamily (flutter: widgets/icon.dart:317): the font that has
-        // the icon's glyph, one of four
-        font.family: IconData.fontFamily(root.name)
+        // the icon's glyph
+        font.family: IconData.fontFamily(root.name, root.rounded)
         // fontSize: iconSize (flutter: widgets/icon.dart:316). A size in pixels, not in
         // points: Qt has whole pixels only here.
         font.pixelSize: Math.max(1, Math.round(root.size))

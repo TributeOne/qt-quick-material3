@@ -20,6 +20,8 @@
 #include "animatediconframe.h"
 
 #include "animatedicondata_p.h"
+#include "animatedicons.h"
+#include "playpause.h"
 
 #include <QtCore/qlogging.h>
 
@@ -64,6 +66,16 @@ const AnimatedIconData *dataOf(int icon)
 {
     const QSpan<const AnimatedIconData> icons = animatedIconData();
     return icon >= 0 && icon < icons.size() ? &icons[icon] : nullptr;
+}
+
+// The forms of an icon that are not the source's; none for one that is drawn as there
+QList<QPainterPath> ownForms(int icon, bool rounded, double progress)
+{
+    if (icon == AnimatedIcons::PlayPauseMorph)
+        return rounded ? PlayPause::roundedMorph(progress) : PlayPause::morph(progress);
+    if (icon == AnimatedIcons::PlayPause && rounded)
+        return PlayPause::roundedTurn(progress);
+    return {};
 }
 
 } // namespace
@@ -151,7 +163,7 @@ void AnimatedIconFrame::setIcon(int icon)
     if (m_icon == icon)
         return;
     m_icon = icon;
-    if (!dataOf(icon))
+    if (!dataOf(icon) && icon != AnimatedIcons::PlayPauseMorph)
         qWarning("Material3: AnimatedIcon: %d is no icon of AnimatedIcons", icon);
     emit iconChanged();
     update();
@@ -184,6 +196,15 @@ void AnimatedIconFrame::setRightToLeft(bool rightToLeft)
     update();
 }
 
+void AnimatedIconFrame::setRounded(bool rounded)
+{
+    if (m_rounded == rounded)
+        return;
+    m_rounded = rounded;
+    emit roundedChanged();
+    update();
+}
+
 void AnimatedIconFrame::classBegin()
 {
     m_complete = false;
@@ -206,8 +227,18 @@ void AnimatedIconFrame::update()
         return;
     QStringList paths;
     QList<qreal> opacities;
-    if (const AnimatedIconData *icon = data()) {
-        const double progress = AnimatedIconMotion::clamped(m_progress); // :168
+    const double progress = AnimatedIconMotion::clamped(m_progress); // :168
+    const QList<QPainterPath> forms = ownForms(m_icon, m_rounded, progress);
+    if (!forms.isEmpty()) {
+        // One path of both halves: where they lie over each other a translucent color shows once
+        QStringList parts;
+        for (const QPainterPath &form : forms) {
+            if (const QString part = PlayPause::svgPath(form, m_size); !part.isEmpty())
+                parts.append(part);
+        }
+        paths.append(parts.join(QLatin1Char(' ')));
+        opacities.append(1.0);
+    } else if (const AnimatedIconData *icon = data()) {
         const bool mirrored = m_rightToLeft && icon->matchTextDirection; // :127
         for (const AnimatedIconPath &path : icon->paths) {
             const double opacity = AnimatedIconMotion::opacity(path, progress);

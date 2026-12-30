@@ -18,6 +18,10 @@ else()
 endif()
 option(MATERIAL3_BUILD_TESTS "Build the automated tests (tests/auto)" ${material3_default_dev})
 option(MATERIAL3_BUILD_EXAMPLES "Build the gallery app (examples/gallery)" ${material3_default_dev})
+# The fonts of Theme.iconSet: Theme.MaterialSymbolsRounded, 1.8 MB in every app that links the
+# library. An app that wants them sets it before it adds this project.
+option(MATERIAL3_SYMBOLS_ROUNDED "Bring the fonts of Material Symbols Rounded (Theme.iconSet)"
+    ${material3_default_dev})
 # The Qt side of the image comparison against the original (tools/compare). Not built when
 # cross-compiling: it runs on the machine that builds.
 option(MATERIAL3_BUILD_COMPARE "Build the capture program of the image comparison (tools/compare/capture)"

@@ -59,6 +59,7 @@ class AnimatedIconFrame : public QObject, public QQmlParserStatus
     Q_PROPERTY(qreal size READ size WRITE setSize NOTIFY sizeChanged FINAL)
     Q_PROPERTY(bool rightToLeft READ isRightToLeft WRITE setRightToLeft
                NOTIFY rightToLeftChanged FINAL)
+    Q_PROPERTY(bool rounded READ isRounded WRITE setRounded NOTIFY roundedChanged FINAL)
     Q_PROPERTY(QStringList paths READ paths NOTIFY pathsChanged FINAL)
     Q_PROPERTY(QList<qreal> opacities READ opacities NOTIFY opacitiesChanged FINAL)
     QML_ELEMENT
@@ -79,6 +80,11 @@ public:
     bool isRightToLeft() const { return m_rightToLeft; }
     void setRightToLeft(bool rightToLeft);
 
+    // Whether the corners are round, as those of Theme.MaterialSymbolsRounded: an icon of the
+    // source has other paths then (playpause.h)
+    bool isRounded() const { return m_rounded; }
+    void setRounded(bool rounded);
+
     // The paths of the icon as paths of SVG, the first at the bottom, and the opacity of
     // each. One that has the opacity 0 is empty: it is not seen, and is not made. A list that
     // comes out as it was changes nothing and tells nobody.
@@ -94,6 +100,7 @@ signals:
     void progressChanged();
     void sizeChanged();
     void rightToLeftChanged();
+    void roundedChanged();
     void pathsChanged();
     void opacitiesChanged();
 
@@ -108,6 +115,7 @@ private:
     qreal m_progress = 0.0;
     qreal m_size = 0.0;
     bool m_rightToLeft = false;
+    bool m_rounded = false;
     bool m_complete = true;
     QStringList m_paths;
     QList<qreal> m_opacities;

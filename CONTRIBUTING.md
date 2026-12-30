@@ -297,8 +297,8 @@ The existing parts:
 | `shape` | The singleton `Shapes` |
 | `elevation` | The singleton `Elevations` |
 | `state` | The singleton `StateLayers` |
-| `icons` | `Icon`, the table of icon names and the icon fonts |
-| `animatedicon` | The extra type `AnimatedIcon`, an icon that turns into another one as its `progress` goes from 0 to 1, and `AnimatedIcons`, the names of those there are (`PlayPause`). An `IconButton` takes one as its `animatedIcon`. Not for apps: `AnimatedIconFrame` (`animatediconframe.h`), what is drawn at a progress, with its paths as functions; the data is generated (`tools/animated_icons`) |
+| `icons` | `Icon`, the tables of icon names and the icon fonts, those of Material Symbols Rounded included (`Theme.iconSet`, decision 0038) |
+| `animatedicon` | The extra type `AnimatedIcon`, an icon that turns into another one as its `progress` goes from 0 to 1, and `AnimatedIcons`, the names of those there are (`PlayPause`, and `PlayPauseMorph`, which the source does not have; `playpause.h`). An `IconButton` takes one as its `animatedIcon`. Not for apps: `AnimatedIconFrame` (`animatediconframe.h`), what is drawn at a progress, with its paths as functions; the data is generated (`tools/animated_icons`) |
 | `ink` | `StateLayer`, with the ripple (`rippleColor` for a splash color of its own); `HoverSensor`, the hover of a mouse and never of a finger. Not for apps: `InkOnNeed`, which makes a control's `ControlInk` (or a `ListTileInk`) with the first hover, focus or press |
 | `shadow` | `ElevationShadow` |
 | `buttons` | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton` (its four types by `type`: `FloatingActionButton.Regular`, `.Small`, `.Large`, `.Extended`); `ButtonSizeVariant`, `ButtonShapeVariant` and `IconButtonWidthVariant`, the values of a button's `sizeVariant` and `shapeVariant` and of an `IconButton`'s `iconButtonWidth` under Material 3 Expressive. Not for apps: `ButtonGeometry`, `ButtonContainer`, `ButtonInk` and `ButtonContent` (whose label a button may shift and whose icon it may scale and fade, as the segments of a `SegmentedButton` of Material 3 Expressive do), what the six are made of; `ExpressiveLabelButton` (`expressivelabelbutton.h`), what the label buttons of Material 3 Expressive have per size and shape, as functions, and `ExpressiveIconButton` (`expressiveiconbutton.h`), the same of an `IconButton` per size, width and shape; `ButtonShapeMotion` (`buttonshapemotion.h`), the shape of a container on its way from one to the next, with the rules as functions; `CornerShapeMotion` (`cornershapemotion.h`), a shape of four corners on its way as Compose Material 3 moves the shape of its toggle button, with its corner sizes, for the buttons of a connected `MaterialButtonGroup` and of a `SplitButton`; `ButtonToggle`, what a `FilledButton`, an `OutlinedButton` or an `ElevatedButton` of Material 3 Expressive that is checkable tells assistive technology; `ButtonParts`, the components of what a container makes when it is first needed |
@@ -465,7 +465,9 @@ The existing parts:
 - `icons/lists` (`tools/icons/check_lists.py`) needs nothing from outside: it checks that
   the table of icon names follows from the lists in `tools/icons` and that their numbers
   are the ones written down in the script. A number that changes with a new pin is
-  reviewed and then changed there and in the decision record.
+  reviewed and then changed there and in the decision record. `icons/symbols`
+  (`tools/icons/gen_symbols.py --check`) needs nothing either: the table of the names of
+  Material Symbols Rounded is what the script writes.
 - Tests that look at pixels drawn by the graphics card need a real window: under
   `-platform offscreen` Qt Quick draws with its software renderer, which draws no
   `ShaderEffect` and antialiases shapes and text differently. No test fails there for that:

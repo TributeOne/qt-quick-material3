@@ -26,9 +26,18 @@ namespace Material3 {
 // A name is the identifier of the constant in the source's class Icons: Icons.play_arrow
 // is "play_arrow". Everything here is static, the object exists for QML only.
 //
+// A name is drawn from one of two sets (Theme.iconSet): the source's icons, or, where rounded
+// is asked for, Material Symbols Rounded (decision 0038). There the style in a name counts
+// nothing: every icon is an outline, and filled with the suffix _filled, which the first set
+// takes too, for the icon without it. What the symbols do not have, brands for the most part,
+// gets the glyph of the round font of the first set, and so does every name in a library
+// without the symbols' fonts (the CMake option MATERIAL3_SYMBOLS_ROUNDED), but for the few
+// it does not draw.
+//
 // There are four fonts, one per style of the icons (regular, outlined, round, sharp). An
 // icon is a code point in one of them: the glyph of a name is drawn with glyph(name) in
-// the family fontFamily(name), and means nothing in another family.
+// the family fontFamily(name), and means nothing in another family. The symbols have two
+// more, the outlined and the filled one.
 class IconData : public QObject
 {
     Q_OBJECT
@@ -45,20 +54,23 @@ public:
     // loaded. The first call adds the fonts to the application's fonts; it needs the
     // QGuiApplication.
     static QStringList fontFamilies();
+    // The families of Material Symbols Rounded, outlined and filled; empty strings where the
+    // library is built without them. Loaded by the first call, as above.
+    Q_INVOKABLE static QStringList symbolFontFamilies();
     // The family of the font that has the icon's glyph; empty for an unknown name
-    Q_INVOKABLE static QString fontFamily(const QString &name);
+    Q_INVOKABLE static QString fontFamily(const QString &name, bool rounded = false);
 
     // All names, sorted
     static QStringList names();
 
-    Q_INVOKABLE static bool contains(const QString &name);
+    Q_INVOKABLE static bool contains(const QString &name, bool rounded = false);
     // The code point of the icon's glyph in the font of fontFamily(name), which is not
     // the source's IconData.codePoint: that one belongs to the source's font. 0 for an
     // unknown name
-    static char32_t codePoint(const QString &name);
+    static char32_t codePoint(const QString &name, bool rounded = false);
     // The code point as a string to draw (one or two UTF-16 units); empty for an unknown
     // name
-    Q_INVOKABLE static QString glyph(const QString &name);
+    Q_INVOKABLE static QString glyph(const QString &name, bool rounded = false);
     // IconData.matchTextDirection: whether the icon is mirrored in a right-to-left layout;
     // false for an unknown name
     Q_INVOKABLE static bool matchTextDirection(const QString &name);

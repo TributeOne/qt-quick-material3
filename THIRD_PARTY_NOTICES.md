@@ -31,6 +31,7 @@ carry a header saying so:
   `src/material3/spring/springcontroller.cpp` (from the framework)
 - `src/material3/icons/icondata.h`, `src/material3/icons/icondata.cpp`,
   `src/material3/icons/icontable.cpp` (generated from its `icons.dart`),
+  `src/material3/icons/symboltable.cpp` (generated, some of its names),
   `src/material3/icons/Icon.qml`
 - `src/material3/animatedicon/AnimatedIcon.qml`, `src/material3/animatedicon/animatedicons.h`,
   `src/material3/animatedicon/animatediconframe.h`,
@@ -531,6 +532,22 @@ and sharp. What is known about the files:
 
 Derived from the lists: the code points in `src/material3/icons/icontable.cpp`, the
 generated table of icon names. The names in that table are Flutter's (see above).
+
+### Material Symbols Rounded
+
+The second set of icons comes from the same repository at the same commit, from its directory
+`variablefont/`, under the same Apache License 2.0:
+
+- `src/material3/icons/MaterialSymbolsRounded.codepoints`, unchanged but for its file name
+- `src/material3/icons/MaterialSymbolsRounded-Outline.ttf` and
+  `src/material3/icons/MaterialSymbolsRounded-Filled.ttf`, changed: each is one instance of the
+  variable font (fill 0 and 1, weight 400, grade 0, optical size 24) whose overlapping contours
+  are united, without the ligatures, with lines one em high and with a name of its own
+  (`tools/icons/make_symbol_fonts.py`). Their name tables read "Copyright 2026 Google LLC.  All
+  Rights Reserved."
+
+Derived from the list: `src/material3/icons/symboltable.cpp`, the generated table of the names.
+Where a name in it is not one of the list, it is Flutter's (see above).
 
 The fonts are compiled into the library as resources; an app that ships this project
 reproduces `src/material3/icons/MaterialDesignIcons_LICENSE.txt` with these notices.

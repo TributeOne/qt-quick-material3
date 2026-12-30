@@ -69,6 +69,23 @@ TestCase {
         compare(testCase.shapesOf(icon)[0], shapes[0]);
     }
 
+    // The set of icons changes the corners, and the item follows it while it is shown
+    function test_iconSet() {
+        const scene = createScene();
+        const icon = scene.icon;
+        const pathNow = () => (testCase.pathOf(testCase.shapesOf(icon)[0]).pathElements[0] as PathSvg).path;
+        for (const sign of [AnimatedIcons.PlayPause, AnimatedIcons.PlayPauseMorph]) {
+            icon.icon = sign;
+            icon.progress = 0.5;
+            const sharp = pathNow();
+            scene.Theme.iconSet = Theme.MaterialSymbolsRounded;
+            compare(testCase.shapesOf(icon).length, 1);
+            verify(pathNow() !== sharp);
+            scene.Theme.iconSet = undefined;
+            compare(pathNow(), sharp);
+        }
+    }
+
     function test_size() {
         const icon = createScene().icon;
         icon.size = 40.5;

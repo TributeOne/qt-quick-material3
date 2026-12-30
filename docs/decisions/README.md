@@ -42,6 +42,7 @@ before changing it.
 | [0034](0034-no-step-at-the-end-of-a-shape.md) | A button's shape does not step at the end of an interrupted way |
 | [0035](0035-the-rest-of-the-component-library.md) | The rest of the component library enters before an app needs it |
 | [0036](0036-a-stackview-with-the-page-transitions.md) | The style brings a StackView with the source's page transitions |
+| [0038](0038-material-symbols-rounded-as-a-second-icon-set.md) | Material Symbols Rounded as a second set of icons |
 
 ## Adding a record
 

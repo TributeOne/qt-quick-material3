@@ -80,6 +80,7 @@ gallery links the other project; the style and its tests never do.
 | `MATERIAL3_BUILD_EXAMPLES` | on when built on its own | Build the gallery in `examples/gallery` |
 | `MATERIAL3_BUILD_COMPARE` | on when built on its own | Build the capture program of the image comparison in `tools/compare/capture`. Not when cross-compiling |
 | `MATERIAL3_BUILD_PIPELINES` | on when built on its own | Build the program that lists the ways of drawing Metal has to build pipelines for, in `tools/pipelines`. macOS only |
+| `MATERIAL3_SYMBOLS_ROUNDED` | on when built on its own | Bring the fonts of Material Symbols Rounded, which `Theme.iconSet: Theme.MaterialSymbolsRounded` draws with: 1.8 MB in every app that links the library |
 | `MATERIAL3_SOURCE_DIR` | empty | An unpacked `material_ui` at the pinned version (the directory that holds its `pubspec.yaml`), for the tests that check values against the source. The build does not need it |
 | `MATERIAL3_COMPOSE_SOURCE_DIR` | empty | The unpacked sources jar of Compose Material 3 at the pinned version (the directory that holds `commonMain/`), the origin of what Material 3 Expressive has that the original lacks. No test reads it yet: what comes from there is checked by the tests of the components against numbers |
 | `MATERIAL3_DEVELOPMENT_TEAM` | empty | iOS: Apple Development team ID for signing the gallery |

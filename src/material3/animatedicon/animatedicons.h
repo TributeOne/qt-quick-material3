@@ -27,9 +27,11 @@ class AnimatedIcons : public QObject
     QML_UNCREATABLE("AnimatedIcons has the names of the animated icons.")
 
 public:
-    // In the order of ICONS in the generator
+    // First those of the source, in the order of ICONS in the generator
     enum Icon {
         PlayPause, // play_pause, :92: play at the progress 0, pause at 1
+        // After those of the generator, what the source does not have (playpause.h)
+        PlayPauseMorph, // the same ends; the triangle parts into the two bars without a turn
     };
     Q_ENUM(Icon)
 };

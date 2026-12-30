@@ -16,6 +16,9 @@ and check which glyph draws which name
 | `differing.txt` | Names whose upstream glyph is another drawing, slight or clear (39) |
 | `check_lists.py` | Checks the table against the lists and the pinned numbers |
 | `check_drawings.py` | Measures every icon against the original's font and checks the lists |
+| `gen_symbols.py` | Writes the table of the names of Material Symbols Rounded, `symboltable.cpp` |
+| `symbol_aliases.txt` | Names of the source with another name there, or with none |
+| `make_symbol_fonts.py` | Makes the two font files of Material Symbols Rounded |
 
 The lists are text: `#` starts a comment, `[section]` a section, and a row is a name and
 its fields. Each says in its header what it is and why. `aliases.txt` is written by hand;
@@ -89,11 +92,30 @@ Without `--font` the file is the one the environment variable
 `MATERIAL3_SOURCE_ICON_FONT` names. Without a font or without Pillow the script prints a
 line that starts with `Skipped:` and exits with the code 77.
 
+## Material Symbols Rounded
+
+The second set of icons (`Theme.iconSet`,
+[decision 0038](../../docs/decisions/0038-material-symbols-rounded-as-a-second-icon-set.md)).
+
+```sh
+tools/icons/gen_symbols.py                        # rewrites src/material3/icons/symboltable.cpp
+tools/icons/gen_symbols.py --check                # fails when the file is not what a run gives
+tools/icons/make_symbol_fonts.py <variable font>  # rewrites the two font files
+tools/icons/make_symbol_fonts.py --check <variable font>
+```
+
+`gen_symbols.py` needs the standard library only. `make_symbol_fonts.py` runs with
+[uv](https://docs.astral.sh/uv/), which fetches the packages at the versions in its head, and
+needs `variablefont/MaterialSymbolsRounded[FILL,GRAD,opsz,wght].ttf` of the pinned commit; it
+accepts only the file with the checksum in `cmake/SourcePin.cmake`. Two runs give the same
+bytes.
+
 ## The tests
 
 | CTest entry | Runs | Needs |
 |---|---|---|
 | `icons/lists` | `check_lists.py` | nothing from outside |
+| `icons/symbols` | `gen_symbols.py --check` | nothing from outside |
 | `icons/table` | `gen_icons.py --check` | the source |
 | `icons/drawings` | `check_drawings.py` | the source, the original's icon font, Pillow |
 

@@ -213,7 +213,9 @@ Item {
         // takes the focus from the bar, with which Qt ends a word that is being composed there
         // (6.11.3: qquickpopup.cpp:808-809, qquickdeliveryagent.cpp:456-459)
         inner.popup.open();
-        inner.takeFocus();
+        // an app that hears of isOpen or text may have let the page go; so in the functions below
+        if (MenuPanel.isAlive(control))
+            inner.takeFocus();
     }
 
     // 646-651
@@ -224,6 +226,8 @@ Item {
             if (inner.view?.header.activeFocus || control.barItem?.activeFocus)
                 ComposedText.commit();
             control.text = String(selectedText);
+            if (!MenuPanel.isAlive(control))
+                return;
             inner.spread(true);
         }
         if (inner.open)
@@ -356,7 +360,8 @@ Item {
             const bar = control.barItem;
             if (bar !== null && control.text === "")
                 control.text = bar.text;
-            inner.spread(false);
+            if (MenuPanel.isAlive(control))
+                inner.spread(false);
         }
 
         // The anchor's text to the bar and the view. A text that is set, and not typed, takes the
@@ -471,7 +476,7 @@ Item {
 
         function barEdited(): void {
             control.text = control.barItem.text;
-            if (!control.enableTapHandling || inner.open)
+            if (!MenuPanel.isAlive(control) || !control.enableTapHandling || inner.open)
                 return;
             // a word that comes with a tap on it: the bar still has the focus and the cursor to
             // take with the tap, which the view has from it then, as in barTapped()
@@ -528,6 +533,8 @@ Item {
             inner.wholeHeight = NaN;
             inner.keepRoom();
             inner.open = true;
+            if (!MenuPanel.isAlive(control))
+                return;
             if (!inner.expressive) {
                 if (inner.progress === 0)
                     inner.backwards = false;
@@ -550,6 +557,8 @@ Item {
         function prepareHide(): void {
             inner.findAnchor();
             inner.open = false;
+            if (!MenuPanel.isAlive(control))
+                return;
             if (control.barItem !== null)
                 inner.select(inner.view.header, control.barItem);
             inner.leaveFocus();

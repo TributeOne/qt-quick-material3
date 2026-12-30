@@ -194,7 +194,8 @@ Item {
         inner.searchOn = control.enableSearch;
         inner.takeEntries();
         inner.takeInitialSelection();
-        inner.handFocusOn();
+        if (MenuPanel.isAlive(control))
+            inner.handFocusOn();
     }
 
     // The state, the source's _DropdownMenuState
@@ -315,7 +316,8 @@ Item {
             const entry = inner.shown.find(entry => entry.value === wanted);
             if (entry !== undefined)
                 inner.write(entry.label);
-            inner.refresh();
+            if (MenuPanel.isAlive(control))
+                inner.refresh();
         }
 
         // What the source's build() does each time (DM:1242-1265)
@@ -389,7 +391,8 @@ Item {
                 if (takesFocus)
                     keys.forceActiveFocus(Qt.MouseFocusReason);
             }
-            inner.refresh();
+            if (MenuPanel.isAlive(control))
+                inner.refresh();
         }
 
         // DM:1394-1401
@@ -404,12 +407,16 @@ Item {
             inner.lastText = text;
             inner.shown = DropdownMenuParts.listOf(control.dropdownMenuEntries);
             inner.openMenu();
+            if (!MenuPanel.isAlive(control))
+                return;
             inner.filterOn = control.enableFilter;
             inner.searchOn = control.enableSearch;
             inner.refresh();
         }
 
-        // DM:1110-1119
+        // DM:1110-1119. An app may let the page go in what it hears here, of isOpen, of text and in
+        // selected(). A Loader ends the page's context at once, and no function is left then
+        // (MenuPanel.isAlive()); so wherever a function here goes on after the app has heard.
         function choose(place: int): void {
             const entry = inner.shown[place] ?? null;
             if (entry === null)
@@ -417,13 +424,18 @@ Item {
             // menu_anchor.dart:1374-1385
             if (control.closeBehavior === DropdownMenu.All)
                 anchor.close();
+            if (!MenuPanel.isAlive(control))
+                return;
             inner.write(entry.label);
             inner.highlight = control.enableSearch ? place : -1;
             inner.filterOn = false;
             control.selected(entry.value);
+            if (!MenuPanel.isAlive(control))
+                return;
             if (control.closeBehavior === DropdownMenu.Self)
                 anchor.close();
-            inner.refresh();
+            if (MenuPanel.isAlive(control))
+                inner.refresh();
         }
 
         // DM:1207-1226
@@ -436,6 +448,8 @@ Item {
                 inner.write(entry.label);
                 control.selected(entry.value);
             }
+            if (!MenuPanel.isAlive(control))
+                return;
             if (!control.enableSearch)
                 inner.highlight = -1;
             anchor.close();

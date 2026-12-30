@@ -801,7 +801,9 @@ T.Menu {
         control.closing = true;
         // with the menu its open submenu
         (control.itemAt(control.currentIndex) as T.MenuItem)?.subMenu?.close();
-        control.aim(0);
+        // an app that hears of closing, as isOpen of a MenuAnchor, may have let the page go
+        if (MenuPanel.isAlive(control))
+            control.aim(0);
     }
     onGroupedChanged: {
         if (control.completed)

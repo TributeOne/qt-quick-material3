@@ -195,6 +195,9 @@ IconButton {
             return;
         opening.finish();
         control.menuOpened(); // popup_menu.dart:1733
+        // the app may have let the page go, in menuCanceled() of finish() too
+        if (!MenuPanel.isAlive(control))
+            return;
         opening.begin();
 
         // popup() gives it the parent again

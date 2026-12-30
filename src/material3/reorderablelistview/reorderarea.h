@@ -242,6 +242,9 @@ private:
         QList<QQuickItem *> rows;
         // the index of the first one
         int first = -1;
+        // Those without a size across the list, which a ListView does not find as long as it finds
+        // no other (6.11.3: qquicklistview.cpp:320-323)
+        QList<QQuickItem *> withoutSize;
     };
     NearRows rows() const;
     // A row in sight that is not the one that moves, with the index and the place in the view it is

@@ -185,6 +185,12 @@ private slots:
     void sections();
     void oneRow();
     void emptyList();
+    void rowsGetTheirSizeLater_data();
+    void rowsGetTheirSizeLater();
+    void rowsWithoutASize_data();
+    void rowsWithoutASize();
+    void rowsFarAwayAreNotHeard_data();
+    void rowsFarAwayAreNotHeard();
     void headerAndFooter();
     void boundary();
     void ownDecorator();
@@ -5264,6 +5270,132 @@ void tst_ReorderableListView::oneRow()
         QCOMPARE(seenAt(rowAt(scene, 0)), QRectF(0, 0, 300, 50));
     }
     QVERIFY(logOf(scene).filter(QStringLiteral("move")).isEmpty());
+}
+
+void tst_ReorderableListView::rowsGetTheirSizeLater_data()
+{
+    QTest::addColumn<bool>("horizontal");
+    QTest::newRow("vertical") << false;
+    QTest::newRow("horizontal") << true;
+}
+
+// Rows without a size across the list at first, as with a picture that is loaded or a layout
+void tst_ReorderableListView::rowsGetTheirSizeLater()
+{
+    QFETCH(bool, horizontal);
+    Page page;
+    page.platform = "MacOS";
+    page.count = 3;
+    page.outer = "property real room: 0";
+    if (horizontal)
+        page.list = "orientation: ListView.Horizontal";
+    QByteArray qml = page.qml();
+    const QByteArray width = horizontal ? "row.extent : list.height" : "list.width : row.extent";
+    QCOMPARE(qml.count(width), 1);
+    qml.replace(width, horizontal ? "row.extent : page.room" : "page.room : row.extent");
+    SteppedScene scene(qml);
+    QVERIFY(scene.isValid());
+    scene.grab();
+    ReorderArea *area = areaOf(scene);
+    QVERIFY(!area->handleAt(1));
+    scene.root()->setProperty("room", 300.0);
+    scene.grab();
+    const QQuickItem *handle = area->handleAt(1);
+    QVERIFY(handle && handle->isVisible());
+    const QPoint from = seenAt(handle).center().toPoint();
+    QTest::mousePress(scene.root()->window(), Qt::LeftButton, Qt::NoModifier, from);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QTest::mouseMove(scene.root()->window(), from + (horizontal ? QPoint(30, 0) : QPoint(0, 30)));
+    QVERIFY(area->isHeld());
+    QTest::mouseRelease(scene.root()->window(), Qt::LeftButton, Qt::NoModifier, from);
+}
+
+void tst_ReorderableListView::rowsWithoutASize_data()
+{
+    QTest::addColumn<bool>("isOwn");
+    QTest::newRow("long press") << false;
+    QTest::newRow("a listener of the app") << true;
+}
+
+// A guard for what docs/known-differences.md says of rows that stay without one
+void tst_ReorderableListView::rowsWithoutASize()
+{
+    QFETCH(bool, isOwn);
+    SteppedScene scene("Item { id: page; width: 300; height: 300; Theme.platform: Theme.IOS\n"
+                       "ReorderableListView { objectName: \"list\"; width: 300; height: 300\n"
+                       "buildDefaultDragHandles: " + QByteArray(isOwn ? "false" : "true") + "\n"
+                       "model: 5; delegate: Item { height: 50\n"
+                       "ReorderableDragStartListener { width: 300; height: 50; enabled: "
+                       + QByteArray(isOwn ? "true" : "false") + " } } } }");
+    QVERIFY(scene.isValid());
+    scene.grab();
+    const QPoint at(100, 75);
+    QTest::mousePress(scene.root()->window(), Qt::LeftButton, Qt::NoModifier, at);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    run(scene, 600);
+    QCOMPARE(isReordering(scene), isOwn);
+    QTest::mouseRelease(scene.root()->window(), Qt::LeftButton, Qt::NoModifier, at);
+    run(scene, 300);
+    QVERIFY(!isReordering(scene));
+}
+
+// Counts how often somebody begins to listen for its z, which only the list's area does
+class HeardRow : public QQuickItem
+{
+    Q_OBJECT
+
+public:
+    static inline int heard = 0;
+
+protected:
+    void connectNotify(const QMetaMethod &signal) override
+    {
+        if (signal == QMetaMethod::fromSignal(&QQuickItem::zChanged))
+            ++heard;
+        QQuickItem::connectNotify(signal);
+    }
+};
+
+void tst_ReorderableListView::rowsFarAwayAreNotHeard_data()
+{
+    QTest::addColumn<int>("margin");
+    QTest::newRow("few") << 1000;
+    QTest::newRow("many") << 20000;
+}
+
+// Only the footer is in sight, and the list has made the rows of the margin before the view, none
+// of them near: it costs nothing that they are there, whatever their number
+void tst_ReorderableListView::rowsFarAwayAreNotHeard()
+{
+    QFETCH(int, margin);
+    qmlRegisterType<HeardRow>("ReorderTest", 1, 0, "HeardRow");
+    // the scene draws its first picture when it is made
+    HeardRow::heard = 0;
+    SteppedScene scene("import ReorderTest\n"
+                       "Item { id: page; width: 300; height: 300; Theme.platform: Theme.MacOS\n"
+                       "ReorderableListView { objectName: \"list\"; width: 300; height: 300\n"
+                       "cacheBuffer: 0; displayMarginBeginning: " + QByteArray::number(margin)
+                       + "; model: 1000\n"
+                       "delegate: HeardRow { width: 300; height: 50; objectName: \"heard\" }\n"
+                       "footer: Item { width: 300; height: 2000 } } }");
+    QVERIFY(scene.isValid());
+    scene.grab();
+    QVERIFY(HeardRow::heard > 0);
+    QQuickItem *list = listOf(scene);
+    list->setProperty("contentY", 50700.0);
+    HeardRow::heard = 0;
+    for (int i = 0; i < 3; ++i) {
+        list->setProperty("contentY", list->property("contentY").toDouble() + 10.0);
+        scene.grab();
+    }
+    const auto *lies = list->property("contentItem").value<QQuickItem *>();
+    int made = 0;
+    const QList<QQuickItem *> children = lies->childItems();
+    for (const QQuickItem *child : children)
+        made += child->objectName() == QStringLiteral("heard") ? 1 : 0;
+    // the first of them is right before the footer, which begins at 50000
+    QVERIFY(made >= (margin - 800) / 50);
+    QCOMPARE(HeardRow::heard, 0);
 }
 
 void tst_ReorderableListView::emptyList()

@@ -202,6 +202,8 @@ ReorderArea::NearRows ReorderArea::rows() const
             known = index;
             break;
         }
+        if ((m_horizontal ? child->height() : child->width()) <= 0.0)
+            found.withoutSize.append(child);
     }
     found.first = known;
     if (known < 0)
@@ -1720,7 +1722,11 @@ void ReorderArea::updatePolish()
         cancel();
     if (!m_reordering && !m_handleComponent)
         return;
-    syncRows(false);
+    const NearRows existing = rows();
+    // Heard of when they get their size, with which their handles come
+    for (QQuickItem *row : existing.withoutSize)
+        partsOf(row);
+    syncRows(existing, false);
     place();
 }
 

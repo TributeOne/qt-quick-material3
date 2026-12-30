@@ -110,7 +110,7 @@ class ReorderArea : public QQuickItem, private MotionClock::Client
     Q_PROPERTY(bool reordering READ isReordering NOTIFY reorderingChanged FINAL)
     // While the pointer has the row
     Q_PROPERTY(bool held READ isHeld NOTIFY heldChanged FINAL)
-    Q_PROPERTY(QQuickItem *proxyItem READ proxyItem NOTIFY reorderingChanged FINAL)
+    Q_PROPERTY(QQuickItem *proxyItem READ proxyItem NOTIFY proxyItemChanged FINAL)
     Q_PROPERTY(Material3::ReorderProxyMotion *motion READ motion CONSTANT FINAL)
     QML_ELEMENT
 
@@ -177,6 +177,7 @@ signals:
     void handleChanged();
     void componentsChanged();
     void reorderingChanged();
+    void proxyItemChanged();
     void heldChanged();
     void started(int index);
     void ended(int index);
@@ -261,6 +262,9 @@ private:
     // How far the list can be scrolled
     std::pair<double, double> bounds() const;
     bool isAtTheBeginning() const;
+    // Tells of what has changed since it was told last: an alias of the list passes each signal on
+    // to the app, also one without a change
+    void tellOfTheDrag();
     double along(const QPointF &point) const { return m_horizontal ? point.x() : point.y(); }
     QPointF onAxis(double value) const
     {
@@ -382,6 +386,9 @@ private:
     bool m_isScrolledByApp = false;
     // From when the dropped row is put back until the app was told of the move
     bool m_tells = false;
+    // What the app was told last, the proxy to compare it only
+    bool m_isReorderingTold = false;
+    QQuickItem *m_toldProxy = nullptr;
     // The row was let go while there was none on either side of the gap
     bool m_isGapGone = false;
 };

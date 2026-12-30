@@ -1054,7 +1054,7 @@ bool ReorderArea::lift(QQuickItem *row, int index)
     }
     runClock();
     const QPointer<ReorderArea> self(this);
-    emit reorderingChanged();
+    tellOfTheDrag();
     if (self)
         emit heldChanged();
     if (self && m_reordering)
@@ -1330,8 +1330,7 @@ void ReorderArea::complete()
         if (!self)
             return;
         self->m_tells = tells;
-        if (!self->isReordering())
-            emit self->reorderingChanged();
+        self->tellOfTheDrag();
     });
     putBack();
     if (!self || newIndex == index)
@@ -1561,6 +1560,16 @@ void ReorderArea::putBack()
         emit heldChanged();
     // complete() says it later
     if (self && !m_tells)
+        tellOfTheDrag();
+}
+
+void ReorderArea::tellOfTheDrag()
+{
+    const QPointer<ReorderArea> self(this);
+    QQuickItem *proxy = m_proxy;
+    if (std::exchange(m_toldProxy, proxy) != proxy)
+        emit proxyItemChanged();
+    if (self && std::exchange(m_isReorderingTold, isReordering()) != isReordering())
         emit reorderingChanged();
 }
 

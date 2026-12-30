@@ -197,9 +197,11 @@ ListView {
     // A Qt::CursorShape
     property int mouseCursor: area.held ? Qt.ClosedHandCursor : Qt.OpenHandCursor
 
-    readonly property bool reordering: area.reordering
+    // Not bindings: an app may end the drag in the handler of each, which a binding that is still
+    // at work then would not see
+    readonly property alias reordering: area.reordering
 
-    readonly property Item proxyItem: area.proxyItem
+    readonly property alias proxyItem: area.proxyItem
     readonly property ReorderArea reorderArea: area
 
     signal reorderStart(int index)

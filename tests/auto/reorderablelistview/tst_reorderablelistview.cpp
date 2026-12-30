@@ -164,6 +164,12 @@ private slots:
     void moveBeforeTheEnd();
     void changeHeldBack();
     void dragInTheHandler();
+    void cancelledWhenItIsTold_data();
+    void cancelledWhenItIsTold();
+    void proxyItemInTheHandler();
+    void toldOfChangesOnly_data();
+    void toldOfChangesOnly();
+    void proxyItemIsTold();
     void listGoesWhenItIsOver_data();
     void listGoesWhenItIsOver();
     void letGoFarFromTheGap_data();
@@ -4661,6 +4667,103 @@ void tst_ReorderableListView::changeHeldBack()
     scene.grab();
     for (int i = 0; i < 5; ++i)
         QCOMPARE(THERE(rowAt(scene, i))->objectName(), names(scene).at(i));
+}
+
+void tst_ReorderableListView::cancelledWhenItIsTold_data()
+{
+    QTest::addColumn<QByteArray>("list");
+    QTest::newRow("reordering")
+            << QByteArray("onReorderingChanged: if (list.reordering) list.cancelReorder()");
+    QTest::newRow("proxyItem")
+            << QByteArray("onProxyItemChanged: if (list.proxyItem) list.cancelReorder()");
+}
+
+// An app that ends the drag as soon as it hears of it. A binding loop would fail it too (init())
+void tst_ReorderableListView::cancelledWhenItIsTold()
+{
+    QFETCH(QByteArray, list);
+    Page page;
+    page.list = list;
+    SteppedScene scene(page.qml());
+    QVERIFY(scene.isValid());
+    scene.grab();
+    for (int i = 0; i < 2; ++i) {
+        QVERIFY(!areaOf(scene)->dragBy(1, { 0, 0 }));
+        QVERIFY(!isReordering(scene));
+        QCOMPARE(listOf(scene)->property("proxyItem").value<QQuickItem *>(), nullptr);
+        run(scene, 100);
+    }
+    QCOMPARE(logOf(scene), QStringList());
+    QCOMPARE(names(scene).mid(0, 3), (QStringList { "r0", "r1", "r2" }));
+}
+
+// The row has left it by then, and it is about to go
+void tst_ReorderableListView::proxyItemInTheHandler()
+{
+    SteppedScene scene(Page {}.qml());
+    QVERIFY(scene.isValid());
+    scene.grab();
+    const QQuickItem *list = listOf(scene);
+    ReorderArea *area = areaOf(scene);
+    int told = 0;
+    connect(area, &ReorderArea::moved, this, [&told, list] {
+        ++told;
+        QCOMPARE(list->property("proxyItem").value<QQuickItem *>(), nullptr);
+    });
+    QVERIFY(area->dragBy(1, { 0, 110 }));
+    QVERIFY(list->property("proxyItem").value<QQuickItem *>());
+    run(scene, 300);
+    area->letGo();
+    run(scene, 260);
+    QCOMPARE(told, 1);
+}
+
+void tst_ReorderableListView::toldOfChangesOnly_data()
+{
+    QTest::addColumn<QByteArray>("end");
+    QTest::newRow("cancelled") << QByteArray("list.cancelReorder()");
+    QTest::newRow("hidden") << QByteArray("list.visible = false");
+}
+
+// A drag that the decorator ends before the app was told that it began: the app hears nothing
+void tst_ReorderableListView::toldOfChangesOnly()
+{
+    QFETCH(QByteArray, end);
+    Page page;
+    page.list = "onReorderingChanged: list.tell(\"reordering \" + list.reordering)\n"
+                "onProxyItemChanged: list.tell(\"proxy\")\n"
+                "proxyDecorator: Rectangle { onYChanged: " + end + " }";
+    SteppedScene scene(page.qml());
+    QVERIFY(scene.isValid());
+    scene.grab();
+    // a property of the list may have been told when it got its first value
+    listOf(scene)->setProperty("log", QStringList());
+    QVERIFY(!areaOf(scene)->dragBy(1, { 0, 0 }));
+    run(scene, 100);
+    QCOMPARE(logOf(scene), QStringList());
+}
+
+// Also of the proxy of a drag that the app begins in its handler of the last one, which is another
+// one while the list is reordering all the time
+void tst_ReorderableListView::proxyItemIsTold()
+{
+    Page page;
+    page.list = "onProxyItemChanged: list.tell(list.proxyItem ? \"proxy\" : \"none\")";
+    SteppedScene scene(page.qml());
+    QVERIFY(scene.isValid());
+    scene.grab();
+    // a property of the list may have been told when it got its first value
+    listOf(scene)->setProperty("log", QStringList());
+    ReorderArea *area = areaOf(scene);
+    connect(area, &ReorderArea::moved, area, [area] { area->dragBy(5, { 0, 0 }); });
+    QVERIFY(area->dragBy(1, { 0, 110 }));
+    run(scene, 300);
+    area->letGo();
+    run(scene, 260);
+    area->letGo();
+    run(scene, 300);
+    QCOMPARE(logOf(scene), (QStringList { "proxy", "start 1", "end 3", "move 1 2", "proxy",
+                                          "start 5", "end 5", "none" }));
 }
 
 // An app that drags the next row when it is told of a move: the list is not at rest in between

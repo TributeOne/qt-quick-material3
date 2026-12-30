@@ -787,6 +787,24 @@ in `turning` `going` and `coming`, a day of each month.
   (`kPressTimeout`). That on the day of `month` begins at once: its range is one month, and pages
   that cannot scroll do not compete.
 
+`dialog` (400 x 640), `dialog_wide` (560 x 400, light) and `dialog_rtl` (400 x 640, light): a
+`DatePickerDialog` with the calendar of `month`, opened and settled. `dialog_input` (360 x 400),
+`enabled` and `error`, after OK with the text 2/30/2016; `dialog_input_wide` (560 x 240, light);
+`dialog_large` (700 x 720, light), at a text scale of 2. `dialog_switching` (400 x 640, light), 50, 100
+and 150 ms after the button that changes from the calendar to the field, with a frame at 0 ms before
+them: the field asks for the focus only after the first frame that has it (flutter 3.47.9:
+`widgets/editable_text.dart:3364-3371`), and without that frame its focused look would begin at the
+time of the picture.
+
+Parts: `container` (the surface), `help`, `date`, `mode` (the icon), `action_<i>` and
+`action_label_<i>` (Cancel and OK), those of `month`, and `field` (the outline), `label`, `input`,
+`selection`, `cursor`, `supporting`. The date is selected in every state with the field but `error`, so
+only that one can have a cursor, and has it on `ios`: on `macos` the tap on OK takes the focus (the
+rule: `search_anchor`).
+
+- The line below the header lies in it, and the one beside it in a wide scene right of it: both have
+  a room of 0 (`date_picker.dart:843, 854`).
+
 ## checkbox
 
 `unchecked` (value false) and `checked` (value true): states `enabled`,

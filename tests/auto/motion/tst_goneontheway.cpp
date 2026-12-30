@@ -205,6 +205,19 @@ void tst_GoneOnTheWay::goes_data()
           "firstDate: new Date(2016, 0, 1); lastDate: new Date(2017, 11, 31)\n"
           "initialDate: new Date(2016, 5, 15)\n"
           "Connections { target: scene; function onOnChanged() { dates.modeButton.clicked() } } }" },
+        { "date picker dialog that switches to the field",
+          "Item { DatePickerDialog { id: dates; visible: true\n"
+          "firstDate: new Date(2016, 0, 1); lastDate: new Date(2017, 11, 31)\n"
+          "initialDate: new Date(2016, 5, 15) }\n"
+          "Connections { target: scene\n"
+          "function onOnChanged() { dates.modeButton.clicked() } } }" },
+        { "date picker dialog that switches to the calendar",
+          "Item { DatePickerDialog { id: dates; visible: true\n"
+          "initialEntryMode: DatePickerDialog.Input\n"
+          "firstDate: new Date(2016, 0, 1); lastDate: new Date(2017, 11, 31)\n"
+          "initialDate: new Date(2016, 5, 15) }\n"
+          "Connections { target: scene\n"
+          "function onOnChanged() { dates.modeButton.clicked() } } }" },
         { "reorderable list, held",
           "ReorderableListView { id: songs; Layout.fillWidth: true; Layout.fillHeight: true\n"
           "model: 12; delegate: Rectangle { width: 300; height: 50 }\n"

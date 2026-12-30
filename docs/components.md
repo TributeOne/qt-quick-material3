@@ -7,7 +7,7 @@ that are not ported yet and the components from another origin.
 |---|---|
 | The style `Material3`, selected at run time | Works on macOS and, with a static Qt, in the iOS Simulator |
 | Controls of the style | `ApplicationWindow`, `Page` (with the color of the theme's surface), `Label`, `TextField`, `Dialog`, `DialogButtonBox`, `Menu`, `MenuItem`, `MenuSeparator`, `MenuBar`, `MenuBarItem`, `ItemDelegate` (the row of a one-line `ListTile`), `CheckBox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`, `TabBar`, `TabButton`, `ScrollBar`, `ScrollIndicator`, `Drawer`. Every other control is Qt's until it is ported; see [Controls that are not ported yet](#controls-that-are-not-ported-yet) |
-| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ReorderableListView`, `ReorderableDragStartListener`, `ReorderableDelayedDragStartListener`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `CalendarDatePicker`, `YearPicker`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `PaginatedDataTable`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `MenuAnchor`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `SliverAppBar`, `FlexibleSpaceBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
+| Components | `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`, `IconButton`, `FloatingActionButton`, `ListTile`, `SwitchListTile`, `CheckboxListTile`, `RadioListTile`, `ReorderableListView`, `ReorderableDragStartListener`, `ReorderableDelayedDragStartListener`, `ExpansionTile`, `ExpansionPanelList`, `ExpansionPanel`, `Stepper`, `Step`, `CalendarDatePicker`, `YearPicker`, `DatePickerDialog`, `InputDatePickerFormField`, `DataTable`, `DataColumn`, `DataRow`, `DataCell`, `PaginatedDataTable`, `Card`, `Badge`, `CircleAvatar`, `CarouselView`, `Divider`, `VerticalDivider`, `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`, `SimpleDialogOption`, `BottomSheet`, `StandardBottomSheet`, `DraggableScrollableSheet`, `PopupMenuButton`, `MenuAnchor`, `SnackBar`, `SnackBarMessenger`, `MaterialBanner`, `SegmentedButton`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip`, `AppBar`, `SliverAppBar`, `FlexibleSpaceBar`, `BackButton`, `CloseButton`, `BottomAppBar`, `NavigationBar`, `NavigationDestination`, `NavigationRail`, `NavigationRailDestination`, `NavigationDrawer`, `NavigationDrawerDestination`, `Tooltip`, `MultilineTextField`, `SelectableText`, `Wrap`, `RefreshIndicator`, `TabBarView`, `SearchBar`, `Autocomplete`, `SearchAnchor`, `LoadingIndicator`, `MaterialShape`, `AnimatedIcon`: extra types named like the original's widgets, see [Components](#components) |
 | `Theme` (attached type) | `brightness`, `platform`, `fontFamily`, `colorSchemeSeed`, `colorSchemeOverrides`, `styleVariant`, `motionScheme`, inherited down the item tree, and what follows from them: `dark`, `colorScheme`, `textTheme`, `visualDensity`, `tapTargetSize`, `minInteractiveDimension` |
 | Colors | `Theme.colorScheme`: the baseline schemes, light and dark, or a scheme computed from `Theme.colorSchemeSeed`, with single roles set by `Theme.colorSchemeOverrides`. `ElevationOverlay.applySurfaceTint()` |
 | Text | `Theme.textTheme` with the fifteen styles of the type scale and their emphasized variants, `TextLeading` for the place of the glyphs in their lines |
@@ -1073,6 +1073,38 @@ Column {
 
 - **YearPicker:** the list of years alone, for a choice of a year: `firstDate`, `lastDate`,
   `selectedDate` and `dateChanged(date)`. The app sets `selectedDate` itself.
+- **DatePickerDialog:** a dialog to choose a date from a calendar or to type it, with the dates, the
+  predicate, `locale` and the delegates of `CalendarDatePicker`. The original gives a Future; here
+  `accepted()` comes for OK, with the date in `selectedDate`, and `rejected()` for Cancel, Escape, the
+  back key and a press beside the dialog. OK without a chosen date is `accepted()` with an invalid
+  date, where the original gives null as for Cancel: an app checks the date, as below. Every `open()`
+  begins anew with `initialDate`, `initialEntryMode` (`DatePickerDialog.Calendar`, `Input`,
+  `CalendarOnly` or `InputOnly`) and `initialCalendarMode`, so `selectedDateChanged()` can come then too:
+  an app reads the date in `onAccepted`. An app that hears of a date and closes the dialog, or opens it
+  anew, has no other result of the button that was pressed before. It is mirrored, with the calendar and the
+  field in it, by `LayoutMirroring.enabled` and `LayoutMirroring.childrenInherit` on the window, not on
+  the dialog itself:
+
+  ```qml
+  DatePickerDialog {
+      id: dialog
+
+      firstDate: new Date(2026, 0, 1)
+      lastDate: new Date(2027, 11, 31)
+      initialDate: page.day
+      onAccepted: {
+          if (!isNaN(selectedDate))
+              page.day = selectedDate
+      }
+  }
+  ```
+
+- **InputDatePickerFormField:** its field alone, a `TextField` with an outline. `dateSubmitted(date)`
+  comes with Return for a date that can be chosen; `validate()` shows the error of another text,
+  `save()` gives the date with `dateSaved(date)`, and with `autovalidate` the error follows every
+  change. The date is written and read in the short form of the `locale`, with two digits for the
+  day and the month and four for the year; `1/5/2026` is read as well, and a year of two digits is
+  one of the first century.
 - **DataTable:** a table whose columns are as wide as what is in them. Its children are the
   columns, `DataColumn` with a `label`, and the rows, `DataRow` with one `DataCell` for each
   column; a `Repeater` makes the rows from a model. `numeric` puts a column on the right. A row

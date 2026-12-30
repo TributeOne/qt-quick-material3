@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "scene": "date_picker/dialog_input",
+  "state": "error",
+  "platform": "macos",
+  "theme": "dark",
+  "font": "roboto",
+  "size": [
+    360,
+    400
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        16,
+        65,
+        328,
+        270
+      ]
+    },
+    "help": {
+      "kind": "text",
+      "rect": [
+        40,
+        81,
+        71.264,
+        20
+      ],
+      "baseline": 95.795
+    },
+    "date": {
+      "kind": "text",
+      "rect": [
+        40,
+        133,
+        252,
+        40
+      ],
+      "baseline": 163.938
+    },
+    "mode": {
+      "kind": "icon",
+      "rect": [
+        300,
+        141,
+        24,
+        24
+      ]
+    },
+    "action_0": {
+      "kind": "surface",
+      "rect": [
+        204.484,
+        293,
+        67.516,
+        32
+      ]
+    },
+    "action_1": {
+      "kind": "surface",
+      "rect": [
+        280,
+        293,
+        56,
+        32
+      ]
+    },
+    "action_label_0": {
+      "kind": "text",
+      "rect": [
+        216.484,
+        299,
+        43.516,
+        20
+      ],
+      "baseline": 313.795
+    },
+    "action_label_1": {
+      "kind": "text",
+      "rect": [
+        298.654,
+        299,
+        18.691,
+        20
+      ],
+      "baseline": 313.795
+    },
+    "field": {
+      "kind": "surface",
+      "rect": [
+        40,
+        200,
+        280,
+        48
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        56,
+        194.5,
+        59.174,
+        12
+      ],
+      "baseline": 204.602
+    },
+    "input": {
+      "kind": "text",
+      "rect": [
+        56,
+        212,
+        248,
+        24
+      ],
+      "baseline": 229.469
+    },
+    "supporting": {
+      "kind": "text",
+      "rect": [
+        56,
+        252,
+        82.893,
+        16
+      ],
+      "baseline": 264.082
+    }
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "scene": "date_picker/dialog_switching",
+  "state": "switching-0050",
+  "platform": "macos",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    400,
+    640
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        21.505,
+        50.018,
+        356.99,
+        539.965
+      ]
+    },
+    "help": {
+      "kind": "text",
+      "rect": [
+        45.505,
+        66.018,
+        71.264,
+        20
+      ],
+      "baseline": 80.813
+    },
+    "date": {
+      "kind": "text",
+      "rect": [
+        45.505,
+        118.018,
+        280.99,
+        40
+      ],
+      "baseline": 148.955
+    },
+    "mode": {
+      "kind": "icon",
+      "rect": [
+        334.495,
+        126.018,
+        24,
+        24
+      ]
+    },
+    "action_0": {
+      "kind": "surface",
+      "rect": [
+        238.979,
+        547.982,
+        67.516,
+        32
+      ]
+    },
+    "action_1": {
+      "kind": "surface",
+      "rect": [
+        314.495,
+        547.982,
+        56,
+        32
+      ]
+    },
+    "action_label_0": {
+      "kind": "text",
+      "rect": [
+        250.979,
+        553.982,
+        43.516,
+        20
+      ],
+      "baseline": 568.778
+    },
+    "action_label_1": {
+      "kind": "text",
+      "rect": [
+        333.149,
+        553.982,
+        18.691,
+        20
+      ],
+      "baseline": 568.778
+    },
+    "field": {
+      "kind": "surface",
+      "rect": [
+        45.505,
+        330,
+        308.99,
+        48
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        61.505,
+        325,
+        59.174,
+        12
+      ],
+      "baseline": 335.102
+    },
+    "input": {
+      "kind": "text",
+      "rect": [
+        61.505,
+        342,
+        276.99,
+        24
+      ],
+      "baseline": 359.469
+    },
+    "selection": {
+      "kind": "surface",
+      "rect": [
+        61.755,
+        344.625,
+        90.063,
+        21.375
+      ]
+    }
+  }
+}

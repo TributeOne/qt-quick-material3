@@ -457,6 +457,25 @@ Each is stated where the code is, with its sources; the file is named here.
   (`calendar_date_picker.dart:393-412`, `:777-796`): an app that closes a dialog or leaves a page
   when it hears of the date or the month may have done away with the picker by then. Both come in
   one call in the original, so that nothing is lost there either.
+- **DatePickerDialog, InputDatePickerFormField:** a day and a month have two digits in every
+  language, as in the texts of the original itself (`material_localizations.dart:863-869`);
+  flutter_localizations writes them as the language does, German as 5.1.2026 (flutter 3.47.9:
+  `flutter_localizations/lib/src/material_localizations.dart:761`). The date in the header is Qt's
+  long format without the year and with short names, so ja and ko have no brackets around the day of
+  the week. Return in the field of the dialog goes on to Cancel when the key is let go, and at its
+  press in the original, where a key that is held down then presses Cancel
+  (`date_picker.dart:609-612`); in a wide window it goes on to Cancel too, and in the original to
+  the button of the entry modes, as the Tab key does there, see below; on iOS and Android a hardware
+  keyboard does what the on-screen one does, it takes the date and gives up the focus, where in the
+  original Return goes on there too. The hint of the field has the order and the signs of the
+  language and always the letters d, m and y, dd.mm.yyyy in German, where flutter_localizations has
+  letters of its own, tt.mm.jjjj (flutter 3.47.9:
+  `flutter_localizations/lib/src/l10n/generated_material_localizations.dart`, dateHelpText); an app
+  sets another one with `fieldHintText`. In a wide window the Tab key comes to the button of the
+  entry modes before the calendar or the field, as in a narrow one; in the original it comes to it
+  after them, since the order is that of the places from top to bottom (`date_picker.dart:851-859`;
+  flutter 3.47.9: `widgets/focus_traversal.dart:1636-1643`). OK without a date is `accepted()` with
+  an invalid date (`src/material3/datepicker/DatePickerDialog.qml`, `InputDatePickerFormField.qml`).
 - **DataTable:** a row is one stop of the keyboard, where in the original each of its cells is one.
   When the row with the focus goes, nobody has the focus, where the original gives it back to what
   had it before. An item of the app in a cell has its own font and color and not those of the
@@ -1138,6 +1157,9 @@ Each is stated where the code is, with its sources; the file is named here.
   "Previous month", "Next month", "Today" and "Selected" of `CalendarDatePicker`, with "Today" once
   more in the context `DatePickerDay` and "Select year", "Expanded" and "Collapsed" in the context
   `DatePickerModeButton`, where a translation has to give them too,
+  "Select date", "Cancel", "OK", "Enter Date", "Invalid format.", "Out of range.", "Switch to
+  calendar" and "Switch to input" of `DatePickerDialog`, with "Enter Date", "Invalid format."
+  and "Out of range." once more in the context `InputDatePickerFormField`,
   "Rows per page:", "1–5 of 8", "of about", "1 item selected", "2 items selected" and the tooltips
   "First page", "Previous page", "Next page" and "Last page" of `PaginatedDataTable`,
   "Search results found" and "No results found", which `Autocomplete` announces (docs/decisions/0018). The source's "Popup menu", the

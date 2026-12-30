@@ -10,6 +10,14 @@
 // YearPicker of three years, which the source fills up to 18. `turning` is
 // 100 ms after a tap on the arrow to the next month.
 //
+// The scenes `dialog…` are a DatePickerDialog (lib/src/date_picker.dart:349),
+// opened with showDialog and captured settled: with the calendar and, `_input`,
+// with the field, in a scene that is higher than wide and, `_wide`, in one that
+// is wider; `_rtl` from the right to the left, `_large` at a text scale of 2.
+// The state `error` is after a tap on OK with the text 2/30/2016. The times of
+// `dialog_switching` count from the button that changes to the field, whose
+// onPressed is called, so that no ink is in the picture.
+//
 // Parts: every text is one, since glyphs are masked and not compared by pixels.
 // `container` is the whole, `title` and `arrow` those of the button
 // that changes the mode, `day_<i>` the Ink of a day, a circle, `label_<i>` its
@@ -20,6 +28,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../scene.dart';
+import 'text_field.dart' show cursorRect, selectionRect;
 
 const Size _portrait = Size(360, 388);
 
@@ -102,7 +111,151 @@ void _next(BuildContext context) {
   context.visitChildElements(visit);
 }
 
+final Finder _dialog = find.byType(Dialog);
+final Finder _input = find.byType(EditableText);
+final Finder _action = find.byType(TextButton);
+
+Widget _dialogOf({
+  DatePickerEntryMode mode = DatePickerEntryMode.calendar,
+  TextDirection direction = TextDirection.ltr,
+  double scale = 1,
+}) => AtStart(
+  onStart: (BuildContext context) {
+    showDialog<DateTime>(
+      context: context,
+      builder: (BuildContext context) => MediaQuery.withClampedTextScaling(
+        minScaleFactor: scale,
+        maxScaleFactor: scale,
+        child: Directionality(
+          textDirection: direction,
+          child: DatePickerDialog(
+            initialDate: DateTime(2016, 1, 15),
+            firstDate: DateTime(2016, 1, 2),
+            lastDate: DateTime(2016, 1, 27),
+            currentDate: DateTime(2016, 1, 3),
+            initialEntryMode: mode,
+          ),
+        ),
+      ),
+    );
+  },
+);
+
+List<Part> _header(IconData icon) => <Part>[
+  Part.surface('container', inside(_dialog, find.byType(Material)).first),
+  Part.text('help', find.text('Select date')),
+  Part.text('date', find.text('Fri, Jan 15')),
+  Part.icon('mode', find.byIcon(icon)),
+  Part.surface('action_0', materialOf(_action.at(0))),
+  Part.surface('action_1', materialOf(_action.at(1))),
+  Part.text('action_label_0', find.text('Cancel')),
+  Part.text('action_label_1', find.text('OK')),
+];
+
+final List<Part> _calendarParts = <Part>[
+  ..._header(Icons.edit_outlined),
+  ..._month('January 2016', const <int>[1, 3, 15, 31]).skip(1),
+];
+
+final List<Part> _inputParts = <Part>[
+  ..._header(Icons.calendar_today),
+  Part.surface(
+    'field',
+    find.byWidgetPredicate(
+      (Widget widget) => widget.runtimeType.toString() == '_BorderContainer',
+    ),
+  ),
+  Part.text('label', find.text('Enter Date')),
+  Part.text('input', _input),
+  Part.surface('selection', _input, selectionRect),
+  Part.surface('cursor', _input, cursorRect),
+];
+
+Future<void> _makeError(SceneDriver driver) async {
+  if (driver.state != 'error') {
+    return;
+  }
+  await driver.settle();
+  await driver.tester.enterText(_input, '2/30/2016');
+  await driver.tester.tap(find.text('OK'));
+}
+
+Future<void> _switch(SceneDriver driver) async {
+  await driver.settle();
+  driver.tester
+      .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.edit_outlined))
+      .onPressed!();
+  // The field asks for the focus only after the first frame that has it
+  // (flutter 3.47.9: widgets/editable_text.dart:3364-3371). Without a frame at
+  // 0 ms its focused look would begin at the time of the picture.
+  await driver.tester.pump();
+}
+
 final List<Scene> datePickerScenes = <Scene>[
+  Scene(
+    id: 'date_picker/dialog',
+    size: const Size(400, 640),
+    parts: _calendarParts,
+    builder: (SceneContext context) => _dialogOf(),
+  ),
+  Scene(
+    id: 'date_picker/dialog_wide',
+    size: const Size(560, 400),
+    themes: const <String>['light'],
+    parts: _calendarParts,
+    builder: (SceneContext context) => _dialogOf(),
+  ),
+  Scene(
+    id: 'date_picker/dialog_rtl',
+    size: const Size(400, 640),
+    themes: const <String>['light'],
+    parts: _calendarParts,
+    builder: (SceneContext context) => _dialogOf(direction: TextDirection.rtl),
+  ),
+  Scene(
+    id: 'date_picker/dialog_input',
+    size: const Size(360, 400),
+    states: const <String>['enabled', 'error'],
+    drive: _makeError,
+    parts: <Part>[
+      ..._inputParts,
+      Part.text(
+        'supporting',
+        find.text('Invalid format.'),
+      ).only(const <String>{'error'}),
+    ],
+    builder: (SceneContext context) =>
+        _dialogOf(mode: DatePickerEntryMode.input),
+  ),
+  Scene(
+    id: 'date_picker/dialog_input_wide',
+    size: const Size(560, 240),
+    themes: const <String>['light'],
+    parts: _inputParts,
+    builder: (SceneContext context) =>
+        _dialogOf(mode: DatePickerEntryMode.input),
+  ),
+  Scene(
+    id: 'date_picker/dialog_large',
+    size: const Size(700, 720),
+    themes: const <String>['light'],
+    parts: _inputParts,
+    builder: (SceneContext context) =>
+        _dialogOf(mode: DatePickerEntryMode.input, scale: 2),
+  ),
+  Scene(
+    id: 'date_picker/dialog_switching',
+    size: const Size(400, 640),
+    states: const <String>[
+      'switching-0050',
+      'switching-0100',
+      'switching-0150',
+    ],
+    themes: const <String>['light'],
+    drive: _switch,
+    parts: _inputParts,
+    builder: (SceneContext context) => _dialogOf(),
+  ),
   Scene(
     id: 'date_picker/month',
     size: _portrait,

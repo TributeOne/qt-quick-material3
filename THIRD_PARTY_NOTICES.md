@@ -164,6 +164,8 @@ carry a header saying so:
 - `src/material3/dialog/SimpleDialog.qml`, `src/material3/dialog/SimpleDialogOption.qml`
 - `src/material3/dialog/simpledialogrows.h`, `src/material3/dialog/simpledialogrows.cpp` (from
   the framework)
+- `src/material3/dialog/dialogsizemotion.h`, `src/material3/dialog/dialogsizemotion.cpp` (with
+  the framework)
 - `src/material3/dialog/AlertDialog.qml`, `src/material3/dialog/DialogButtonBox.qml`,
   `src/material3/dialog/dialogorder.cpp`, `src/material3/dialog/dialogorder.h`
 - `src/material3/dialog/Dialog.qml`, `src/material3/dialog/DialogBarrier.qml`,
@@ -226,6 +228,9 @@ carry a header saying so:
   `src/material3/datepicker/datepickerslot.h`, `src/material3/datepicker/datepickerslot.cpp`,
   `src/material3/datepicker/datepickerpages.h`, `src/material3/datepicker/datepickerpages.cpp`
   (datepickerpages with the framework)
+- `src/material3/datepicker/DatePickerDialog.qml` (with the framework),
+  `src/material3/datepicker/InputDatePickerFormField.qml`,
+  `src/material3/datepicker/calendarformat.h`, `src/material3/datepicker/calendarformat.cpp`
 - `src/material3/textfield/SelectableText.qml`
 - `src/material3/searchbar/SearchAnchor.qml`, `src/material3/searchbar/searchviewmotion.h`,
   `src/material3/searchbar/searchviewmotion.cpp` (with the framework),

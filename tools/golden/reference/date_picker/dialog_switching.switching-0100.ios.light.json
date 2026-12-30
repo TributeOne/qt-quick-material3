@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "scene": "date_picker/dialog_switching",
+  "state": "switching-0100",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    400,
+    640
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        25.063,
+        83.145,
+        349.875,
+        473.711
+      ]
+    },
+    "help": {
+      "kind": "text",
+      "rect": [
+        49.063,
+        99.145,
+        71.264,
+        20
+      ],
+      "baseline": 113.94
+    },
+    "date": {
+      "kind": "text",
+      "rect": [
+        49.063,
+        147.145,
+        265.875,
+        40
+      ],
+      "baseline": 178.082
+    },
+    "mode": {
+      "kind": "icon",
+      "rect": [
+        326.938,
+        155.145,
+        24,
+        24
+      ]
+    },
+    "action_0": {
+      "kind": "surface",
+      "rect": [
+        227.421,
+        510.855,
+        67.516,
+        40
+      ]
+    },
+    "action_1": {
+      "kind": "surface",
+      "rect": [
+        302.938,
+        510.855,
+        64,
+        40
+      ]
+    },
+    "action_label_0": {
+      "kind": "text",
+      "rect": [
+        239.421,
+        520.855,
+        43.516,
+        20
+      ],
+      "baseline": 535.651
+    },
+    "action_label_1": {
+      "kind": "text",
+      "rect": [
+        325.592,
+        520.855,
+        18.691,
+        20
+      ],
+      "baseline": 535.651
+    },
+    "field": {
+      "kind": "surface",
+      "rect": [
+        49.063,
+        326,
+        301.875,
+        56
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        65.063,
+        321,
+        59.174,
+        12
+      ],
+      "baseline": 331.102
+    },
+    "input": {
+      "kind": "text",
+      "rect": [
+        65.063,
+        342,
+        269.875,
+        24
+      ],
+      "baseline": 359.469
+    },
+    "selection": {
+      "kind": "surface",
+      "rect": [
+        65.313,
+        344.625,
+        90.063,
+        21.375
+      ]
+    }
+  }
+}

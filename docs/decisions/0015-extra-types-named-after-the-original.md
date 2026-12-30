@@ -40,6 +40,7 @@ item of a button of 64 x 48 with paddings of 12 was 40 x 24, the line of its lab
   `ReorderableDelayedDragStartListener`), `ExpansionTile`,
   `ExpansionPanelList`, `ExpansionPanel`,
   `Stepper` (with `Step`, a description of a step), `CalendarDatePicker`, `YearPicker`,
+  `DatePickerDialog`, `InputDatePickerFormField`,
   `DataTable` (with `DataColumn`, `DataRow` and `DataCell`), `PaginatedDataTable`,
   `Card`, `Divider`, `VerticalDivider`,
   `LinearProgressIndicator`, `CircularProgressIndicator`, `AlertDialog`, `SimpleDialog`,

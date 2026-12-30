@@ -3210,6 +3210,130 @@
       ]
     },
     {
+      "id": "date_picker/dialog",
+      "size": [
+        400,
+        640
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "date_picker/dialog_wide",
+      "size": [
+        560,
+        400
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "date_picker/dialog_rtl",
+      "size": [
+        400,
+        640
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "date_picker/dialog_input",
+      "size": [
+        360,
+        400
+      ],
+      "states": [
+        "enabled",
+        "error"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "date_picker/dialog_input_wide",
+      "size": [
+        560,
+        240
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "date_picker/dialog_large",
+      "size": [
+        700,
+        720
+      ],
+      "states": [
+        "enabled"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
+      "id": "date_picker/dialog_switching",
+      "size": [
+        400,
+        640
+      ],
+      "states": [
+        "switching-0050",
+        "switching-0100",
+        "switching-0150"
+      ],
+      "platforms": [
+        "ios",
+        "macos"
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    {
       "id": "checkbox/unchecked",
       "size": [
         96,

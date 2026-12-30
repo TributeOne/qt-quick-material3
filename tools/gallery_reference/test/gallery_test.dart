@@ -193,12 +193,14 @@ void main() {
 
     testWidgets('Date Picker: a day and a year are chosen', (tester) async {
       await pumpPage(tester, 'Date Picker');
-      expect(find.text('Saturday, March 14, 2026'), findsOneWidget);
+      // of the calendar, and of the dialog, which keeps it
+      expect(find.text('Saturday, March 14, 2026'), findsNWidgets(2));
       final Finder calendar = find.byType(CalendarDatePicker).first;
       await tester.tap(
         find.descendant(of: calendar, matching: find.text('20')),
       );
       await tester.pumpAndSettle();
+      expect(find.text('Saturday, March 14, 2026'), findsOneWidget);
       expect(find.text('Friday, March 20, 2026'), findsOneWidget);
       await tester.tap(
         find.descendant(of: calendar, matching: find.text('March 2026')),

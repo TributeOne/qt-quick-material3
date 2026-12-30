@@ -81,6 +81,9 @@ at the scale 0 and has no maximum.
     the window is wider than high (`calendar_date_picker.dart:62-69`), and the height of its rows
     at 3; the years are not clamped, their shapes and rows are at 3
     (`calendar_date_picker.dart:1640-1643, 1777-1787`).
+  - `DatePickerDialog`'s size at 3; its date at 1.6, or 1.4 beside the button of the entry modes; the
+    line above it at that and at most 1.6, or 1.4 in a wide window; its field at 2; its buttons at 3,
+    or 1.6 in a wide window (`date_picker.dart:61-75, 652, 715, 788-795, 985-1015`).
 - What depends on the scale beyond the font, ported where the source has it:
   - the default paddings of `TextButton`, `FilledButton`, `OutlinedButton` and of
     `SegmentedButton`'s segments by `ButtonStyleButton.scaledPadding`

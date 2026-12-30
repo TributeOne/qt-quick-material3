@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "scene": "date_picker/dialog_input",
+  "state": "error",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    360,
+    400
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        16,
+        65,
+        328,
+        270
+      ]
+    },
+    "help": {
+      "kind": "text",
+      "rect": [
+        40,
+        81,
+        71.264,
+        20
+      ],
+      "baseline": 95.795
+    },
+    "date": {
+      "kind": "text",
+      "rect": [
+        40,
+        129,
+        244,
+        40
+      ],
+      "baseline": 159.938
+    },
+    "mode": {
+      "kind": "icon",
+      "rect": [
+        296,
+        137,
+        24,
+        24
+      ]
+    },
+    "action_0": {
+      "kind": "surface",
+      "rect": [
+        196.484,
+        289,
+        67.516,
+        40
+      ]
+    },
+    "action_1": {
+      "kind": "surface",
+      "rect": [
+        272,
+        289,
+        64,
+        40
+      ]
+    },
+    "action_label_0": {
+      "kind": "text",
+      "rect": [
+        208.484,
+        299,
+        43.516,
+        20
+      ],
+      "baseline": 313.795
+    },
+    "action_label_1": {
+      "kind": "text",
+      "rect": [
+        294.654,
+        299,
+        18.691,
+        20
+      ],
+      "baseline": 313.795
+    },
+    "field": {
+      "kind": "surface",
+      "rect": [
+        40,
+        196,
+        280,
+        56
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        56,
+        191,
+        59.174,
+        12
+      ],
+      "baseline": 201.102
+    },
+    "input": {
+      "kind": "text",
+      "rect": [
+        56,
+        212,
+        248,
+        24
+      ],
+      "baseline": 229.469
+    },
+    "cursor": {
+      "kind": "surface",
+      "rect": [
+        136,
+        211,
+        2,
+        26
+      ]
+    },
+    "supporting": {
+      "kind": "text",
+      "rect": [
+        56,
+        256,
+        82.893,
+        16
+      ],
+      "baseline": 268.082
+    }
+  }
+}

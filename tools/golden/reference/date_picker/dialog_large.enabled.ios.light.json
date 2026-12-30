@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "scene": "date_picker/dialog_large",
+  "state": "enabled",
+  "platform": "ios",
+  "theme": "light",
+  "font": "roboto",
+  "size": [
+    700,
+    720
+  ],
+  "dpr": 3,
+  "source": {
+    "package": "material_ui",
+    "version": "1.14.0",
+    "sdk": "3.47.9"
+  },
+  "parts": {
+    "container": {
+      "kind": "surface",
+      "rect": [
+        22,
+        90,
+        656,
+        540
+      ]
+    },
+    "help": {
+      "kind": "text",
+      "rect": [
+        46,
+        106,
+        99.33,
+        28
+      ],
+      "baseline": 126.713
+    },
+    "date": {
+      "kind": "text",
+      "rect": [
+        46,
+        166,
+        572,
+        56
+      ],
+      "baseline": 209.313
+    },
+    "mode": {
+      "kind": "icon",
+      "rect": [
+        630,
+        182,
+        24,
+        24
+      ]
+    },
+    "action_0": {
+      "kind": "surface",
+      "rect": [
+        495.568,
+        584,
+        102.432,
+        40
+      ]
+    },
+    "action_1": {
+      "kind": "surface",
+      "rect": [
+        606,
+        584,
+        64,
+        40
+      ]
+    },
+    "action_label_0": {
+      "kind": "text",
+      "rect": [
+        503.568,
+        584,
+        86.432,
+        40
+      ],
+      "baseline": 613.59
+    },
+    "action_label_1": {
+      "kind": "text",
+      "rect": [
+        619.409,
+        584,
+        37.182,
+        40
+      ],
+      "baseline": 613.59
+    },
+    "field": {
+      "kind": "surface",
+      "rect": [
+        46,
+        366,
+        608,
+        80
+      ]
+    },
+    "label": {
+      "kind": "text",
+      "rect": [
+        62,
+        355,
+        114.598,
+        24
+      ],
+      "baseline": 375.203
+    },
+    "input": {
+      "kind": "text",
+      "rect": [
+        62,
+        382,
+        576,
+        48
+      ],
+      "baseline": 416.938
+    },
+    "selection": {
+      "kind": "surface",
+      "rect": [
+        62.25,
+        387.25,
+        175.125,
+        42.75
+      ]
+    }
+  }
+}

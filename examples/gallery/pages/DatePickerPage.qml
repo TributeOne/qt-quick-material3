@@ -5,9 +5,13 @@ import QtQuick.Layouts
 import Material3
 
 // CalendarDatePicker with the date it gives; one in which only some days can be chosen, with a mark
-// of the app's own on others; and a YearPicker.
+// of the app's own on others; a YearPicker; a DatePickerDialog, with the date it gives; and its
+// field alone.
 Item {
     id: root
+
+    // What the dialog gave last
+    property date day: new Date(2026, 2, 14)
 
     Flickable {
         anchors.fill: parent
@@ -107,6 +111,81 @@ Item {
                 selectedDate: new Date(2020, 0, 1)
                 onDateChanged: date => years.selectedDate = date
             }
+
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
+                text: qsTr("In a dialog")
+            }
+
+            Flow {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
+                Layout.fillWidth: true
+                spacing: 8
+
+                FilledButton {
+                    objectName: "openCalendar"
+                    tonal: true
+                    text: qsTr("From a calendar")
+                    onClicked: {
+                        dialog.initialEntryMode = DatePickerDialog.Calendar;
+                        dialog.open();
+                    }
+                }
+
+                FilledButton {
+                    objectName: "openInput"
+                    tonal: true
+                    text: qsTr("As a text")
+                    onClicked: {
+                        dialog.initialEntryMode = DatePickerDialog.Input;
+                        dialog.open();
+                    }
+                }
+            }
+
+            PageText {
+                objectName: "dialogText"
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
+                Layout.topMargin: 8
+                Layout.fillWidth: true
+                text: calendar.locale.toString(root.day, "dddd, MMMM d, yyyy")
+                wrapMode: Text.Wrap
+            }
+
+            SectionTitle {
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
+                text: qsTr("In a field")
+            }
+
+            InputDatePickerFormField {
+                objectName: "field"
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
+                Layout.fillWidth: true
+                Layout.maximumWidth: 328
+                locale: Qt.locale("en_US")
+                firstDate: new Date(2020, 0, 1)
+                lastDate: new Date(2030, 11, 31)
+                initialDate: new Date(2026, 2, 14)
+            }
+        }
+    }
+
+    DatePickerDialog {
+        id: dialog
+
+        locale: Qt.locale("en_US")
+        firstDate: new Date(2020, 0, 1)
+        lastDate: new Date(2030, 11, 31)
+        currentDate: new Date(2026, 2, 3)
+        initialDate: root.day
+        onAccepted: {
+            if (!isNaN(dialog.selectedDate.getTime()))
+                root.day = dialog.selectedDate;
         }
     }
 }

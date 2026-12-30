@@ -399,11 +399,16 @@ void ReleaseVelocity::followTouchpad(const QWheelEvent *event)
     const qint64 time = qint64(event->timestamp());
     Finger *pan = finger(device, touchpad);
     switch (event->phase()) {
-    case Qt::ScrollBegin:
+    case Qt::ScrollBegin: {
+        const QPointer<ReleaseVelocity> self(this);
         setVelocity(0.0, 0.0);
+        // a slot of velocityChanged() may have deleted this, or taken the item away
+        if (!self || !m_item)
+            return;
         m_pan = QPointF();
         pressFinger(device, touchpad, time, event->position());
         break;
+    }
     case Qt::ScrollUpdate:
         if (pan) {
             m_pan += event->pixelDelta();
@@ -438,6 +443,8 @@ bool ReleaseVelocity::eventFilter(QObject *watched, QEvent *event)
         return QObject::eventFilter(watched, event);
     if (m_tracker == ScrollView) {
         const QPointer<ReleaseVelocity> self(this);
+        // a window that has gone may not have the event (QObject::installEventFilter())
+        const QPointer<QObject> window(watched);
         m_cameDown = false;
         switch (event->type()) {
         case QEvent::Wheel:
@@ -466,14 +473,14 @@ bool ReleaseVelocity::eventFilter(QObject *watched, QEvent *event)
         }
         // a slot of velocityChanged() may have deleted this, and one of these two may too
         if (!self)
-            return false;
+            return !window;
         if (m_cameDown) {
             m_toldDown = true;
             emit pressed();
         } else if (m_fingers.isEmpty()) {
             tellLifted();
         }
-        return false;
+        return !window;
     }
     auto *pointerEvent = static_cast<QPointerEvent *>(event);
     const bool mouse = event->type() == QEvent::MouseButtonPress

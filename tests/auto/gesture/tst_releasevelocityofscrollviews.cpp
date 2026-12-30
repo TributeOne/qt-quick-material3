@@ -57,6 +57,8 @@ private slots:
     void tellsOfTheLift();
     void tellsOfEachPress();
     void tellsOfAScrollViewOnly();
+    void goesAsATouchpadBegins_data();
+    void goesAsATouchpadBegins();
     void itemGoesInASignal_data();
     void itemGoesInASignal();
 
@@ -736,6 +738,44 @@ void tst_ReleaseVelocityOfScrollViews::tellsOfAScrollViewOnly()
     QCoreApplication::processEvents();
     QCOMPARE(int(pressed.size()), 0);
     QCOMPARE(int(lifted.size()), 0);
+}
+
+void tst_ReleaseVelocityOfScrollViews::goesAsATouchpadBegins_data()
+{
+    QTest::addColumn<bool>("window");
+    QTest::addColumn<bool>("child");
+    QTest::newRow("the item") << false << false;
+    QTest::newRow("the item, and this with it") << false << true;
+    QTest::newRow("the window") << true << false;
+    QTest::newRow("the window, and this with it") << true << true;
+}
+
+// Two fingers on a touchpad take back the velocity of the swipe before them, and who hears of that
+// may take the item away
+void tst_ReleaseVelocityOfScrollViews::goesAsATouchpadBegins()
+{
+    QFETCH(bool, window);
+    QFETCH(bool, child);
+    UNRESTED(swipeLeft(1000 * (attempt + 1));
+             touch(1000 * (attempt + 1) + 48, { { Released, { 202, 100 } } }));
+    QVERIFY(m_release->x() != 0.0);
+    const QPointer<ReleaseVelocity> release(m_release.get());
+    if (child)
+        m_release.release()->setParent(m_item);
+    const QPointer<QQuickItem> item(m_item);
+    QSignalSpy pressed(release, &ReleaseVelocity::pressed);
+    connect(release, &ReleaseVelocity::velocityChanged, this, [&] {
+        if (window)
+            m_window.reset();
+        else
+            delete item.get();
+    });
+    wheel(0, Qt::ScrollBegin, 50000);
+    QVERIFY(!item);
+    QCOMPARE(release.isNull(), child);
+    QCOMPARE(!m_window, window);
+    // nothing has come down on an item that has gone
+    QCOMPARE(int(pressed.size()), 0);
 }
 
 void tst_ReleaseVelocityOfScrollViews::itemGoesInASignal_data()

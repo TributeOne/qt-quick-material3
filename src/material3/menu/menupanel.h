@@ -77,7 +77,10 @@ public:
     // Whether the functions an object has from its QML file can still be called. A Loader that lets
     // its item go ends the item's context at once and deletes the item later (Qt 6.11.3:
     // qquickloader.cpp, clear()); from then on they are undefined (qqmlvmemetaobject.cpp,
-    // method()).
+    // method()). An object that is being deleted is not alive either: before the first destructor
+    // runs, Qt marks it and all its child objects as deleted, and with destroy() already while it
+    // waits for its deleteLater() (qqmlengine.cpp, markAsDeleted()). QML that Qt has compiled to
+    // C++ does not see that by "=== null" and throws with the next read (CONTRIBUTING.md, QML).
     Q_INVOKABLE static bool isAlive(const QObject *object);
 
     // The padding at the start and at the end of an entry, for the density's width

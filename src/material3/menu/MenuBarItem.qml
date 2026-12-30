@@ -68,10 +68,11 @@ T.MenuBarItem {
     // menu (Qt 6.11.3: qquickmenubaritem.cpp, setMenu()). What an app says of enabled counts again
     // once the menu has an entry, also what it writes until then: that takes an expression away, and
     // could not be told from the value false (qqmlbind.cpp, isCurrent()). Not below a disabled bar:
-    // enabled is read as what it comes to there, and the item would be given back that.
+    // enabled is read as what it comes to there, and the item would be given back that. An item that
+    // outlives its bar loses its parent while its menu is deleted (MenuItem.qml, makeLookIfSeen()).
     Binding {
         control.enabled: control.menu === null
-        when: control.menu !== null && !(control.menu.enabled && control.menu.count > 0) && (control.parent?.enabled ?? true)
+        when: MenuPanel.isAlive(control.menu) && !(control.menu.enabled && control.menu.count > 0) && (control.parent?.enabled ?? true)
         restoreMode: Binding.RestoreBindingOrValue
     }
 

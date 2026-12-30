@@ -281,9 +281,12 @@ T.MenuItem {
     }
 
     // Without a menu it is seen where it lies in something visible. The entries of a
-    // PopupMenuButton lie in nothing until it makes its menu, and Qt calls that visible.
+    // PopupMenuButton lie in nothing until it makes its menu, and Qt calls that visible. A menu
+    // that is deleted takes its entries out one by one, and each still has the menu while it loses
+    // its parent (Qt 6.11.3: qquickmenu.cpp, removeItem()). One that is no child object of the
+    // menu, as that of a Repeater, lives on and is told so.
     function makeLookIfSeen(): void {
-        if (control.menu === null ? control.visible && control.parent !== null : control.menu.visible)
+        if (control.menu === null ? control.visible && control.parent !== null : MenuPanel.isAlive(control.menu) && control.menu.visible)
             control.makeLook();
     }
 
@@ -322,10 +325,11 @@ T.MenuItem {
     font: control.Theme.textTheme.labelLarge.font // popup_menu_defaults_m3.g.dart:22
 
     // popup_menu.dart:763, the entry's fade while its menu opens and closes
-    // (in this form Qt compiles it, see defaults in IconButton.qml; the mask below as well)
+    // (in this form Qt compiles it, see defaults in IconButton.qml; the mask below as well). The
+    // index changes when an entry before it goes, also while the list is deleted (makeLookIfSeen()).
     opacity: {
         const list = control.ListView.view as MenuEntries;
-        return list === null ? 1 : list.entryOpacity(control.ObjectModel.index);
+        return MenuPanel.isAlive(list) ? list.entryOpacity(control.ObjectModel.index) : 1;
     }
     // While its menu closes the entry is not found under the pointer: neither pressed nor
     // hovered, and what the pointer does reaches what is below the menu (MenuEntries.qml)

@@ -144,6 +144,13 @@ the table of Material 3 Expressive to `docs/expressive.md`, the build instructio
     function that reads a value which not every way through it has set; the CTest entry
     `compiledqml/values` runs it, and `compiledqml/valuesselftest` checks that check. It knows
     the generated code of Qt 6.11 alone, and with another version that entry is skipped.
+  - `=== null` and `?.` tell compiled code only whether there is a pointer. An object that Qt has
+    marked as deleted is there for them until its destructor is through, and the next read throws
+    "Cannot read property ... of null", while the interpreter reads the object itself as null. It
+    is met where something that lives on, like an entry from a `Repeater`, still points to the
+    container that goes and is told of a change meanwhile: its parent, its index. Ask C++ there,
+    as `MenuItem` does with `MenuPanel.isAlive()`. The rows of
+    `tests/auto/motion/tst_goneontheway.cpp` need children from a `Repeater` to show it.
 
 ## Controls
 

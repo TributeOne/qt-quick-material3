@@ -130,6 +130,67 @@ void tst_GoneOnTheWay::goes_data()
           "Menu { id: menu; visible: true\n"
           "MenuItem { text: \"One\" }\n"
           "Menu { title: \"Sub\"; MenuItem { text: \"Two\" } } } }" },
+        // Entries that are no child objects of the menu live on while it takes them out
+        { "anchor whose menu has a Repeater",
+          "Item {\n"
+          "Connections { target: scene; function onOnChanged() { anchor.open() } }\n"
+          "MenuAnchor { id: anchor; width: 80; height: 40; menu: Menu {\n"
+          "Repeater { model: 3; MenuItem { text: \"One\" } } } } }" },
+        { "popup menu with a Repeater",
+          "Item {\n"
+          "Connections { target: scene; function onOnChanged() { menu.open() } }\n"
+          "Menu { id: menu; Repeater { model: 3; MenuItem { text: \"One\" } } } }" },
+        { "popup menu with entries added to it",
+          "Item {\n"
+          "Component { id: entry; MenuItem { text: \"One\" } }\n"
+          "Connections { target: scene; function onOnChanged() {\n"
+          "for (let i = 0; i < 3; ++i) menu.addItem(entry.createObject(null))\n"
+          "menu.open() } }\n"
+          "Menu { id: menu } }" },
+        { "popup menu with separators from a Repeater",
+          "Item {\n"
+          "Connections { target: scene; function onOnChanged() { menu.open() } }\n"
+          "Menu { id: menu; MenuItem { text: \"One\" }\n"
+          "Repeater { model: 3; MenuSeparator {} } } }" },
+        { "popup menu in a Loader with a delegate outside of it",
+          "Item {\n"
+          "Component { id: entry; MenuItem { text: \"One\" } }\n"
+          "Loader { active: !scene.on; sourceComponent: Item { Menu { visible: true\n"
+          "Repeater { model: 3; delegate: entry } } } } }" },
+        { "anchor whose menu has a Repeater, Material 3",
+          "Item { Theme.styleVariant: Theme.Material3\n"
+          "Connections { target: scene; function onOnChanged() { anchor.open() } }\n"
+          "MenuAnchor { id: anchor; width: 80; height: 40; menu: Menu {\n"
+          "Repeater { model: 3; MenuItem { text: \"One\" } } } } }" },
+        { "popup menu with a Repeater, Material 3",
+          "Item { Theme.styleVariant: Theme.Material3\n"
+          "Connections { target: scene; function onOnChanged() { menu.open() } }\n"
+          "Menu { id: menu; Repeater { model: 3; MenuItem { text: \"One\" } } } }" },
+        { "popup menu with entries added to it, Material 3",
+          "Item { Theme.styleVariant: Theme.Material3\n"
+          "Component { id: entry; MenuItem { text: \"One\" } }\n"
+          "Connections { target: scene; function onOnChanged() {\n"
+          "for (let i = 0; i < 3; ++i) menu.addItem(entry.createObject(null))\n"
+          "menu.open() } }\n"
+          "Menu { id: menu } }" },
+        { "popup menu with separators from a Repeater, Material 3",
+          "Item { Theme.styleVariant: Theme.Material3\n"
+          "Connections { target: scene; function onOnChanged() { menu.open() } }\n"
+          "Menu { id: menu; MenuItem { text: \"One\" }\n"
+          "Repeater { model: 3; MenuSeparator {} } } }" },
+        { "popup menu in a Loader with a delegate outside of it, Material 3",
+          "Item { Theme.styleVariant: Theme.Material3\n"
+          "Component { id: entry; MenuItem { text: \"One\" } }\n"
+          "Loader { active: !scene.on; sourceComponent: Item { Menu { visible: true\n"
+          "Repeater { model: 3; delegate: entry } } } } }" },
+        { "menu bar with items added to it",
+          "Item {\n"
+          "Component { id: entry; MenuBarItem {} }\n"
+          "Connections { target: scene; function onOnChanged() {\n"
+          "for (let i = 0; i < 2; ++i) { const item = entry.createObject(null)\n"
+          "item.menu = files; bar.addItem(item) } } }\n"
+          "MenuBar { id: bar }\n"
+          "Menu { id: files; title: \"File\" } }" },
         { "popup menu button whose menu opens",
           "Item {\n"
           "Connections { target: scene; function onOnChanged() { button.showButtonMenu() } }\n"

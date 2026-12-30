@@ -8,8 +8,10 @@
 
 #include "theme/theme.h"
 
+#include <QtQml/qjsvalue.h>
 #include <QtQml/qqml.h>
 #include <QtQml/qqmlcontext.h>
+#include <QtQml/qqmlengine.h>
 #include <QtGui/QKeySequence>
 #include <QtCore/QStringList>
 
@@ -157,7 +159,10 @@ void MenuPanel::letGo(QQuickItem *item)
 bool MenuPanel::isAlive(const QObject *object)
 {
     const QQmlContext *context = object ? qmlContext(object) : nullptr;
-    return context && context->isValid();
+    if (!context || !context->isValid())
+        return false;
+    // null for an object marked as deleted (Qt 6.11.3: qv4qobjectwrapper_p.h, wrap())
+    return !context->engine()->toScriptValue(const_cast<QObject *>(object)).isNull();
 }
 
 qreal MenuPanel::padding(qreal densityWidth, qreal fontSizeMultiplier)

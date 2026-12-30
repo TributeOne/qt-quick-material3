@@ -42,8 +42,12 @@ T.MenuSeparator {
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
 
-    // popup_menu.dart:763, the entry's fade while its menu opens and closes
-    opacity: (control.ListView.view as MenuEntries)?.entryOpacity(control.ObjectModel.index) ?? 1
+    // popup_menu.dart:763, the entry's fade while its menu opens and closes. Asked as in
+    // MenuItem.qml, also while the list is deleted.
+    opacity: {
+        const list = control.ListView.view as MenuEntries;
+        return MenuPanel.isAlive(list) ? list.entryOpacity(control.ObjectModel.index) : 1;
+    }
 
     contentItem: Divider {
         id: divider

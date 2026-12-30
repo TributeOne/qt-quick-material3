@@ -178,6 +178,11 @@ private slots:
     void moveFunctions();
     void arrayModel();
     void appModelIsNotTouched();
+    void decoratorEndsTheDrag_data();
+    void decoratorEndsTheDrag();
+    void rowEndsTheDragWithoutTheKeyboard();
+    void rowEndsTheDragWithItsPicture_data();
+    void rowEndsTheDragWithItsPicture();
     void nothingIsLeftOnTheRow();
     void atRest();
 
@@ -5057,6 +5062,181 @@ void tst_ReorderableListView::appModelIsNotTouched()
     area->letGo();
     run(scene, 260);
     QCOMPARE(names(scene), before);
+}
+
+// What a drag leaves behind when it ends: nothing in the list's popup, and the rows as they were
+static bool isPutBack(const SteppedScene &scene)
+{
+    const ReorderArea *area = areaOf(scene);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    return !area->isReordering() && !isReordering(scene) && !area->isHeld()
+            && area->findChildren<Material3::ReorderSlot *>().isEmpty();
+}
+
+// The first five rows of the list in the order in which they are drawn
+static QStringList rowsDrawn(const SteppedScene &scene)
+{
+    QStringList found;
+    const auto *lies = listOf(scene)->property("contentItem").value<QQuickItem *>();
+    const QList<QQuickItem *> children = lies->childItems();
+    for (const QQuickItem *child : children) {
+        const QString name = child->objectName();
+        if (name.size() == 2 && name >= QLatin1String("r0") && name <= QLatin1String("r4"))
+            found.append(name);
+    }
+    return found;
+}
+
+void tst_ReorderableListView::decoratorEndsTheDrag_data()
+{
+    QTest::addColumn<bool>("begins");
+    QTest::addColumn<QByteArray>("decorator");
+    QTest::addColumn<QByteArray>("delegate");
+    const auto when = [](const char *signal, const char *condition, const char *what) {
+        return QByteArray("proxyDecorator: Rectangle {\n"
+                          "readonly property real deepest: childrenRect.y\n")
+                + signal + ": if (" + condition + ") " + what + " }";
+    };
+    const char *made = "Component.onCompleted";
+    const char *held = "y > 120";
+    const char *leaves = "!list.reorderArea.held && y > 0 && y < 155";
+    const char *cancels = "list.cancelReorder()";
+    const char *replaces = "list.model = others";
+    const char *hides = "list.visible = false";
+    const char *disables = "list.enabled = false";
+    const QByteArray none;
+    QTest::newRow("placed the first time") << false << when("onYChanged", "true", cancels) << none;
+    QTest::newRow("held") << true << when("onYChanged", held, cancels) << none;
+    QTest::newRow("another size")
+            << true << when("onHeightChanged", "height > 55", cancels) << none;
+    QTest::newRow("another place in the list")
+            << true << when("onDeepestChanged", "deepest < -55", cancels) << none;
+    QTest::newRow("on its way") << true << when("onYChanged", leaves, cancels) << none;
+    QTest::newRow("the row itself")
+            << false << none
+            << QByteArray("onParentChanged: if (list.reorderArea?.reordering) "
+                          "list.cancelReorder()");
+    QTest::newRow("hidden, made") << false << when(made, "true", hides) << none;
+    QTest::newRow("hidden, held") << true << when("onYChanged", held, hides) << none;
+    QTest::newRow("disabled, made") << false << when(made, "true", disables) << none;
+    QTest::newRow("another model, given a parent")
+            << false << when("onParentChanged", "parent", replaces) << none;
+    QTest::newRow("another model, made") << false << when(made, "true", replaces) << none;
+    QTest::newRow("another model, placed the first time")
+            << false << when("onYChanged", "true", replaces) << none;
+    // these two are guards only: the list looks at its rows with the next picture
+    QTest::newRow("another model, held")
+            << true << when("onYChanged", held, replaces) << none;
+    QTest::newRow("another model, on its way")
+            << true << when("onYChanged", leaves, replaces) << none;
+}
+
+// An app that ends the drag, or takes the rows away, in a handler of its decorator or of the row,
+// while the list places them
+void tst_ReorderableListView::decoratorEndsTheDrag()
+{
+    QFETCH(bool, begins);
+    QFETCH(QByteArray, decorator);
+    QFETCH(QByteArray, delegate);
+    Page page;
+    page.platform = "MacOS";
+    page.list = decorator
+            + "\nfunction grow() { for (const i of [0, 1]) songs.setProperty(i, \"extent\", 60) }\n"
+              "ListModel { id: others; Component.onCompleted: { for (let i = 0; i < 10; ++i)\n"
+              "others.append({ name: \"o\" + i, extent: 50 }) } }";
+    page.delegate = delegate;
+    SteppedScene scene(page.qml());
+    QVERIFY(scene.isValid());
+    scene.grab();
+    const QStringList drawn = rowsDrawn(scene);
+    ReorderArea *area = areaOf(scene);
+    QCOMPARE(area->dragBy(1, { 0, 0 }), begins);
+    QCOMPARE(area->isReordering(), begins);
+    // a drag that does not begin is not told
+    QCOMPARE(logOf(scene), begins ? QStringList { "start 1" } : QStringList());
+    if (begins) {
+        run(scene, 100);
+        area->dragBy(1, { 0, 110 });
+        QMetaObject::invokeMethod(listOf(scene), "grow");
+        run(scene, 300);
+        area->letGo();
+        run(scene, 100);
+    }
+    QVERIFY(isPutBack(scene));
+    listOf(scene)->setVisible(true);
+    listOf(scene)->setEnabled(true);
+    run(scene, 300);
+    QVERIFY(logOf(scene).filter(QStringLiteral("move")).isEmpty());
+    const auto *lies = listOf(scene)->property("contentItem").value<QQuickItem *>();
+    double at = 0.0;
+    for (int i = 0; i < 5; ++i) {
+        const QQuickItem *row = THERE(rowAt(scene, i));
+        QCOMPARE(row->parentItem(), lies);
+        QCOMPARE(seenAt(row).y(), at);
+        QCOMPARE(THERE(area->handleAt(i))->parentItem(), lies);
+        at += row->height();
+    }
+    if (!QByteArray(QTest::currentDataTag()).startsWith("another model"))
+        QCOMPARE(rowsDrawn(scene), drawn);
+}
+
+// A row that is dragged loses the keyboard before it has its new parent: an app that cancels the
+// drag then
+void tst_ReorderableListView::rowEndsTheDragWithoutTheKeyboard()
+{
+    Page page;
+    page.delegate = "TextInput { objectName: \"text_\" + row.name; width: 50; height: 20\n"
+                    "onActiveFocusChanged: if (!activeFocus && list.reorderArea.reordering) {\n"
+                    "list.tell(\"lost\"); list.cancelReorder() } }";
+    SteppedScene scene(page.qml());
+    QVERIFY(scene.isValid());
+    scene.grab();
+    auto *text = THERE(inRow(scene, 1, "text_r1"));
+    scene.root()->window()->requestActivate();
+    text->forceActiveFocus();
+    QVERIFY(text->hasActiveFocus());
+    const QStringList drawn = rowsDrawn(scene);
+    const QQuickItem *row = rowAt(scene, 1);
+    QVERIFY(!areaOf(scene)->dragBy(1, { 0, 0 }));
+    QCOMPARE(logOf(scene), QStringList { "lost" });
+    QVERIFY(isPutBack(scene));
+    QCOMPARE(row->parentItem(), listOf(scene)->property("contentItem").value<QQuickItem *>());
+    QCOMPARE(rowsDrawn(scene), drawn);
+    QVERIFY(text->hasActiveFocus());
+}
+
+void tst_ReorderableListView::rowEndsTheDragWithItsPicture_data()
+{
+    QTest::addColumn<QByteArray>("handler");
+    QTest::newRow("beside it")
+            << QByteArray("onChildrenChanged() { if (row.parent.children.length > 1");
+    QTest::newRow("shown")
+            << QByteArray("onVisibleChildrenChanged() { if (row.parent.visibleChildren.length > 1");
+}
+
+// The row is drawn from a picture once its old place is out of the view, which comes to lie beside
+// it: an app that cancels the drag then
+void tst_ReorderableListView::rowEndsTheDragWithItsPicture()
+{
+    QFETCH(QByteArray, handler);
+    Page page;
+    page.delegate = "Connections { target: row.parent; function " + handler
+            + "\n&& row.parent !== list.contentItem) list.cancelReorder() } }";
+    SteppedScene scene(page.qml());
+    QVERIFY(scene.isValid());
+    scene.grab();
+    ReorderArea *area = areaOf(scene);
+    QVERIFY(area->dragBy(1, { 0, 50 }));
+    run(scene, 100);
+    QVERIFY(area->isHeld());
+    // The picture is hidden again while its binding shows it, and it goes at once
+    if (handler.startsWith("onVisible"))
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression("Binding loop .*\"visible\""));
+    listOf(scene)->setProperty("contentY", 200.0);
+    QVERIFY(!area->isHeld());
+    QVERIFY(isPutBack(scene));
+    run(scene, 300);
+    QCOMPARE(logOf(scene), QStringList { "start 1" });
 }
 
 static int runningClocks()

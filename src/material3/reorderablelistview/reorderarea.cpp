@@ -981,7 +981,23 @@ bool ReorderArea::lift(QQuickItem *row, int index)
     }
     // the slot has its place first, so that nothing the row is bound to changes on the way
     this->place();
-    row->setParentItem(m_slot);
+    const QPointer<QQuickItem> slot = m_slot;
+    const QPointer<QQuickItem> next = m_next;
+    if (slot)
+        row->setParentItem(slot);
+    // The app's decorator or row may have ended the drag by now, hidden the list or given it
+    // another model
+    if (!isDragValid() || !isVisible() || !isEnabled()) {
+        // One that ends it when the keyboard leaves the row does so before the row has its new
+        // parent (6.11.3: qquickitem.cpp:2797-2821), and putBack() had nothing to put back
+        if (!m_row && slot && row->parentItem() == slot) {
+            row->setParentItem(lies);
+            if (next && next->parentItem() == lies)
+                row->stackBefore(next);
+        }
+        cancel();
+        return false;
+    }
     syncRows(false);
     const RowParts parts = m_parts.value(row);
     if (parts.handle) {
@@ -1099,10 +1115,15 @@ void ReorderArea::place()
                                           : QPointF(m_start.x(), m_dropStart - position());
         place = drop + (m_place - drop) * left;
     }
+    // Each of these can run a handler of the app's decorator, which may cancel the drag or hide the
+    // list: nothing of the drag is left then
     m_proxy->setPosition(mapToItem(m_proxy->parentItem(), place));
-    m_proxy->setSize(m_row->size());
-    m_slot->setPosition(-m_row->position());
-    m_slot->setSize(content()->size());
+    if (m_row)
+        m_proxy->setSize(m_row->size());
+    if (m_row)
+        m_slot->setPosition(-m_row->position());
+    if (m_row)
+        m_slot->setSize(content()->size());
     syncPicture();
 }
 
@@ -1135,9 +1156,13 @@ void ReorderArea::syncPicture()
         }
         m_picture->setParent(m_slot);
         m_picture->setParentItem(m_slot);
+        // the app's row may end the drag when the picture comes to lie beside it
+        if (!m_picture)
+            return;
     }
     m_picture->setProperty("shown", isNeeded);
-    if (!isNeeded || !window())
+    // or when it is shown
+    if (!isNeeded || !m_row || !window())
         return;
     // Between two pixels of the screen a texture would be blurred, where text and edges are not
     const double ratio = window()->effectiveDevicePixelRatio();

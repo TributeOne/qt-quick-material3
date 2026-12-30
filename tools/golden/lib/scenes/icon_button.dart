@@ -108,6 +108,16 @@ List<Scene> _expressiveScenes(String kind, _ExpressiveBuild build) {
       size: const Size(96, 80),
       states: _states,
       platforms: const <String>['ios'],
+      // Only the filled one is over the limit of all scenes, in dark.
+      tolerance: kind == 'filled'
+          ? const <String, Object>{
+              'max_ratio': 0.006,
+              'reason':
+                  'a small dark picture whose round button takes most of it, and '
+                  'the two renderers smooth its rim differently; measured up to '
+                  '0.0052, the shape itself exact',
+            }
+          : null,
       parts: parts(),
       builder: (SceneContext context) =>
           build(key: targetKey, onPressed: context.disabled ? null : () {}),

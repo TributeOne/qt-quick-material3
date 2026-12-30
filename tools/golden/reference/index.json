@@ -1584,7 +1584,11 @@
       "themes": [
         "light",
         "dark"
-      ]
+      ],
+      "tolerance": {
+        "max_ratio": 0.006,
+        "reason": "a small dark picture whose round button takes most of it, and the two renderers smooth its rim differently; measured up to 0.0052, the shape itself exact"
+      }
     },
     {
       "id": "icon_button/expressive_filled_sizes",

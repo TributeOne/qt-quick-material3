@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Templates as T
 import QtQuick.Window
 import QtTest
 import Material3
@@ -2185,16 +2186,154 @@ TestCase {
             compare(to.selectedText, row.variant === "old selection" ? "np" : "");
     }
 
+    // Which focus selects the whole text, by selectAllOnFocus and the platform (flutter 3.47.9:
+    // widgets/editable_text.dart:2116-2128, :4246-4252, :4963-4970). A press never does: the
+    // cursor is where the press is, a finger's on iOS at the end of its word (widgets/
+    // text_selection.dart:2510-2533, :2632-2667, :2711).
+    function test_selectAllOnFocus_data(): list<var> {
+        const rows = [];
+        const platforms = {
+            "ios": Theme.IOS,
+            "android": Theme.Android,
+            "macos": Theme.MacOS,
+            "linux": Theme.Linux,
+            "windows": Theme.Windows
+        };
+        for (const name of Object.keys(platforms)) {
+            const desktop = name !== "ios" && name !== "android";
+            for (const value of [undefined, true, false]) {
+                for (const way of ["Tab", "Shift+Tab", "the app", "focus", "click", "tap"]) {
+                    if (way === "tap" && (desktop || value === false))
+                        continue;
+                    const pressed = way === "click" || way === "tap";
+                    rows.push({
+                        "tag": name + ", " + (value ?? "not set") + ", " + way,
+                        "platform": platforms[name],
+                        "value": value,
+                        "way": way,
+                        "selects": value === undefined ? desktop && way.endsWith("Tab") : value && !pressed,
+                        "cursor": !pressed ? -1 : way === "tap" && name === "ios" ? 5 : 3
+                    });
+                }
+            }
+        }
+        return rows;
+    }
+
+    function test_selectAllOnFocus(row: var) {
+        const stage = createStage(row.platform, false);
+        const texts = {
+            "text": "Input text"
+        };
+        const first = createField(stage, texts);
+        const second = createField(stage, texts);
+        const backwards = row.way === "Shift+Tab";
+        const from = backwards ? second : first;
+        const to = backwards ? first : second;
+        compare(to.selectAllOnFocus, undefined);
+        to.selectAllOnFocus = row.value;
+        from.forceActiveFocus();
+        verify(!to.activeFocus);
+        const x = to.inputItem.x + to.positionToRectangle(3).x + 1;
+        const y = to.inputItem.y + to.inputItem.height / 2;
+        if (row.way.endsWith("Tab")) {
+            stepTo(to, backwards);
+        } else if (row.way === "the app") {
+            to.forceActiveFocus();
+        } else if (row.way === "focus") {
+            to.focus = true;
+        } else if (row.way === "click") {
+            mouseClick(to, x, y);
+        } else {
+            stage.Theme.selectionControls = Theme.StyleControls;
+            // no double tap with the row before
+            wait(Application.styleHints.mouseDoubleClickInterval + 50);
+            const touch = touchEvent(to);
+            touch.press(0, to, x, y).commit();
+            touch.release(0, to, x, y).commit();
+            wait(0);
+        }
+        verify(to.activeFocus);
+        compare(to.selectedText, row.selects ? "Input text" : "");
+        if (row.cursor >= 0)
+            compare(to.cursorPosition, row.cursor);
+    }
+
+    // The field with the focus in a window that opens: the focus comes with the window, and the
+    // cursor stays where it is, as with the original's autofocus (flutter 3.47.9:
+    // widgets/editable_text.dart:3364-3371)
+    function test_windowOpensWithTheFocus() {
+        if (Qt.platform.pluginName !== "offscreen")
+            skip("Takes the focus from the desktop's active window; runs only offscreen.");
+        const window = createTemporaryObject(focusedWindowComponent, testCase) as Window;
+        verify(window);
+        const field = window.contentItem.children[0] as TextField;
+        window.requestActivate();
+        tryCompare(field, "activeFocus", true);
+        compare(field.focusReason, Qt.ActiveWindowFocusReason);
+        compare(field.selectedText, "");
+        testCase.Window.window.requestActivate();
+        tryCompare(testCase.Window.window, "active", true);
+    }
+
+    // A popup that closes gives the focus back, which is a focus like another one
+    function test_popupGivesTheFocusBack_data(): list<var> {
+        return [
+            {
+                "tag": "not set",
+                "value": undefined,
+                "selected": ""
+            },
+            {
+                "tag": "true",
+                "value": true,
+                "selected": "Input text"
+            }
+        ];
+    }
+
+    function test_popupGivesTheFocusBack(row: var) {
+        const stage = createStage(Theme.MacOS, false);
+        const field = createField(stage, {
+            "text": "Input text",
+            "selectAllOnFocus": row.value
+        });
+        field.forceActiveFocus();
+        const popup = createTemporaryObject(popupComponent, stage) as T.Popup;
+        verify(popup);
+        popup.open();
+        tryCompare(popup, "opened", true);
+        verify(!field.activeFocus);
+        field.cursorPosition = 1;
+        popup.close();
+        tryCompare(field, "activeFocus", true);
+        compare(field.selectedText, row.selected);
+    }
+
     // The focus that comes back with the window leaves the cursor where it was, also where the
     // tab key brought it first (flutter 3.47.9: widgets/editable_text.dart:4961-4980, not where the
     // app is just resumed)
-    function test_windowComesBack() {
+    function test_windowComesBack_data(): list<var> {
+        return [
+            {
+                "tag": "not set",
+                "value": undefined
+            },
+            {
+                "tag": "selectAllOnFocus",
+                "value": true
+            }
+        ];
+    }
+
+    function test_windowComesBack(row: var) {
         const window = testCase.Window.window;
         if (Qt.platform.pluginName !== "offscreen")
             skip("Takes the focus from the desktop's active window; runs only offscreen.");
         const stage = createStage(Theme.MacOS, false);
         const field = createField(stage, {
-            "text": "Input text"
+            "text": "Input text",
+            "selectAllOnFocus": row.value
         });
         window.requestActivate();
         tryCompare(window, "active", true);
@@ -2303,6 +2442,73 @@ TestCase {
         // an error colors it (text_field.dart:1235-1238)
         field.errorText = "Wrong";
         compareColor(caret.color, stage.Theme.colorScheme.error, "error color");
+    }
+
+    // cursorHeight and inputLineHeight, 0: not set. The cursor is in the middle of the line, on
+    // iOS and macOS 2 higher (flutter 3.47.9: rendering/editable.dart:1835-1862, :2323-2335); the
+    // line's height is the field's too, with the letters in its middle.
+    function test_cursorAndLineHeight_data(): list<var> {
+        const rows = [];
+        const platforms = {
+            "ios": Theme.IOS,
+            "android": Theme.Android,
+            "macos": Theme.MacOS,
+            "linux": Theme.Linux,
+            "windows": Theme.Windows
+        };
+        for (const name of Object.keys(platforms)) {
+            for (const [cursor, line] of [[0, 0], [12, 0], [40, 0], [0, 40], [12, 40]]) {
+                rows.push({
+                    "tag": name + ", cursor " + cursor + ", line " + line,
+                    "platform": platforms[name],
+                    "cursor": cursor,
+                    "line": line,
+                    "above": name === "ios" || name === "macos" ? 1 : 0
+                });
+            }
+        }
+        return rows;
+    }
+
+    function test_cursorAndLineHeight(row: var) {
+        const stage = createStage(row.platform, false);
+        const field = createField(stage, {
+            "labelText": "Label"
+        });
+        const height = field.implicitHeight;
+        const line = row.line > 0 ? row.line : 24;
+        const cursor = row.cursor > 0 ? row.cursor : line;
+        if (row.line > 0)
+            field.inputLineHeight = row.line;
+        if (row.cursor > 0)
+            field.cursorHeight = row.cursor;
+        field.forceActiveFocus();
+        const caret = cursorOf(field).caretItem;
+        verify(caret.visible);
+        const box = rectOf(caret, field);
+        compare(field.implicitHeight, height + line - 24);
+        compare(field.inputItem.height, line);
+        lineMetrics.font = field.font;
+        compareLine(field, "letters");
+        fuzzyCompare(box.y, field.inputItem.y + (line - cursor) / 2 - row.above, testCase.placeTolerance, "y");
+        compare(box.height, cursor + 2 * row.above);
+    }
+
+    // How far a page scrolls for the cursor
+    function scrolledFor(cursorHeight: real): real {
+        const page = createTemporaryObject(pageComponent, testCase.parent) as Flickable;
+        verify(page);
+        const field = page.contentItem.children[0] as TextField;
+        field.cursorHeight = cursorHeight;
+        field.forceActiveFocus();
+        wait(300);
+        verify(page.contentY > 0);
+        return page.contentY;
+    }
+
+    // The page scrolls for the cursor as high as it is: by half of 40 - 24 more
+    function test_cursorHeightInView() {
+        fuzzyCompare(testCase.scrolledFor(40) - testCase.scrolledFor(24), 8, 0.5);
     }
 
     // The text stays on its line, whatever comes into the field and however: Qt's text input
@@ -2624,6 +2830,49 @@ TestCase {
             width: 100
             height: 100
             visible: true
+        }
+    }
+
+    Component {
+        id: focusedWindowComponent
+
+        Window {
+            width: 320
+            height: 100
+            visible: true
+
+            TextField {
+                focus: true
+                selectAllOnFocus: true
+                text: "Input text"
+            }
+        }
+    }
+
+    Component {
+        id: popupComponent
+
+        T.Popup {
+            focus: true
+            contentItem: Item {
+                focus: true
+            }
+        }
+    }
+
+    Component {
+        id: pageComponent
+
+        Flickable {
+            width: 320
+            height: 100
+            contentHeight: 600
+            Theme.platform: Theme.Android
+
+            TextField {
+                y: 200
+                width: 280
+            }
         }
     }
 

@@ -72,6 +72,8 @@ Item {
     // The height of the input's line, and what it has above the letters
     property real lineHeight
     property real leading
+    // text_field.dart:313, in the middle of the line
+    property real cursorHeight: root.lineHeight
     // The floating cursor of a long press: 0 none, 1 floating, 2 going back; and whether it is
     // near this one
     property int floating: 0
@@ -120,8 +122,8 @@ Item {
         // in the middle of the line, whose top is the leading above this item
         y: -root.leading + (root.lineHeight - caret.height) / 2
         width: root.cursorWidth
-        // while the cursor floats, one line high on iOS: native, measured on iOS against UITextView
-        height: root.cupertino && root.floating !== 1 ? root.lineHeight + 2 : root.lineHeight
+        // while the cursor floats, as high as cursorHeight on iOS: native, measured on iOS against UITextView
+        height: root.cupertino && root.floating !== 1 ? root.cursorHeight + 2 : root.cursorHeight
         radius: root.cupertino ? 2 : 0
         color: root.floating === 1 ? root.ghostColor : root.color
     }

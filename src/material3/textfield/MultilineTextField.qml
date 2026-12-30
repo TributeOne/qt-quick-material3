@@ -121,6 +121,7 @@ FocusScope {
     property font font: root.Theme.textTheme.bodyLarge.font
     property color color: !root.enabled ? decoration.withOpacity(root.Theme.colorScheme.onSurface, 0.38) : root.Theme.colorScheme.onSurface
     property real cursorWidth: 2
+    property real cursorHeight: decoration.inputLineHeight
     property color cursorColor: root.Theme.colorScheme.primary
     // What stays free around the line in the pages around the field
     property real scrollPadding: 20
@@ -383,6 +384,7 @@ FocusScope {
                 cursorWidth: root.cursorWidth
                 color: decoration.hasError ? root.Theme.colorScheme.error : root.cursorColor
                 lineHeight: decoration.inputLineHeight
+                cursorHeight: root.cursorHeight
                 leading: edit.cursorRectangle.y - edit.cursorLineTop
                 floating: handles.floatingState
                 nearFloating: handles.floatingNearCaret
@@ -529,12 +531,14 @@ FocusScope {
         id: revealComponent
 
         CaretReveal {
-            // The source's caret, see TextField.qml
+            // The source's caret, see TextField.qml, but not less than the line (flutter:
+            // widgets/editable_text.dart:4071-4078)
             readonly property real extra: root.Theme.platform === Theme.IOS || root.Theme.platform === Theme.MacOS ? 1 : 0
+            readonly property real caretHeight: Math.max(root.cursorHeight + 2 * extra, decoration.inputLineHeight)
 
             input: edit
             viewport: flick
-            caretRectangle: Qt.rect(edit.cursorRectangle.x, edit.cursorLineTop - extra, 1, decoration.inputLineHeight + 2 * extra)
+            caretRectangle: Qt.rect(edit.cursorRectangle.x, edit.cursorLineTop + (decoration.inputLineHeight - caretHeight) / 2, 1, caretHeight)
             scrollPadding: root.scrollPadding
             revealEnabled: root.revealEnabled
         }

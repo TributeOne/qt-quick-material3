@@ -515,6 +515,60 @@ TestCase {
         compare((cursorOf(field).caretItem as Rectangle).color, stage.Theme.colorScheme.error);
     }
 
+    // cursorHeight, in the middle of the line the cursor is in, as in TextField. 0: not set, the
+    // line's height, which is 30 for a font of 20.
+    function test_cursorHeight_data(): list<var> {
+        const rows = [];
+        for (const cursor of [0, 12, 40]) {
+            for (const [name, platform, above] of [["ios", Theme.IOS, 1], ["android", Theme.Android, 0]])
+                rows.push({
+                    "tag": name + " " + cursor,
+                    "platform": platform,
+                    "cursor": cursor,
+                    "above": above
+                });
+        }
+        return rows;
+    }
+
+    function test_cursorHeight(row: var) {
+        const stage = createStage(row.platform);
+        const field = createField(stage, {
+            "text": "a\nb"
+        });
+        field.font.pixelSize = 20;
+        const cursor = row.cursor > 0 ? row.cursor : 30;
+        if (row.cursor > 0)
+            field.cursorHeight = row.cursor;
+        field.forceActiveFocus();
+        field.editor.cursorPosition = 2;
+        const caret = testCase.cursorOf(field).caretItem;
+        verify(caret.visible);
+        const box = testCase.rectOf(caret, field.flickable.contentItem);
+        near(box.y, 30 + (30 - cursor) / 2 - row.above, "y");
+        compare(box.height, cursor + 2 * row.above);
+        compare(field.inputItem.height, 60);
+    }
+
+    // How far a page scrolls for the cursor
+    function scrolledFor(cursorHeight: real): real {
+        const page = createTemporaryObject(pageComponent, testCase.parent) as Flickable;
+        verify(page);
+        const field = page.contentItem.children[0] as MultilineTextField;
+        field.cursorHeight = cursorHeight;
+        field.forceActiveFocus();
+        wait(300);
+        verify(page.contentY > 0);
+        return page.contentY;
+    }
+
+    // The page scrolls for the cursor, which is not less than the line there
+    function test_cursorHeightInView() {
+        const line = testCase.scrolledFor(24);
+        fuzzyCompare(testCase.scrolledFor(12), line, 0.5);
+        fuzzyCompare(testCase.scrolledFor(40) - line, 8, 0.5);
+    }
+
     // The highlight: three boxes at most, which meet without a gap. The first line of the text
     // begins at its letters, the last one ends with its line, and between two lines the edge is
     // in the middle of what is free there (Skia's TextLine.cpp:1278-1290). A line that is
@@ -875,6 +929,22 @@ TestCase {
             x: 20
             y: 20
             width: 280
+        }
+    }
+
+    Component {
+        id: pageComponent
+
+        Flickable {
+            width: 320
+            height: 100
+            contentHeight: 600
+            Theme.platform: Theme.Android
+
+            MultilineTextField {
+                y: 200
+                width: 280
+            }
         }
     }
 

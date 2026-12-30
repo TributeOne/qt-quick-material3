@@ -73,7 +73,7 @@ import Material3
 // Differences from the source:
 // - Getting the focus by the tab key selects the whole text on the platforms the source
 //   does it on, and so does the source for every way to the focus but a tap. Here a focus
-//   an app gives (forceActiveFocus) selects nothing.
+//   an app gives (forceActiveFocus) selects nothing, unless selectAllOnFocus is true.
 // - The source reads these platforms from the machine; here they are Theme.platform's,
 //   like everything else that differs by platform.
 // - The highlight begins where Qt draws the first selected glyph. The original's text
@@ -123,9 +123,17 @@ T.TextField {
     property color fillColor: decoration.defaultFillColor
     // text_field.dart:312
     property real cursorWidth: 2
+    // text_field.dart:313, in the middle of the line (flutter: rendering/editable.dart:1835-1862).
+    // On iOS and macOS the cursor is 2 higher than this (:2323-2325).
+    property real cursorHeight: control.inputLineHeight
     // The color scheme's primary (app.dart:966-967, text_field.dart:1638). A field with an
     // error has the error color whatever is set here (text_field.dart:1235-1238, :1636).
     property color cursorColor: control.Theme.colorScheme.primary
+    // text_field.dart:324. true: every focus selects the whole text, but that of a press and the
+    // one that comes with the window (flutter: widgets/editable_text.dart:4246-4252,
+    // :4963-4970); false: none does. Not set, which is the default (assign undefined to go back):
+    // the tab key's does, on macOS, Linux and Windows (:2116-2128).
+    property var selectAllOnFocus: undefined
     // What stays free above and below the line when the field brings it into view
     // (text_field.dart:321), see above. It counts from the next time on.
     property real scrollPadding: 20
@@ -139,6 +147,11 @@ T.TextField {
     // belongs to the field, one that formats its text say, an app sets this to false. The focus
     // goes to the focus scope around the field.
     property bool releaseFocusOnPressOutside: true
+
+    // The height of the line. Not for apps: for a field of the style whose text is not bodyLarge.
+    // By itself the line of bodyLarge, 24, and the same multiple for a font size of the app's
+    // (generated/typography_defaults_m3.g.dart:135; textleading.h).
+    property real inputLineHeight: control.Theme.textTheme.bodyLarge.pixelLineHeightFor(control.font.pixelSize)
 
     // The label as it is drawn: the scaled box when it has floated
     readonly property Item labelItem: decoration.labelItem
@@ -226,9 +239,9 @@ T.TextField {
             PasswordEntry.watch(control);
     }
 
-    // The whole text is selected when the focus comes by the tab key on macOS, Linux and
-    // Windows; on the other platforms the cursor stays where it is, which is the end of a
-    // text that was set (flutter 3.41.7:
+    // Unless selectAllOnFocus is set, the whole text is selected when the focus comes by the tab
+    // key on macOS, Linux and Windows; on the other platforms the cursor stays where it is, which
+    // is the end of a text that was set (flutter 3.41.7:
     // packages/flutter/lib/src/widgets/editable_text.dart:2106-2119, :4776-4794;
     // tools/golden/SCENES.md names the lines of the pinned version).
     onActiveFocusChanged: {
@@ -241,10 +254,19 @@ T.TextField {
             inputBox.caretReveal.destroy();
             inputBox.caretReveal = null;
         }
-        if (!control.activeFocus || (control.focusReason !== Qt.TabFocusReason && control.focusReason !== Qt.BacktabFocusReason))
+        const withWindow = inputBox.focusCameWithWindow;
+        inputBox.focusCameWithWindow = false;
+        if (!control.activeFocus)
             return;
+        const reason = control.focusReason;
         const platform = control.Theme.platform;
-        if (platform === Theme.MacOS || platform === Theme.Linux || platform === Theme.Windows)
+        const byTab = reason === Qt.TabFocusReason || reason === Qt.BacktabFocusReason;
+        let selects = byTab && (platform === Theme.MacOS || platform === Theme.Linux || platform === Theme.Windows);
+        if (control.selectAllOnFocus === true)
+            selects = byTab || (reason !== Qt.MouseFocusReason && !withWindow);
+        else if (control.selectAllOnFocus === false)
+            selects = false;
+        if (selects)
             control.selectAll();
     }
 
@@ -261,6 +283,7 @@ T.TextField {
         cursorWidth: control.cursorWidth
         color: decoration.hasError ? control.Theme.colorScheme.error : control.cursorColor
         lineHeight: inputBox.height
+        cursorHeight: control.cursorHeight
         leading: inputBox.leading
         floating: handles.floatingState
         nearFloating: handles.floatingNearCaret
@@ -346,12 +369,12 @@ T.TextField {
         id: revealComponent
 
         CaretReveal {
-            // The source's caret: as high as the line, on iOS and macOS 2 higher, half of it
+            // The source's caret: as high as cursorHeight, on iOS and macOS 2 higher, half of it
             // on either side (TextFieldCursor.qml)
             readonly property real extra: control.Theme.platform === Theme.IOS || control.Theme.platform === Theme.MacOS ? 1 : 0
 
             input: control
-            caretRectangle: Qt.rect(control.cursorRectangle.x, inputBox.y - extra, 1, inputBox.height + 2 * extra)
+            caretRectangle: Qt.rect(control.cursorRectangle.x, inputBox.y + (inputBox.height - control.cursorHeight) / 2 - extra, 1, control.cursorHeight + 2 * extra)
             scrollPadding: control.scrollPadding
             revealEnabled: control.revealEnabled
         }
@@ -392,9 +415,7 @@ T.TextField {
         empty: control.length === 0 && control.preeditText === ""
         mirrored: control.LayoutMirroring.enabled
         inputFont: control.font
-        // The line of bodyLarge, 24, and the same multiple for a font size of the app's
-        // (generated/typography_defaults_m3.g.dart:135; textleading.h)
-        inputLineHeight: control.Theme.textTheme.bodyLarge.pixelLineHeightFor(control.font.pixelSize)
+        inputLineHeight: control.inputLineHeight
         inputStart: decoration.mirrored ? control.rightPadding - control.cursorWidth - 1 : control.leftPadding
         inputEnd: decoration.mirrored ? control.leftPadding : control.rightPadding
 
@@ -412,6 +433,20 @@ T.TextField {
         property CaretReveal caretReveal: null
         // what watches for a press elsewhere, likewise
         property PressOutside pressOutside: null
+
+        // Whether the field got the focus with its window's. Not told by focusReason, which is
+        // Qt.OtherFocusReason for a window on Wayland and Android (qwaylanddisplay.cpp:1041,
+        // qandroidplatformwindow.cpp:384), but by the window's content item: it is told of its
+        // focus first, the field right after it (qquickdeliveryagent.cpp:486-516, :666-689).
+        property bool focusCameWithWindow: false
+
+        Connections {
+            target: control.selectAllOnFocus === true ? control.Window.contentItem : null
+
+            function onFocusChanged() {
+                inputBox.focusCameWithWindow = control.Window.contentItem.focus && control.activeFocus;
+            }
+        }
 
         readonly property bool watched: control.activeFocus && control.releaseFocusOnPressOutside
 

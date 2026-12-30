@@ -57,8 +57,9 @@ foreach(file IN LISTS cpp_tests)
     if(target MATCHES "^tst_(gesture_releasevelocityofscrollviews|tabs_tabbarview.*|carousel_carouselview.*)$")
         target_link_libraries(${target} PRIVATE Qt6::GuiPrivate)
     endif()
-    # the on-screen keyboard of the text fields' test (QPlatformInputContext)
-    if(target STREQUAL "tst_textfield_textfieldinputmethod")
+    # the on-screen keyboard of the text fields' test (QPlatformInputContext), and the window that
+    # becomes active for the reason a test gives (QWindowSystemInterface)
+    if(target MATCHES "^tst_textfield_(textfieldinputmethod|windowfocus)$")
         target_link_libraries(${target} PRIVATE Qt6::GuiPrivate)
     endif()
     # the gallery's own window, where the gallery is built; the test skips without it

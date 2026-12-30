@@ -548,7 +548,15 @@ Each is stated where the code is, with its sources; the file is named here.
   name none and are in the system's font (`src/material3/textfield/TextSelectionHandles.qml`). The `prefixText` is an element of its own
   for assistive technology in the original, read before the field; here it is the first line of
   the field's name, while it shows as there. A focus an app gives with `forceActiveFocus`
-  selects nothing; only the tab key selects all, on desktop platforms. A `text` that an app sets
+  selects nothing; only the tab key selects all, on desktop platforms. With
+  `selectAllOnFocus: true` it selects all as in the original, and so does `focus: true` in
+  a window that is active already, where the original's `autofocus` selects nothing (flutter
+  3.47.9: `widgets/editable_text.dart:3364-3371`). A focus that an app gives while the window is
+  not active selects nothing, like every focus that comes with the window; the original gives it at
+  once and selects (`widgets/focus_manager.dart:1868-1891`). So a popup in a window of its own that
+  closes selects nothing in the field that gets the focus back.
+  The floating cursor of a long press on iOS is as high as the line whatever `cursorHeight` is; the
+  original's is as high as its cursor (`rendering/editable.dart:2554-2559`). A `text` that an app sets
   while the field has the focus is not selected on any platform, the cursor goes behind it; on
   the desktops the original selects it (flutter 3.47.9: `widgets/editable_text.dart:4918-4927,
   4961-4980`). In QML it often comes from a binding, in the middle of typing, and the next key

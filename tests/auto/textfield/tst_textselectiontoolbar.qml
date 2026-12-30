@@ -323,6 +323,19 @@ TestCase {
         compare(stage.other.text, "beta");
     }
 
+    // The toolbar never has the focus, so that none comes back that would select the text
+    function test_cutWithSelectAllOnFocus() {
+        const stage = createStage(Theme.Android, Theme.StyleControls);
+        const field = stage.field;
+        field.selectAllOnFocus = true;
+        testCase.selectWord(field, 8);
+        compare(field.selectedText, "beta");
+        testCase.press(field.selectionHandles, "Cut");
+        compare(field.text, "alpha  gamma delta");
+        verify(field.activeFocus);
+        compare(field.selectedText, "");
+    }
+
     function test_copy() {
         const stage = createStage(Theme.Android, Theme.StyleControls);
         const field = stage.field;

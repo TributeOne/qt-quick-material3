@@ -1192,7 +1192,9 @@ Column {
   `labelText`, `helperText`, `errorText`, `prefixIcon`, `suffixIcon` (icon names), `filled`,
   `border` (`TextField.Underline`, the default, or `TextField.Outline`), `fillColor`,
   `prefixText` (a text before the input that is no part of `text`, an "@" say; it shows with
-  the focus or a text), `cursorWidth`, `cursorColor`, `scrollPadding` and `revealEnabled`
+  the focus or a text), `cursorWidth`, `cursorHeight` (the line's, 24), `cursorColor`,
+  `selectAllOnFocus` (`true`: every focus selects the text, but a press's; `false`: none; not set:
+  the tab key's on macOS, Linux and Windows), `scrollPadding` and `revealEnabled`
   (see [The on-screen keyboard](using.md#the-on-screen-keyboard)). `placeholderText` is the source's hintText: a hint that does
   not float. The field takes the width it is given; its implicit width is that of the text
   or hint plus the paddings. The on-screen keyboard begins with small letters, as the
@@ -1207,7 +1209,7 @@ Column {
   Expressive" above.
 - **MultilineTextField:** the source's `TextField` with more than one line. It has the
   decoration of `TextField` (`labelText`, `placeholderText`, `helperText`, `errorText`, the two
-  icons, `filled`, `border` with the values of `TextField`, ...) and `minLines` (1) and
+  icons, `filled`, `border` with the values of `TextField`, `cursorHeight`, ...) and `minLines` (1) and
   `maxLines` (0, no limit): without a height of the app's the field is as high as its text
   between the two, and then the text scrolls. With a height it fills it, the source's `expands`.
 

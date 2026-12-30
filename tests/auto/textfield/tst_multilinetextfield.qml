@@ -79,6 +79,18 @@ TestCase {
         return null;
     }
 
+    // The cursor in a line of 24, and above the line what the platform adds
+    function compareCaret(field: MultilineTextField, line: int, above: real) {
+        const cursor = testCase.cursorOf(field);
+        verify(cursor);
+        const caret = cursor.caretItem;
+        verify(caret.visible);
+        const box = testCase.rectOf(caret, field.flickable.contentItem);
+        testCase.near(box.y, line * 24 - above, "caret y in line " + line);
+        compare(box.height, 24 + 2 * above);
+        compare(box.width, 2);
+    }
+
     // With one line every part is where TextField has it, at rest and with the focus
     function test_asTextField_data(): list<var> {
         return [
@@ -487,29 +499,19 @@ TestCase {
             "filled": true
         });
         field.forceActiveFocus();
-        const compareCaret = line => {
-            const cursor = testCase.cursorOf(field);
-            verify(cursor);
-            const caret = cursor.caretItem;
-            verify(caret.visible);
-            const box = testCase.rectOf(caret, field.flickable.contentItem);
-            testCase.near(box.y, line * 24 - row.above, "caret y in line " + line);
-            compare(box.height, 24 + 2 * row.above);
-            compare(box.width, 2);
-        };
-        compareCaret(0);
+        testCase.compareCaret(field, 0, row.above);
         field.text = "a\nb\nc";
         for (let line = 0; line < 3; ++line) {
             field.editor.cursorPosition = line * 2;
             near(field.editor.cursorRectangle.y, line * 24 + testCase.leading, "letters of line " + line);
-            compareCaret(line);
+            testCase.compareCaret(field, line, row.above);
         }
         // a line with letters of a higher font stays where it is, and so does its cursor
         field.text = "a\nनमस्ते ไทย\nc";
         field.editor.cursorPosition = 4;
-        compareCaret(1);
+        testCase.compareCaret(field, 1, row.above);
         field.editor.cursorPosition = field.length;
-        compareCaret(2);
+        testCase.compareCaret(field, 2, row.above);
         compare(field.flickable.contentHeight, 72);
         field.errorText = "Wrong";
         compare((cursorOf(field).caretItem as Rectangle).color, stage.Theme.colorScheme.error);

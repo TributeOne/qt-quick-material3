@@ -6,6 +6,7 @@
 #include <QtCore/QAbstractAnimation>
 #include <QtCore/QAbstractListModel>
 #include <QtCore/QRegularExpression>
+#include <QtCore/QStringListModel>
 #include <QtGui/QCursor>
 #include <QtGui/QPointingDevice>
 #include <QtGui/QStyleHints>
@@ -152,6 +153,8 @@ private slots:
     void listGoes();
     void listGoesInItsHandler_data();
     void listGoesInItsHandler();
+    void listGoesWithAnotherModel_data();
+    void listGoesWithAnotherModel();
     void moveBeforeTheEnd();
     void changeHeldBack();
     void dragInTheHandler();
@@ -4328,6 +4331,99 @@ void tst_ReorderableListView::listGoesInItsHandler()
     run(scene, 260);
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QCOMPARE(told, 1);
+    QVERIFY(!list);
+    run(scene, 100);
+}
+
+void tst_ReorderableListView::listGoesWithAnotherModel_data()
+{
+    QTest::addColumn<QByteArray>("model");
+    QTest::addColumn<bool>("hasFooter");
+    QTest::addColumn<bool>("stays");
+    QTest::newRow("array") << QByteArray("array") << false << false;
+    QTest::newRow("array, a footer in sight") << QByteArray("array") << true << false;
+    QTest::newRow("resets") << QByteArray("resets") << false << false;
+    QTest::newRow("resets, a footer in sight") << QByteArray("resets") << true << false;
+    QTest::newRow("moves") << QByteArray("moves") << false << false;
+    QTest::newRow("a new row does it") << QByteArray("another") << false << false;
+    QTest::newRow("array, the list stays") << QByteArray("array") << false << true;
+    QTest::newRow("resets, the list stays") << QByteArray("resets") << false << true;
+    QTest::newRow("moves, the list stays") << QByteArray("moves") << false << true;
+    QTest::newRow("another with a new row, the list stays")
+            << QByteArray("another") << false << true;
+}
+
+// An app that changes its model and turns the Loader of the list off when it is told of the move:
+// the list crashed when it was deleted, if it had been scrolled after that
+void tst_ReorderableListView::listGoesWithAnotherModel()
+{
+    QFETCH(QByteArray, model);
+    QFETCH(bool, hasFooter);
+    QFETCH(bool, stays);
+    Songs songs(60, model == "resets");
+    QStringList names;
+    for (int i = 0; i < 60; ++i)
+        names.append(QStringLiteral("r%1").arg(i));
+    SteppedScene scene("Item { id: page; width: 300; height: 300; Theme.platform: Theme.IOS\n"
+                       "property bool shown: true; property var songs: null\n"
+                       "property bool leaves: false\n"
+                       "Loader { active: page.shown; sourceComponent: ReorderableListView {\n"
+                       "objectName: \"list\"; width: 300; height: 300; model: page.songs\n"
+                       + QByteArray(hasFooter ? "footer: Item { width: 300; height: 200 }\n" : "")
+                       + "delegate: Item { width: 300; height: 50\n"
+                         "Component.onCompleted: if (page.leaves) page.shown = false } } } }");
+    QVERIFY(scene.isValid());
+    QQuickItem *page = scene.root();
+    // One whose rows are laid out after the app was told, with a new one among them
+    QStringListModel another(names);
+    const bool isArray = model == "array" || model == "another";
+    page->setProperty("songs", isArray ? QVariant(names) : QVariant::fromValue<QObject *>(&songs));
+    scene.grab();
+    const QPointer<QQuickItem> list = listOf(scene);
+    const double place = hasFooter ? 2850.0 : 1000.0;
+    list->setProperty("contentY", place);
+    run(scene, 100);
+    ReorderArea *area = areaOf(scene);
+    int told = 0;
+    std::unique_ptr<QSignalSpy> scrolls;
+    connect(area, &ReorderArea::moved, this, [&](int from, int to) {
+        ++told;
+        names.move(from, to);
+        if (model == "another") {
+            page->setProperty("songs", QVariant::fromValue<QObject *>(&another));
+            page->setProperty("leaves", !stays);
+            another.insertRow(1);
+        } else if (isArray) {
+            page->setProperty("songs", names);
+        } else {
+            songs.moveSong(from, to);
+        }
+        if (model != "another")
+            page->setProperty("shown", stays);
+        scrolls = std::make_unique<QSignalSpy>(list.data(), SIGNAL(contentYChanged()));
+    });
+    const bool moves = model == "moves";
+    QVERIFY(area->dragBy(hasFooter ? 58 : 22, { 0, hasFooter ? -40.0 : moves ? 0.0 : 110.0 }));
+    if (moves) {
+        // over the edge of the view: the list is scrolled for that when it is dropped
+        list->setProperty("contentY", 1250.0);
+        run(scene, 25);
+        QVERIFY(area->dragBy(22, { 0, 1 }));
+    }
+    run(scene, 300);
+    area->letGo();
+    run(scene, 260);
+    QCOMPARE(told, 1);
+    QVERIFY(list);
+    QCOMPARE(page->property("shown").toBool(), stays);
+    if (stays) {
+        // a list whose first rows move begins somewhere else
+        const double begins = list->property("originY").toDouble();
+        QCOMPARE(list->property("contentY").toDouble() - begins, moves ? 1250.0 : place);
+        return;
+    }
+    QCOMPARE(scrolls->count(), 0);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QVERIFY(!list);
     run(scene, 100);
 }

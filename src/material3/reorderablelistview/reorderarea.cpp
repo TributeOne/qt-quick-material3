@@ -57,6 +57,15 @@ QObject *attachedToRow(QQuickItem *list, QQuickItem *row)
     return nullptr;
 }
 
+// False for a list that its app has given up. A Loader that is turned off clears the context of its
+// item at once and deletes the item later (6.11.3: qquickloader.cpp, setActive()). A list of this
+// type that was scrolled between the two crashed in ~QQuickItemView() when it was deleted.
+bool isInUse(const QQuickItem *list)
+{
+    const QQmlContext *context = list ? qmlContext(list) : nullptr;
+    return list && (!context || context->isValid());
+}
+
 // The classes of the pointer handlers are private; no other type has this property
 bool isPointerHandler(const QObject *object)
 {
@@ -1295,7 +1304,7 @@ void ReorderArea::complete()
     if (attached)
         connect(attached, SIGNAL(remove()), this, SLOT(rowTakenOut()));
     requestMove(index, insertIndex);
-    if (self && list())
+    if (self && isInUse(list()))
         QMetaObject::invokeMethod(list(), "forceLayout");
     if (self && attached)
         disconnect(attached, SIGNAL(remove()), this, SLOT(rowTakenOut()));
@@ -1304,7 +1313,7 @@ void ReorderArea::complete()
     // row that is known to be the one the app moved is asked, not one that was made anew.
     // A person who scrolls meanwhile has the list. Where the app has a transition for the row that
     // moves, that row is still where it comes from.
-    if (self && list() && !m_reordering && !m_isScrolledByApp
+    if (self && isInUse(list()) && !m_reordering && !m_isScrolledByApp
         && !list()->property("moving").toBool() && !list()->property("move").value<QObject *>()) {
         const auto has = [this](const char *name) {
             return list()->property(name).value<QObject *>() != nullptr;
@@ -1384,11 +1393,11 @@ void ReorderArea::requestMove(int index, int insertIndex)
         return;
     disconnect(resets);
     m_isScrolledByApp = !m_isMadeAnew && std::abs(position() - from) > 0.01;
-    if (!list() || kept.index < 0 || !m_isMadeAnew || m_reordering
+    if (!isInUse(list()) || kept.index < 0 || !m_isMadeAnew || m_reordering
         || list()->property("moving").toBool())
         return;
     QMetaObject::invokeMethod(list(), "forceLayout");
-    if (!self || !list())
+    if (!self || !isInUse(list()))
         return;
     // one that is elsewhere was scrolled there by the app
     const auto [minimum, maximum] = bounds();
@@ -1397,7 +1406,7 @@ void ReorderArea::requestMove(int index, int insertIndex)
     QMetaObject::invokeMethod(list(), "positionViewAtIndex", Q_ARG(int, kept.index),
                               Q_ARG(int, containMode));
     // where the app has a transition for new rows, they are still where that begins
-    const QQuickItem *row = self && list() ? rowAt(kept.index) : nullptr;
+    const QQuickItem *row = self && isInUse(list()) ? rowAt(kept.index) : nullptr;
     if (row && !list()->property("populate").value<QObject *>())
         scrollTo(row, kept.place);
 }

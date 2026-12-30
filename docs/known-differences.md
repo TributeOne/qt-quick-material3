@@ -319,25 +319,27 @@ Each is stated where the code is, with its sources; the file is named here.
   scrolls it without `itemSnapping`, Qt's `Flickable` decides how it runs on. A finger on a
   carousel that is coming to rest holds it from its first move on, not from its touch. If it has
   come to rest by then, the drag goes on from there, since it would else jump back under the
-  finger, where the original's goes on from the touch. With `itemSnapping` a finger, a second one,
-  a pen and two fingers on a touchpad differ from the original as on a `TabBarView`, and which
-  finger is the carousel's and which a list's goes by the same rule. A carousel that is laid out
-  anew under a finger, whether it rests on it or drags, is held in that drag between the ends its
-  content had at the press, where the original keeps its place. That is read in `Flickable` (Qt
-  6.11.3): with a larger `itemExtent`, in a wider view, or when `reverse` or a mirrored layout is
-  taken back, the finger's next move brings a place beyond the old end back to it, on iOS and
-  macOS part of the way; when `reverse` or a mirrored layout is turned on, the finger can pull it
-  past its start, and it comes back after the lift. Measured is this, with items of 300 pixels:
-  from the second one 110 back, `reverse` or the mirroring taken back, then 100 on, and it rests
-  on the first item, where the original is back on the second. An `infinite` carousel that gets
-  more or fewer items keeps the one that leads, where the original counts anew and shows others.
-  The texts in an item are found by a screen reader beside the button that says them, where the
-  original has one node. The corners are the only shape, and there is no color of the shadow, no
-  curve for `animateToItem()`, no theme of its own (`CarouselViewTheme`) and no place kept beyond
-  the life of the page (`PageStorageKey`). Qt Quick's software renderer cuts the items to
-  rectangles. What is in an item ends on a whole pixel at its straight edges, where the original's
-  fades over the pixel that is covered in part; the item's surface does
-  (`src/material3/carousel/CarouselView.qml`).
+  finger, where the original's goes on from the touch. If the app takes the item under a resting
+  finger out of the view, with `animateToItem()` for example, that finger drags nothing until it
+  is lifted and comes down again, where the original's drags on; a finger that drags already is
+  not concerned. With `itemSnapping` a finger, a second one, a pen and two fingers on a touchpad
+  differ from the original as on a `TabBarView`, and which finger is the carousel's and which a
+  list's goes by the same rule. A carousel that is laid out anew under a finger, whether it rests
+  on it or drags, is held in that drag between the ends its content had at the press, where the
+  original keeps its place. That is read in `Flickable` (Qt 6.11.3): with a larger `itemExtent`,
+  in a wider view, or when `reverse` or a mirrored layout is taken back, the finger's next move
+  brings a place beyond the old end back to it, on iOS and macOS part of the way; when `reverse`
+  or a mirrored layout is turned on, the finger can pull it past its start, and it comes back
+  after the lift. Measured is this, with items of 300 pixels: from the second one 110 back,
+  `reverse` or the mirroring taken back, then 100 on, and it rests on the first item, where the
+  original is back on the second. An `infinite` carousel that gets more or fewer items keeps the
+  one that leads, where the original counts anew and shows others. The texts in an item are found
+  by a screen reader beside the button that says them, where the original has one node. The
+  corners are the only shape, and there is no color of the shadow, no curve for `animateToItem()`,
+  no theme of its own (`CarouselViewTheme`) and no place kept beyond the life of the page
+  (`PageStorageKey`). Qt Quick's software renderer cuts the items to rectangles. What is in an
+  item ends on a whole pixel at its straight edges, where the original's fades over the pixel that
+  is covered in part; the item's surface does (`src/material3/carousel/CarouselView.qml`).
 - **CircleAvatar:** a chip does not stretch its avatar to its slot as the original's does: the
   avatar is bound to the size of the slot. In a `ListTile` a large one reaches out of the tile,
   where the original limits its height: above the radius 28, or 24 where the density is that of
@@ -694,33 +696,36 @@ Each is stated where the code is, with its sources; the file is named here.
   name. `position: TabBar.Footer` leaves the indicator at the bottom, and a disabled tab looks
   like the others; the original has neither. In a bar that scrolls, the chosen tab rests 52
   beyond the middle, as in the original (`src/material3/tabs/TabBar.qml`).
-- **TabBarView:** a tap on a page that is on its way is heard by what lies there. A finger that
-  takes the pages on the way to a tab that is not beside takes the indicator along at once. In a
-  plain `Flickable` the pages come to rest on a curve and not with a spring, and they follow a
-  finger only from its third move or so; which page they rest on goes by the finger. A slow finger
-  brings the next page a little later than in the original where nothing else hears it. There the
-  pages have it from its press on: of pages 300 wide the next one comes after 150 pixels, on iOS
-  and macOS after 153, 153 and 169 with steps of 1, 4 and 20 pixels. With a tap or a list that
-  hears it too the original waits for 18 pixels, and the next page comes after 169, 170 and 170
-  with those steps, on iOS and macOS after 172, 173 and 189. So it does here in both cases. With a
-  list around the pages or in them a slanting finger can pull at the pages first that is the
-  list's in the original: they go back as it lifts, and the list has not moved. So do the outer
-  ones of pages in pages that a finger pulls at past the end of the inner ones. A swipe so quick
-  that the `Flickable` hears of only one move of it, lifted within about two frames, turns no page
-  where the original's turns, and what lies under the finger is tapped; so it is after a swipe
-  against the first or the last page. A finger that leaves the pages before it has gone 10 pixels
-  along them does not drag them, where the original's turns the page. On Android the 18 pixels a
-  finger may tremble are the original's default, not the distance the phone is set to. A swipe
-  while the pages still come to rest has the velocity of its finger alone, where the original adds
-  most of the velocity they had on iOS and macOS. With two fingers on them `Flickable` goes by the
-  first one, where the original goes by the one that was pressed last, and on iOS and macOS by the
-  one that moves further. As the first one lifts the pages start for the next one, and as the
-  second one then moves they jump back to where they lay when the first one came down, which is
-  what every `Flickable` does (Qt 6.11.3); the original goes on without a jump. After two fingers
-  on a touchpad, on macOS, the momentum of the system still drags the pages, and they rest on the
-  page nearest to where it ends; the original drops the momentum and turns one page by the
-  velocity of the fingers. A pen does not drag them, as in every `Flickable` here that a mouse
-  does not drag; the original's take one (`src/material3/tabs/TabBarView.qml`).
+- **TabBarView:** a tap on a page that is on its way is heard by what lies there. If the app goes
+  to another tab while a finger rests on something in the page that takes it, a button for
+  example, that finger drags nothing once the page is out of the view, until it is lifted and
+  comes down again, where the original's drags on; a finger that drags already is not concerned. A
+  finger that takes the pages on the way to a tab that is not beside takes the indicator along at
+  once. In a plain `Flickable` the pages come to rest on a curve and not with a spring, and they
+  follow a finger only from its third move or so; which page they rest on goes by the finger. A
+  slow finger brings the next page a little later than in the original where nothing else hears
+  it. There the pages have it from its press on: of pages 300 wide the next one comes after 150
+  pixels, on iOS and macOS after 153, 153 and 169 with steps of 1, 4 and 20 pixels. With a tap or
+  a list that hears it too the original waits for 18 pixels, and the next page comes after 169,
+  170 and 170 with those steps, on iOS and macOS after 172, 173 and 189. So it does here in both
+  cases. With a list around the pages or in them a slanting finger can pull at the pages first
+  that is the list's in the original: they go back as it lifts, and the list has not moved. So do
+  the outer ones of pages in pages that a finger pulls at past the end of the inner ones. A swipe
+  so quick that the `Flickable` hears of only one move of it, lifted within about two frames,
+  turns no page where the original's turns, and what lies under the finger is tapped; so it is
+  after a swipe against the first or the last page. A finger that leaves the pages before it has
+  gone 10 pixels along them does not drag them, where the original's turns the page. On Android
+  the 18 pixels a finger may tremble are the original's default, not the distance the phone is set
+  to. A swipe while the pages still come to rest has the velocity of its finger alone, where the
+  original adds most of the velocity they had on iOS and macOS. With two fingers on them
+  `Flickable` goes by the first one, where the original goes by the one that was pressed last, and
+  on iOS and macOS by the one that moves further. As the first one lifts the pages start for the
+  next one, and as the second one then moves they jump back to where they lay when the first one
+  came down, which is what every `Flickable` does (Qt 6.11.3); the original goes on without a
+  jump. After two fingers on a touchpad, on macOS, the momentum of the system still drags the
+  pages, and they rest on the page nearest to where it ends; the original drops the momentum and
+  turns one page by the velocity of the fingers. A pen does not drag them, as in every `Flickable`
+  here that a mouse does not drag; the original's take one (`src/material3/tabs/TabBarView.qml`).
 - **Pages that move under a finger that rests on them:** the original drags on from where they are
   seen, and so does `TabBarView`. In these cases the drag goes back to the place of the press, or
   towards it, as in every plain `Flickable`, which holds a drag between the ends it had at the

@@ -174,3 +174,22 @@ else()
 endif()
 set_tests_properties(notices/files notices/filesselftest
     PROPERTIES SKIP_REGULAR_EXPRESSION "^Skipped: ")
+
+# The C++ that qmlcachegen has made of the QML of this build reads no value that not every way
+# through its function has set (tools/compiled_qml/check_compiled_qml.py; "QML" in
+# CONTRIBUTING.md). The second entry checks the check. Both need only Python 3.
+if(Python3_Interpreter_FOUND)
+    add_test(NAME compiledqml/values
+        COMMAND Python3::Interpreter
+            "${PROJECT_SOURCE_DIR}/tools/compiled_qml/check_compiled_qml.py" "${PROJECT_BINARY_DIR}")
+    add_test(NAME compiledqml/valuesselftest
+        COMMAND Python3::Interpreter
+            "${PROJECT_SOURCE_DIR}/tools/compiled_qml/check_compiled_qml.py" --self-test)
+else()
+    add_test(NAME compiledqml/values
+        COMMAND "${CMAKE_COMMAND}" -E echo "Skipped: no Python 3 interpreter was found")
+    add_test(NAME compiledqml/valuesselftest
+        COMMAND "${CMAKE_COMMAND}" -E echo "Skipped: no Python 3 interpreter was found")
+endif()
+set_tests_properties(compiledqml/values compiledqml/valuesselftest
+    PROPERTIES SKIP_REGULAR_EXPRESSION "^Skipped: ")

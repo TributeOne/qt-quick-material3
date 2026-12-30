@@ -135,6 +135,14 @@ the table of Material 3 Expressive to `docs/expressive.md`, the build instructio
     half pixel matters, set `anchors.alignWhenCentered: false`.
   - A property named `style` declared on a `Text` or a `Label`, in a test for example,
     shadows `Text.style` without a warning at run time. Choose another name.
+  - qmlcachegen compiles `condition ? { ... } : { ... }` with an object literal that is not
+    empty in both branches wrongly, in a binding and in a function: where the condition is
+    true the value is `undefined`, without a warning, and only in compiled code
+    (`QML_DISABLE_DISK_CACHE=1` gives the right one). Write typed properties, or a `return`
+    for each object (`if (condition) return { ... }; return { ... };`). After a build,
+    `python3 tools/compiled_qml/check_compiled_qml.py build-macos` finds every compiled
+    function that reads a value which not every way through it has set; the CTest entry
+    `compiledqml/values` runs it, and `compiledqml/valuesselftest` checks that check.
 
 ## Controls
 

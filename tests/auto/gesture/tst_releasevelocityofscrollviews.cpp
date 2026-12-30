@@ -44,6 +44,7 @@ private slots:
     void scaledItem();
     void anotherWindow();
     void leavesItsWindow();
+    void goesAsItLosesItsItem();
     void platformChanges();
     void newPressHasNone();
     void wayOfTheFinger();
@@ -384,6 +385,17 @@ void tst_ReleaseVelocityOfScrollViews::leavesItsWindow()
     m_item->setParentItem(m_window->contentItem());
     touch(1048, { { Released, { 202, 100 } } });
     QCOMPARE(m_release->x(), 0.0);
+}
+
+// Who hears that a touchpad's scroll is over for it may delete it
+void tst_ReleaseVelocityOfScrollViews::goesAsItLosesItsItem()
+{
+    wheel(0, Qt::ScrollBegin, 1000);
+    ReleaseVelocity *release = m_release.release();
+    const QPointer<ReleaseVelocity> lives(release);
+    connect(release, &ReleaseVelocity::pannedChanged, this, [release] { delete release; });
+    release->setItem(nullptr);
+    QVERIFY(!lives);
 }
 
 void tst_ReleaseVelocityOfScrollViews::platformChanges()

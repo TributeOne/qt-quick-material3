@@ -49,6 +49,7 @@ CarouselFlow::CarouselFlow(QQuickItem *parent) : QQuickItem(parent)
     connect(this, &CarouselFlow::inputsChanged, this, &QQuickItem::polish);
     m_release.setTracker(ReleaseVelocity::ScrollView);
     connect(&m_release, &ReleaseVelocity::pressed, this, &CarouselFlow::fingerCameDown);
+    connect(&m_release, &ReleaseVelocity::pannedChanged, this, &CarouselFlow::pannedChanged);
     connect(&m_place, &DraggedPlace::moved, this, &CarouselFlow::viewMoved);
     // to see what a finger comes down on, and to end a late one
     setFiltersChildMouseEvents(true);

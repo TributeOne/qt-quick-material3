@@ -324,7 +324,13 @@ Each is stated where the code is, with its sources; the file is named here.
   that finger drags nothing until it is lifted and comes down again, where the original's drags
   on; a finger that drags already is not concerned. With `itemSnapping` a finger, a second one, a
   pen and two fingers on a touchpad differ from the original as on a `TabBarView`, and which
-  finger is the carousel's and which a list's goes by the same rule. A carousel that is laid out
+  finger is the carousel's and which a list's goes by the same rule.
+  Two fingers on a touchpad pull the original's past its ends, a part of the way, and it comes
+  back: in a quick swipe by up to 130 px with the platform macOS and 171 px with iOS, on any
+  device. Such a carousel here stops at its ends under them, but only where the system tells of a
+  scroll's phases: macOS does, an iPhone and an iPad do not. With either platform a finger on the
+  screen pulls it past them.
+  A carousel that is laid out
   anew under a finger, whether it rests on it or drags, is held in that drag between the ends its
   content had at the press, where the original keeps its place. That is read in `Flickable` (Qt
   6.11.3): with a larger `itemExtent`, in a wider view, or when `reverse` or a mirrored layout is
@@ -802,6 +808,17 @@ Each is stated where the code is, with its sources; the file is named here.
   original taps only when the screen tells of the finger 60 times a second. The window hands on
   one move a frame, and a `Flickable` drags from the second one on (Qt 6.11.3). `TabBarView`, and
   `CarouselView` with `itemSnapping`, have such a swipe (`src/material3/gesture/latedrag.h`).
+- **Scroll views in one another that go the same way, under a touchpad:** where the inner one is
+  at its end the outer one goes on with the rest of the scroll, for a `Flickable` takes only a
+  step that leaves it between its ends (Qt 6.11.3: `qquickflickable.cpp:1905-1906`). The
+  original's outer one stays where it is, 0 px. With a `ListView` whose `boundsBehavior` is
+  `StopAtBounds` in it, and exactly as far with a `CarouselView` that snaps, it went on by 30 to
+  240 px in those of the measured cases in which it moved. A `ListView` as it is, and a
+  `CarouselView` without `itemSnapping`, let it go as far in swipes of updates alone, 30 to 190
+  px, but only by 60 px instead of 240 in one whose last 180 px are the system's momentum: a
+  `Flickable` that is still moving takes that (`qquickflickable.cpp:1728-1729`), and one that was
+  pulled past its end is, while one that stops there has not moved. All that is where the system
+  tells of a scroll's phases, as macOS does.
 - **RefreshIndicator:** over a plain `Flickable` the pull is the way of the content, half of the
   finger's, also on Android. Without `noSpinner`, `adaptive` and `triggerMode`
   (`src/material3/refreshindicator/RefreshIndicator.qml`).

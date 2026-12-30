@@ -71,6 +71,10 @@ class CarouselFlow : public QQuickItem
     Q_PROPERTY(int leadingItem READ leadingItem NOTIFY leadingItemChanged FINAL)
     Q_PROPERTY(bool dragging READ isDragging WRITE setDragging NOTIFY draggingChanged FINAL)
     Q_PROPERTY(bool moving READ isMoving WRITE setMoving NOTIFY movingChanged FINAL)
+    // For CarouselView.qml: what comes to it now is of two fingers on a touchpad (ReleaseVelocity).
+    // Never true where an app sets dragging or moving itself: the Flickable's place can become
+    // 0 / 0 there under a touchpad (CarouselView.qml), unless it is not interactive.
+    Q_PROPERTY(bool panned READ isPanned NOTIFY pannedChanged FINAL)
     // From CarouselView.qml
     Q_PROPERTY(QQuickItem *view READ view WRITE setView NOTIFY inputsChanged FINAL)
     Q_PROPERTY(QQuickItem *pin MEMBER m_pin NOTIFY inputsChanged FINAL)
@@ -102,6 +106,7 @@ public:
     void setDragging(bool dragging);
     bool isMoving() const { return m_moving; }
     void setMoving(bool moving);
+    bool isPanned() const { return m_release.isPanned(); }
     QQuickItem *view() const { return m_view; }
     void setView(QQuickItem *view);
     QQuickItem *contents() const { return m_contents; }
@@ -133,6 +138,7 @@ signals:
     void leadingItemChanged();
     void draggingChanged();
     void movingChanged();
+    void pannedChanged();
     // The source's onTap
     void tapped(int index);
     // copy: an infinite carousel may show a row more than once, each time another item

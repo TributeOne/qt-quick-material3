@@ -45,6 +45,20 @@ private slots:
     void caughtItRestsAsSeen();
     void momentumIsNoFling_data();
     void momentumIsNoFling();
+    void touchpadPastItsEnd_data();
+    void touchpadPastItsEnd();
+    void panIsOver_data();
+    void panIsOver();
+    void appTakesItInAPan();
+    void touchpadUpToItsEnd_data();
+    void touchpadUpToItsEnd();
+    void momentumPastItsEnd_data();
+    void momentumPastItsEnd();
+    void pageAroundItsEnd_data();
+    void pageAroundItsEnd();
+    void pageAlongIt_data();
+    void pageAlongIt();
+    void touchpadWithoutSnapping();
 };
 
 void tst_CarouselViewSwipes::initTestCase()
@@ -1261,6 +1275,393 @@ void tst_CarouselViewSwipes::momentumIsNoFling()
             break;
     }
     QCOMPARE(flickable->property("contentX").toDouble(), 300.0);
+}
+
+// Two fingers on a touchpad that go on past its end leave it there, by three small steps as by any,
+// and the next ones have it, slowly inwards. The source's goes past it, a part of the way
+// (widgets/scroll_physics.dart:704-737): a known difference. A finger on the screen pulls it past.
+void tst_CarouselViewSwipes::touchpadPastItsEnd_data()
+{
+    QTest::addColumn<QByteArray>("properties");
+    // the fingers' past the first item, which is also the content's to the last one
+    QTest::addColumn<QPoint>("way");
+    QTest::addColumn<bool>("last");
+    // a finger has pulled it past in between
+    QTest::addColumn<bool>("pulls");
+    // who goes back
+    QTest::addColumn<bool>("byTouch");
+    const struct
+    {
+        const char *name;
+        QByteArray properties;
+        QPoint way;
+    } rows[] = {
+        { "plain", "", { 1, 0 } },
+        { "reverse", "reverse: true", { -1, 0 } },
+        { "mirrored", "LayoutMirroring.enabled: true", { -1, 0 } },
+        { "vertical", "orientation: Qt.Vertical", { 0, 1 } },
+    };
+    for (const auto &row : rows) {
+        for (const bool last : { false, true }) {
+            for (const bool byTouch : { true, false }) {
+                QTest::addRow("%s, %s, %s", row.name, last ? "last" : "first",
+                              byTouch ? "a finger" : "a touchpad")
+                        << "Theme.platform: Theme.MacOS; " + row.properties << row.way << last
+                        << false << byTouch;
+            }
+        }
+    }
+    for (const bool last : { false, true }) {
+        QTest::addRow("iOS, %s, pulled past in between", last ? "last" : "first")
+                << QByteArray("Theme.platform: Theme.IOS") << QPoint(1, 0) << last << true << true;
+    }
+}
+
+void tst_CarouselViewSwipes::touchpadPastItsEnd()
+{
+    QFETCH(QByteArray, properties);
+    QFETCH(QPoint, way);
+    QFETCH(bool, last);
+    QFETCH(bool, pulls);
+    QFETCH(bool, byTouch);
+    const char *axis = way.x() ? "contentX" : "contentY";
+    const double end = last ? 700.0 * (way.x() + way.y()) : 0.0;
+    const QPoint out = last ? -way : way;
+    SteppedScene scene(carouselQml("itemExtent: 100; " + properties));
+    QVERIFY(scene.isValid());
+    QTest::qWait(20);
+    settle(scene);
+    scene.find(QStringLiteral("view"))->property("flickable").value<QQuickItem *>()
+            ->setProperty(axis, end);
+    settle(scene);
+    QCOMPARE(placeOf(scene, axis), end);
+    // how far it is from there, along the finger's way back
+    const auto inwards = [&] { return (placeOf(scene, axis) - end) * (out.x() + out.y()); };
+
+    QQuickWindow *window = scene.root()->window();
+    SwipePlayer player(window);
+    const QPointF press(150, 150);
+    const auto drag = [&](QPointF step) {
+        ulong time = SwipePlayer::later();
+        touchAt(window, time, QEventPoint::Pressed, press);
+        for (int i = 1; i <= 12; ++i) {
+            time += 8;
+            touchAt(window, time, QEventPoint::Updated, press + i * step);
+            player.draw();
+        }
+        const double seen = inwards();
+        liftAtRest(window, time, press + 12 * step);
+        return seen;
+    };
+    const auto pan = [&](QPoint step, int steps) {
+        quint64 time = SwipePlayer::later();
+        panAt(window, time, Qt::ScrollBegin, QPoint(), press);
+        for (int i = 0; i < steps; ++i)
+            panAt(window, time += 8, Qt::ScrollUpdate, step, press);
+        const double seen = inwards();
+        panAt(window, time + 8, Qt::ScrollEnd, QPoint(), press);
+        return seen;
+    };
+    QCOMPARE(pan(out, 3), 0.0);
+    settle(scene);
+    QCOMPARE(placeOf(scene, axis), end);
+    if (pulls) {
+        const double pulled = drag(5 * out);
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QVERIFY2(pulled < -5.0, qPrintable(QString::number(pulled)));
+        settle(scene);
+        QCOMPARE(placeOf(scene, axis), end);
+    }
+    const double followed = byTouch ? drag(-5 * out) : pan(-5 * out, 12);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    // 60, but for the steps with which the drag begins
+    QVERIFY2(followed > 30.0 && followed < 60.0, qPrintable(QString::number(followed)));
+}
+
+// What the pan of a touchpad was does not count for what comes after it: a scroll without phases,
+// of a mouse's wheel or of any touchpad on iOS (Qt 6.11.3: quiview.mm:815), goes on past the end
+// and comes back, as it does without a pan before it
+void tst_CarouselViewSwipes::panIsOver_data()
+{
+    QTest::addColumn<QByteArray>("platform");
+    QTest::addColumn<int>("from");
+    QTest::addColumn<int>("end");
+    QTest::newRow("macOS, first") << QByteArray("MacOS") << 60 << 0;
+    QTest::newRow("macOS, last") << QByteArray("MacOS") << 240 << 300;
+    QTest::newRow("iOS, first") << QByteArray("IOS") << 60 << 0;
+    QTest::newRow("iOS, last") << QByteArray("IOS") << 240 << 300;
+}
+
+void tst_CarouselViewSwipes::panIsOver()
+{
+    QFETCH(QByteArray, platform);
+    QFETCH(int, from);
+    QFETCH(int, end);
+    SteppedScene scene(carouselQml("itemExtent: 60; Theme.platform: Theme." + platform));
+    QVERIFY(scene.isValid());
+    QTest::qWait(20);
+    scene.find(QStringLiteral("view"))->property("flickable").value<QQuickItem *>()
+            ->setProperty("contentX", from);
+    settle(scene);
+    QQuickWindow *window = scene.root()->window();
+    const QPointF at(150, 150);
+    panAt(window, 1000, Qt::ScrollBegin, QPoint(), at);
+    panAt(window, 1008, Qt::ScrollEnd, QPoint(), at);
+    settle(scene);
+    QCOMPARE(placeOf(scene, "contentX"), double(from));
+    panAt(window, 5000, Qt::NoScrollPhase, QPoint(end < from ? 60 : -60, 0), at);
+    double past = 0.0;
+    for (int i = 0; i < 120; ++i) {
+        scene.step(16);
+        const double place = placeOf(scene, "contentX");
+        past = std::max(past, end < from ? end - place : place - end);
+    }
+    QCOMPARE(placeOf(scene, "contentX"), double(end));
+    QVERIFY2(past > 5.0, qPrintable(QString::number(past)));
+}
+
+// It hears of no finger any more then, and does not keep that of the touchpad
+void tst_CarouselViewSwipes::appTakesItInAPan()
+{
+    SteppedScene scene(carouselQml("itemExtent: 100; Theme.platform: Theme.MacOS"));
+    QVERIFY(scene.isValid());
+    QTest::qWait(20);
+    settle(scene);
+    auto *view = scene.find(QStringLiteral("view"));
+    panAt(scene.root()->window(), 1000, Qt::ScrollBegin, QPoint(), QPointF(150, 150));
+    QVERIFY(view->property("panned").toBool());
+    view->setProperty("dragging", false);
+    QVERIFY(!view->property("panned").toBool());
+}
+
+// The step that goes past the end brings it there
+void tst_CarouselViewSwipes::touchpadUpToItsEnd_data()
+{
+    QTest::addColumn<int>("from");
+    QTest::addColumn<int>("end");
+    QTest::addColumn<bool>("begins");
+    QTest::newRow("first") << 100 << 0 << true;
+    QTest::newRow("last") << 600 << 700 << true;
+    QTest::newRow("first, begun outside of it") << 100 << 0 << false;
+}
+
+void tst_CarouselViewSwipes::touchpadUpToItsEnd()
+{
+    QFETCH(int, from);
+    QFETCH(int, end);
+    QFETCH(bool, begins);
+    SteppedScene scene(carouselQml("itemExtent: 100; Theme.platform: Theme.MacOS"));
+    QVERIFY(scene.isValid());
+    QTest::qWait(20);
+    scene.find(QStringLiteral("view"))->property("flickable").value<QQuickItem *>()
+            ->setProperty("contentX", from);
+    settle(scene);
+    QCOMPARE(placeOf(scene, "contentX"), double(from));
+    QQuickWindow *window = scene.root()->window();
+    quint64 time = 1000;
+    panAt(window, time, Qt::ScrollBegin, QPoint(), QPointF(150, 150));
+    if (!begins) {
+        // a scroll that is over, for the Flickable goes on from the place of its last one, and then
+        // a mouse on its way in, whose move ends that scroll for the carousel too
+        panAt(window, time += 8, Qt::ScrollEnd, QPoint(), QPointF(150, 150));
+        const QPointF at(150, 150);
+        QMouseEvent moves(QEvent::MouseMove, at, window->mapToGlobal(at), Qt::NoButton,
+                          Qt::NoButton, Qt::NoModifier);
+        moves.setTimestamp(time += 8);
+        QCoreApplication::sendEvent(window, &moves);
+        QVERIFY(!scene.find(QStringLiteral("view"))->property("panned").toBool());
+        settle(scene);
+        QCOMPARE(placeOf(scene, "contentX"), double(from));
+    }
+    for (int i = 0; i < 8; ++i) {
+        panAt(window, time += 8, Qt::ScrollUpdate, QPoint(end < from ? 30 : -30, 0),
+              QPointF(150, 150));
+    }
+    QCOMPARE(placeOf(scene, "contentX"), double(end));
+    panAt(window, time + 8, Qt::ScrollEnd, QPoint(), QPointF(150, 150));
+    settle(scene);
+    QCOMPARE(placeOf(scene, "contentX"), double(end));
+}
+
+// A swipe on a touchpad most often comes to the end with its momentum
+void tst_CarouselViewSwipes::momentumPastItsEnd_data()
+{
+    QTest::addColumn<int>("from");
+    QTest::addColumn<int>("end");
+    QTest::newRow("first") << 100 << 0;
+    QTest::newRow("last") << 600 << 700;
+}
+
+void tst_CarouselViewSwipes::momentumPastItsEnd()
+{
+    QFETCH(int, from);
+    QFETCH(int, end);
+    SteppedScene scene(carouselQml("itemExtent: 100; Theme.platform: Theme.MacOS"));
+    QVERIFY(scene.isValid());
+    QTest::qWait(20);
+    scene.find(QStringLiteral("view"))->property("flickable").value<QQuickItem *>()
+            ->setProperty("contentX", from);
+    settle(scene);
+    QCOMPARE(placeOf(scene, "contentX"), double(from));
+    const int side = end < from ? 1 : -1;
+    QQuickWindow *window = scene.root()->window();
+    SwipePlayer player(window);
+    const QPointF at(150, 150);
+    quint64 pans = SwipePlayer::later();
+    panAt(window, pans, Qt::ScrollBegin, QPoint(), at);
+    for (int i = 1; i <= 8; ++i) {
+        panAt(window, pans += 8, i <= 2 ? Qt::ScrollUpdate : Qt::ScrollMomentum,
+              QPoint(30 * side, 0), at);
+    }
+    // the original rests there (material_ui 1.14.0: carousel.dart:1558-1577)
+    QCOMPARE(placeOf(scene, "contentX"), double(end));
+    panAt(window, pans + 8, Qt::ScrollEnd, QPoint(), at);
+    settle(scene);
+    QCOMPARE(placeOf(scene, "contentX"), double(end));
+    ulong time = SwipePlayer::later();
+    touchAt(window, time, QEventPoint::Pressed, at);
+    for (int i = 1; i <= 12; ++i) {
+        touchAt(window, time += 8, QEventPoint::Updated, at - QPointF(5 * i * side, 0));
+        player.draw();
+    }
+    const double followed = (placeOf(scene, "contentX") - end) * side;
+    liftAtRest(window, time, at - QPointF(60 * side, 0));
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QVERIFY2(followed > 30.0 && followed < 60.0, qPrintable(QString::number(followed)));
+}
+
+// A page around it that goes up and down has fingers that go down after some small steps along it,
+// past its end. In the source they are the page's too: those steps are fewer than the 18 px from
+// which on a drag is the carousel's (gestures/monodrag.dart:1029-1034 with
+// gestures/events.dart:2552-2563 and gestures/constants.dart:65).
+void tst_CarouselViewSwipes::pageAroundItsEnd_data()
+{
+    QTest::addColumn<bool>("last");
+    QTest::addColumn<int>("steps");
+    for (const bool last : { false, true }) {
+        for (const int steps : { 2, 3 })
+            QTest::addRow("%s, %d steps", last ? "last" : "first", steps) << last << steps;
+    }
+}
+
+void tst_CarouselViewSwipes::pageAroundItsEnd()
+{
+    QFETCH(bool, last);
+    QFETCH(int, steps);
+    SteppedScene scene("Item { width: 300; height: 300; Theme.brightness: Theme.Light\n"
+                       "Theme.platform: Theme.MacOS\n"
+                       "Flickable { objectName: \"page\"; anchors.fill: parent\n"
+                       "contentWidth: 300; contentHeight: 1000\n"
+                       "flickableDirection: Flickable.VerticalFlick\n"
+                       "CarouselView { objectName: \"view\"; width: 300; height: 300; padding: 0\n"
+                       "itemExtent: 100; itemSnapping: true; enableSplash: false\n"
+                       "Repeater { model: 10; Item { } } } } }");
+    QVERIFY(scene.isValid());
+    QTest::qWait(20);
+    scene.find(QStringLiteral("view"))->property("flickable").value<QQuickItem *>()
+            ->setProperty("contentX", last ? 700.0 : 0.0);
+    settle(scene);
+    QQuickWindow *window = scene.root()->window();
+    quint64 time = 1000;
+    panAt(window, time, Qt::ScrollBegin, QPoint(), QPointF(150, 150));
+    for (int i = 0; i < steps; ++i) {
+        panAt(window, time += 8, Qt::ScrollUpdate, QPoint(last ? -1 : 1, 0), QPointF(150, 150));
+    }
+    for (int i = 0; i < 10; ++i)
+        panAt(window, time += 8, Qt::ScrollUpdate, QPoint(0, -10), QPointF(150, 150));
+    const double gone = scene.find(QStringLiteral("page"))->property("contentY").toDouble();
+    panAt(window, time + 8, Qt::ScrollEnd, QPoint(), QPointF(150, 150));
+    QVERIFY2(gone > 50.0, qPrintable(QString::number(gone)));
+}
+
+// How far a page that goes the same way comes towards that end, with this view in it, in a swipe of a
+// touchpad: updates and then the system's momentum, 30 px each. Not a number where it does not start
+// as it has to.
+static double pageAlong(const QByteArray &view_, bool last, int from, int updates, int momentum)
+{
+    SteppedScene scene("Item { width: 600; height: 200; Theme.brightness: Theme.Light\n"
+                       "Theme.platform: Theme.MacOS\n"
+                       "Flickable { objectName: \"page\"; anchors.fill: parent\n"
+                       "contentWidth: 2000; contentHeight: 200; contentX: 300\n" + view_ + " } }");
+    if (!scene.isValid())
+        return qQNaN();
+    QTest::qWait(20);
+    auto *view = scene.find(QStringLiteral("view"));
+    if (auto *flickable = view->property("flickable").value<QQuickItem *>())
+        view = flickable;
+    view->setProperty("contentX", from);
+    settle(scene);
+    const QQuickItem *page = scene.find(QStringLiteral("page"));
+    if (view->property("contentX").toDouble() != from || page->property("contentX") != 300.0)
+        return qQNaN();
+    const int side = last ? 1 : -1;
+    QQuickWindow *window = scene.root()->window();
+    const QPointF at(250, 100);
+    quint64 time = 5000;
+    panAt(window, time, Qt::ScrollBegin, QPoint(), at);
+    for (int i = 0; i < updates + momentum; ++i) {
+        scene.step(8);
+        panAt(window, time += 8, i < updates ? Qt::ScrollUpdate : Qt::ScrollMomentum,
+              QPoint(-30 * side, 0), at);
+    }
+    panAt(window, time + 8, Qt::ScrollEnd, QPoint(), at);
+    settle(scene);
+    return (page->property("contentX").toDouble() - 300.0) * side;
+}
+
+// At its end a page around it goes on, exactly as far as around a ListView that stops at its ends.
+// The original's stays where it is (docs/known-differences.md).
+void tst_CarouselViewSwipes::pageAlongIt_data()
+{
+    QTest::addColumn<bool>("last");
+    QTest::addColumn<int>("from");
+    QTest::addColumn<int>("updates");
+    QTest::addColumn<int>("momentum");
+    QTest::newRow("first, with a momentum") << false << 0 << 4 << 6;
+    QTest::newRow("last, with a momentum") << true << 700 << 4 << 6;
+    QTest::newRow("first") << false << 0 << 8 << 0;
+    QTest::newRow("last") << true << 700 << 8 << 0;
+    QTest::newRow("first, from 100 before it") << false << 100 << 8 << 0;
+}
+
+void tst_CarouselViewSwipes::pageAlongIt()
+{
+    QFETCH(bool, last);
+    QFETCH(int, from);
+    QFETCH(int, updates);
+    QFETCH(int, momentum);
+    const QByteArray place = "objectName: \"view\"; x: 400; width: 300; height: 200\n";
+    const double list = pageAlong("ListView { " + place + "orientation: Qt.Horizontal; model: 10\n"
+                                  "delegate: Item { width: 100; height: 200 }\n"
+                                  "boundsBehavior: Flickable.StopAtBounds }",
+                                  last, from, updates, momentum);
+    QVERIFY2(list > 0.0, qPrintable(QString::number(list)));
+    const double carousel = pageAlong("CarouselView { " + place + "padding: 0; itemExtent: 100\n"
+                                      "itemSnapping: true; enableSplash: false\n"
+                                      "Repeater { model: 10; Item { } } }",
+                                      last, from, updates, momentum);
+    // no tolerance
+    QVERIFY2(carousel == list, qPrintable(QStringLiteral("%1, %2").arg(carousel).arg(list)));
+}
+
+// Without itemSnapping it has the ends of any Flickable, which such fingers pull it past by some
+// pixels
+void tst_CarouselViewSwipes::touchpadWithoutSnapping()
+{
+    QByteArray qml = carouselQml("itemExtent: 100; Theme.platform: Theme.MacOS");
+    qml.replace("itemSnapping: true", "itemSnapping: false");
+    SteppedScene scene(qml);
+    QVERIFY(scene.isValid());
+    QTest::qWait(20);
+    settle(scene);
+    QQuickWindow *window = scene.root()->window();
+    quint64 time = 1000;
+    panAt(window, time, Qt::ScrollBegin, QPoint(), QPointF(150, 150));
+    for (int i = 0; i < 8; ++i)
+        panAt(window, time += 8, Qt::ScrollUpdate, QPoint(30, 0), QPointF(150, 150));
+    const double pulled = placeOf(scene, "contentX");
+    panAt(window, time + 8, Qt::ScrollEnd, QPoint(), QPointF(150, 150));
+    QVERIFY2(pulled < -0.5, qPrintable(QString::number(pulled)));
 }
 
 int main(int argc, char *argv[])

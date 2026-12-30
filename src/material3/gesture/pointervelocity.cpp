@@ -139,6 +139,9 @@ void ReleaseVelocity::setItem(QQuickItem *item)
         connect(item, &QObject::destroyed, this, &ReleaseVelocity::tellLifted);
     }
     watchWindow();
+    // a slot of velocityChanged() or pannedChanged() may have deleted this
+    if (!self)
+        return;
     emit itemChanged();
     if (self)
         tellLifted();
@@ -231,6 +234,8 @@ void ReleaseVelocity::watchWindow()
                 tellLifted();
         }, Qt::QueuedConnection);
     }
+    if (std::exchange(m_panned, false))
+        emit pannedChanged();
 }
 
 // A release of a point that is not followed has no velocity: the place decides
@@ -446,6 +451,10 @@ bool ReleaseVelocity::eventFilter(QObject *watched, QEvent *event)
         // a window that has gone may not have the event (QObject::installEventFilter())
         const QPointer<QObject> window(watched);
         m_cameDown = false;
+        const bool wasPanned = m_panned;
+        m_panned = event->type() == QEvent::Wheel
+                && static_cast<const QWheelEvent *>(event)->phase() != Qt::NoScrollPhase;
+        const bool changed = m_panned != wasPanned;
         switch (event->type()) {
         case QEvent::Wheel:
             followTouchpad(static_cast<const QWheelEvent *>(event));
@@ -480,6 +489,8 @@ bool ReleaseVelocity::eventFilter(QObject *watched, QEvent *event)
         } else if (m_fingers.isEmpty()) {
             tellLifted();
         }
+        if (self && changed)
+            emit pannedChanged();
         return !window;
     }
     auto *pointerEvent = static_cast<QPointerEvent *>(event);

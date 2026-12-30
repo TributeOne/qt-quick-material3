@@ -114,8 +114,12 @@ import Material3
 // a carousel that comes to rest holds it from its first move on, not from the moment it is down.
 // With itemSnapping a finger, a second one, a pen and two fingers on a touchpad differ from the
 // source as in a TabBarView: after a touchpad it takes the item nearest to where the momentum of
-// the system ends, where the source drops that momentum. With more or fewer items an infinite
-// carousel keeps the one that leads, where the source counts anew and shows others.
+// the system ends, where the source drops that momentum. Where the system tells of a scroll's
+// phases, as macOS does, a touchpad does not pull it past its ends then, where the source's goes a
+// part of the way. With an app's own dragging or moving such fingers can still leave it past an
+// end, where it follows nobody until its place is written, unless the Flickable is not
+// interactive. With more or fewer items an infinite carousel keeps the one that leads, where the
+// source counts anew and shows others.
 // Without enableSplash a control in an item takes a press in a corner that is cut away, for Qt
 // clips input to rectangles; the item itself and its tap do not. What is in an item ends on a whole
 // pixel at the straight edges, where Qt cuts it, and its surface shows in the part that is left.
@@ -200,7 +204,10 @@ CarouselFlow {
         // Its size is that of the carousel (carouselflow.cpp)
         clip: true
         flickableDirection: control.orientation === Qt.Vertical ? Flickable.VerticalFlick : Flickable.HorizontalFlick
-        boundsBehavior: control.Theme.platform === Theme.IOS || control.Theme.platform === Theme.MacOS ? Flickable.DragAndOvershootBounds : Flickable.StopAtBounds
+        // Two fingers on a touchpad do not pull it past its ends where it snaps. How far they would
+        // is in parts of maximumFlickVelocity: with 0 that is no number, and the Flickable keeps it
+        // as its place (Qt 6.11.3: qquickflickable.cpp:1359, 1375).
+        boundsBehavior: (control.Theme.platform === Theme.IOS || control.Theme.platform === Theme.MacOS) && !(control.panned && control.itemSnapping) ? Flickable.DragAndOvershootBounds : Flickable.StopAtBounds
         // A mouse does not drag (flutter 3.47.9: widgets/scroll_configuration.dart:29-38, 120)
         acceptedButtons: Qt.NoButton
 

@@ -202,6 +202,10 @@ public:
     // one on the item since it came down
     const FingerWay &liftedWay() const { return m_liftedWay; }
     bool wasAlone() const { return m_alone; }
+    // Of a scroll view: whether the last pointer event in the window was of two fingers on
+    // a touchpad, or of their momentum, wherever they are and wherever their scroll began. Known
+    // before the item hears of that event. Not where the system tells of no phases, as iOS does.
+    bool isPanned() const { return m_panned; }
 
     // The drag of the press that is followed begins, with the event that is being handled:
     // Compose's tracker is fed from here on (see above). Nothing for Android's.
@@ -226,6 +230,7 @@ signals:
     // it is to be deleted later where it is told because the item is hidden.
     void pressed();
     void lifted();
+    void pannedChanged();
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -290,6 +295,7 @@ private:
     // one came down with the event that is being handled; pressed() was told, lifted() not yet
     bool m_cameDown = false;
     bool m_toldDown = false;
+    bool m_panned = false;
     qreal m_x = 0.0;
     qreal m_y = 0.0;
 };

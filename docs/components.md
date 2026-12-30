@@ -1080,7 +1080,12 @@ Column {
   date, where the original gives null as for Cancel: an app checks the date, as below. Every `open()`
   begins anew with `initialDate`, `initialEntryMode` (`DatePickerDialog.Calendar`, `Input`,
   `CalendarOnly` or `InputOnly`) and `initialCalendarMode`, so `selectedDateChanged()` can come then too:
-  an app reads the date in `onAccepted`. An app that hears of a date and closes the dialog, or opens it
+  an app reads the date in `onAccepted`. The app is told of the new picker, of `entryMode` and of
+  the old picker, which is null then, in this order, when a change by the button or by
+  `toggleEntryMode()` is done; in a page that a `Loader` is still making asynchronously the new
+  picker comes last. An opening tells of `entryMode` first and of the picker when the contents are
+  made: before `aboutToShow()`, or after it in such a page.
+  An app that hears of a date and closes the dialog, or opens it
   anew, has no other result of the button that was pressed before. It is mirrored, with the calendar and the
   field in it, by `LayoutMirroring.enabled` and `LayoutMirroring.childrenInherit` on the window, not on
   the dialog itself:

@@ -78,9 +78,24 @@ TestCase {
             property DatePickerDialog dialog: null
             // At which of the dialog's signals the page goes too: "date" or "mode", and "reject" and
             // "accept" for an app that ends the dialog when it hears of the date. With "close" it does so too,
-            // and the page stays, so that it hears of whatever else would come.
+            // and the page stays, so that it hears of whatever else would come. "calendar" and "field": when
+            // it hears of a new picker, "no calendar" and "no field": that the old one is gone, "entryMode": of
+            // that. "back", "twice" and "anew": when it first hears of the calendar it changes the mode back, there and
+            // back again, or closes the dialog and opens it.
             property string by: ""
             property list<string> told: []
+            // What the app hears of the pickers
+            property list<string> heard: []
+            property bool input: false
+            // While the page is still being made, and what the app calls right after it
+            property bool opens: false
+            property string then: ""
+
+            function hear(what: string): void {
+                loader.heard.push(what);
+                if (loader.by === what || loader.by === "entryMode" && what.startsWith("mode "))
+                    loader.active = false;
+            }
 
             sourceComponent: Item {
                 DatePickerDialog {
@@ -91,6 +106,7 @@ TestCase {
                     firstDate: new Date(2016, 0, 1)
                     lastDate: new Date(2016, 11, 31)
                     initialDate: new Date(2016, 0, 15)
+                    initialEntryMode: loader.input ? DatePickerDialog.Input : DatePickerDialog.Calendar
                     onAccepted: {
                         loader.told.push("accepted");
                         if (loader.by !== "close")
@@ -114,7 +130,30 @@ TestCase {
                         if (loader.by === "mode")
                             loader.active = false;
                     }
-                    Component.onCompleted: loader.dialog = inner
+                    onCalendarPickerChanged: {
+                        const answer = inner.calendarPicker !== null ? loader.by : "";
+                        loader.hear(inner.calendarPicker !== null ? "calendar" : "no calendar");
+                        if (answer === "back" || answer === "twice") {
+                            loader.by = "";
+                            inner.toggleEntryMode();
+                            if (answer === "twice")
+                                inner.toggleEntryMode();
+                        } else if (answer === "anew") {
+                            loader.by = "";
+                            inner.close();
+                            inner.open();
+                        }
+                    }
+                    onInputFieldChanged: loader.hear(inner.inputField !== null ? "field" : "no field")
+                    onEntryModeChanged: loader.hear("mode " + inner.entryMode)
+                    onAboutToShow: loader.hear("about to show")
+                    Component.onCompleted: {
+                        loader.dialog = inner;
+                        if (loader.opens)
+                            inner.open();
+                        if (loader.then !== "")
+                            inner[loader.then]();
+                    }
                 }
             }
         }
@@ -1757,6 +1796,308 @@ TestCase {
         compare(counts[1], closedByTheApp ? 1 : 0);
         verify(counts[0] <= (data.by === "date" || data.by === "accept" ? 1 : 0), "a second result");
         verify(counts[2] <= (data.by === "date" || data.by === "mode" ? 1 : 0), "a mode after the result");
+    }
+
+    // The app does away with the page when it hears of a new picker. In the middle of the making of the contents
+    // Qt went on with parts that had no context any more, and crashed.
+    function test_goesByAPicker_data() {
+        return [
+            {
+                tag: "the calendar of an opening",
+                by: "calendar",
+                input: false,
+                before: []
+            },
+            {
+                tag: "the field of an opening",
+                by: "field",
+                input: true,
+                before: []
+            },
+            {
+                tag: "the calendar of a second opening",
+                by: "calendar",
+                input: false,
+                before: ["open", "close"]
+            },
+            {
+                tag: "to the calendar",
+                by: "calendar",
+                input: true,
+                before: ["open"]
+            },
+            {
+                tag: "to the field",
+                by: "field",
+                input: false,
+                before: ["open"]
+            },
+            {
+                tag: "to the calendar, the mode",
+                by: "entryMode",
+                input: true,
+                before: ["open"]
+            },
+            {
+                tag: "to the field, the mode",
+                by: "entryMode",
+                input: false,
+                before: ["open"]
+            },
+            {
+                tag: "to the calendar, no field",
+                by: "no field",
+                input: true,
+                before: ["open"]
+            },
+            {
+                tag: "to the field, no calendar",
+                by: "no calendar",
+                input: false,
+                before: ["open"]
+            }
+        ];
+    }
+
+    function test_goesByAPicker(data) {
+        const loader = createTemporaryObject(loaderComponent, testCase);
+        const dialog = loader.dialog;
+        verify(dialog, "the page does not load");
+        dialog.initialEntryMode = data.input ? DatePickerDialog.Input : DatePickerDialog.Calendar;
+        if (data.before.includes("open")) {
+            dialog.open();
+            tryCompare(dialog, "opened", true);
+        }
+        if (data.before.includes("close"))
+            dialog.close();
+        loader.by = data.by;
+        if (dialog.opened)
+            dialog.toggleEntryMode();
+        else
+            dialog.open();
+        tryCompare(loader, "item", null);
+        wait(300);
+    }
+
+    // The app changes the mode back when it hears of the new picker
+    function test_backByAPicker() {
+        const loader = createTemporaryObject(loaderComponent, testCase, {
+            input: true
+        });
+        const dialog = loader.dialog;
+        verify(dialog, "the page does not load");
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        loader.heard = [];
+        loader.by = "back";
+        dialog.toggleEntryMode();
+        compare(loader.heard, ["calendar", "field", "no calendar"]);
+        compare(dialog.entryMode, DatePickerDialog.Input);
+        verify(dialog.inputField !== null);
+        compare(dialog.calendarPicker, null);
+    }
+
+    // A dialog that opens while a Loader makes its page asynchronously: its contents are made so too, after
+    // aboutToShow(), and the app hears of the picker then, once
+    function test_opensWhileThePageIsMade_data() {
+        return [
+            {
+                tag: "calendar",
+                input: false,
+                by: "",
+                heard: ["about to show", "calendar"]
+            },
+            {
+                tag: "field",
+                input: true,
+                by: "",
+                heard: ["mode 1", "about to show", "field"]
+            },
+            {
+                tag: "calendar, the page goes",
+                input: false,
+                by: "calendar",
+                heard: ["about to show", "calendar"]
+            },
+            {
+                tag: "field, the page goes",
+                input: true,
+                by: "field",
+                heard: ["mode 1", "about to show", "field"]
+            },
+            {
+                tag: "calendar, changed back",
+                input: false,
+                by: "back",
+                heard: []
+            },
+            {
+                tag: "calendar, changed there and back",
+                input: false,
+                by: "twice",
+                heard: []
+            },
+            {
+                tag: "calendar, opened anew",
+                input: false,
+                by: "anew",
+                heard: []
+            },
+            {
+                tag: "calendar, changed before it is there",
+                input: false,
+                by: "",
+                then: "toggleEntryMode",
+                heard: ["about to show", "mode 1", "field"]
+            }
+        ];
+    }
+
+    function test_opensWhileThePageIsMade(data) {
+        const loader = createTemporaryObject(loaderComponent, testCase, {
+            asynchronous: true,
+            opens: true,
+            input: data.input,
+            by: data.by,
+            then: data.then ?? ""
+        });
+        compare(loader.heard, [], "the page is not made asynchronously");
+        const last = data.input || data.by === "back" || data.then ? "field" : "calendar";
+        // of the calendar once more where the app answered the first one
+        const times = data.by === "twice" || data.by === "anew" ? 2 : 1;
+        const count = () => loader.heard.filter(what => what === last).length;
+        tryVerify(() => count() === times, 5000, "never told");
+        wait(300);
+        if (data.by === last) {
+            verify(!loader.active);
+            compare(loader.item, null);
+            compare(loader.heard.slice(0, data.heard.length), data.heard);
+            return;
+        }
+        const dialog = loader.dialog;
+        verify(loader.item, "the page is never ready");
+        tryCompare(dialog, "opened", true);
+        verify((last === "field" ? dialog.inputField : dialog.calendarPicker) !== null, "told of one that is gone");
+        compare(last === "field" ? dialog.calendarPicker : dialog.inputField, null);
+        compare(count(), times);
+        if (data.by === "")
+            compare(loader.heard, data.heard);
+        // from here on as everywhere
+        loader.heard = [];
+        dialog.toggleEntryMode();
+        compare(loader.heard, last === "field" ? ["calendar", "mode 0", "no field"] : ["field", "mode 1", "no calendar"]);
+    }
+
+    function test_closesWhileThePageIsMade() {
+        const loader = createTemporaryObject(loaderComponent, testCase, {
+            asynchronous: true,
+            opens: true,
+            then: "close"
+        });
+        compare(loader.heard, [], "the page is not made asynchronously");
+        tryVerify(() => loader.item !== null);
+        const dialog = loader.dialog;
+        tryCompare(dialog, "visible", false);
+        tryCompare(dialog, "calendarPicker", null);
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        verify(dialog.calendarPicker !== null);
+    }
+
+    // The app changes the mode itself when it hears of the date that a change takes from the field
+    function test_changedAsTheDateIsSaved() {
+        const dialog = testCase.open({
+            initialEntryMode: DatePickerDialog.Input
+        });
+        dialog.inputField.text = "3/9/2016";
+        dialog.selectedDateChanged.connect(() => {
+            if (dialog.entryMode === DatePickerDialog.Input)
+                dialog.toggleEntryMode();
+        });
+        dialog.toggleEntryMode();
+        verify(dialog.calendarPicker !== null, "no picker");
+        compare(dialog.inputField, null);
+        compare(dialog.entryMode, DatePickerDialog.Calendar);
+        compare(testCase.short(dialog.selectedDate), "2016-3-9");
+    }
+
+    // The app closes the dialog and opens it anew when it hears of something of an opening
+    function test_openedAnewAsItOpens_data() {
+        return [
+            {
+                tag: "the date",
+                changed: "selectedDateChanged",
+                input: false
+            },
+            {
+                tag: "the mode",
+                changed: "entryModeChanged",
+                input: true
+            }
+        ];
+    }
+
+    function test_openedAnewAsItOpens(data) {
+        const dialog = testCase.open();
+        testCase.tap(dialog.calendarPicker.dayItem(new Date(2016, 0, 20)));
+        dialog.reject();
+        testCase.close(dialog);
+        wait(50);
+        if (data.input)
+            dialog.initialEntryMode = DatePickerDialog.Input;
+        let times = 0;
+        dialog[data.changed].connect(() => {
+            if (++times > 1)
+                return;
+            dialog.close();
+            dialog.open();
+        });
+        dialog.open();
+        verify(times > 0, "the app has heard of nothing");
+        verify((data.input ? dialog.inputField : dialog.calendarPicker) !== null, "no picker");
+        compare(data.input ? dialog.calendarPicker : dialog.inputField, null);
+        tryCompare(dialog, "opened", true);
+        testCase.settle(dialog);
+        verify((data.input ? dialog.inputField : dialog.calendarPicker) !== null, "no picker any more");
+    }
+
+    // Of a picker once all of the contents are made, in aboutToShow() already, and of a change as one: the new
+    // picker, the mode, no old picker
+    function test_tellsOfThePickers_data() {
+        return [
+            {
+                tag: "calendar",
+                input: false,
+                opening: ["calendar"],
+                change: ["field", "mode 1", "no calendar"]
+            },
+            {
+                tag: "field",
+                input: true,
+                opening: ["mode 1", "field"],
+                change: ["calendar", "mode 0", "no field"]
+            }
+        ];
+    }
+
+    function test_tellsOfThePickers(data) {
+        const dialog = testCase.make({
+            initialEntryMode: data.input ? DatePickerDialog.Input : DatePickerDialog.Calendar
+        });
+        let heard = [];
+        let shown = null;
+        // confirmButton is the last of the contents
+        const hear = (name, item) => heard.push(item === null ? "no " + name : dialog.confirmButton === null ? name + " of unfinished contents" : name);
+        dialog.calendarPickerChanged.connect(() => hear("calendar", dialog.calendarPicker));
+        dialog.inputFieldChanged.connect(() => hear("field", dialog.inputField));
+        dialog.entryModeChanged.connect(() => heard.push("mode " + dialog.entryMode));
+        dialog.aboutToShow.connect(() => shown = data.input ? dialog.inputField : dialog.calendarPicker);
+        testCase.show(dialog);
+        verify(shown !== null, "no picker in aboutToShow()");
+        compare(heard, data.opening);
+        heard = [];
+        dialog.toggleEntryMode();
+        compare(heard, data.change);
     }
 
     // ------------------------------------------------------------ the field alone

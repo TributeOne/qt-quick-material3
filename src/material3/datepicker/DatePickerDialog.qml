@@ -119,7 +119,7 @@ Dialog {
     readonly property alias selectedDate: chosen.selectedDate
 
     property int initialEntryMode: DatePickerDialog.Calendar
-    readonly property alias entryMode: now.mode
+    readonly property alias entryMode: told.mode
     // CalendarDatePicker.Day or CalendarDatePicker.Year
     property int initialCalendarMode: CalendarDatePicker.Day
 
@@ -147,9 +147,11 @@ Dialog {
     readonly property alias dateItem: parts.title
     readonly property alias dividerItem: parts.divider
     readonly property alias modeButton: parts.mode
-    // The picker that goes still is there for a moment, but answers no more
-    readonly property CalendarDatePicker calendarPicker: now.input ? null : parts.calendar
-    readonly property InputDatePickerFormField inputField: now.input ? parts.field : null
+    // In a change by the button or by toggleEntryMode() the one that goes is null as soon as the app has heard of
+    // the new one and of entryMode; an opening tells of entryMode first, and so does a change in a page that
+    // is still being made
+    readonly property alias calendarPicker: told.calendar
+    readonly property alias inputField: told.field
     readonly property alias cancelButton: parts.cancel
     readonly property alias confirmButton: parts.confirm
 
@@ -197,16 +199,19 @@ Dialog {
         const opening = now.opening;
         if (now.mode === DatePickerDialog.Calendar) {
             now.autovalidate = false;
+            told.late = false;
             now.mode = DatePickerDialog.Input;
         } else if (now.mode === DatePickerDialog.Input) {
             parts.field?.save();
             // as in confirm()
             if (opening !== now.opening)
                 return;
+            told.late = false;
             now.mode = DatePickerDialog.Calendar;
         } else {
             return;
         }
+        told.tell();
         // the app has heard of entryMode
         if (opening === now.opening)
             control.datePickerModeChanged(now.mode);
@@ -232,11 +237,14 @@ Dialog {
         chosen.reset();
         now.autovalidate = false;
         now.mode = control.initialEntryMode;
+        told.mode = now.mode;
         flight.land();
         // A close() of the app that heard of the date or the mode does not keep the dialog from opening
         // (Qt 6.11.3: qquickpopup.cpp:792-793). Without an exit transition it has closed by now.
         now.open = now.shown;
+        told.late = false;
         session.active = now.shown;
+        told.tell();
     }
     // The number at the result too, before the app's own handler (Qt 6.11.3: qqmlnotifier.cpp:51-81): when a
     // page goes in that one, nothing here hears of aboutToHide() any more, which comes after it
@@ -284,6 +292,51 @@ Dialog {
         }
     }
 
+    // What the app sees of the pickers. In a change by the button or by toggleEntryMode(), once all of it is done:
+    // the new one, the mode, and null for the old one, so that a binding that takes the part of the mode always has
+    // one; in a page that is still being made the new one comes last. In an opening the mode, and the picker once
+    // the contents are made. The dialog does not tell while it makes them: Qt completes them one after the other,
+    // and crashes when a handler takes the page away in the middle (Qt 6.11.3: qqmlobjectcreator.cpp:1629-1648). A
+    // delegate of the app is made there too, and what it changes in its own Component.onCompleted is told there.
+    // And in the middle of a change, while a binding of these is evaluated, Qt would refuse to evaluate it again (a
+    // binding loop) for a handler that closes the dialog, opens it or changes it back, and leave the dialog with one
+    // half of each.
+    QtObject {
+        id: told
+
+        property int mode: DatePickerDialog.Calendar
+        property CalendarDatePicker calendar: null
+        property InputDatePickerFormField field: null
+        // The picker of the mode was not there yet: while a Loader makes the page asynchronously, those in it do so
+        // too (Qt 6.11.3: qquickloader.cpp:727, qqmlincubator.cpp:24-42). Theirs tell of it when they have it.
+        property bool late: false
+
+        // A signal and no function: an app that hears of the date in the middle of a change may take its page
+        // away, and the context of that is gone then. A handler does nothing there, a call of a function
+        // is an error (Qt 6.11.3: qqmlboundsignal.cpp:165-175, qqmlvmemetaobject.cpp:1307-1312).
+        signal tell
+
+        onTell: {
+            told.late = (now.input ? parts.field : parts.calendar) === null;
+            // After each of the three the app may have changed it again. And only what is different is written: a
+            // property for an object tells of the first null that is written into it, though it reads null before
+            // (Qt 6.11.3: qqmlvmemetaobject.cpp:496, 1064-1069).
+            if (now.input) {
+                if (told.field !== parts.field)
+                    told.field = parts.field;
+            } else if (told.calendar !== parts.calendar) {
+                told.calendar = parts.calendar;
+            }
+            told.mode = now.mode;
+            if (now.input) {
+                if (told.calendar !== null)
+                    told.calendar = null;
+            } else if (told.field !== null) {
+                told.field = null;
+            }
+        }
+    }
+
     // They are set by the contents, and are null again when those are gone
     QtObject {
         id: parts
@@ -321,6 +374,18 @@ Dialog {
             active: false
             focus: true
             sourceComponent: bodyComponent
+            // An item that went lives until the end of the turn. It is forgotten where its Loader drops it, and only
+            // there: that one makes it anew.
+            onActiveChanged: {
+                if (!session.active) {
+                    parts.calendar = null;
+                    parts.field = null;
+                }
+            }
+            onLoaded: {
+                if (told.late)
+                    told.tell();
+            }
         }
     }
 
@@ -486,12 +551,23 @@ Dialog {
 
             // The two pickers: the one that is not shown is gone, and new when it comes back
             Loader {
+                id: month
+
                 x: body.pickerX
                 y: body.pickerY
                 width: body.pickerWidth
                 height: Math.min(body.pickerHeight, (item as CalendarDatePicker)?.implicitHeight ?? 0)
                 visible: body.showsPicker
                 active: !now.input
+                onActiveChanged: {
+                    if (!month.active)
+                        parts.calendar = null;
+                }
+                // before the contents are ready their Loader tells
+                onLoaded: {
+                    if (told.late && session.status === Loader.Ready)
+                        told.tell();
+                }
 
                 sourceComponent: CalendarDatePicker {
                     id: calendar
@@ -520,6 +596,14 @@ Dialog {
                 height: Math.min(body.pickerHeight, (item as InputDatePickerFormField)?.implicitHeight ?? 0) // D:713
                 active: now.input
                 Theme.textScale: Math.min(now.textScale, 2) // D:714-715
+                onActiveChanged: {
+                    if (!entry.active)
+                        parts.field = null;
+                }
+                onLoaded: {
+                    if (told.late && session.status === Loader.Ready)
+                        told.tell();
+                }
 
                 sourceComponent: InputDatePickerFormField {
                     id: field

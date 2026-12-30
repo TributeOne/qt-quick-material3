@@ -607,6 +607,16 @@ inline Swipe swipeNamed(QByteArrayView name, bool mirrored = false,
     qFatal("no such stroke");
 }
 
+// So quick that the Flickable hears one move of it. On Android the source wants three samples,
+// which 60 events a second do not give.
+inline const char *oneMove(const QByteArray &platform)
+{
+    return platform == "Android" ? "swipe 25ms 120Hz 100,0" : "swipe 25ms 60Hz 100,0";
+}
+
+// The first of 60 frames a second comes when the second of two moves has come too
+inline constexpr double afterTwoMoves = 0.3;
+
 // Plays a stroke in real time with frames at a display's pace. A window hands on what moves of a
 // finger it has with a frame, so each comes where a display would have it: the frames are asked for
 // here, and no other one is drawn meanwhile.
@@ -712,6 +722,48 @@ private:
     double m_late = 0.0;
 };
 
+// The same for a finger that has rested before. Those two events alone are no velocity on Android,
+// there as in the source, so what needs one is played on iOS.
+inline constexpr const char *twoEvents = "swipe 25ms 120Hz 100,0";
+
+// The stroke of a finger that has been down at press since long before that time, with one frame
+// right before the lift: a Flickable hears one move of it. Returns whether the machine was quick
+// enough for the finger not to have rested.
+inline bool strokeOfOneMove(QQuickWindow *window, SwipePlayer &player, const Swipe &swipe,
+                            QPointF press, ulong time)
+{
+    QElapsedTimer sinceMove;
+    for (const Swipe::Step &step : swipe.steps) {
+        const QPointF at = press + QPointF(step.x, step.y);
+        if (&step == &swipe.steps.constLast()) {
+            player.draw();
+            touchAt(window, time + ulong(step.time), QEventPoint::Released, at);
+        } else {
+            sinceMove.start();
+            touchAt(window, time + ulong(step.time), QEventPoint::Updated, at);
+        }
+    }
+    return sinceMove.elapsed() < 40;
+}
+
+// The stroke of a finger that is a list's by its slant, on a scroll view that goes sideways with
+// lists in it: past Qt's distance sideways first, so the scroll view has it
+inline bool slantToTheLeft(QQuickWindow *window, SwipePlayer &player, QPointF press)
+{
+    ulong time = SwipePlayer::later();
+    touchAt(window, time, QEventPoint::Pressed, press);
+    QElapsedTimer sinceMove;
+    QPointF at;
+    for (const QPointF way : { QPointF(-16, -9), QPointF(-40, -30), QPointF(-100, -60) }) {
+        at = press + way;
+        sinceMove.start();
+        touchAt(window, time += 8, QEventPoint::Updated, at);
+        player.draw();
+    }
+    touchAt(window, time + 8, QEventPoint::Released, at);
+    return sinceMove.elapsed() < 40;
+}
+
 // A row for each platform, what is around the pages, and the pace of the events and the frames
 inline void addSwipeRows()
 {
@@ -803,17 +855,6 @@ inline void playSwipes(const QByteArray &pages, int count,
     QSignalSpy dragged(view, SIGNAL(draggingChanged()));
     QStringList wrong;
     int played = 0;
-    // A quick swipe of which the Flickable has said nothing turns no page yet. Which ones those are
-    // goes by the frames, which come at the times given here on any machine: a Flickable that has
-    // heard one move past its distance has not begun to drag. With a frame for each move that is
-    // the swipe of a single move, and with half as many frames the one of two moves that both come
-    // before the first frame. Any other one is lost.
-    const auto isOfOneMove = [&](const Swipe &swipe, double phase) {
-        const qsizetype moves = swipe.steps.size() - 1;
-        return moves == 1 || (frames < rate && phase < 0.5 && moves == 2);
-    };
-    QStringList leftOut;
-    int turning = 0;
     for (const Swipe &swipe : swipes()) {
         if (swipe.around != around || swipe.rate != rate)
             continue;
@@ -859,17 +900,11 @@ inline void playSwipes(const QByteArray &pages, int count,
             settle();
             if (QTest::currentTestFailed())
                 return;
-            turning += quick && expected != 0;
             const QString what = QStringLiteral("%1, %2 of a frame, %3: ")
                                          .arg(QLatin1String(swipe.name)).arg(phase)
                                          .arg(QLatin1String(dragged.isEmpty() ? "never dragged"
                                                                               : "dragged"));
             const double at = flickable->property("contentX").toDouble() / 300;
-            if (quick && expected != 0 && dragged.isEmpty() && at == 0.0
-                && isOfOneMove(swipe, phase)) {
-                leftOut << QStringLiteral("%1 (%2)").arg(QLatin1String(swipe.name)).arg(phase);
-                continue;
-            }
             ++played;
             if (std::abs(at - expected) > 0.01)
                 wrong << what + QStringLiteral("page %1, not %2").arg(at).arg(expected);
@@ -880,8 +915,6 @@ inline void playSwipes(const QByteArray &pages, int count,
                 wrong << what + QStringLiteral("tapped %1 times").arg(taps);
         }
     }
-    qInfo("%d of %d quick swipes still turn no page: %s", int(leftOut.size()), turning,
-          qPrintable(leftOut.join(QLatin1String(", "))));
     QVERIFY(played > 10);
     if (!wrong.isEmpty())
         qInfo("%d strokes, %d not as the source, an event at most %.1f ms late", played,

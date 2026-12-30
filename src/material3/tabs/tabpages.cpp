@@ -81,7 +81,7 @@ TabPages::TabPages(QQuickItem *parent) : QQuickItem(parent)
     m_release.setTracker(ReleaseVelocity::ScrollView);
     connect(&m_release, &ReleaseVelocity::pressed, this, &TabPages::fingerCameDown);
     connect(&m_place, &DraggedPlace::moved, this, &TabPages::viewMoved);
-    // to see what a finger comes down on
+    // to see what a finger comes down on, and to end a late one
     setFiltersChildMouseEvents(true);
 }
 
@@ -133,6 +133,7 @@ void TabPages::setView(QQuickItem *view)
         connect(view, SIGNAL(draggingHorizontallyChanged()), this, SLOT(readMovement()));
         connect(view, SIGNAL(movingHorizontallyChanged()), this, SLOT(readMovement()));
     }
+    m_late.setView(view, Qt::Horizontal);
     changeInput();
 }
 
@@ -384,7 +385,8 @@ void TabPages::fingerCameDown()
 void TabPages::beginDrag()
 {
     const std::optional<double> caughtAt = std::exchange(m_caughtAt, std::nullopt);
-    m_restsAsSeen = caughtAt.has_value();
+    m_caught = caughtAt.has_value();
+    m_restsAsSeen = false;
     if (caughtAt && *caughtAt != page())
         write(*caughtAt);
     m_draggedFrom = caughtAt.value_or(std::exchange(m_seenAt, std::nullopt).value_or(page()));
@@ -446,20 +448,56 @@ void TabPages::hold()
     guardLeaving();
 }
 
-// It takes nothing away: every event goes on as without it
+// Where a finger was lifted before the Flickable has moved a thing, what is still to be done is
+// what the source's pages have done by then (latedrag.h). Every other event goes on as without
+// this.
 bool TabPages::childMouseEventFilter(QQuickItem *item, QEvent *event)
 {
     // The one that keeps the finger is asked for last, the view itself where nothing in it does
-    if (event->type() == QEvent::TouchBegin)
-        m_rivals = rivalsOf(m_view, Qt::Horizontal, item);
+    if (event->type() == QEvent::TouchBegin) {
+        m_takenFromTheFinger = false;
+        // what is in pages on their way hears no finger in the source
+        m_rivals = rivalsOf(m_view, Qt::Horizontal, isBusy() ? m_view.data() : item);
+    }
+    // Once an app has said who moves them, m_release has the way of an earlier finger for good
+    if (!m_told
+        && m_late.endsWith(item, event, m_rivals, m_release.liftedWay(), m_release.wasAlone())) {
+        if (m_strip && !m_takenFromTheFinger)
+            takeLateDrag();
+        // What the finger came down on is not tapped: the grab goes from it to the pages. The
+        // Flickable itself has the end of the press to do.
+        if (item != m_view) {
+            event->accept();
+            return true;
+        }
+    }
     return QQuickItem::childMouseEventFilter(item, event);
 }
 
 // Where the source's pages are after that way of a finger
 double TabPages::pageOf(const FingerWay &finger) const
 {
-    const double way = finger.sinceBegan().x();
+    // A list or other pages around them hear the finger too, and then the drag waits for its 18 px
+    const bool fromThePress = m_caught && !m_rivals.aroundAcross && !m_rivals.aroundAlong;
+    const double way = (fromThePress ? finger.sincePress() : finger.sinceBegan()).x();
     return m_draggedFrom + (m_mirrored ? way : -way) / width();
+}
+
+void TabPages::takeLateDrag()
+{
+    beginDrag();
+    changeDragging(true);
+    // an app may have taken them over in a handler, or the bar away
+    if (m_told)
+        return;
+    if (m_strip) {
+        const double sign = m_mirrored ? 1.0 : -1.0;
+        write(std::clamp(pageOf(m_release.liftedWay()), 0.0, std::max(0.0, count() - 1.0)));
+        m_strip->follow(page());
+        m_velocity = sign * m_release.x();
+    }
+    // to a page, or once letGo() is there where the finger had stopped them on their way
+    changeDragging(false);
 }
 
 void TabPages::letGo()
@@ -576,6 +614,11 @@ void TabPages::wayBegan()
     // the finger has them: its next move takes the bar back
     if (m_dragging)
         return;
+    // Another tab ends a drag of the source (widgets/scroll_position.dart, beginActivity();
+    // widgets/scrollable.dart, _disposeDrag()), and one that has begun with the press ends with it.
+    // A deviation: so does every finger here, as the page under it is hidden and nobody hears of
+    // its lift. The Flickable's own drag takes them back.
+    m_takenFromTheFinger = true;
     m_goal = -1;
     m_caughtAt.reset();
     m_restsFrom.reset();

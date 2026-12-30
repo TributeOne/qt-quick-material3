@@ -48,6 +48,7 @@ private slots:
     void newPressHasNone();
     void wayOfTheFinger();
     void wayOfAScrollView();
+    void wayFromThePress();
     void pen();
     void touchpad();
     void touchpadWithMomentum();
@@ -468,6 +469,24 @@ void tst_ReleaseVelocityOfScrollViews::wayOfAScrollView()
                      qPrintable(QStringLiteral("%1 moves: %2, not %3").arg(count).arg(way)
                                         .arg(expected)));
         }
+    }
+}
+
+// Pages that were on their way have the finger from its press on, standstill and all: 2, 4, 8, 12
+// and 40 px to the left, as a run of the source has it on such a TabBarView (Flutter 3.47.9)
+void tst_ReleaseVelocityOfScrollViews::wayFromThePress()
+{
+    for (const auto &[platform, expected] : { std::pair(ScrollFling::Android, -40.0),
+                                              std::pair(ScrollFling::IOS, -37.167),
+                                              std::pair(ScrollFling::MacOS, -37.167) }) {
+        m_release->setScrollPlatform(platform);
+        touch(1000, { { Pressed, { 250, 100 } } });
+        ulong time = 1000;
+        for (const double way : { 2.0, 4.0, 8.0, 12.0, 40.0 })
+            touch(time += 8, { { Updated, { 250 - way, 100 } } });
+        touch(time + 1, { { Released, { 210, 100 } } });
+        const double way = m_release->liftedWay().sincePress().x();
+        QVERIFY2(std::abs(way - expected) < 0.001, qPrintable(QString::number(way)));
     }
 }
 

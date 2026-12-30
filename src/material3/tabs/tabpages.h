@@ -14,6 +14,7 @@
 
 #include "tabstrip.h"
 #include "gesture/draggedplace.h"
+#include "gesture/latedrag.h"
 #include "gesture/pointervelocity.h"
 
 #include <QtQml/qqml.h>
@@ -162,6 +163,7 @@ private:
     void letGo();
     double pageOf(const FingerWay &finger) const;
     void guardLeaving();
+    void takeLateDrag();
     bool onPageTheyGoTo(QPointF scenePos) const;
     void settle();
     void rested();
@@ -206,6 +208,7 @@ private:
     double m_velocity = 0.0;
     ReleaseVelocity m_release;
     DraggedPlace m_place;
+    LateDrag m_late;
     // Who else hears the finger
     FingerRivals m_rivals;
     // Where the pages were as a finger came down on them on their way, until they have come to rest
@@ -216,9 +219,12 @@ private:
     std::optional<double> m_seenAt;
     // Where they were seen as the drag began
     double m_draggedFrom = 0.0;
-    // They rest by what is seen: the drag has caught them on their way, or they lie in the other
-    // direction since
+    // The drag has caught them on their way
+    bool m_caught = false;
+    // They lie in the other direction since the drag began: they rest by what is seen
     bool m_restsAsSeen = false;
+    // The bar has gone to another tab since a finger came down
+    bool m_takenFromTheFinger = false;
     // Where the source has the pages at the lift. The Flickable is behind it by the moves it takes
     // to begin, and this alone says on which page they rest.
     std::optional<double> m_restsFrom;

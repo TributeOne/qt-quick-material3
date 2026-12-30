@@ -12,6 +12,7 @@
 
 #include "carouselgeometry.h"
 #include "gesture/draggedplace.h"
+#include "gesture/latedrag.h"
 #include "gesture/pointervelocity.h"
 
 #include <QtGui/QColor>
@@ -176,7 +177,7 @@ private:
     qreal placeOf(double position) const;
     void write(double position);
     CarouselGeometry geometry(const QList<QPointer<QQuickItem>> &children) const;
-    double positionAfter(const CarouselGeometry &after) const;
+    double positionAfter(const CarouselGeometry &after, double before) const;
     void setExtents();
     void changeCount(const CarouselGeometry &after);
     void relayOut(const CarouselGeometry &after);
@@ -206,6 +207,8 @@ private:
     void hold();
     void settle();
     double positionOf(const FingerWay &finger) const;
+    void takeLateDrag();
+    void goToItem(int index, int duration);
     void rest(double position);
     void dropScroll();
 
@@ -274,6 +277,7 @@ private:
     double m_velocity = 0.0;
     ReleaseVelocity m_release;
     DraggedPlace m_place;
+    LateDrag m_late;
     // The way m_place follows. It may be another one than was laid out.
     Qt::Orientation m_followed = Qt::Horizontal;
     // Who else hears the finger
@@ -288,9 +292,18 @@ private:
     std::optional<double> m_seenAt;
     // Where it was seen as the drag began
     double m_draggedFrom = 0.0;
-    // It rests by what is seen: the drag has caught it on its way, or it was laid out anew since,
-    // and the finger's way before that is in another measure
+    // The drag has caught it on its way
+    bool m_caught = false;
+    // It rests by what is seen: the drag has caught it as it came back from over an end, where a
+    // finger moves it less than its own way (widgets/scroll_physics.dart:736, 739-751), or it was
+    // laid out anew since, and the finger's way before that is in another measure
     bool m_restsAsSeen = false;
+    // For a late drag (gesture/latedrag.h), which has begun with the press: m_caughtAt, also where
+    // it has come to rest under the finger since, and in the measure it is laid out in
+    std::optional<double> m_heldAt;
+    // An app has sent it to an item since a finger came down, as in TabPages::wayBegan(), or has
+    // written the place of one that the finger had caught and that has come to rest since
+    bool m_takenFromTheFinger = false;
     // Where the source has it at the lift. The Flickable is behind it by the moves it takes to
     // begin, and this alone says on which item it rests.
     std::optional<double> m_restsFrom;

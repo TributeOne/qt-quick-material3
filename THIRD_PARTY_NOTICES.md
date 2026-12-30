@@ -312,6 +312,7 @@ carry a header saying so:
   `src/material3/gesture/VerticalDrag.qml` (from the framework),
   `src/material3/gesture/fingerway.h`, `src/material3/gesture/fingerway.cpp`,
   `src/material3/gesture/scrollfling.h`, `src/material3/gesture/scrollfling.cpp`,
+  `src/material3/gesture/latedrag.h`, `src/material3/gesture/latedrag.cpp`,
   `src/material3/gesture/touchpadpan.h`, `src/material3/gesture/touchpadpan.cpp` (from the
   framework and its macOS embedder, "Copyright 2013 The Flutter Authors")
 - `src/material3/polygon/cubicbezier.h`, `src/material3/polygon/cubicbezier.cpp`,

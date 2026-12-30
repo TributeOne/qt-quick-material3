@@ -28,12 +28,16 @@ void FingerWay::press(QPointF position, QSizeF scale, double standstill)
     m_press = m_last = position;
     m_scale = scale;
     m_standstill = standstill;
+    m_wholeX.begin(0);
+    m_wholeY.begin(0);
 }
 
 void FingerWay::move(qint64 milliseconds, QPointF position)
 {
     ++m_moves;
     const QPointF offset = position - std::exchange(m_last, position);
+    m_wholeX.move(milliseconds, offset.x(), m_standstill);
+    m_wholeY.move(milliseconds, offset.y(), m_standstill);
     if (m_any) {
         m_alongX.move(milliseconds, offset.x(), m_standstill);
         m_alongY.move(milliseconds, offset.y(), m_standstill);
@@ -130,8 +134,8 @@ FingerRivals rivalsOf(const QQuickItem *view, Qt::Orientation orientation,
             const bool along = goesAlong(item, axis, view, orientation);
             if (inside)
                 (along ? rivals.insideAlong : rivals.insideAcross) = true;
-            else if (!along)
-                rivals.aroundAcross = true;
+            else
+                (along ? rivals.aroundAlong : rivals.aroundAcross) = true;
         }
     }
     return rivals;

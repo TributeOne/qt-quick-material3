@@ -61,6 +61,8 @@ public:
     // Has a scroller of the app's hear that the place is written by somebody else now. After
     // an animated scrollTo(), once no place is told from this Flickable any more
     void takeOver();
+    // Whether the content is on its way still, and nobody else has moved it since
+    bool isRunning() const { return m_animation.state() == QAbstractAnimation::Running; }
 
     // The height and the bottom margin last seen (CaretReveal)
     qreal height = 0;

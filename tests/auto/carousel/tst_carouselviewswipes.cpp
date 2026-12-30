@@ -23,6 +23,19 @@ private slots:
     void atItsEnds();
     void caughtOnItsWayBack();
     void laidOutOnItsWayBack();
+    void ontoOneOnItsWay_data();
+    void ontoOneOnItsWay();
+    void slantOntoOneOnItsWay();
+    void laidOutUnderAFinger();
+    void laidOutOnItsWay_data();
+    void laidOutOnItsWay();
+    void ontoOneInPages_data();
+    void ontoOneInPages();
+    void elsewhereUnderAFinger_data();
+    void elsewhereUnderAFinger();
+    void noneToDrag_data();
+    void noneToDrag();
+    void withoutSnapping();
     void goesOnFromWhereItIs_data();
     void goesOnFromWhereItIs();
     void writtenByTheApp_data();
@@ -325,8 +338,8 @@ void tst_CarouselViewSwipes::atItsEnds()
 }
 
 // Pulled over its start it is on its way back when the finger comes down again. Then it rests by
-// what is seen and not by the finger's way, as the pages of a TabBarView do. The finger goes until
-// the two are on either side of the middle between two items.
+// what is seen and not by the finger's way: over an end a finger moves it less than that. The
+// finger goes until the two are on either side of the middle between two items.
 void tst_CarouselViewSwipes::caughtOnItsWayBack()
 {
     SteppedScene scene(carouselQml("itemExtent: 300; Theme.platform: Theme.IOS"));
@@ -410,6 +423,437 @@ void tst_CarouselViewSwipes::laidOutOnItsWayBack()
     settle(scene);
     QCOMPARE(view->property("leadingItem").toInt(), 8);
     QCOMPARE(placeOf(scene, "contentX"), 2400.0);
+}
+
+// As on the pages of a TabBarView (tabs/tst_tabbarviewswipes.cpp, ontoPagesOnTheirWay()): from
+// where it is as the finger comes down, and every pixel of the finger counts
+void tst_CarouselViewSwipes::ontoOneOnItsWay_data()
+{
+    QTest::addColumn<QByteArray>("platform");
+    for (const char *platform : { "Android", "IOS", "MacOS" })
+        QTest::addRow("%s", platform) << QByteArray(platform);
+}
+
+void tst_CarouselViewSwipes::ontoOneOnItsWay()
+{
+    QFETCH(QByteArray, platform);
+    const char *names[] = { oneMove(platform), "swipe 50ms 60Hz 100,0" };
+    for (const double from : { 2.45, 2.70, 2.82 }) {
+        // two strokes, and each to both sides
+        for (int stroke = 0; stroke < 4; ++stroke) {
+            const bool back = stroke % 2;
+            for (int attempt = 0;; ++attempt) {
+                SteppedScene scene(carouselQml("itemExtent: 300; initialItem: 2\n"
+                                               "Theme.platform: Theme." + platform));
+                QVERIFY(scene.isValid());
+                QTest::qWait(20);
+                settle(scene);
+                SwipePlayer player(scene.root()->window());
+                player.play(swipeNamed("swipe 80ms 120Hz 100,0"), QPointF(240, 150), 120, 0.5);
+                bool heldUp = player.heldUp();
+                for (int i = 0; i < 90 && placeOf(scene, "contentX") < from * 300; ++i)
+                    scene.step(4);
+                const double pressed = placeOf(scene, "contentX") / 300;
+                player.letTimePass();
+                player.play(swipeNamed(names[stroke / 2], back), QPointF(back ? 60 : 240, 150), 60,
+                            afterTwoMoves);
+                SKIP_IF_ACTIVATION_LOST(scene);
+                heldUp |= player.heldUp();
+                if (heldUp && attempt < 20)
+                    continue;
+                if (heldUp)
+                    QSKIP("The machine is too busy for a lift within 40 ms.");
+                QVERIFY2(pressed >= from && pressed < from + 0.04,
+                         qPrintable(QString::number(pressed)));
+                QCoreApplication::processEvents();
+                settle(scene);
+                QCOMPARE(placeOf(scene, "contentX"), back ? 600.0 : from < 2.8 ? 900.0 : 1200.0);
+                break;
+            }
+        }
+    }
+}
+
+// A slanting finger is the carousel's there, though a list lies in it. Where the app has written
+// the place on the way it lies still, and the finger is the list's.
+void tst_CarouselViewSwipes::slantOntoOneOnItsWay()
+{
+    for (const bool written : { false, true }) {
+        for (int attempt = 0;; ++attempt) {
+            SteppedScene scene(carouselQml("itemExtent: 300; initialItem: 2",
+                                           "ListView { model: 20\n"
+                                           "delegate: MouseArea { width: 300; height: 60 } }"));
+            QVERIFY(scene.isValid());
+            QTest::qWait(20);
+            settle(scene);
+            QQuickWindow *window = scene.root()->window();
+            SwipePlayer player(window);
+            player.play(swipeNamed("swipe 80ms 120Hz 100,0"), QPointF(240, 150), 120, 0.5);
+            for (int i = 0; i < 90 && placeOf(scene, "contentX") < 735; ++i)
+                scene.step(4);
+            const double pressed = placeOf(scene, "contentX");
+            bool quick = !player.heldUp();
+            if (written) {
+                // not 900, where it was going: there it comes to rest by itself
+                scene.find(QStringLiteral("view"))->property("flickable").value<QQuickItem *>()
+                        ->setProperty("contentX", 1200);
+                scene.frame();
+            }
+            quick &= slantToTheLeft(window, player, QPointF(240, 200));
+            SKIP_IF_ACTIVATION_LOST(scene);
+            if (!quick && attempt < 20)
+                continue;
+            if (!quick)
+                QSKIP("The machine is too busy for a lift within 40 ms.");
+            QVERIFY2(pressed >= 735 && pressed < 747, qPrintable(QString::number(pressed)));
+            QCoreApplication::processEvents();
+            settle(scene);
+            QCOMPARE(placeOf(scene, "contentX"), written ? 1200.0 : 900.0);
+            break;
+        }
+    }
+}
+
+// The second item goes on leading as the extent changes under a resting finger. A swipe of one move
+// goes on from there, by 33 of 150 and half an item.
+void tst_CarouselViewSwipes::laidOutUnderAFinger()
+{
+    // two directions of the layout, and the stroke to both sides in each
+    for (int row = 0; row < 4; ++row) {
+        const bool reverse = row / 2;
+        const bool back = row % 2;
+        const double sign = reverse ? -1.0 : 1.0;
+        for (int attempt = 0;; ++attempt) {
+            SteppedScene scene(carouselQml(QByteArray("itemExtent: 300; initialItem: 2\n"
+                                                      "Theme.platform: Theme.IOS; reverse: ")
+                                           + (reverse ? "true" : "false")));
+            QVERIFY(scene.isValid());
+            QTest::qWait(20);
+            settle(scene);
+            QCOMPARE(placeOf(scene, "contentX"), 600.0 * sign);
+            QQuickWindow *window = scene.root()->window();
+            SwipePlayer player(window);
+            const QPointF press(back ? 60 : 240, 150);
+            const ulong time = SwipePlayer::later();
+            touchAt(window, time, QEventPoint::Pressed, press);
+            scene.find(QStringLiteral("view"))->setProperty("itemExtent", 150);
+            settle(scene);
+            QCOMPARE(placeOf(scene, "contentX"), 300.0 * sign);
+            const bool quick = strokeOfOneMove(window, player, swipeNamed(twoEvents, back), press,
+                                               time + 2000);
+            SKIP_IF_ACTIVATION_LOST(scene);
+            if (!quick && attempt < 20)
+                continue;
+            if (!quick)
+                QSKIP("The machine is too busy for a lift within 40 ms.");
+            QCoreApplication::processEvents();
+            settle(scene);
+            QCOMPARE(placeOf(scene, "contentX"), (back == reverse ? 450.0 : 150.0) * sign);
+            break;
+        }
+    }
+}
+
+// Laid out anew under a finger that came down while it was on its way, it goes on from where that
+// finger has held it, 2.45 items, in the new measure. All of the finger's way counts, or in a list
+// what comes after the 18 px, which is nothing of one move. Measured in the source with this
+// stroke. So it is where the app had sent it on that way before the finger came down. The finger is
+// on the item 3, which stays in view in the new measure: one that is hidden loses it.
+void tst_CarouselViewSwipes::laidOutOnItsWay_data()
+{
+    QTest::addColumn<bool>("inAList");
+    QTest::addColumn<bool>("sent");
+    QTest::addColumn<double>("on");
+    QTest::addColumn<double>("back");
+    QTest::newRow("alone") << false << false << 450.0 << 300.0;
+    QTest::newRow("in a list") << true << false << 300.0 << 300.0;
+    QTest::newRow("sent by the app") << false << true << 450.0 << 300.0;
+}
+
+void tst_CarouselViewSwipes::laidOutOnItsWay()
+{
+    QFETCH(bool, inAList);
+    QFETCH(bool, sent);
+    QFETCH(double, on);
+    QFETCH(double, back);
+    QByteArray qml = carouselQml("itemExtent: 300; initialItem: 2; id: view; property int lost: 0",
+                                 "MouseArea { onCanceled: ++view.lost }");
+    if (inAList) {
+        qml.replace("CarouselView {", "Flickable { width: 300; height: 300; contentHeight: 2200\n"
+                                      "flickableDirection: Flickable.VerticalFlick\n"
+                                      "CarouselView {");
+        qml += " }";
+    }
+    for (const bool goesBack : { false, true }) {
+        for (int attempt = 0;; ++attempt) {
+            SteppedScene scene(qml);
+            QVERIFY(scene.isValid());
+            QTest::qWait(20);
+            settle(scene);
+            QQuickWindow *window = scene.root()->window();
+            SwipePlayer player(window);
+            auto *view = scene.find(QStringLiteral("view"));
+            bool quick = true;
+            if (sent) {
+                QVERIFY(QMetaObject::invokeMethod(view, "animateToItem", Q_ARG(int, 3)));
+            } else {
+                player.play(swipeNamed("swipe 80ms 120Hz 100,0"), QPointF(240, 150), 120, 0.5);
+                quick = !player.heldUp();
+            }
+            for (int i = 0; i < 360 && placeOf(scene, "contentX") < 735; ++i)
+                scene.step(sent ? 1 : 4);
+            const double pressed = placeOf(scene, "contentX");
+            const QPointF press(goesBack ? 180 : 240, 150);
+            const ulong time = SwipePlayer::later();
+            view->setProperty("lost", 0);
+            touchAt(window, time, QEventPoint::Pressed, press);
+            view->setProperty("itemExtent", 150);
+            settle(scene);
+            QCOMPARE(view->property("lost").toInt(), 0);
+            QCOMPARE(placeOf(scene, "contentWidth"), 1500.0);
+            quick &= strokeOfOneMove(window, player, swipeNamed("swipe 25ms 60Hz 100,0", goesBack),
+                                     press, time + 2000);
+            SKIP_IF_ACTIVATION_LOST(scene);
+            if (!quick && attempt < 20)
+                continue;
+            if (!quick)
+                QSKIP("The machine is too busy for a lift within 40 ms.");
+            QVERIFY2(pressed >= 735 && pressed < 747, qPrintable(QString::number(pressed)));
+            QCoreApplication::processEvents();
+            settle(scene);
+            QCOMPARE(placeOf(scene, "contentX"), goesBack ? back : on);
+            break;
+        }
+    }
+}
+
+// Pages around one on its way hear the finger too, as for pages in pages
+// (tabs/tst_tabbarviewswipes.cpp, ontoPagesOnTheirWayInAList(), slowlyOntoPagesInPages()): what the
+// finger goes until it has gone its 18 px does not count, with a swipe of one move and with a slow
+// finger. It goes back to its item, and all of the way would take it to the next one.
+void tst_CarouselViewSwipes::ontoOneInPages_data()
+{
+    QTest::addColumn<bool>("slow");
+    QTest::newRow("one move") << false;
+    QTest::newRow("slowly") << true;
+}
+
+void tst_CarouselViewSwipes::ontoOneInPages()
+{
+    QFETCH(bool, slow);
+    QByteArray qml = carouselQml("itemExtent: 300; initialItem: 2", "MouseArea { }");
+    qml.replace("CarouselView {", "TabBar { id: bar; y: 400; width: 300; currentIndex: 1\n"
+                                  "TabButton { } TabButton { } TabButton { } }\n"
+                                  "TabBarView { bar: bar; width: 300; height: 300\n"
+                                  "Item { }\nItem { CarouselView {");
+    qml += " }\nItem { } }";
+    const double from = slow ? 702 : 735;
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        SteppedScene scene(qml);
+        QVERIFY(scene.isValid());
+        QTest::qWait(20);
+        settle(scene);
+        QCOMPARE(placeOf(scene, "contentX"), 600.0);
+        QQuickWindow *window = scene.root()->window();
+        SwipePlayer player(window);
+        player.play(swipeNamed("swipe 80ms 120Hz 100,0"), QPointF(240, 150), 120, 0.5);
+        bool quick = !player.heldUp();
+        for (int i = 0; i < 90 && placeOf(scene, "contentX") < from; ++i)
+            scene.step(4);
+        const double pressed = placeOf(scene, "contentX");
+        const QPointF press(240, 150);
+        ulong time = SwipePlayer::later();
+        touchAt(window, time, QEventPoint::Pressed, press);
+        if (slow) {
+            for (const int gone : { 17, 34, 50 }) {
+                time += 8;
+                touchAt(window, time, QEventPoint::Updated, press - QPointF(gone, 0));
+                player.draw();
+            }
+            liftAtRest(window, time, press - QPointF(50, 0));
+        } else {
+            quick &= strokeOfOneMove(window, player, swipeNamed("swipe 25ms 60Hz 100,0"), press,
+                                     time + 2000);
+        }
+        SKIP_IF_ACTIVATION_LOST(scene);
+        if (!quick)
+            continue;
+        QVERIFY2(pressed >= from && pressed < (slow ? 732 : 747),
+                 qPrintable(QString::number(pressed)));
+        QCoreApplication::processEvents();
+        settle(scene);
+        QCOMPARE(placeOf(scene, "contentX"), 600.0);
+        return;
+    }
+    QSKIP("The machine is too busy for a lift within 40 ms.");
+}
+
+// The app sends it to another item under a finger, which has nothing more to say then with a swipe
+// of one move (tabs/tst_tabbarviewswipes.cpp, elsewhereUnderAFinger()). The item it came down
+// on is still in view, now 100 further to one side, and a finger that goes there is lifted over it:
+// it is not clicked. One that is hidden loses the finger, and nobody hears of its lift: so the app
+// writes no place here where the item is out of view.
+// Where the app writes the place itself the finger goes on from there, but not one that has caught
+// it on its way: its drag has begun with the press, and ends with that (flutter:
+// widgets/scroll_position_with_single_context.dart:121, 197-198). So it is in the source with no
+// list and no pages around it, as here.
+void tst_CarouselViewSwipes::elsewhereUnderAFinger_data()
+{
+    QTest::addColumn<bool>("onItsWay");
+    // when the app writes the place, where it does and not animateToItem()
+    QTest::addColumn<QByteArray>("written");
+    QTest::addColumn<int>("item");
+    QTest::addColumn<bool>("goesOn");
+    QTest::newRow("at rest") << false << QByteArray() << 3 << false;
+    QTest::newRow("on its way") << true << QByteArray() << 2 << false;
+    QTest::newRow("the place written") << false << QByteArray("under the finger") << 3 << true;
+    QTest::newRow("caught, and the place written")
+            << true << QByteArray("at rest under the finger") << 1 << false;
+    QTest::newRow("caught, and the place written on the way")
+            << true << QByteArray("under the finger") << 1 << false;
+    QTest::newRow("the place written on the way, and then the finger")
+            << true << QByteArray("before the finger") << 5 << true;
+}
+
+void tst_CarouselViewSwipes::elsewhereUnderAFinger()
+{
+    QFETCH(bool, onItsWay);
+    QFETCH(QByteArray, written);
+    QFETCH(int, item);
+    QFETCH(bool, goesOn);
+    QByteArray qml = carouselQml("itemExtent: 100; initialItem: 2; Theme.platform: Theme.IOS\n"
+                                 "id: view; property int taps: 0; property int lost: 0",
+                                 "MouseArea { onClicked: ++view.taps; onCanceled: ++view.lost }");
+    for (const bool goesBack : { false, true }) {
+        for (int attempt = 0;; ++attempt) {
+            SteppedScene scene(qml);
+            QVERIFY(scene.isValid());
+            QTest::qWait(20);
+            settle(scene);
+            QCOMPARE(placeOf(scene, "contentX"), 200.0);
+            QQuickWindow *window = scene.root()->window();
+            SwipePlayer player(window);
+            bool quick = true;
+            if (onItsWay) {
+                player.play(swipeNamed("swipe 80ms 120Hz 100,0"), QPointF(240, 150), 120, 0.5);
+                quick = !player.heldUp();
+                for (int i = 0; i < 90 && placeOf(scene, "contentX") < 285; ++i)
+                    scene.step(4);
+            }
+            // both on the item 3
+            const double pressed = placeOf(scene, "contentX");
+            const QPointF press(onItsWay ? 90 : 150, 150);
+            auto *view = scene.find(QStringLiteral("view"));
+            view->setProperty("taps", 0);
+            view->setProperty("lost", 0);
+            // stands for the source's jumpTo(): contentX is all there is to write here
+            const auto write = [&] {
+                view->property("flickable").value<QQuickItem *>()->setProperty("contentX",
+                                                                               item * 100);
+            };
+            if (written == "before the finger")
+                write();
+            const ulong time = SwipePlayer::later();
+            touchAt(window, time, QEventPoint::Pressed, press);
+            if (written == "at rest under the finger")
+                settle(scene);
+            if (written.endsWith("under the finger"))
+                write();
+            if (written.isEmpty())
+                QVERIFY(QMetaObject::invokeMethod(view, "animateToItem", Q_ARG(int, item)));
+            settle(scene);
+            QCOMPARE(placeOf(scene, "contentX"), item * 100.0);
+            QCOMPARE(view->property("lost").toInt(), 0);
+            quick &= strokeOfOneMove(window, player, swipeNamed(twoEvents, goesBack), press,
+                                     time + 2000);
+            SKIP_IF_ACTIVATION_LOST(scene);
+            if (!quick && attempt < 20)
+                continue;
+            if (!quick)
+                QSKIP("The machine is too busy for a lift within 40 ms.");
+            QVERIFY2(onItsWay ? pressed >= 285 && pressed < 300 : pressed == 200,
+                     qPrintable(QString::number(pressed)));
+            QCoreApplication::processEvents();
+            settle(scene);
+            const double rests = !goesOn ? item : goesBack ? item - 1 : item + 1;
+            QCOMPARE(placeOf(scene, "contentX"), rests * 100);
+            QCOMPARE(view->property("taps").toInt(), 0);
+            break;
+        }
+    }
+}
+
+// As the pages of a TabBarView (noneToDrag()): one that no finger can drag, and one without an item
+// yet, which a finger drags once it has some
+void tst_CarouselViewSwipes::noneToDrag_data()
+{
+    QTest::addColumn<QByteArray>("properties");
+    QTest::addColumn<int>("count");
+    QTest::newRow("not interactive") << QByteArray("flickable.interactive: false") << 10;
+    QTest::newRow("one item") << QByteArray() << 1;
+    QTest::newRow("no item yet") << QByteArray() << 0;
+    QTest::newRow("the app's") << QByteArray("dragging: false; moving: false") << 10;
+}
+
+void tst_CarouselViewSwipes::noneToDrag()
+{
+    QFETCH(QByteArray, properties);
+    QFETCH(int, count);
+    const Swipe out { "", Swipe::Plain, 120,
+                      { { 8, -5, 160 }, { 17, -100, 200 }, { 21, -100, 200 } }, { 0, 0, 0 } };
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        QByteArray qml = carouselQml("id: view; itemExtent: 300; property int shown: "
+                                     + QByteArray::number(count)
+                                     + "\nproperty int drags: 0; onDraggingChanged: ++drags\n"
+                                     + properties, "MouseArea { }");
+        qml.replace("model: 10", "model: view.shown");
+        SteppedScene scene(qml);
+        QVERIFY(scene.isValid());
+        QTest::qWait(20);
+        settle(scene);
+        auto *view = scene.find(QStringLiteral("view"));
+        SwipePlayer player(scene.root()->window());
+        player.play(out, QPointF(240, 150), 120, 0.25);
+        SKIP_IF_ACTIVATION_LOST(scene);
+        if (player.heldUp())
+            continue;
+        QCoreApplication::processEvents();
+        settle(scene);
+        QCOMPARE(placeOf(scene, "contentX"), 0.0);
+        QCOMPARE(view->property("drags").toInt(), 0);
+        QVERIFY(!view->property("dragging").toBool());
+        if (count > 0)
+            return;
+        view->setProperty("shown", 10);
+        settle(scene);
+        player.play(swipeNamed("swipe 80ms 120Hz 100,0"), QPointF(240, 150), 120, 0.25);
+        if (player.heldUp())
+            continue;
+        QCoreApplication::processEvents();
+        settle(scene);
+        QCOMPARE(placeOf(scene, "contentX"), 300.0);
+        return;
+    }
+    QSKIP("The machine is too busy for a lift within 40 ms.");
+}
+
+// Without itemSnapping it runs on with the Flickable's momentum, and a swipe of one move does not
+// move it. A known difference, as in every list.
+void tst_CarouselViewSwipes::withoutSnapping()
+{
+    QByteArray qml = carouselQml("itemExtent: 300; initialItem: 2");
+    qml.replace("itemSnapping: true", "itemSnapping: false");
+    SteppedScene scene(qml);
+    QVERIFY(scene.isValid());
+    QTest::qWait(20);
+    settle(scene);
+    QCOMPARE(placeOf(scene, "contentX"), 600.0);
+    SwipePlayer player(scene.root()->window());
+    player.play(swipeNamed(oneMove("Android")), QPointF(240, 150), 60, afterTwoMoves);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCoreApplication::processEvents();
+    settle(scene);
+    QCOMPARE(placeOf(scene, "contentX"), 600.0);
 }
 
 // It is moved under a finger that rests on it, and drags on from where the finger finds it, as the
@@ -732,7 +1176,7 @@ void tst_CarouselViewSwipes::secondFingerComesAndGoes()
     QSKIP("The machine is too busy for a lift within 40 ms.");
 }
 
-// Caught at 840 of 900 it goes back by what is seen of the finger, as the pages of a TabBarView do
+// Caught at 840 of 900 it goes back by all of the finger's way, as the pages of a TabBarView do
 // with the same stroke (tabs/tst_tabbarviewswipes.cpp)
 void tst_CarouselViewSwipes::caughtItRestsAsSeen()
 {

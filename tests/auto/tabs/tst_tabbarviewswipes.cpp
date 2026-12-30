@@ -33,8 +33,34 @@ private slots:
     void turnedAroundInADrag();
     void scaledAndTurned_data();
     void scaledAndTurned();
+    void whatIsUnderItIsCanceled_data();
+    void whatIsUnderItIsCanceled();
+    void againstTheEnd_data();
+    void againstTheEnd();
+    void pagesInPages_data();
     void pagesInPages();
+    void ontoPagesOnTheirWay_data();
     void ontoPagesOnTheirWay();
+    void slantOntoPagesOnTheirWay();
+    void pagesInPagesOnTheirWay();
+    void toBothSides();
+    void ontoPagesOnTheirWayInAList();
+    void slowlyOntoPagesInPages();
+    void elsewhereUnderAFinger_data();
+    void elsewhereUnderAFinger();
+    void noneToDrag_data();
+    void noneToDrag();
+    void withoutABar_data();
+    void withoutABar();
+    void leavesThemAndComesBack_data();
+    void leavesThemAndComesBack();
+    void nothingUnderIt();
+    void theNextFinger();
+    void twoFingersOnThem();
+    void keptByAnItem_data();
+    void keptByAnItem();
+    void flickableInAPage_data();
+    void flickableInAPage();
     void goesOnFromWhereTheyAre_data();
     void goesOnFromWhereTheyAre();
     void goesBackToWhereItCaughtThem();
@@ -87,8 +113,10 @@ public:
     {
         m_view->property("bar").value<QQuickItem *>()->setProperty("currentIndex", 0);
     }
+    // What was changed is laid out with a frame, which takes no time of the animations
     void settle() const
     {
+        m_scene.frame();
         for (int i = 0; i < 90; ++i)
             m_scene.step(16);
     }
@@ -398,8 +426,8 @@ void tst_TabBarViewSwipes::slantThatTheListHasFirst()
 }
 
 // A finger pressed 30 pixels below the top of the pages, which leaves them before it has gone Qt's
-// distance along them, and one that stays on them. The source turns the page with both. A known
-// difference: a Flickable hears nothing of a finger beside it that it does not drag yet.
+// distance along them, and one that stays on them. The source turns the page with both. The
+// Flickable drags only with the second one, and the first one is the pages' as it is lifted.
 void tst_TabBarViewSwipes::leavesThemFirst_data()
 {
     QTest::addColumn<QByteArray>("platform");
@@ -424,9 +452,8 @@ void tst_TabBarViewSwipes::leavesThemFirst()
     play(sceneQml(platform, pages), { slant, press }, [&](SteppedScene &scene, const Pages &shown) {
         const int dragged = scene.find(QStringLiteral("view"))->property("drags").toInt();
         qInfo("LEAVES pages: %s, page %.2f", dragged ? "dragged" : "never dragged", shown.at());
-        QCOMPARE(shown.at(), leaves ? 0.0 : 1.0);
+        QCOMPARE(shown.at(), 1.0);
         QCOMPARE(scene.root()->property("taps").toInt(), 0);
-        QCOMPARE(dragged > 0, !leaves);
     });
     if (QTest::currentTestFailed())
         return;
@@ -639,19 +666,125 @@ void tst_TabBarViewSwipes::scaledAndTurned()
          [&](const SteppedScene &, const Pages &shown) { QCOMPARE(shown.at(), double(page)); });
 }
 
-// The inner pages have the swipe, also at their end, where the outer ones do not turn
+static void addPlatforms()
+{
+    QTest::addColumn<QByteArray>("platform");
+    for (const char *platform : { "Android", "IOS", "MacOS" })
+        QTest::addRow("%s", platform) << QByteArray(platform);
+}
+
+// What the finger came down on hears that it is taken from it, and does not stay pressed. The way
+// of the finger ends within both: a button that it has left is pressed no more before that, and has
+// nothing to cancel.
+void tst_TabBarViewSwipes::whatIsUnderItIsCanceled_data()
+{
+    addPlatforms();
+}
+
+void tst_TabBarViewSwipes::whatIsUnderItIsCanceled()
+{
+    QFETCH(QByteArray, platform);
+    const QByteArray counts = "property int canceled: 0; onClicked: ++scene.taps\n"
+                              "onCanceled: ++canceled";
+    const QByteArray area = "MouseArea { objectName: \"under\"; anchors.fill: parent; " + counts;
+    const QByteArray button = "FilledButton { objectName: \"under\"; x: 100; y: 130; width: 190\n"
+                              "height: 40; text: \"B\"; " + counts;
+    // one that has the finger to itself until it is lifted
+    const QByteArray handler = "Item { objectName: \"under\"; anchors.fill: parent\n"
+                               "property int canceled: 0; property alias pressed: tap.pressed\n"
+                               "TapHandler { id: tap\n"
+                               "gesturePolicy: TapHandler.ReleaseWithinBounds\n"
+                               "onTapped: ++scene.taps; onCanceled: parent.canceled = 1 }";
+    for (const QByteArray &item : { area, button, handler }) {
+        // the pages take the finger with the lift: until then it is pressed, and nothing is
+        // canceled
+        bool pressedBefore = false;
+        int canceledBefore = -1;
+        const QByteArray content =
+                pagesQml("view", 0, { "Item { " + item + " } }", "Item { }" });
+        play(sceneQml(platform, content),
+             { swipeNamed(oneMove(platform)), { 240, 150 }, 60, afterTwoMoves,
+               [&](SteppedScene &scene) {
+                   const auto *under = scene.find(QStringLiteral("under"));
+                   pressedBefore = under->property("pressed").toBool();
+                   canceledBefore = under->property("canceled").toInt();
+               } },
+             [&](SteppedScene &scene, const Pages &shown) {
+                 QVERIFY(pressedBefore);
+                 QCOMPARE(canceledBefore, 0);
+                 const auto *under = scene.find(QStringLiteral("under"));
+                 QVERIFY(!under->property("pressed").toBool());
+                 QCOMPARE(under->property("canceled").toInt(), 1);
+                 QCOMPARE(shown.at(), 1.0);
+                 QCOMPARE(scene.root()->property("taps").toInt(), 0);
+             });
+        if (QTest::currentTestFailed())
+            return;
+    }
+}
+
+// On the first page back and on the last one on: nothing turns, and in the source nothing is
+// tapped either
+void tst_TabBarViewSwipes::againstTheEnd_data()
+{
+    addPlatforms();
+}
+
+void tst_TabBarViewSwipes::againstTheEnd()
+{
+    QFETCH(QByteArray, platform);
+    for (const bool last : { false, true }) {
+        QByteArray content = pagesQml("view", last ? 2 : 0, { tapped, tapped, tapped });
+        content.replace("TabBarView {", "TabBarView { property real least: 0\n"
+                                        "property real most: 0\n"
+                                        "property real place: flickable.contentX\n"
+                                        "onPlaceChanged: { least = Math.min(least, place)\n"
+                                        "most = Math.max(most, place) }\n");
+        for (const char *name : { oneMove(platform), "swipe 50ms 60Hz 100,0",
+                                  "swipe 80ms 120Hz 100,0" }) {
+            play(sceneQml(platform, content),
+                 { swipeNamed(name, !last), QPointF(last ? 240 : 60, 150), 60, afterTwoMoves },
+                 [&](SteppedScene &scene, const Pages &shown) {
+                     QCOMPARE(shown.at(), last ? 2.0 : 0.0);
+                     QVERIFY2(scene.root()->property("taps").toInt() == 0, name);
+                     if (QByteArrayView(name) == oneMove(platform)) {
+                         const auto *view = scene.find(QStringLiteral("view"));
+                         QCOMPARE(view->property("least").toDouble(), 0.0);
+                         QVERIFY(view->property("most").toDouble() <= 600.0);
+                     }
+                 });
+            if (QTest::currentTestFailed())
+                return;
+        }
+    }
+}
+
+// The inner pages have the swipe, also at their end, where the outer ones do not turn. A swipe of
+// one move turns on and not back: it rests from the page itself, and half a page back is rounded up
+// to it (widgets/page_view.dart, _getTargetPixels()).
+void tst_TabBarViewSwipes::pagesInPages_data()
+{
+    addPlatforms();
+}
+
 void tst_TabBarViewSwipes::pagesInPages()
 {
+    QFETCH(QByteArray, platform);
     for (const int start : { 0, 1, 2 }) {
+        const QByteArray inner = "Item { " + pagesQml("view", start, { tapped, tapped, tapped })
+                + " }";
+        const QByteArray content = pagesQml("outer", 1, { tapped, inner, tapped });
         for (const bool back : { false, true }) {
-            for (const char *name : { "swipe 50ms 60Hz 100,0", "swipe 80ms 120Hz 100,0" }) {
-                const QByteArray inner = "Item { "
-                        + pagesQml("view", start, { tapped, tapped, tapped }) + " }";
-                play(sceneQml("Android", pagesQml("outer", 1, { tapped, inner, tapped })),
-                     { swipeNamed(name, back), QPointF(back ? 60 : 240, 150) },
+            for (const char *name : { oneMove(platform), "swipe 50ms 60Hz 100,0",
+                                      "swipe 80ms 120Hz 100,0" }) {
+                const bool ofOneMove = QByteArrayView(name) == "swipe 25ms 60Hz 100,0";
+                const int turned = back && ofOneMove ? 0 : back ? -1 : 1;
+                play(sceneQml(platform, content),
+                     { swipeNamed(name, back), QPointF(back ? 60 : 240, 150), 60, afterTwoMoves },
                      [&](SteppedScene &scene, const Pages &shown) {
-                         QCOMPARE(shown.at(), double(std::clamp(start + (back ? -1 : 1), 0, 2)));
+                         QCOMPARE(shown.at(), double(std::clamp(start + turned, 0, 2)));
                          QCOMPARE(Pages(scene, QStringLiteral("outer")).at(), 1.0);
+                         QCOMPARE(scene.root()->property("taps").toInt(), 0);
                      });
                 if (QTest::currentTestFailed())
                     return;
@@ -660,16 +793,27 @@ void tst_TabBarViewSwipes::pagesInPages()
     }
 }
 
-// A swipe on pages that come to rest from page 2 on 3: pressed at 2.45 it goes on to 3, at 2.82 to
-// 4, and from both back to 2
+// A swipe goes on from where the pages are as the finger comes down, and every pixel of it counts,
+// though they went on for some frames until the Flickable took them. Those here come to rest from
+// page 2 on 3: pressed at 2.45 and 2.70 it goes on to 3, at 2.82 to 4, and from each back to 2.
+void tst_TabBarViewSwipes::ontoPagesOnTheirWay_data()
+{
+    addPlatforms();
+}
+
 void tst_TabBarViewSwipes::ontoPagesOnTheirWay()
 {
+    QFETCH(QByteArray, platform);
     const Swipe first = swipeNamed("swipe 80ms 120Hz 100,0");
-    for (const double from : { 2.45, 2.82 }) {
-        for (const bool back : { false, true }) {
+    // the Flickable only makes up its mind, and it drags
+    const char *names[] = { oneMove(platform), "swipe 50ms 60Hz 100,0" };
+    for (const double from : { 2.45, 2.70, 2.82 }) {
+        // two strokes, and each to both sides
+        for (int stroke = 0; stroke < 4; ++stroke) {
+            const bool back = stroke % 2;
             for (int attempt = 0;; ++attempt) {
-                SteppedScene scene(sceneQml(
-                        "Android", pagesQml("view", 2, QByteArrayList(6, tapped))));
+                SteppedScene scene(
+                        sceneQml(platform, pagesQml("view", 2, QByteArrayList(6, tapped))));
                 QVERIFY(scene.isValid());
                 const Pages pages(scene);
                 QVERIFY(pages.isValid());
@@ -682,7 +826,8 @@ void tst_TabBarViewSwipes::ontoPagesOnTheirWay()
                     scene.step(4);
                 const double pressed = pages.at();
                 player.letTimePass();
-                player.play(swipeNamed(first.name, back), QPointF(back ? 60 : 240, 150), 120, 0.5);
+                player.play(swipeNamed(names[stroke / 2], back), QPointF(back ? 60 : 240, 150), 60,
+                            afterTwoMoves);
                 SKIP_IF_ACTIVATION_LOST(scene);
                 heldUp |= player.heldUp();
                 if (heldUp && attempt < 20)
@@ -694,6 +839,7 @@ void tst_TabBarViewSwipes::ontoPagesOnTheirWay()
                 QCoreApplication::processEvents();
                 pages.settle();
                 QCOMPARE(pages.at(), back ? 2.0 : from < 2.8 ? 3.0 : 4.0);
+                QCOMPARE(scene.root()->property("taps").toInt(), 0);
                 break;
             }
         }
@@ -964,9 +1110,9 @@ void tst_TabBarViewSwipes::wheelUnderAFinger()
     QCOMPARE(scene.find(QStringLiteral("bar"))->property("currentIndex").toInt(), 2);
 }
 
-// They are caught at 840 of 900 and go back by what is seen of the finger. It goes 118; the
-// Flickable drags from its second move on, at 17, and the finger is no tap from 34 on. The source
-// has the pages from the press on and rests on page 2 as well.
+// They are caught at 840 of 900 and the finger goes 118 back. All of that counts, as in the source,
+// and they rest on page 2. Counted from 34 on, where the finger is no tap any more, it would be
+// page 3. The Flickable drags from the second move on, at 17: what is seen is page 2 as well.
 void tst_TabBarViewSwipes::caughtPagesRestAsSeen()
 {
     for (int attempt = 0; attempt < 20; ++attempt) {
@@ -1087,11 +1233,505 @@ void tst_TabBarViewSwipes::touchpadUnderAFinger()
     QCOMPARE(scene.find(QStringLiteral("bar"))->property("currentIndex").toInt(), 3);
 }
 
-static void addPlatforms()
+// What is in pages on their way hears no finger in the source (widgets/scrollable.dart:846-855,
+// 1038), so a slanting one is the pages' there: from 2.45 a third of a page and half a one on. On
+// resting pages it is the lists', and they go back.
+void tst_TabBarViewSwipes::slantOntoPagesOnTheirWay()
+{
+    const QByteArray list = "ListView { model: 20\n"
+                            "delegate: MouseArea { width: 300; height: 60 } }";
+    for (const bool onTheirWay : { true, false }) {
+        for (int attempt = 0;; ++attempt) {
+            SteppedScene scene(sceneQml("Android", pagesQml("view", 2, QByteArrayList(6, list))));
+            QVERIFY(scene.isValid());
+            const Pages pages(scene);
+            QVERIFY(pages.isValid());
+            QTest::qWait(20);
+            pages.settle();
+            QQuickWindow *window = scene.root()->window();
+            SwipePlayer player(window);
+            bool quick = true;
+            if (onTheirWay) {
+                player.play(swipeNamed("swipe 80ms 120Hz 100,0"), QPointF(240, 150), 120, 0.5);
+                quick = !player.heldUp();
+                for (int i = 0; i < 90 && pages.at() < 2.45; ++i)
+                    scene.step(4);
+            }
+            const double pressed = pages.at();
+            quick &= slantToTheLeft(window, player, QPointF(240, 180));
+            SKIP_IF_ACTIVATION_LOST(scene);
+            if (!quick && attempt < 20)
+                continue;
+            if (!quick)
+                QSKIP("The machine is too busy for a lift within 40 ms.");
+            QVERIFY2(onTheirWay ? pressed >= 2.45 && pressed < 2.49 : pressed == 2.0,
+                     qPrintable(QString::number(pressed)));
+            QCoreApplication::processEvents();
+            pages.settle();
+            QCOMPARE(pages.at(), onTheirWay ? 3.0 : 2.0);
+            break;
+        }
+    }
+}
+
+// The outer pages still come to rest as a finger comes down on the inner ones: one of the two
+// turns, the inner one. A known difference: in the source the outer ones have that finger, and turn
+// on to the next page.
+void tst_TabBarViewSwipes::pagesInPagesOnTheirWay()
+{
+    // Qt asks the outer ones only of an item that hears touches itself, not of a MouseArea, once
+    // the inner ones have it (6.11.3: qquickdeliveryagent.cpp, onGrabChanged(), hasFiltered)
+    const QByteArray button = "Item { FilledButton { x: 100; y: 130; width: 190; height: 40\n"
+                              "text: \"B\"; onClicked: ++scene.taps } }";
+    const QByteArrayList pagesOf[] = { { tapped, tapped, tapped }, { button, button, button } };
+    int played = 0;
+    for (int attempt = 0; played < 2; ++attempt) {
+        const QByteArray inner = "Item { " + pagesQml("view", 1, pagesOf[played]) + " }";
+        const QByteArray content = pagesQml("outer", 0, { tapped, inner, tapped });
+        SteppedScene scene(sceneQml("Android", content));
+        QVERIFY(scene.isValid());
+        const Pages pages(scene);
+        const Pages outer(scene, QStringLiteral("outer"));
+        QVERIFY(pages.isValid() && outer.isValid());
+        QTest::qWait(20);
+        pages.settle();
+        SwipePlayer player(scene.root()->window());
+        player.play(swipeNamed("swipe 80ms 120Hz 100,0"), { 240, 150 }, 120, 0.5);
+        bool heldUp = player.heldUp();
+        for (int i = 0; i < 90 && outer.at() < 0.85; ++i)
+            scene.step(4);
+        const double pressed = outer.at();
+        player.letTimePass();
+        player.play(swipeNamed(oneMove("Android")), { 240, 150 }, 60, afterTwoMoves);
+        SKIP_IF_ACTIVATION_LOST(scene);
+        heldUp |= player.heldUp();
+        if (heldUp && attempt < 20)
+            continue;
+        if (heldUp)
+            QSKIP("The machine is too busy for a lift within 40 ms.");
+        QVERIFY2(pressed >= 0.85 && pressed < 0.9, qPrintable(QString::number(pressed)));
+        QCoreApplication::processEvents();
+        pages.settle();
+        QCOMPARE(outer.at(), 1.0);
+        QCOMPARE(pages.at(), 2.0);
+        QCOMPARE(scene.root()->property("taps").toInt(), 0);
+        ++played;
+        attempt = -1;
+    }
+}
+
+// To both sides from a page in the middle, in both directions of the layout. The way is too short
+// without the velocity.
+void tst_TabBarViewSwipes::toBothSides()
+{
+    for (int row = 0; row < 4; ++row) {
+        const bool mirrored = row / 2;
+        const bool back = row % 2;
+        const QByteArray content = (mirrored ? "LayoutMirroring.enabled: true\n"
+                                               "LayoutMirroring.childrenInherit: true\n"
+                                             : "")
+                + pagesQml("view", 2, QByteArrayList(6, tapped));
+        play(sceneQml("Android", content),
+             { swipeNamed(oneMove("Android"), back), QPointF(back ? 60 : 240, 150), 60,
+               afterTwoMoves },
+             [&](const SteppedScene &, const Pages &shown) {
+                 const double at = mirrored ? 5 - shown.at() : shown.at();
+                 QCOMPARE(at, back == mirrored ? 3.0 : 1.0);
+             });
+        if (QTest::currentTestFailed())
+            return;
+    }
+}
+
+// A list around pages on their way hears the finger too, and so do other pages: the drag of the
+// source waits for its 18 px. The one move of this swipe is what begins it, and of its way nothing
+// counts. Without them the pages go on to 3 (ontoPagesOnTheirWay() has more of that).
+void tst_TabBarViewSwipes::ontoPagesOnTheirWayInAList()
+{
+    const QByteArray alone = pagesQml("view", 2, QByteArrayList(6, tapped));
+    const QByteArray contents[] = {
+        alone, inAListQml(alone), pagesQml("outer", 1, { tapped, "Item { " + alone + " }", tapped })
+    };
+    for (const QByteArray &content : contents) {
+        for (int attempt = 0;; ++attempt) {
+            SteppedScene scene(sceneQml("Android", content));
+            QVERIFY(scene.isValid());
+            const Pages pages(scene);
+            QVERIFY(pages.isValid());
+            QTest::qWait(20);
+            pages.settle();
+            SwipePlayer player(scene.root()->window());
+            player.play(swipeNamed("swipe 80ms 120Hz 100,0"), { 240, 150 }, 120, 0.5);
+            bool heldUp = player.heldUp();
+            for (int i = 0; i < 90 && pages.at() < 2.45; ++i)
+                scene.step(4);
+            const double pressed = pages.at();
+            player.letTimePass();
+            player.play(swipeNamed("swipe 25ms 60Hz 100,0"), { 240, 150 }, 60, afterTwoMoves);
+            SKIP_IF_ACTIVATION_LOST(scene);
+            heldUp |= player.heldUp();
+            if (heldUp && attempt < 20)
+                continue;
+            if (heldUp)
+                QSKIP("The machine is too busy for a lift within 40 ms.");
+            QVERIFY2(pressed >= 2.45 && pressed < 2.49, qPrintable(QString::number(pressed)));
+            QCoreApplication::processEvents();
+            pages.settle();
+            QCOMPARE(pages.at(), content == alone ? 3.0 : 2.0);
+            break;
+        }
+    }
+}
+
+// The same with a slow finger. It goes 50 and passes its 18 px with 34 of that: 16 count, and the
+// inner pages, caught before 732 of 900, go back to 2. All of its way would take them to 3.
+void tst_TabBarViewSwipes::slowlyOntoPagesInPages()
+{
+    const QByteArray inner = "Item { " + pagesQml("view", 2, QByteArrayList(6, tapped)) + " }";
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        SteppedScene scene(sceneQml("Android", pagesQml("outer", 1, { tapped, inner, tapped })));
+        QVERIFY(scene.isValid());
+        const Pages pages(scene);
+        QVERIFY(pages.isValid());
+        const auto at = [&] { return pages.at() * 300; };
+        QTest::qWait(20);
+        pages.settle();
+        QQuickWindow *window = scene.root()->window();
+        SwipePlayer player(window);
+        player.play(swipeNamed("swipe 80ms 120Hz 100,0"), QPointF(240, 150), 120, 0.5);
+        if (player.heldUp())
+            continue;
+        for (int i = 0; i < 90 && at() < 702; ++i)
+            scene.step(4);
+        const double pressed = at();
+        const QPointF press(240, 150);
+        ulong time = SwipePlayer::later();
+        touchAt(window, time, QEventPoint::Pressed, press);
+        for (const int gone : { 17, 34, 50 }) {
+            time += 8;
+            touchAt(window, time, QEventPoint::Updated, press - QPointF(gone, 0));
+            player.draw();
+        }
+        QElapsedTimer rests;
+        rests.start();
+        while (rests.elapsed() < 100)
+            QCoreApplication::processEvents();
+        touchAt(window, time + 100, QEventPoint::Released, press - QPointF(50, 0));
+        SKIP_IF_ACTIVATION_LOST(scene);
+        QVERIFY2(pressed >= 702 && pressed < 732, qPrintable(QString::number(pressed)));
+        QCoreApplication::processEvents();
+        pages.settle();
+        QCOMPARE(at(), 600.0);
+        return;
+    }
+    QSKIP("The machine is too busy for a lift within 40 ms.");
+}
+
+// The app goes to another tab under a finger, which has nothing more to say then with a swipe of
+// one move. So it is in the source with nothing in the pages that hears a tap and no list around
+// them, on resting pages and on those on their way (measured with this stroke on iOS and macOS). A
+// known difference elsewhere: there it goes on from that tab, but for a tap in pages on their way.
+// Where a tab joins before the shown one nothing goes to another tab, and the finger turns the
+// pages from where they lie then.
+void tst_TabBarViewSwipes::elsewhereUnderAFinger_data()
+{
+    QTest::addColumn<bool>("onTheirWay");
+    QTest::addColumn<bool>("joins");
+    QTest::addColumn<int>("tab");
+    QTest::newRow("at rest") << false << false << 3;
+    QTest::newRow("on their way") << true << false << 5;
+    QTest::newRow("a tab joins") << false << true << 3;
+}
+
+void tst_TabBarViewSwipes::elsewhereUnderAFinger()
+{
+    QFETCH(bool, onTheirWay);
+    QFETCH(bool, joins);
+    QFETCH(int, tab);
+    // the Flickable itself has the finger: a page that has it would be hidden
+    const QByteArray content =
+            "function join() { tabs.insert(0, { name: \"T\" }) }\n"
+            "ListModel { id: tabs\n" + QByteArray("ListElement { name: \"T\" }\n").repeated(8)
+            + "}\nTabBar { id: bar; y: 400; width: 300; currentIndex: 2\n"
+              "Repeater { model: tabs; TabButton { text: \"T\" } } }\n"
+              "TabBarView { objectName: \"view\"; bar: bar; width: 300; height: 200\n"
+              "Repeater { model: tabs; Item { } } }";
+    for (const bool back : { false, true }) {
+        for (int attempt = 0;; ++attempt) {
+            SteppedScene scene(sceneQml("IOS", content));
+            QVERIFY(scene.isValid());
+            const Pages pages(scene);
+            QVERIFY(pages.isValid());
+            QTest::qWait(20);
+            pages.settle();
+            QQuickWindow *window = scene.root()->window();
+            SwipePlayer player(window);
+            bool quick = true;
+            if (onTheirWay) {
+                player.play(swipeNamed("swipe 80ms 120Hz 100,0"), { 240, 150 }, 120, 0.5);
+                quick = !player.heldUp();
+                for (int i = 0; i < 90 && pages.at() < 2.45; ++i)
+                    scene.step(4);
+            }
+            const double pressed = pages.at();
+            const QPointF press(back ? 60 : 240, 150);
+            const ulong time = SwipePlayer::later();
+            touchAt(window, time, QEventPoint::Pressed, press);
+            auto *bar = scene.find(QStringLiteral("view"))->property("bar").value<QQuickItem *>();
+            if (joins)
+                QVERIFY(QMetaObject::invokeMethod(scene.root(), "join"));
+            else
+                bar->setProperty("currentIndex", tab);
+            pages.settle();
+            QCOMPARE(pages.at(), double(tab));
+            quick &= strokeOfOneMove(window, player, swipeNamed(twoEvents, back), press,
+                                     time + 2000);
+            SKIP_IF_ACTIVATION_LOST(scene);
+            if (!quick && attempt < 20)
+                continue;
+            if (!quick)
+                QSKIP("The machine is too busy for a lift within 40 ms.");
+            QVERIFY2(onTheirWay ? pressed >= 2.45 && pressed < 2.49 : pressed == 2.0,
+                     qPrintable(QString::number(pressed)));
+            QCoreApplication::processEvents();
+            pages.settle();
+            const double rests = !joins ? tab : back ? tab - 1 : tab + 1;
+            QCOMPARE(pages.at(), rests);
+            break;
+        }
+    }
+}
+
+// A finger that goes out of the pages and is lifted there turns none that no finger can drag: they
+// are not interactive, there is one page only, or the app says who moves them. Nothing says that
+// it was dragged either.
+void tst_TabBarViewSwipes::noneToDrag_data()
+{
+    QTest::addColumn<QByteArray>("properties");
+    QTest::addColumn<int>("count");
+    QTest::newRow("not interactive") << QByteArray("flickable.interactive: false") << 2;
+    QTest::newRow("one page") << QByteArray() << 1;
+    QTest::newRow("the app's") << QByteArray("dragging: false; moving: false") << 2;
+}
+
+void tst_TabBarViewSwipes::noneToDrag()
+{
+    QFETCH(QByteArray, properties);
+    QFETCH(int, count);
+    const Swipe out { "", Swipe::Plain, 120,
+                      { { 8, -5, 60 }, { 17, -100, 100 }, { 21, -100, 100 } }, { 0, 0, 0 } };
+    QByteArray pages = pagesQml("view", 0, QByteArrayList(count, tapped));
+    pages.replace("TabBarView {", "TabBarView { property int drags: 0; onDraggingChanged: ++drags\n"
+                                          + properties + "\n");
+    play(sceneQml("Android", pages), { out, { 240, 150 } },
+         [](SteppedScene &scene, const Pages &shown) {
+             QCOMPARE(shown.at(), 0.0);
+             QCOMPARE(scene.find(QStringLiteral("view"))->property("drags").toInt(), 0);
+         });
+}
+
+// Without a bar no page can turn. A swipe of one move is no drag then, or one that ends where a
+// handler takes the bar away; and with a bar again they go to its tabs.
+void tst_TabBarViewSwipes::withoutABar_data()
+{
+    QTest::addColumn<bool>("before");
+    QTest::newRow("none yet") << true;
+    QTest::newRow("taken away as the drag begins") << false;
+}
+
+void tst_TabBarViewSwipes::withoutABar()
+{
+    QFETCH(bool, before);
+    QByteArray pages = pagesQml("view", 0, { tapped, tapped, tapped });
+    pages.replace("bar: viewBar;", "property int drags: 0; bar: scene.withBar ? viewBar : null;\n"
+                                   "onDraggingChanged: { ++drags; scene.withBar = false }\n");
+    const QByteArray content = "property bool withBar: " + QByteArray(before ? "false" : "true")
+            + "\n" + pages;
+    play(sceneQml("Android", content),
+         { swipeNamed(oneMove("Android")), { 240, 150 }, 60, afterTwoMoves },
+         [&](SteppedScene &scene, const Pages &shown) {
+             auto *view = scene.find(QStringLiteral("view"));
+             QCOMPARE(view->property("drags").toInt(), before ? 0 : 2);
+             QVERIFY(!view->property("dragging").toBool());
+             scene.root()->setProperty("withBar", true);
+             shown.settle();
+             view->property("bar").value<QQuickItem *>()->setProperty("currentIndex", 2);
+             shown.settle();
+             QCOMPARE(shown.at(), 2.0);
+         });
+}
+
+// A Flickable hears no more of a finger that has left it, also when it comes back. The source's
+// pages turn (measured with this stroke on all three platforms), and nothing is tapped.
+void tst_TabBarViewSwipes::leavesThemAndComesBack_data()
+{
+    addPlatforms();
+}
+
+void tst_TabBarViewSwipes::leavesThemAndComesBack()
+{
+    QFETCH(QByteArray, platform);
+    const Swipe back { "", Swipe::Plain, 120,
+                       { { 8, -5, 30 }, { 17, -30, 60 }, { 25, -60, 20 }, { 29, -60, 20 } },
+                       { 1, 1, 1 } };
+    play(sceneQml(platform, pagesQml("view", 0, { tapped, tapped })), { back, { 240, 170 } },
+         [](SteppedScene &scene, const Pages &shown) {
+             QCOMPARE(scene.root()->property("taps").toInt(), 0);
+             QCOMPARE(shown.at(), 1.0);
+         });
+}
+
+// Where nothing in the pages takes the finger the Flickable has it itself
+void tst_TabBarViewSwipes::nothingUnderIt()
+{
+    play(sceneQml("Android", pagesQml("view", 0, { "Item { }", "Item { }" })),
+         { swipeNamed(oneMove("Android")), { 240, 150 }, 60, afterTwoMoves },
+         [](const SteppedScene &, const Pages &shown) { QCOMPARE(shown.at(), 1.0); });
+}
+
+// What the Flickable made of a finger is of no use for the next one: that goes down on the page and
+// is a click of a MouseArea, as everywhere in Qt
+void tst_TabBarViewSwipes::theNextFinger()
+{
+    const Swipe down { "", Swipe::Plain, 120, { { 8, 0, 9 }, { 17, 0, 30 }, { 21, 0, 30 } },
+                       { 0, 0, 0 } };
+    play(sceneQml("Android", pagesQml("view", 0, { tapped, tapped })),
+         { swipeNamed(oneMove("Android")), { 240, 150 }, 60, afterTwoMoves },
+         [&](SteppedScene &scene, const Pages &shown) {
+             QCOMPARE(shown.at(), 1.0);
+             SwipePlayer player(scene.root()->window());
+             player.play(down, { 240, 100 }, 120, 0.25);
+             QCoreApplication::processEvents();
+             QCOMPARE(scene.root()->property("taps").toInt(), 1);
+             QCOMPARE(shown.at(), 1.0);
+         });
+}
+
+// One finger rests on a button in the page while another one does a swipe of one move beside it. A
+// known difference: with two fingers the pages go by the Flickable, and that has not begun.
+void tst_TabBarViewSwipes::twoFingersOnThem()
+{
+    const QByteArray button = "FilledButton { y: 130; width: 130; height: 40; text: \"B\"; x: ";
+    const QByteArray page = "Item { " + button + "10 }\n" + button + "160 } }";
+    const Swipe swipe = swipeNamed(twoEvents);
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        SteppedScene scene(sceneQml("IOS", pagesQml("view", 0, { page, page })));
+        QVERIFY(scene.isValid());
+        const Pages pages(scene);
+        QVERIFY(pages.isValid());
+        QTest::qWait(20);
+        pages.settle();
+        QQuickWindow *window = scene.root()->window();
+        SwipePlayer player(window);
+        const ulong from = SwipePlayer::later();
+        const QPointF resting(60, 150);
+        const QPointF press(240, 150);
+        touchAt(window, from, { { QEventPoint::Pressed, resting } });
+        touchAt(window, from, { { QEventPoint::Stationary, resting },
+                                { QEventPoint::Pressed, press, 1 } });
+        QElapsedTimer sinceMove;
+        QPointF at;
+        for (const Swipe::Step &step : swipe.steps) {
+            at = press + QPointF(step.x, step.y);
+            const bool lifts = &step == &swipe.steps.constLast();
+            if (lifts)
+                player.draw();
+            else
+                sinceMove.start();
+            touchAt(window, from + ulong(step.time),
+                    { { QEventPoint::Stationary, resting },
+                      { lifts ? QEventPoint::Released : QEventPoint::Updated, at, 1 } });
+        }
+        const bool quick = sinceMove.elapsed() < 40;
+        QCoreApplication::processEvents();
+        pages.settle();
+        const double shown = pages.at();
+        touchAt(window, from + 2000, { { QEventPoint::Released, resting } });
+        SKIP_IF_ACTIVATION_LOST(scene);
+        if (!quick)
+            continue;
+        QCOMPARE(shown, 0.0);
+        return;
+    }
+    QSKIP("The machine is too busy for a lift within 40 ms.");
+}
+
+// What has taken the finger for itself keeps it: the inner one of two that go the same way. The
+// next finger beside it is the pages' again.
+void tst_TabBarViewSwipes::keptByAnItem_data()
+{
+    const QByteArray slider = "Item { property int kept: 0; Slider { y: 126; width: 300\n"
+                              "height: 48; value: 0.8; onMoved: ++parent.kept } }";
+    const QByteArray handler = "Item { id: page; property int kept: 0; DragHandler { target: null\n"
+                               "onActiveChanged: ++page.kept } }";
+    QTest::addColumn<QByteArray>("platform");
+    QTest::addColumn<QByteArray>("page");
+    QTest::addColumn<bool>("another");
+    for (const char *platform : { "Android", "IOS", "MacOS" }) {
+        const QByteArray name(platform);
+        QTest::addRow("%s, a slider", platform) << name << slider << true;
+        QTest::addRow("%s, a handler", platform) << name << handler << false;
+    }
+}
+
+void tst_TabBarViewSwipes::keptByAnItem()
+{
+    QFETCH(QByteArray, platform);
+    QFETCH(QByteArray, page);
+    QFETCH(bool, another);
+    page.replace("property int kept", "objectName: \"keeper\"; property int kept");
+    play(sceneQml(platform, pagesQml("view", 0, { page, "Item { }" })),
+         { swipeNamed(oneMove(platform)), { 240, 150 }, 60, afterTwoMoves },
+         [&](SteppedScene &scene, const Pages &shown) {
+             const auto *keeper = scene.find(QStringLiteral("keeper"));
+             QVERIFY(keeper->property("kept").toInt() > 0);
+             QCOMPARE(shown.at(), 0.0);
+             if (!another)
+                 return;
+             // over half a page, so that the velocity does not matter
+             const Swipe far { "", Swipe::Plain, 120,
+                               { { 8, -5, 0 }, { 17, -200, 0 }, { 21, -200, 0 } }, { 0, 0, 0 } };
+             SwipePlayer player(scene.root()->window());
+             player.play(far, { 240, 60 }, 60, afterTwoMoves);
+             QCoreApplication::processEvents();
+             shown.settle();
+             QCOMPARE(shown.at(), 1.0);
+         });
+}
+
+// A Flickable in a page that scrolls the same way has the finger, also where it is at its end: so
+// it is in the source, whose pages in pages do not turn the outer ones there (measured). One that
+// scrolls down leaves the pages the swipe. What a Flickable makes of one move itself is another
+// matter: it does not scroll.
+void tst_TabBarViewSwipes::flickableInAPage_data()
 {
     QTest::addColumn<QByteArray>("platform");
-    for (const char *platform : { "Android", "IOS", "MacOS" })
-        QTest::addRow("%s", platform) << QByteArray(platform);
+    QTest::addColumn<QByteArray>("scrolls");
+    QTest::addColumn<double>("page");
+    for (const char *platform : { "Android", "IOS", "MacOS" }) {
+        const QByteArray name(platform);
+        QTest::addRow("%s, sideways, in the middle", platform)
+                << name << QByteArray("contentWidth: 900; contentX: 300") << 0.0;
+        QTest::addRow("%s, sideways, at its end", platform)
+                << name << QByteArray("contentWidth: 900; contentX: 600") << 0.0;
+        QTest::addRow("%s, down", platform)
+                << name << QByteArray("contentHeight: 900; contentY: 300") << 1.0;
+    }
+}
+
+void tst_TabBarViewSwipes::flickableInAPage()
+{
+    QFETCH(QByteArray, platform);
+    QFETCH(QByteArray, scrolls);
+    QFETCH(double, page);
+    const QByteArray content = "Item { Flickable { objectName: \"in it\"; anchors.fill: parent\n"
+            + scrolls + "\nMouseArea { width: 900; height: 900 } } }";
+    play(sceneQml(platform, pagesQml("view", 0, { content, "Item { }" })),
+         { swipeNamed(oneMove(platform)), { 240, 150 }, 60, afterTwoMoves },
+         [&](SteppedScene &scene, const Pages &shown) {
+             QVERIFY(scene.find(QStringLiteral("in it")));
+             QCOMPARE(shown.at(), page);
+         });
 }
 
 // By the system, in the middle of a swipe: the pages go on as if it had been lifted there

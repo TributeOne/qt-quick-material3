@@ -39,6 +39,12 @@ public:
     // What moves the content, from there on. The way up to there does not count
     // (DragStartBehavior.start, gestures/monodrag.dart:806-809).
     QPointF sinceBegan() const { return QPointF(m_alongX.sum, m_alongY.sum); }
+    // The same from the press on. It counts where the view was on its way: what is in it hears no
+    // finger then (widgets/scrollable.dart:846-855, 1038), so the drag has no rival and begins with
+    // the press. Not so with a list or other pages around the view: they hear the finger as well.
+    QPointF sincePress() const { return QPointF(m_wholeX.sum, m_wholeY.sum); }
+    // And as the finger has gone it
+    QPointF whole() const { return m_last - m_press; }
 
 private:
     // A scroll view's drag along one axis (ScrollDragController, widgets/scroll_activity.dart).
@@ -59,6 +65,8 @@ private:
     double m_standstill = 0.0;
     Drag m_alongX;
     Drag m_alongY;
+    Drag m_wholeX;
+    Drag m_wholeY;
     int m_moves = 0;
     int m_x = 0;
     int m_y = 0;
@@ -82,6 +90,8 @@ struct FingerRivals
     // the finger before it, and one that goes across
     bool insideAlong = false;
     bool insideAcross = false;
+    // Around the view, the same: whichever way it goes, the view's drag waits for the 18 px
+    bool aroundAlong = false;
     bool aroundAcross = false;
 };
 

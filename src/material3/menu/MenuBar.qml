@@ -32,7 +32,8 @@ import Material3
 // - The surface is surfaceContainer without a tint, with the corner radius 4 and the elevation 3
 //   (MD:11-46). The items are in a row, 4 from its sides (MD:42-46; MA:
 //   _kTopLevelMenuHorizontalMinPadding), and it is as high as they are. A bar too narrow for its
-//   items scrolls (MA: _MenuPanel).
+//   items scrolls (MA: _MenuPanel), with a ScrollBar at its lower edge that comes with the
+//   scrolling and the mouse and goes again: the bar is never opened (MA:3787-3805, 2816-2840).
 // - Each Menu gets an item, MenuBarItem.qml. Its menu opens below it (Menu.qml).
 // - A press opens the menu of an item and closes it again. While a menu is open, the item under a
 //   mouse opens its own; before that the mouse opens nothing (MA: SubmenuButton).
@@ -194,6 +195,14 @@ T.MenuBar {
         acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds
         clip: row.interactive
+
+        T.ScrollBar.horizontal: ScrollBar {
+            id: rowBar
+
+            Accessible.ignored: true
+            // as that of a menu (MenuParts.scrollBar)
+            Component.onCompleted: (rowBar.background as ScrollbarLook).ignoresInsets = true
+        }
     }
 
     background: Item {

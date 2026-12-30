@@ -55,6 +55,8 @@ class ScrollbarLook : public QQuickItem, private MotionClock::Client
                NOTIFY pointerChanged FINAL)
     Q_PROPERTY(QPointF pointerPlace READ pointerPlace WRITE setPointerPlace
                NOTIFY pointerChanged FINAL)
+    Q_PROPERTY(bool ignoresInsets READ ignoresInsets WRITE setIgnoresInsets
+               NOTIFY ignoresInsetsChanged FINAL)
     Q_PROPERTY(QQuickItem *thumbItem READ thumbItem NOTIFY partsChanged FINAL)
     Q_PROPERTY(QQuickItem *trackItem READ trackItem NOTIFY partsChanged FINAL)
     QML_ELEMENT
@@ -86,6 +88,11 @@ public:
     QPointF pointerPlace() const { return m_pointerPlace; }
     void setPointerPlace(const QPointF &place);
 
+    // Whether the bar lies below the window's insets as if there were none, for the bars of the
+    // menus: the source gives them a MediaQuery without padding (menu_anchor.dart:3731-3741)
+    bool ignoresInsets() const { return m_ignoresInsets; }
+    void setIgnoresInsets(bool ignores);
+
     // Null until they are first seen
     QQuickItem *thumbItem() const { return m_thumb; }
     QQuickItem *trackItem() const { return m_track; }
@@ -102,6 +109,7 @@ signals:
     void barChanged();
     void trackVisibilityChanged();
     void pointerChanged();
+    void ignoresInsetsChanged();
     void partsChanged();
 
 protected:
@@ -162,6 +170,7 @@ private:
     bool m_alwaysOn = false;
     bool m_alwaysOff = false;
     bool m_trackVisibility = false;
+    bool m_ignoresInsets = false;
     bool m_pointerHovers = false;
     QPointF m_pointerPlace;
     bool m_hovered = false;

@@ -924,8 +924,7 @@ Each is stated where the code is, with its sources; the file is named here.
   a longer menu goes on below the safe area. They always close when an entry is chosen
   (`closeOnActivate`). Nothing tells assistive technology that an entry's submenu is open: Qt
   Quick has no such state for an item. Of an entry's shortcut the names of modifiers and keys are
-  English. No scroll bar in a long menu, where the original shows one while the menu is open
-  (`menu_anchor.dart:3804-3805`). Not ported: `animated`, a `hoverOpenDelay` other than zero,
+  English. Not ported: `animated`, a `hoverOpenDelay` other than zero,
   `tristate`, `isError`, `toggleable`, `submenuIcon`, `reservedPadding`, `crossAxisUnconstrained`,
   `layerLink`, the styles.
 - **MenuBar:** on macOS Qt shows it in the bar of the system (`Qt::AA_DontUseNativeMenuBar`

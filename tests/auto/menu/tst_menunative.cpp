@@ -131,6 +131,7 @@ private slots:
     void groupsThatEmptyAndGo();
     void nativeForOneOpening();
     void withoutGroups();
+    void noScrollBar();
     void barGoesWithAnItem_data();
     void barGoesWithAnItem();
 
@@ -312,6 +313,21 @@ void tst_MenuNative::withoutGroups()
     QCOMPARE(menu.own(), menu.texts());
     menu.call("none");
     QCOMPARE(menu.texts(), QStringLiteral("x a b c - y"));
+}
+
+// The platform's menu scrolls by itself: the list that is not shown gets no scroll bar
+void tst_MenuNative::noScrollBar()
+{
+    SteppedScene scene(sceneOf("Repeater { model: 40; MenuItem { text: \"a\" } }",
+                               "function bar() { return menu.contentItem.ScrollBar.vertical }"));
+    QVERIFY(scene.isValid());
+    const Menu menu(scene);
+    menu.call("open");
+    QCOMPARE(NativeMenu::last->shown, 1);
+    scene.step(1500);
+    QVariant bar;
+    QVERIFY(QMetaObject::invokeMethod(scene.root(), "bar", Q_RETURN_ARG(QVariant, bar)));
+    QVERIFY(!bar.value<QQuickItem *>());
 }
 
 void tst_MenuNative::barGoesWithAnItem_data()

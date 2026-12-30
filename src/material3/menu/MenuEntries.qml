@@ -7,6 +7,7 @@
 // (BSD-3-Clause, see LICENSE).
 
 import QtQuick
+import QtQuick.Templates as T
 import Material3
 
 // The inside of the style's Menu, its contentItem, and not an interface for apps: it may
@@ -47,6 +48,8 @@ ListView {
     // Whether the menu has the 8 above and below the entries itself, in a panel of the source's
     // menu anchor, whose padding does not scroll
     property bool panel: false
+    // Whether the menu has opened fully and is not closing
+    property bool open: false
     property bool vibrant: false
     // Whether the menu has a contentItem of the app's own, and this list is only asked for what
     // its entries are
@@ -59,6 +62,12 @@ ListView {
     // above the first one, in the margin of the list. Null in a menu without a MenuGroup.
     property MenuGroupTitle title: null
     readonly property real titleRoom: root.title?.visible ? root.title.height : 0
+
+    // Whether the menu is seen and scrolls: it gets its scroll bar then (MenuParts.scrollBar), one
+    // whose entries fit has none. A list that is not shown is that of a native menu or of one with
+    // a contentItem of the app's. A rounding of the heights, as while the menu grows, is no
+    // scrolling. Compose's menus show no bar (MenuParts.qml).
+    readonly property bool scrolls: root.visible && root.parent !== null && !root.closing && !root.expressive && root.implicitHeight - root.height > 0.001
 
     // The opacity of the entry that is the object index of the model: entry i of those
     // shown fades in over its own stretch of the time (MenuMotion.entryOpacity()).
@@ -94,6 +103,15 @@ ListView {
         root.title = title;
     }
 
+    // It lies beside the list, in the popup's own item: Qt's menu takes every item that comes to be a
+    // child of its contentItem for an entry (Qt 6.11.3: qquickmenu.cpp, itemChildAdded())
+    function makeScrollBar(): void {
+        if (root.scrolls && root.T.ScrollBar.vertical === null)
+            root.T.ScrollBar.vertical = MenuParts.scrollBar.createObject(root.parent, {
+                entries: root
+            }) as ScrollBar;
+    }
+
     // Brings an entry into view, with the title of its group where it is the first of it
     function showEntry(index: int): void {
         root.positionViewAtIndex(index, ListView.Contain);
@@ -126,6 +144,8 @@ ListView {
         root.topMargin = root.expressive ? Qt.binding(() => 2 + root.titleRoom) : Qt.binding(() => root.panel ? 0 : 8);
         root.bottomMargin = root.expressive ? 2 : Qt.binding(() => root.panel ? 0 : 8);
     }
+
+    onScrollsChanged: root.makeScrollBar()
 
     // A list that does not scroll stays at its beginning
     onTopMarginChanged: {

@@ -300,6 +300,15 @@ Scrollbar::Shape ScrollbarLook::currentShape() const
     return shape;
 }
 
+void ScrollbarLook::setIgnoresInsets(bool ignores)
+{
+    if (m_ignoresInsets == ignores)
+        return;
+    m_ignoresInsets = ignores;
+    insetsChange();
+    emit ignoresInsetsChanged();
+}
+
 void ScrollbarLook::insetsChange()
 {
     if (isSeen())
@@ -339,7 +348,7 @@ Scrollbar::Geometry ScrollbarLook::barGeometry() const
 // wherever the bar is (MS:386; CS:185).
 QMarginsF ScrollbarLook::insets() const
 {
-    if (!m_thumb)
+    if (!m_thumb || m_ignoresInsets)
         return {};
     const auto margins = m_thumb->property("safeMargins").value<QMarginsF>();
     if (margins.isNull())

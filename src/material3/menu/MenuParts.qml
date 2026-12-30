@@ -117,6 +117,40 @@ QtObject {
         return entry.supportingText !== "" ? 2 : Math.max(0, (48 - root.containerHeight(entry)) / 2);
     }
 
+    // The scroll bar of a menu whose entries do not fit (MenuEntries.scrolls).
+    // - The menu of a bar or an anchor and every submenu: the source's _MenuPanel has a Scrollbar
+    //   of its own on every platform, inside the padding of the panel, whose thumb stays while the
+    //   menu is open and not while it opens or closes (menu_anchor.dart:3787-3805).
+    // - A popup menu has a plain SingleChildScrollView (popup_menu.dart:784), which gets the bar of
+    //   the app's scroll behavior: on the desktop one that comes with the scrolling and the mouse,
+    //   on a phone none (app.dart:800-819).
+    // - With Material 3 Expressive none: Compose's DropdownMenu scrolls without one, and its
+    //   DropdownMenuPopup does not scroll (compose material3: Menu.kt:1863-1870, 1884-1911).
+    // Assistive technology is told nothing of it, as in the source.
+    readonly property Component scrollBar: Component {
+        ScrollBar {
+            id: bar
+
+            required property MenuEntries entries
+            readonly property bool desktop: bar.Theme.platform === Theme.MacOS || bar.Theme.platform === Theme.Linux || bar.Theme.platform === Theme.Windows
+
+            // over the end of the entries, whose width stays (flutter 3.47.9: widgets/scrollbar.dart:
+            // 492-502)
+            x: bar.entries.x + (bar.mirrored ? 0 : bar.entries.width - bar.width)
+            y: bar.entries.y
+            height: bar.entries.height
+            // The thumb reaches both ends also where the menu goes below an inset of the window: the
+            // source takes the padding of its MediaQuery away from every bar of a menu (menu_anchor.dart:
+            // 3731-3741; popup_menu.dart:1052-1057)
+            Component.onCompleted: (bar.background as ScrollbarLook).ignoresInsets = true
+            // a menu that opens again begins without the bar
+            policy: !bar.entries.visible || bar.entries.expressive ? T.ScrollBar.AlwaysOff : bar.entries.panel ? (bar.entries.open ? T.ScrollBar.AlwaysOn : T.ScrollBar.AsNeeded) : bar.desktop ? T.ScrollBar.AsNeeded : T.ScrollBar.AlwaysOff
+            // a closing menu takes no pointer (MenuEntries.pointerMask)
+            interactive: bar.Theme.platform !== Theme.Android && !bar.entries.closing
+            Accessible.ignored: true
+        }
+    }
+
     // The separator between two groups (menugroups.h)
     readonly property Component edge: Component {
         MenuGroupEdge {}

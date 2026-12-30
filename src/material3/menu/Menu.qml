@@ -43,7 +43,8 @@ import Material3
 // - as wide as its widest entry asks, rounded up to steps of 56, at least 112 and at most
 //   280 (popup_menu.dart:47-49, 772-777)
 // - as high as its entries; where the window is too low for that, the menu is as high as
-//   fits and its entries scroll (popup_menu.dart:784-787, 859-864)
+//   fits and its entries scroll (popup_menu.dart:784-787, 859-864). On the desktop a ScrollBar
+//   comes with that, as in the source (app.dart:800-819): MenuParts.scrollBar
 // - kept 8 away from the edges of the window, by being moved (popup_menu.dart:50, 908-925),
 //   and from the window's safe area: 8 further in than its insets, the SafeArea.margins of
 //   the window's overlay (popup_menu.dart:859-864, 907-922). An app's margins take the place
@@ -105,7 +106,8 @@ import Material3
 //
 // Anchored menus and submenus have the same surface (MD:213-253) and differ from a popup menu in:
 // - Their width is that of the widest entry, without steps, and their 8 above and below the
-//   entries stand still while the entries scroll (MA: _MenuPanel).
+//   entries stand still while the entries scroll (MA: _MenuPanel). One that scrolls has a ScrollBar
+//   between these, on every platform, whose thumb stays as long as the menu is open (MA:3787-3805).
 // - They open and close at once: the source's animated is false by default (MA: MenuAnchor,
 //   SubmenuButton). With Material 3 Expressive they move as every menu.
 // - Their place (MenuPanel.place()): a submenu begins at the upper end corner of its entry, so that
@@ -142,7 +144,8 @@ import Material3
 // - A menu without an entry that is shown has a surface 16 high, as with Theme.Material3.
 // - The menu is as wide as its widest entry, 120 to 288, without the steps of 56
 //   (MenuMotion.expressiveWidth()). It has 2 above and below the entries of a group in the place
-//   of the 8 of the source's menu, and scrolls as that does, where Compose's popup does not.
+//   of the 8 of the source's menu, and scrolls as that does, where Compose's popup does not. It
+//   has no scroll bar then: Compose's DropdownMenu, which scrolls, shows none (Menu.kt:1863-1870).
 // - colors: Menu.Standard, the default, or Menu.Vibrant, for more emphasis (compose material3:
 //   MenuDefaults.kt:88-102), for all groups and entries of the menu. Nothing with
 //   Theme.Material3.
@@ -235,9 +238,7 @@ import Material3
 //   (compose material3: PrecisionPointer.kt:33), the ring of a focus, which is not its default
 //   either (Ripple.kt:360), colors, shapes and paddings as arguments, colors for one group.
 // - Not ported: initialValue (popup_menu.dart:754-757, 1006-1012), constraints,
-//   clipBehavior, the display features of the position (popup_menu.dart:889-895), the
-//   scroll bar a desktop platform shows in a
-//   menu that scrolls.
+//   clipBehavior, the display features of the position (popup_menu.dart:889-895).
 // - Of the menu anchor and its submenus: a click or a tap on an entry with a submenu goes into
 //   that, to its first entry, where the source opens it and leaves the focus on the button, and
 //   closes one that is open (menu_anchor.dart:2243-2252, 2354-2362). An entry that comes to be
@@ -694,6 +695,7 @@ T.Menu {
         time: control.sprung ? 1 : control.motionTime
         closing: control.closing
         panel: control.panel
+        open: control.opened
     }
 
     background: Item {

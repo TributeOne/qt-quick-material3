@@ -209,6 +209,23 @@ void tst_GoneOnTheWay::goes_data()
           "Menu { title: \"&File\"; MenuItem { text: \"One\" }\n"
           "Menu { title: \"Sub\"; MenuItem { text: \"Two\" } } }\n"
           "Menu { title: \"&View\"; MenuItem { text: \"Three\" } } } }" },
+        // The scroll bar of a menu that scrolls, while it comes
+        { "anchor whose long menu opens, Material 3",
+          "Item { Theme.styleVariant: Theme.Material3\n"
+          "Connections { target: scene; function onOnChanged() { anchor.open() } }\n"
+          "MenuAnchor { id: anchor; width: 80; height: 40; menu: Menu {\n"
+          "Repeater { model: 12; MenuItem { text: \"One\" } } } } }" },
+        { "popup menu that is scrolled, Material 3",
+          "Item { Theme.styleVariant: Theme.Material3; Theme.platform: Theme.MacOS\n"
+          "Connections { target: scene; function onOnChanged() { menu.contentItem.contentY = 20 } }\n"
+          "Menu { id: menu; visible: true\n"
+          "Repeater { model: 12; MenuItem { text: \"One\" } } } }" },
+        { "menu bar that is scrolled",
+          "Item {\n"
+          "Connections { target: scene; function onOnChanged() { bar.contentItem.contentX += 20 } }\n"
+          "MenuBar { id: bar; width: 80\n"
+          "Menu { title: \"File\"; MenuItem { text: \"One\" } }\n"
+          "Menu { title: \"View\"; MenuItem { text: \"Two\" } } } }" },
         { "navigation bar",
           "NavigationBar { Layout.fillWidth: true; currentIndex: scene.on ? 1 : 0\n"
           "NavigationDestination { text: \"One\"; icon.name: \"add\" }\n"

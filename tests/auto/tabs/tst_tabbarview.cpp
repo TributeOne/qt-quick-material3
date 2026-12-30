@@ -45,6 +45,8 @@ private slots:
     void mouseOnTheWay();
     void chosenWhileTheyMove();
     void chosenAtTheStart();
+    void barGoes_data();
+    void barGoes();
 
     void tabLeaves();
     void mirrored();
@@ -640,6 +642,91 @@ void tst_TabBarView::chosenAtTheStart()
     QCOMPARE(view.contentX(), 600.0);
     QCOMPARE(view.seen(), QStringList { "Tracks" });
     QVERIFY(!view.page("Artists")->property("needed").toBool());
+}
+
+// An app takes the bar away and leaves the pages, by a Loader that is turned off: the first page is
+// there then, and a new bar has them as the old one did
+void tst_TabBarView::barGoes_data()
+{
+    QTest::addColumn<QByteArray>("moment");
+    // both as the bar begins a way
+    QTest::newRow("in pagesTaken()") << QByteArray("taken");
+    QTest::newRow("as a page goes back to its place") << QByteArray("place");
+    QTest::newRow("on the way to a tab not beside") << QByteArray("way");
+}
+
+void tst_TabBarView::barGoes()
+{
+    QFETCH(QByteArray, moment);
+    QByteArray qml = viewQml(moment == "taken" ? told : QByteArray(), {},
+                             "id: scene; property bool withBar: true\n");
+    qml.replace("TabBar { id: bar;", "Loader { id: loader; width: parent.width\n"
+                                     "active: scene.withBar; sourceComponent: TabBar {");
+    qml.replace("text: name } } }\n", "text: name } } } }\n");
+    qml.replace("bar: bar\n", "bar: loader.item\n");
+    SteppedScene scene(qml);
+    QVERIFY(scene.isValid());
+    const View view(scene);
+    int left = 0;
+    const auto leave = [&] {
+        if (left++ == 0)
+            scene.root()->setProperty("withBar", false);
+    };
+    if (moment == "taken") {
+        view.pages->setMoving(true);
+        view.move(180);
+        connect(view.pages, &TabPages::pagesTaken, scene.root(), [&] {
+            view.pages->setMoving(false);
+            leave();
+        });
+        view.choose(1);
+    } else {
+        // Artists is beside the goal for that time
+        view.choose(3);
+        scene.step(0);
+        scene.step(100);
+        QVERIFY(view.contentX() > 600 && view.contentX() < 900);
+        if (moment == "place") {
+            connect(view.page("Artists"), &QQuickItem::xChanged, scene.root(), leave);
+            view.choose(1);
+        } else {
+            leave();
+        }
+    }
+    QVERIFY(left > 0);
+    frame(scene);
+    scene.step(400);
+    frame(scene);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(!scene.find(QStringLiteral("bar")));
+    QCOMPARE(view.contentX(), 0.0);
+    QCOMPARE(view.seen(), QStringList { "Artists" });
+    QQuickWindow *window = scene.root()->window();
+    const auto tap = [window](QPoint at) {
+        QTest::touchEvent(window, touchDevice()).press(0, at, window);
+        QTest::touchEvent(window, touchDevice()).release(0, at, window);
+    };
+    tap(QPoint(150, 150));
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(view.clicks("Artists"), 1);
+
+    scene.root()->setProperty("withBar", true);
+    QVERIFY(scene.find(QStringLiteral("bar")));
+    const View again(scene);
+    QCOMPARE(again.index(), 0);
+    QCOMPARE(again.seen(), QStringList { "Artists" });
+    // the third tab, and what is on its page
+    tap(QPoint(187, 24));
+    frame(scene);
+    scene.step(0);
+    scene.step(400);
+    frame(scene);
+    tap(QPoint(150, 150));
+    SKIP_IF_ACTIVATION_LOST(scene);
+    QCOMPARE(again.index(), 2);
+    QCOMPARE(again.contentX(), 600.0);
+    QCOMPARE(again.seen(), QStringList { "Tracks" });
+    QCOMPARE(again.clicks("Tracks"), 1);
 }
 
 void tst_TabBarView::tabLeaves()

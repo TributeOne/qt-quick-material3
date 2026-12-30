@@ -1534,25 +1534,39 @@ void tst_TabBarViewSwipes::noneToDrag()
 // handler takes the bar away; and with a bar again they go to its tabs.
 void tst_TabBarViewSwipes::withoutABar_data()
 {
-    QTest::addColumn<bool>("before");
-    QTest::newRow("none yet") << true;
-    QTest::newRow("taken away as the drag begins") << false;
+    QTest::addColumn<int>("drags");
+    QTest::addColumn<QByteArray>("until");
+    QTest::newRow("none yet") << 0 << QByteArray();
+    QTest::newRow("taken away as the drag begins") << 2 << QByteArray("view.dragging");
+    // each page is visible until the first one is laid out
+    QTest::newRow("taken away as the next page is seen")
+            << 2 << QByteArray("view.dragging && second.visible");
 }
 
 void tst_TabBarViewSwipes::withoutABar()
 {
-    QFETCH(bool, before);
-    QByteArray pages = pagesQml("view", 0, { tapped, tapped, tapped });
-    pages.replace("bar: viewBar;", "property int drags: 0; bar: scene.withBar ? viewBar : null;\n"
-                                   "onDraggingChanged: { ++drags; scene.withBar = false }\n");
-    const QByteArray content = "property bool withBar: " + QByteArray(before ? "false" : "true")
-            + "\n" + pages;
+    QFETCH(int, drags);
+    QFETCH(QByteArray, until);
+    QByteArray second = tapped;
+    second.replace("Item {", "Item { id: second\n");
+    QByteArray pages = pagesQml("view", 0, { tapped, second, tapped });
+    pages.replace("TabBar { id: viewBar; y: 400;",
+                  "Loader { id: loader; active: scene.withBar; y: 400; sourceComponent: TabBar {");
+    pages.replace("}\nTabBarView {", "} }\nTabBarView {");
+    pages.replace("bar: viewBar;", "property int drags: 0; bar: loader.item\n"
+                                   "onDraggingChanged: ++drags\n");
+    const QByteArray content = "property bool withBar: " + QByteArray(drags ? "true" : "false")
+            + "\nproperty bool until: " + (drags ? until : "false")
+            + "\nonUntilChanged: if (until) scene.withBar = false\n" + pages;
     play(sceneQml("Android", content),
          { swipeNamed(oneMove("Android")), { 240, 150 }, 60, afterTwoMoves },
          [&](SteppedScene &scene, const Pages &shown) {
              auto *view = scene.find(QStringLiteral("view"));
-             QCOMPARE(view->property("drags").toInt(), before ? 0 : 2);
+             QCOMPARE(view->property("drags").toInt(), drags);
              QVERIFY(!view->property("dragging").toBool());
+             QVERIFY(!scene.root()->property("withBar").toBool());
+             // without a bar it is the first page
+             QCOMPARE(shown.at(), 0.0);
              scene.root()->setProperty("withBar", true);
              shown.settle();
              view->property("bar").value<QQuickItem *>()->setProperty("currentIndex", 2);

@@ -323,6 +323,10 @@ void TabPages::updatePolish()
         // It tells its index before the next frame. No page is needed for the one it has until
         // then.
     } else if (!isBusy()) {
+        // the bar may have gone on its way: the pages lie in their order again, and hear a finger
+        swap(-1, -1);
+        watchWindow(false);
+        guardLeaving();
         write(index());
         rested();
     } else if (resized && !isOnItsWay()) {
@@ -493,7 +497,9 @@ void TabPages::takeLateDrag()
     if (m_strip) {
         const double sign = m_mirrored ? 1.0 : -1.0;
         write(std::clamp(pageOf(m_release.liftedWay()), 0.0, std::max(0.0, count() - 1.0)));
-        m_strip->follow(page());
+        // a page that comes into view with that may have been the end of the bar
+        if (m_strip)
+            m_strip->follow(page());
         m_velocity = sign * m_release.x();
     }
     // to a page, or once letGo() is there where the finger had stopped them on their way
@@ -629,6 +635,9 @@ void TabPages::wayBegan()
     if (m_moving)
         emit pagesTaken();
     swap(-1, -1);
+    // an app may have taken the bar away in a handler of either
+    if (!m_strip)
+        return;
     const TabPosition &position = m_strip->position();
     const int goal = std::clamp(position.index, 0, std::max(0, count() - 1));
     const int before = std::clamp(position.previousIndex, 0, std::max(0, count() - 1));

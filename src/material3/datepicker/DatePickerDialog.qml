@@ -222,7 +222,7 @@ Dialog {
     rightPadding: 0
 
     // Dialog keeps 40 to the sides, this one 16 (D:370)
-    implicitWidth: Math.min(T.Overlay.overlay ? Math.max(0, T.Overlay.overlay.width - 32 - T.Overlay.overlay.SafeArea.margins.left - T.Overlay.overlay.SafeArea.margins.right) : Infinity, Math.max(280, flight.width))
+    implicitWidth: Math.min(T.Overlay.overlay ? Math.max(0, T.Overlay.overlay.width - 32 - (control.useSafeArea ? T.Overlay.overlay.SafeArea.margins.left + T.Overlay.overlay.SafeArea.margins.right : 0)) : Infinity, Math.max(280, flight.width))
 
     onAboutToShow: {
         now.shown = true;

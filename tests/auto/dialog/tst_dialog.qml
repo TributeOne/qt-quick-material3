@@ -318,6 +318,87 @@ TestCase {
         }
     }
 
+    // A phone with a notch and a home indicator (dialog.dart:1849-1850). Without useSafeArea all of
+    // the window is the room, and the keyboard, which is no part of the safe area, ends it
+    // for both (dialog.dart:270-272).
+    function test_useSafeArea_data(): list<var> {
+        return [
+            {
+                "tag": "true",
+                "safe": true,
+                // the middle of 40 to 290, of 40 to 290 and of 40 to 220
+                "still": 107,
+                "low": 107,
+                "high": 72,
+                // 24 from both ends of the room
+                "highest": [64, 202],
+                "aboveTheKeyboard": [64, 132]
+            },
+            {
+                "tag": "false",
+                "safe": false,
+                // the middle of 0 to 320, of 0 to 300 and of 0 to 220
+                "still": 102,
+                "low": 92,
+                "high": 52,
+                "highest": [24, 272],
+                "aboveTheKeyboard": [24, 172]
+            }
+        ];
+    }
+
+    function test_useSafeArea(data: var) {
+        const dialog = openScene({
+            "actions": false
+        }, Theme.MacOS, false);
+        const overlay = dialog.Overlay.overlay;
+        verify(dialog.useSafeArea, "it is on by itself");
+        dialog.useSafeArea = data.safe;
+        const at = y => tryVerify(() => Math.abs(box(dialog.background).y - y) < 0.001, 5000, "y " + y);
+        try {
+            setInsets(overlay, 0, 40, 0, 30);
+            compareExactBox(dialog.background, [40, data.still, 280, 116], "notch");
+            // lower than the inset of the home indicator, and higher
+            ViewInsets.bottom = 20;
+            wait(150);
+            at(data.low);
+            compareExactBox(dialog.background, [40, data.low, 280, 116], "low keyboard");
+            ViewInsets.bottom = 100;
+            at(data.high);
+            ViewInsets.bottom = undefined;
+            at(data.still);
+            // a notch at the side of a phone that lies on it
+            setInsets(overlay, 20, 0, 0, 0);
+            // until the keyboard's inset is all gone: above, it was still on its way under the safe area's 30
+            at(102);
+            compareExactBox(dialog.background, data.safe ? [60, 102, 260, 116] : [40, 102, 280, 116], "side");
+        } finally {
+            ViewInsets.bottom = undefined;
+            setInsets(overlay, 0, 0, 0, 0);
+        }
+    }
+
+    function test_useSafeAreaLimitsTheHeight_data(): list<var> {
+        return test_useSafeArea_data();
+    }
+
+    function test_useSafeAreaLimitsTheHeight(data: var) {
+        const dialog = openDialog(highComponent, {
+            "useSafeArea": data.safe
+        });
+        const overlay = dialog.Overlay.overlay;
+        try {
+            setInsets(overlay, 0, 40, 0, 30);
+            compare([box(dialog.background).y, dialog.height], data.highest);
+            ViewInsets.bottom = 100;
+            tryCompare(dialog, "height", data.aboveTheKeyboard[1]);
+            tryVerify(() => Math.abs(box(dialog.background).y - data.aboveTheKeyboard[0]) < 0.001, 5000, "y");
+        } finally {
+            ViewInsets.bottom = undefined;
+            setInsets(overlay, 0, 0, 0, 0);
+        }
+    }
+
     function test_colors_data(): list<var> {
         // generated/color_scheme_defaults.g.dart: surfaceContainerHigh :47 and :99,
         // onSurface :36 and :88, secondary :20 and :72

@@ -1382,7 +1382,10 @@ Column {
   modal, takes the focus and centers itself in the window, over a 32 % scrim with its own
   fade (`barrierColor` sets another). A tap beside it, when released, or Escape closes it
   unless `barrierDismissible: false`. While the on-screen keyboard is up it stands in the
-  middle of the room above it and is not higher than that room. `AlertDialog` adds `icon`,
+  middle of the room above it and is not higher than that room. It keeps out of the window's
+  safe area; with `useSafeArea: false` it has all of the window and may lie below a notch or
+  the home indicator. The keyboard counts either way: without the safe area the room goes
+  from the window's upper edge to the keyboard. `AlertDialog` adds `icon`,
   `iconColor` and `content`, a text, or `contentContent`, an item in its place (a
   `TextField`, say). Buttons are children of a `DialogButtonBox` in `footer`, or
   `standardButtons`. They keep their order on every platform, stand at the end edge 8

@@ -146,7 +146,8 @@ ApplicationWindow {
 ```
 
 `AppBar` (while `primary`), `Dialog`, `Menu` and `SnackBar` keep their content out of the
-insets themselves, `BottomSheet` with `useSafeArea` those at the top and the sides; its
+insets themselves, a `Dialog` not with `useSafeArea: false`; `BottomSheet` does with
+`useSafeArea` those at the top and the sides; its
 content minds the one at the bottom. An `AppBar` takes the window's insets wherever it is:
 a bar that is not at the window's top has `primary: false`. A `BottomAppBar` and a
 `NavigationBar` do the same at the lower edge.

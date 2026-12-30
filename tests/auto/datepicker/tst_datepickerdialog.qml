@@ -426,6 +426,65 @@ TestCase {
         compare(dialog.helpItem.font.pixelSize, 14);
     }
 
+    // A phone with a notch and a home indicator, upright and on its side (dialog.dart:1849-1850).
+    // Without useSafeArea all of the window is the room of the dialog.
+    function test_safeArea_data() {
+        return [
+            {
+                tag: "upright",
+                window: [360, 600],
+                margins: [0, 60, 0, 40],
+                safe: true,
+                // 24 from both ends of 60 to 560
+                box: [16, 84, 328, 452]
+            },
+            {
+                tag: "upright, all of the window",
+                window: [360, 600],
+                margins: [0, 60, 0, 40],
+                safe: false,
+                box: [16, 24, 328, 552]
+            },
+            {
+                tag: "on its side",
+                window: [540, 400],
+                margins: [40, 0, 0, 0],
+                safe: true,
+                // 16 from both ends of 40 to 540
+                box: [56, 27, 468, 346]
+            },
+            {
+                tag: "on its side, all of the window",
+                window: [540, 400],
+                margins: [40, 0, 0, 0],
+                safe: false,
+                box: [22, 27, 496, 346]
+            }
+        ];
+    }
+
+    function test_safeArea(data) {
+        testCase.sizeWindow(data.window[0], data.window[1]);
+        const dialog = testCase.make({
+            useSafeArea: data.safe
+        });
+        const overlay = dialog.QQC.Overlay.overlay;
+        try {
+            testCase.setMargins(overlay, data.margins);
+            testCase.show(dialog);
+            nearBox(testCase.box(dialog.background), Qt.rect(...data.box), "dialog");
+        } finally {
+            testCase.setMargins(overlay, [0, 0, 0, 0]);
+        }
+    }
+
+    function setMargins(item: Item, margins: var): void {
+        item.SafeArea.additionalMargins.left = margins[0];
+        item.SafeArea.additionalMargins.top = margins[1];
+        item.SafeArea.additionalMargins.right = margins[2];
+        item.SafeArea.additionalMargins.bottom = margins[3];
+    }
+
     // The room above a keyboard. Without the header the field has its place (date_picker.dart:825-845).
     function test_lowRoom() {
         testCase.sizeWindow(360, 640);

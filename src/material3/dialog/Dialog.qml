@@ -51,6 +51,8 @@ import Material3
 // The window is the part of it inside its safe area: showDialog() puts a SafeArea around
 // the dialog (dialog.dart:1849-1850), so the dialog is in the middle of that part and keeps
 // its distances from that part's edges. The insets are the overlay's SafeArea.margins.
+// With useSafeArea: false (showDialog's parameter) it is all of the window: the dialog is in its
+// middle, and one that is large enough lies below a notch or the home indicator with its edges.
 //
 // The keyboard. While an on-screen keyboard covers the lower part of the window, the room
 // ends at the keyboard's upper edge: the source adds the view insets to insetPadding
@@ -65,6 +67,10 @@ import Material3
 // The keyboard covers the safe area's lower inset, which counts no more then: the room ends
 // at the higher of the two, as the source's SafeArea reads MediaQuery.padding, from which
 // the engine takes the view insets.
+// With useSafeArea: false the keyboard counts all the same, since the source has its inset in
+// insetPadding and not in the SafeArea: the room goes from the window's upper edge to the
+// keyboard, with nothing for a notch, and a keyboard lower than the home indicator's inset
+// moves the dialog too.
 //
 // The parts, from top to bottom, with nothing between them (spacing is not used):
 // - header: the title, DialogHeader. Hidden without a title.
@@ -171,15 +177,19 @@ import Material3
 //   the 100 ms anew from where the dialog is (flutter 3.47.9: widgets/
 //   implicit_animations.dart:387-407). With an app that gives ViewInsets.bottom frame by
 //   frame the dialog does the same here, at most a frame apart.
-// - Not ported: useSafeArea (dialog.dart:1849, it is always on), elevation, shadowColor,
-//   surfaceTintColor, backgroundColor, shape, alignment, insetPadding, constraints,
-//   clipBehavior, the fullscreen dialog, the adaptive constructors, scrollable.
+// - Not ported: elevation, shadowColor, surfaceTintColor, backgroundColor, shape, alignment,
+//   insetPadding, constraints, clipBehavior, the fullscreen dialog, the adaptive
+//   constructors, scrollable.
 T.Dialog {
     id: control
 
     // Whether a press beside the dialog, when it is released, and Escape close it:
     // showDialog's barrierDismissible (dialog.dart:1626)
     property bool barrierDismissible: true
+
+    // Whether the dialog keeps out of the safe area's insets: showDialog's useSafeArea
+    // (dialog.dart:1629, 1849-1850). An on-screen keyboard counts either way.
+    property bool useSafeArea: true
 
     // The color of the scrim: showDialog's barrierColor, by default the color scheme's
     // scrim at 32 % (dialog.dart:1656-1662, dialog_defaults_m3.g.dart:36)
@@ -358,10 +368,12 @@ T.Dialog {
         id: room
 
         readonly property Item overlay: control.T.Overlay.overlay
-        readonly property real left: room.overlay ? room.overlay.SafeArea.margins.left : 0
-        readonly property real top: room.overlay ? room.overlay.SafeArea.margins.top : 0
-        readonly property real right: room.overlay ? room.overlay.SafeArea.margins.right : 0
-        readonly property real bottom: Math.max(room.overlay ? room.overlay.SafeArea.margins.bottom : 0, keyboard.inset)
+        // whose insets count
+        readonly property Item safe: control.useSafeArea ? room.overlay : null
+        readonly property real left: room.safe ? room.safe.SafeArea.margins.left : 0
+        readonly property real top: room.safe ? room.safe.SafeArea.margins.top : 0
+        readonly property real right: room.safe ? room.safe.SafeArea.margins.right : 0
+        readonly property real bottom: Math.max(room.safe ? room.safe.SafeArea.margins.bottom : 0, keyboard.inset)
         readonly property bool centered: control.anchors.centerIn === room.overlay
         readonly property Translate shift: Translate {
             x: room.x - picture.offset.x

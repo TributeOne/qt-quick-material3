@@ -4,20 +4,27 @@
 // the dial of its time picker (time_picker.dart, _DialHourControl, _DialMinuteControl and
 // _DialTimeSelectorControl).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
-// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
-// (BSD-3-Clause, see LICENSE).
+// THIRD_PARTY_NOTICES.md. The look of Material 3 Expressive is derived from Material's library for
+// Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3): the vibrant form of
+// its time picker (commonMain/androidx/compose/material3/TimePicker.kt). Copyright 2023 The Android
+// Open Source Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The
+// Qt integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
 
 import QtQuick
 import QtQuick.Templates as T
 import Material3
 
 // The hour or the minute of a TimePicker, a tap on which shows it on the dial. Not for apps. Short
-// references: T time_picker.dart, G generated/time_picker_defaults_m3.g.dart.
+// references: T time_picker.dart, G generated/time_picker_defaults_m3.g.dart, K TimePicker.kt.
 //
 // For assistive technology it is a spin box with a value that goes up and down, as in the source
 // (T:441-451, 550-560), and a press of it does what a tap does: the source gives a tap no name there
 // (excludeSemantics), and a screen reader's double tap is a touch in the middle. The keyboard only
 // presses it, there as here; the arrow keys do nothing (T:384-391).
+//
+// With Material 3 Expressive it has the fill of the dial, and what is selected a border and the color of
+// it (K:684-709, 3114-3121).
 T.AbstractButton {
     id: control
 
@@ -26,6 +33,7 @@ T.AbstractButton {
     required property int part
 
     readonly property bool selected: control.model.mode === control.part
+    readonly property bool expressive: control.Theme.styleVariant === Theme.Material3Expressive
     readonly property TimePickerBox box: control.background as TimePickerBox
     readonly property Label numberItem: label
     // TextScaler.noScaling (T:387-389), G:269-276
@@ -86,8 +94,11 @@ T.AbstractButton {
         control: control
         hovered: sensor.hovered
         // G:177-206
-        radius: 8
-        color: control.selected ? control.Theme.colorScheme.primaryContainer : control.Theme.colorScheme.surfaceContainerHighest
+        radius: control.expressive ? 16 : 8 // K:743
+        outlined: control.expressive && control.selected
+        outlineWidth: 2
+        outlineColor: control.Theme.colorScheme.primary
+        color: control.expressive ? control.Theme.colorScheme.surfaceContainerLowest : control.selected ? control.Theme.colorScheme.primaryContainer : control.Theme.colorScheme.surfaceContainerHighest
     }
 
     contentItem: Item {
@@ -102,7 +113,7 @@ T.AbstractButton {
             font: control.numberStyle.font
             lineHeight: control.numberStyle.pixelLineHeight
             // G:239-266
-            color: control.selected ? control.Theme.colorScheme.onPrimaryContainer : control.Theme.colorScheme.onSurface
+            color: control.selected ? (control.expressive ? control.Theme.colorScheme.primary : control.Theme.colorScheme.onPrimaryContainer) : control.Theme.colorScheme.onSurface
         }
     }
 }

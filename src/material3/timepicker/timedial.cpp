@@ -3,13 +3,19 @@
 // https://github.com/flutter/packages) and the Flutter framework 3.47.9
 // (https://github.com/flutter/flutter), see timedial.h.
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the BSD
-// 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of
-// this project (BSD-3-Clause, see LICENSE).
+// 3-Clause License, see THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive the way of its selector is derived from Material's library for Jetpack
+// Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3): its time picker
+// (commonMain/androidx/compose/material3/TimePicker.kt). Copyright 2023 The Android Open
+// Source Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md.
+// The Qt integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
 
 #include "timedial.h"
 
 #include "motion/easings.h"
 #include "motion/itemseen.h"
+#include "spring/springs.h"
 #include "textfield/composedtext.h"
 
 #include <QtGui/QGuiApplication>
@@ -41,10 +47,17 @@ static double modulo(double a, double b)
     return rest < 0.0 ? rest + std::abs(b) : rest;
 }
 
+// None with Material 3
+static std::optional<SpringDescription> selectorSpring(const QQuickItem *dial)
+{
+    return Springs::expressiveSpring(dial, Springs::DefaultSpatial);
+}
+
 TimeDial::TimeDial(QQuickItem *parent) : QQuickItem(parent)
 {
     setAcceptedMouseButtons(Qt::LeftButton);
     setAcceptTouchEvents(true);
+    m_spring.snapToEnd = true;
 }
 
 void TimeDial::setModel(TimePickerModel *model)
@@ -114,11 +127,12 @@ double TimeDial::handAngle() const
     return -m_theta * 180.0 / pi;
 }
 
-QPointF TimeDial::numberPlace(int index) const
+QPointF TimeDial::numberPlace(int index, int count) const
 {
-    const qsizetype count = m_model ? m_model->numbers().size() : 0;
+    if (count < 1)
+        count = m_model ? int(m_model->numbers().size()) : 0;
     const bool two = count == TimeOfDay::hoursPerDay;
-    const int around = two ? TimeOfDay::hoursPerPeriod : int(count);
+    const int around = two ? TimeOfDay::hoursPerPeriod : count;
     if (index < 0 || index >= count)
         return middle();
     const double angle = pi / 2 - (index % around) * twoPi / around;
@@ -139,12 +153,12 @@ bool TimeDial::isBetweenNumbers() const
 
 int TimeDial::coveredNumber() const
 {
-    const qsizetype count = m_model ? m_model->numbers().size() : 0;
+    const int count = m_model ? int(m_model->numbers().size()) : 0;
     const QPointF selector = this->selector();
     int nearest = -1;
     double least = selectorRadius;
     for (int i = 0; i < count; ++i) {
-        const QPointF way = numberPlace(i) - selector;
+        const QPointF way = numberPlace(i, count) - selector;
         const double distance = std::hypot(way.x(), way.y());
         if (distance < least) {
             nearest = i;
@@ -200,6 +214,7 @@ TimeOfDay TimeDial::timeAt(double theta, double ring, bool roundMinutes) const
 void TimeDial::place(double theta, double ring)
 {
     m_animation.setValue(1.0);
+    m_spring.setValue(theta);
     m_theta = theta;
     m_ring = ring;
     emit selectorChanged();
@@ -249,6 +264,11 @@ void TimeDial::goToTime()
         place(theta, ring);
         return;
     }
+    const std::optional<SpringDescription> spring = selectorSpring(this);
+    if (spring || m_spring.isRunning()) {
+        springTo(theta, ring, spring);
+        return;
+    }
     const auto nearest = [theta](double a, double b) {
         return std::abs(theta - a) < std::abs(theta - b) ? a : b;
     };
@@ -262,8 +282,40 @@ void TimeDial::goToTime()
     emit selectorChanged();
 }
 
+// animateToCurrent(), isUpdated() and endValueForAnimation() of compose material3:
+// TimePicker.kt:1741-1788. The way that is left goes from -pi, which counts, to pi, which does not: the
+// angles there run with the clock. The way before is cancelled first, which leaves no velocity
+// (buttons/cornershapemotion.h says why).
+void TimeDial::springTo(double theta, double ring, const std::optional<SpringDescription> &spring)
+{
+    m_ring = ring;
+    const double way = modulo(theta - m_theta + pi, twoPi) - pi;
+    const double left = modulo(theta - m_spring.target() + pi, twoPi) - pi;
+    const bool thither = m_spring.isRunning() && std::abs(left) < 1e-9;
+    if (!thither && std::abs(way) < 1e-9) {
+        place(theta, ring);
+        return;
+    }
+    if (!thither) {
+        m_animation.setValue(1.0);
+        if (spring)
+            m_spring.spring = *spring;
+        m_spring.setValue(m_theta);
+        // half a turn is -pi or pi here, by the rounding of the angles
+        m_spring.animateTo(m_theta + (std::abs(way) > pi - 1e-9 ? pi : way), 0.0);
+        MotionClock::run(this);
+    }
+    emit selectorChanged();
+}
+
 void TimeDial::advance(double milliseconds)
 {
+    if (m_spring.isRunning()) {
+        m_spring.advance(milliseconds);
+        m_theta = m_spring.isRunning() ? m_spring.value() : modulo(m_spring.target(), twoPi);
+        emit selectorChanged();
+        return;
+    }
     if (!m_animation.running)
         return;
     m_animation.advance(milliseconds);
@@ -431,8 +483,15 @@ void TimeDial::tap(const QPointF &place)
                                    1.0);
     const TimeOfDay time = timeAt(finger, ring, true);
     const int mode = m_model->mode();
-    // The selector is on the number at once, and goes to the minutes from there (T:1327-1335)
-    this->place(thetaOf(time), ring);
+    // The selector is on the number at once, and goes to the minutes from there (T:1327-1335). With
+    // Material 3 Expressive a spring takes it to a minute (K:1912-1927). To an hour one does there
+    // too, and the minutes wait for it; here they come at once, so that way begins at the hour.
+    const std::optional<SpringDescription> spring =
+            mode == TimePickerModel::Minute && isSeen(this) ? selectorSpring(this) : std::nullopt;
+    if (spring)
+        springTo(thetaOf(time), ring, *spring);
+    else
+        this->place(thetaOf(time), ring);
     if (alive && m_model)
         m_model->choose(time);
     // Not where the app has begun again or gone to the other one when it was told

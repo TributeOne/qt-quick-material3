@@ -28,4 +28,5 @@ val scenes: List<Scene> =
         topAppBarScenes +
         linearWavyScenes +
         circularWavyScenes +
-        reorderableListViewScenes
+        reorderableListViewScenes +
+        timePickerScenes

@@ -25,6 +25,8 @@ Rectangle {
     property bool hovered: false
     // The border, none by default
     property bool outlined: false
+    property real outlineWidth: 1 // generated/time_picker_defaults_m3.g.dart:35-37
+    property color outlineColor: root.Theme.colorScheme.outline
 
     // The control gives it its Keys.onPressed (ink/TapDown.qml)
     readonly property alias tapDown: tapDown
@@ -84,10 +86,11 @@ Rectangle {
         pressY: root.control.pressY - root.y
     }
 
-    // generated/time_picker_defaults_m3.g.dart:35-37
     Outline {
         anchors.fill: parent
         visible: root.outlined
+        color: root.outlineColor
+        strokeWidth: root.outlineWidth
         topLeftRadius: root.topLeftRadius
         topRightRadius: root.topRightRadius
         bottomLeftRadius: root.bottomLeftRadius

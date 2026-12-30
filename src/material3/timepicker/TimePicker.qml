@@ -3,8 +3,12 @@
 // https://github.com/flutter/packages): the picker in its TimePickerDialog (time_picker.dart,
 // _TimePicker).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
-// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
-// (BSD-3-Clause, see LICENSE).
+// THIRD_PARTY_NOTICES.md. The look of Material 3 Expressive is derived from Material's library for
+// Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3): the vibrant form of
+// its time picker (commonMain/androidx/compose/material3/TimePicker.kt). Copyright 2023 The Android
+// Open Source Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The
+// Qt integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
 
 import QtQuick
 import QtQuick.Templates as T
@@ -86,7 +90,27 @@ import Material3
 // (T:414-451, 541-560), or is set, as Qt gives it to assistive technology; AM and PM are
 // buttons, one of which is selected; the group of all has the time as its name (T:334-341). The dial is nothing that is told (T:3077).
 //
-// Material 3 Expressive: material_ui has nothing for it, and the picker looks as before.
+// Material 3 Expressive. material_ui has nothing for it; with Theme.styleVariant
+// Theme.Material3Expressive the picker has the vibrant form of Compose Material 3, the TimePicker with
+// shapes (K:264-298):
+// - The hour and the minute are 100 x 120, 132 wide in portrait with 24 hours, with corners of 16 and
+//   16 between them, on surfaceContainerLowest; the one being chosen has a border of 2 and its number in
+//   primary (K:684-709, 743, 1454-1460, 2459-2514, 3114-3121). They keep this width in the middle of a
+//   wider picker and get narrower in a narrower one.
+// - AM and PM are two buttons, 56 x 56 with 8 between them, 16 from the numbers, or in landscape 100 x
+//   40 with 16 between them, 16 below the numbers; the selected one is primaryContainer with a bold
+//   label, the other surfaceContainerLowest. A button is round by its corners, and pressed or selected
+//   has a radius of 12, to which a spring takes it (K:1462-1472, 2400-2454, 2560-2654, 2995-3022).
+// - The dial is surfaceContainerLowest, up to 256 wide in landscape too, 12 below the numbers or 52
+//   beside them (K:688, 1478-1481, 1974-2005). The selector and the numbers go by springs (timedial.h,
+//   TimePickerDial.qml).
+// - By itself it is 288 wide and 256 high below the numbers, or 524 x 256. A helpText that is empty takes no
+//   room, since the original has no such line in its picker.
+// Everything else is as with Material 3: what a tap and a drag do (after a tap on an hour Compose waits
+// for the selector and 100 ms more before it shows the minutes, in its plain form too, K:1912-1937, so
+// that is nothing of Expressive), how the locale writes a time, where Compose always has two digits and
+// ":" (K:3057-3063, 3132), the radii of the numbers' rings, which Compose has at 101 and 69 of 256 in
+// both forms (K:1939-1957, 4047-4050), the dot between two numbers, the ripple, and what is told.
 //
 // Parts, for measuring and tests: hourItem and minuteItem, with their box and numberItem; amItem and
 // pmItem, with their box and labelItem, that are not visible with 24 hours; helpItem; separatorItem;
@@ -120,19 +144,35 @@ T.Control {
     readonly property Label separatorItem: separator
     readonly property TimePickerDial dialItem: dial
 
+    readonly property bool expressive: root.Theme.styleVariant === Theme.Material3Expressive
+    readonly property real numberHeight: root.expressive ? 120 : 80
+    readonly property real periodWidth: root.expressive ? 56 : 52
+    // Beside the numbers, and from them to what a finger needs of AM and PM below them, 4 or 5 more to the box
+    readonly property real periodGap: root.expressive ? 16 : 12
+    readonly property real periodRowGap: root.expressive ? 12 : 11
+    readonly property real dialGap: root.landscape ? (root.expressive ? 52 : 64) : root.expressive ? 12 : 28
+    readonly property real helpSpace: root.expressive ? (root.helpText === "" ? 0 : help.height + 20) : help.height + 12
+
     // The distances: the 16 that a finger needs above and below AM and PM are taken from the 20
     // below the help line, the 36 above the dial and the 16 between the rows, also where there is no
     // AM and PM (T:257-275, 316, 3059-3073)
-    readonly property real rowsTop: root.landscape ? (root.availableHeight - root.rowsHeight) / 2 : help.height + 12
-    readonly property real rowsHeight: root.landscape ? 80 + (timeModel.twelveHour ? 11 + 48 : 0) : timeModel.twelveHour ? 96 : 80
-    readonly property real numbersTop: root.landscape ? root.rowsTop + (timeModel.periodFirst ? 48 + 11 : 0) : root.rowsTop + (root.rowsHeight - 80) / 2
-    readonly property real numbersLeft: !root.landscape && timeModel.periodFirst ? 52 + 12 : 0
-    readonly property real numbersWidth: header.width - (!root.landscape && timeModel.twelveHour ? 52 + 12 : 0)
+    readonly property real rowsTop: root.landscape ? (root.availableHeight - root.rowsHeight + (timeModel.periodFirst ? -1 : 1) * root.rowsInset) / 2 : root.helpSpace
+    // The room for a finger at the outer side of AM and PM, which Compose does not count
+    readonly property real rowsInset: root.expressive && timeModel.twelveHour ? 4 : 0
+    readonly property real rowsHeight: root.landscape ? root.numberHeight + (timeModel.twelveHour ? root.periodRowGap + 48 : 0) : timeModel.twelveHour && !root.expressive ? 96 : root.numberHeight
+    readonly property real numbersTop: root.landscape ? root.rowsTop + (timeModel.periodFirst ? 48 + root.periodRowGap : 0) : root.rowsTop + (root.rowsHeight - root.numberHeight) / 2
+    readonly property real periodSpace: !root.landscape && timeModel.twelveHour ? root.periodWidth + root.periodGap : 0
+    readonly property real numbersLeft: root.rowLeft + (timeModel.periodFirst ? root.periodSpace : 0)
+    readonly property real numbersWidth: header.width - root.periodSpace
+    // The numbers with AM and PM beside them: all of the width, or in its middle
+    readonly property real rowWidth: 2 * root.numberWidth + root.separatorWidth + root.periodSpace
+    readonly property real rowLeft: root.expressive ? Math.max(0, (header.width - root.rowWidth) / 2) : 0
     // T:515: 36 for the h of French Canadian, 24 for the source's other ones
-    readonly property real separatorWidth: Math.max(timeModel.separator === "h" ? 36 : 24, Math.ceil(separator.implicitWidth))
+    readonly property real separatorWidth: root.expressive ? (timeModel.separator === ":" ? 16 : Math.max(16, Math.ceil(separator.implicitWidth))) : Math.max(timeModel.separator === "h" ? 36 : 24, Math.ceil(separator.implicitWidth))
     readonly property textStyle separatorStyle: root.Theme.textTheme.displayLarge.clampTextScale(1, 1)
-    readonly property real numberWidth: Math.max(0, (root.numbersWidth - root.separatorWidth) / 2)
-    readonly property real dialTop: root.rowsTop + root.rowsHeight + 28
+    readonly property real numberWidth: Math.max(0, Math.min(root.numberWidthAtMost, (root.numbersWidth - root.separatorWidth) / 2))
+    readonly property real numberWidthAtMost: !root.expressive ? Number.POSITIVE_INFINITY : root.landscape || timeModel.twelveHour ? 100 : 132
+    readonly property real dialTop: root.rowsTop + root.rowsHeight + root.dialGap
 
     // The order for the Tab key is that of reading: in portrait from right to left the right one of
     // AM and PM and the numbers comes first, and the minute before the hour
@@ -161,8 +201,8 @@ T.Control {
     readonly property real sizeScale: Math.min(1.1, root.Theme.textScale)
 
     // Not by dialTop, which follows the height in landscape: a loop while the picker turns
-    implicitWidth: root.leftPadding + root.rightPadding + (root.landscape ? Math.max(416, 524 * root.sizeScale) : 310)
-    implicitHeight: root.topPadding + root.bottomPadding + Math.max(root.landscape ? 248 : 326, (root.landscape ? 342 : 468) * root.sizeScale) - 48
+    implicitWidth: root.leftPadding + root.rightPadding + (root.landscape ? (root.expressive ? 524 : Math.max(416, 524 * root.sizeScale)) : root.expressive ? 288 : 310)
+    implicitHeight: root.topPadding + root.bottomPadding + (!root.expressive ? Math.max(root.landscape ? 248 : 326, (root.landscape ? 342 : 468) * root.sizeScale) - 48 : root.landscape ? 256 : root.helpSpace + root.rowsHeight + root.dialGap + 256)
 
     // What is in it is told, not itself
     Accessible.ignored: true
@@ -214,7 +254,7 @@ T.Control {
                 x: root.numbersLeft
                 y: root.numbersTop
                 width: root.numberWidth
-                height: 80
+                height: root.numberHeight
             }
 
             // T:468-527
@@ -223,7 +263,8 @@ T.Control {
 
                 Accessible.ignored: true
                 x: root.numbersLeft + root.numberWidth + (root.separatorWidth - separator.width) / 2
-                y: root.numbersTop + (80 - separator.height) / 2
+                // K:3057-3063
+                y: root.numbersTop + (root.numberHeight - separator.height) / 2 - (root.expressive ? 4 : 0)
                 text: timeModel.separator
                 textFormat: Text.PlainText
                 font: root.separatorStyle.font
@@ -238,7 +279,7 @@ T.Control {
                 x: root.numbersLeft + root.numberWidth + root.separatorWidth
                 y: root.numbersTop
                 width: root.numberWidth
-                height: 80
+                height: root.numberHeight
             }
 
             TimePickerPeriod {
@@ -248,9 +289,9 @@ T.Control {
                 landscape: root.landscape
                 mirrored: root.mirrored
                 visible: timeModel.twelveHour
-                x: root.landscape || timeModel.periodFirst ? 0 : header.width - 52
-                y: root.landscape && !timeModel.periodFirst ? root.rowsTop + 80 + 11 : root.rowsTop
-                width: root.landscape ? header.width : 52
+                x: root.landscape ? 0 : timeModel.periodFirst ? root.rowLeft : root.rowLeft + (root.expressive ? root.rowWidth : header.width) - root.periodWidth
+                y: root.landscape && !timeModel.periodFirst ? root.rowsTop + root.numberHeight + root.periodRowGap : root.rowsTop
+                width: root.landscape ? header.width : root.periodWidth
             }
         }
 
@@ -259,9 +300,9 @@ T.Control {
             id: dial
 
             model: timeModel
-            x: root.landscape ? (root.mirrored ? 0 : 216 + 64) : (parent.width - dial.width) / 2
+            x: root.landscape ? (root.mirrored ? parent.width - 216 - root.dialGap - dial.width : 216 + root.dialGap) : (parent.width - dial.width) / 2
             y: root.landscape ? 0 : root.dialTop
-            width: Math.max(0, root.landscape ? parent.width - 216 - 64 : Math.min(256, parent.width - 24))
+            width: Math.max(0, root.landscape ? Math.min(root.expressive ? 256 : Number.POSITIVE_INFINITY, parent.width - 216 - root.dialGap) : Math.min(256, parent.width - 24))
             height: Math.max(0, parent.height - dial.y)
         }
     }

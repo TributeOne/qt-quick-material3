@@ -7,6 +7,8 @@
 
 #include "timepickermodel.h"
 
+#include "motion/itemseen.h"
+
 #include <QtGui/QAccessible>
 #include <QtQml/QQmlInfo>
 #include <QtCore/QPointer>
@@ -146,19 +148,25 @@ void TimePickerModel::readFormat()
 
 // _build24HourRing, _build12HourRing and _buildMinutes (T:1516-1604). Midnight is written as the
 // language writes an hour, the other hours without a leading 0 (T:1528-1533).
-void TimePickerModel::setNumbers()
+QStringList TimePickerModel::numbersOf(int mode) const
 {
     QStringList numbers;
-    if (m_mode == Minute) {
+    if (mode == Minute) {
         for (int minute = 0; minute < TimeOfDay::minutesPerHour; minute += 5)
             numbers.append(TimeFormat::minuteText(minute, m_locale));
-    } else {
-        const int all = isTwelveHour() ? TimeOfDay::hoursPerPeriod : TimeOfDay::hoursPerDay;
-        numbers.append(isTwelveHour() ? TimeFormat::numberText(all, m_locale)
-                                      : m_format.hourText(0, m_locale));
-        for (int hour = 1; hour < all; ++hour)
-            numbers.append(TimeFormat::numberText(hour, m_locale));
+        return numbers;
     }
+    const int all = isTwelveHour() ? TimeOfDay::hoursPerPeriod : TimeOfDay::hoursPerDay;
+    numbers.append(isTwelveHour() ? TimeFormat::numberText(all, m_locale)
+                                  : m_format.hourText(0, m_locale));
+    for (int hour = 1; hour < all; ++hour)
+        numbers.append(TimeFormat::numberText(hour, m_locale));
+    return numbers;
+}
+
+void TimePickerModel::setNumbers()
+{
+    const QStringList numbers = numbersOf(m_mode);
     if (m_numbers == numbers)
         return;
     m_numbers = numbers;
@@ -178,6 +186,11 @@ void TimePickerModel::putAfter(QQuickItem *item, QQuickItem *other)
 {
     if (item && other)
         item->stackAfter(other);
+}
+
+bool TimePickerModel::seen(QQuickItem *item)
+{
+    return isSeen(item);
 }
 
 void TimePickerModel::tellValue(QQuickItem *control, int value)

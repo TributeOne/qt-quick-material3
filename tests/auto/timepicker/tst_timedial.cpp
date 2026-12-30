@@ -2,6 +2,8 @@
 #include "../ink/steppedscene.h"
 
 #include "motion/easings.h"
+#include "spring/springs.h"
+#include "spring/springsimulation.h"
 #include "textfield/composedtext.h"
 #include "timepicker/timedial.h"
 #include "timepicker/timepickermodel.h"
@@ -13,11 +15,15 @@
 #include <QtCore/QPointer>
 #include <QtCore/QRegularExpression>
 
+#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <optional>
 
 using Material3::ComposedText;
+using Material3::SpringDescription;
+using Material3::Springs;
+using Material3::SpringSimulation;
 using Material3::TimeDial;
 using Material3::TimeOfDay;
 using Material3::TimePickerModel;
@@ -46,6 +52,27 @@ private slots:
     void ringAtOnce();
     void hidden();
     void selectorAtRest();
+
+    void springTurning_data();
+    void springTurning();
+    void springTheShorterWay_data();
+    void springTheShorterWay();
+    void springTurnsRoundFromRest();
+    void springToTheSamePlaceGoesOn();
+    void springEndsAfterMaterial3();
+    void springHidden();
+    void springUnderAFinger();
+    void springOfATap();
+    void numbersFade_data();
+    void numbersFade();
+    void numbersFadeBack();
+    void numbersAtOnce();
+    void leavingNumbersOfAnotherLanguage();
+    void corners_data();
+    void corners();
+    void cornersOfAPressThatSelects();
+    void cornersTurnRoundFromRest();
+    void noSpringOfMaterial3();
 
     void dragOverTheHours();
     void dragOverTheMinutes();
@@ -103,6 +130,9 @@ static QByteArray pickerQml(const QByteArray &time, const QByteArray &more = {})
            "property string told: \"\"\n"
            "onTimeChanged: time => told += time.hour + \":\" + time.minute + \" \"\n"
            "function platformOf(name) { Theme.platform = name }\n"
+           "function opacityOf(leaving, index) {\n"
+           "const label = leaving ? dialItem.leavingNumberItem(index) : dialItem.numberItem(index)\n"
+           "return label ? label.opacity : -1 }\n"
            + more + " }";
 }
 
@@ -422,6 +452,418 @@ void tst_TimeDial::selectorAtRest()
     QVERIFY(picker.dial->isBetweenNumbers());
     QCOMPARE(picker.dial->coveredNumber(), 5);
     QVERIFY(std::abs(std::remainder(picker.dial->handAngle() - (138 - 90), 360)) < 0.01);
+}
+
+// ------------------------------------------------------------------- Material 3 Expressive
+
+static const QByteArray expressive = "Theme.styleVariant: Theme.Material3Expressive\n"
+                                     "function plain() { Theme.styleVariant = Theme.Material3 }";
+static const QByteArray standardMotion = expressive + "\nTheme.motionScheme: Theme.StandardMotion";
+
+// How much of a way a spring has gone after a time from rest
+static double gone(const SpringDescription &spring, int milliseconds)
+{
+    return SpringSimulation(spring, 0.0, 1.0, 0.0).x(milliseconds / 1000.0);
+}
+
+static bool isAngle(const Picker &picker, double angle)
+{
+    // the spring rests 0.001 radians before its end
+    if (std::abs(std::remainder(picker.angle() - angle, 360)) < 0.08)
+        return true;
+    qWarning("the selector is at %f, not at %f", picker.angle(), angle);
+    return false;
+}
+
+static void addSchemes()
+{
+    QTest::addColumn<bool>("standard");
+    QTest::newRow("expressive") << false;
+    QTest::newRow("standard") << true;
+}
+
+void tst_TimeDial::springTurning_data()
+{
+    addSchemes();
+}
+
+// The scene hour_to_minute of tools/compose_reference
+void tst_TimeDial::springTurning()
+{
+    QFETCH(bool, standard);
+    SteppedScene scene(pickerQml("hour: 1, minute: 25", standard ? standardMotion : expressive));
+    QVERIFY(scene.isValid());
+    const Picker picker(scene);
+    const SpringDescription spring =
+            standard ? Springs::standardDefaultSpatial : Springs::expressiveDefaultSpatial;
+    picker.model->setMode(TimePickerModel::Minute);
+    scene.step(0);
+    QVERIFY(isAngle(picker, 30));
+    for (int time = 40; time <= 400; time += 40) {
+        scene.step(40);
+        QVERIFY(isAngle(picker, 30 + 120 * gone(spring, time)));
+    }
+    scene.step(2000);
+    QVERIFY(std::abs(picker.angle() - 150) < 0.001);
+}
+
+void tst_TimeDial::springTheShorterWay_data()
+{
+    QTest::addColumn<QByteArray>("time");
+    QTest::addColumn<double>("from");
+    QTest::addColumn<double>("way");
+    QTest::newRow("over 12") << QByteArray("hour: 11, minute: 10") << 330.0 << 90.0;
+    QTest::newRow("back over 12") << QByteArray("hour: 1, minute: 50") << 30.0 << -90.0;
+    QTest::newRow("over 3") << QByteArray("hour: 2, minute: 20") << 60.0 << 60.0;
+    // half a turn goes against the clock (compose material3: TimePicker.kt:1773-1788)
+    QTest::newRow("half a turn") << QByteArray("hour: 12, minute: 30") << 0.0 << -180.0;
+    QTest::newRow("half a turn from 4") << QByteArray("hour: 4, minute: 50") << 120.0 << -180.0;
+}
+
+void tst_TimeDial::springTheShorterWay()
+{
+    QFETCH(QByteArray, time);
+    QFETCH(double, from);
+    QFETCH(double, way);
+    SteppedScene scene(pickerQml(time, expressive));
+    QVERIFY(scene.isValid());
+    const Picker picker(scene);
+    picker.model->setMode(TimePickerModel::Minute);
+    scene.step(0);
+    scene.step(60);
+    QVERIFY(isAngle(picker, from + way * gone(Springs::expressiveDefaultSpatial, 60)));
+    scene.step(2000);
+    QVERIFY(isAngle(picker, from + way));
+}
+
+// compose material3: TimePicker.kt:1741-1753; what is cancelled leaves no velocity
+void tst_TimeDial::springTurnsRoundFromRest()
+{
+    SteppedScene scene(pickerQml("hour: 1, minute: 25", expressive));
+    QVERIFY(scene.isValid());
+    const Picker picker(scene);
+    const SpringDescription spring = Springs::expressiveDefaultSpatial;
+    picker.model->setMode(TimePickerModel::Minute);
+    scene.step(0);
+    scene.step(60);
+    const double turned = 30 + 120 * gone(spring, 60);
+    picker.model->setMode(TimePickerModel::Hour);
+    scene.step(0);
+    QVERIFY(isAngle(picker, turned));
+    for (int time = 20; time <= 100; time += 20) {
+        scene.step(20);
+        QVERIFY(isAngle(picker, turned + (30 - turned) * gone(spring, time)));
+    }
+}
+
+// compose material3: TimePicker.kt:1755-1771
+void tst_TimeDial::springToTheSamePlaceGoesOn()
+{
+    SteppedScene scene(pickerQml("hour: 1, minute: 25", expressive));
+    QVERIFY(scene.isValid());
+    const Picker picker(scene);
+    picker.model->setMode(TimePickerModel::Minute);
+    scene.step(0);
+    scene.step(60);
+    // the numbers may be others, the place of the 25 is not
+    picker.model->setAlwaysUse24HourFormat(true);
+    scene.step(0);
+    scene.step(60);
+    QVERIFY(isAngle(picker, 30 + 120 * gone(Springs::expressiveDefaultSpatial, 120)));
+}
+
+void tst_TimeDial::springEndsAfterMaterial3()
+{
+    SteppedScene scene(pickerQml("hour: 1, minute: 25", expressive));
+    QVERIFY(scene.isValid());
+    const Picker picker(scene);
+    const SpringDescription spring = Springs::expressiveDefaultSpatial;
+    picker.model->setMode(TimePickerModel::Minute);
+    scene.step(0);
+    scene.step(40);
+    QMetaObject::invokeMethod(picker.item, "plain");
+    scene.step(40);
+    const double turned = 30 + 120 * gone(spring, 80);
+    QVERIFY(isAngle(picker, turned));
+    // a change on the way bends it by the same spring
+    picker.model->setMode(TimePickerModel::Hour);
+    scene.step(0);
+    scene.step(40);
+    QVERIFY(isAngle(picker, turned + (30 - turned) * gone(spring, 40)));
+    scene.step(2000);
+    // and the next way is that of Material 3
+    picker.model->setMode(TimePickerModel::Minute);
+    scene.step(0);
+    scene.step(50);
+    QVERIFY(isAngle(picker, 30 + 120 * eased(0.25)));
+    scene.step(150);
+    QVERIFY(std::abs(picker.angle() - 150) < 0.01);
+}
+
+void tst_TimeDial::springHidden()
+{
+    SteppedScene scene(pickerQml("hour: 1, minute: 25", expressive));
+    QVERIFY(scene.isValid());
+    const Picker picker(scene);
+    picker.item->setVisible(false);
+    picker.model->setMode(TimePickerModel::Minute);
+    QVERIFY(std::abs(picker.angle() - 150) < 0.01);
+    QCOMPARE(picker.dial->property("fading").toBool(), false);
+}
+
+// A finger takes the selector from the spring
+void tst_TimeDial::springUnderAFinger()
+{
+    SteppedScene scene(pickerQml("hour: 1, minute: 25", expressive));
+    QVERIFY(scene.isValid());
+    const Picker picker(scene);
+    picker.model->setMode(TimePickerModel::Minute);
+    scene.step(0);
+    scene.step(40);
+    picker.dial->dragTo(QPointF(picker.dial->middle() + QPointF(-100, 0)));
+    QVERIFY(isAngle(picker, 270));
+    scene.step(40);
+    QVERIFY(isAngle(picker, 270));
+}
+
+// To a minute by the spring; an hour is there at once, and the way to the minutes begins there
+// (compose material3: TimePicker.kt:1912-1937)
+void tst_TimeDial::springOfATap()
+{
+    SteppedScene scene(pickerQml("hour: 1, minute: 5", expressive));
+    QVERIFY(scene.isValid());
+    const Picker picker(scene);
+    const SpringDescription spring = Springs::expressiveDefaultSpatial;
+    picker.tap(picker.at(90, 100));
+    QCOMPARE(picker.time(), TimeOfDay(3, 5));
+    QCOMPARE(picker.model->mode(), int(TimePickerModel::Minute));
+    scene.step(0);
+    QVERIFY(isAngle(picker, 90));
+    scene.step(40);
+    QVERIFY(isAngle(picker, 90 - 60 * gone(spring, 40)));
+    scene.step(2000);
+    QVERIFY(isAngle(picker, 30));
+    picker.tap(picker.at(120, 100));
+    QCOMPARE(picker.time(), TimeOfDay(3, 20));
+    scene.step(0);
+    QVERIFY(isAngle(picker, 30));
+    for (int time = 40; time <= 200; time += 40) {
+        scene.step(40);
+        QVERIFY(isAngle(picker, 30 + 90 * gone(spring, time)));
+    }
+    scene.step(2000);
+    QVERIFY(std::abs(picker.angle() - 120) < 0.001);
+}
+
+// Of a number that is chosen from, or of one that goes; -1 for none
+enum Which { Number, Leaving };
+static double opacityOf(const Picker &picker, Which which, int index)
+{
+    QVariant opacity;
+    if (!QMetaObject::invokeMethod(picker.item, "opacityOf", Q_RETURN_ARG(QVariant, opacity),
+                                   Q_ARG(QVariant, which == Leaving), Q_ARG(QVariant, index)))
+        return -2;
+    return opacity.toDouble();
+}
+
+void tst_TimeDial::numbersFade_data()
+{
+    addSchemes();
+}
+
+// compose material3: TimePicker.kt:3293-3308
+void tst_TimeDial::numbersFade()
+{
+    QFETCH(bool, standard);
+    SteppedScene scene(pickerQml("hour: 1, minute: 25", (standard ? standardMotion : expressive)
+                                                                + "\nalwaysUse24HourFormat: true"));
+    QVERIFY(scene.isValid());
+    const Picker picker(scene);
+    const SpringDescription spring =
+            standard ? Springs::standardDefaultEffects : Springs::expressiveDefaultEffects;
+    QCOMPARE(opacityOf(picker, Leaving, 0), -1.0);
+    picker.model->setMode(TimePickerModel::Minute);
+    scene.step(0);
+    // the 24 hours in their two rings, while the twelve minutes come
+    QCOMPARE(opacityOf(picker, Number, 11), 0.0);
+    QCOMPARE(opacityOf(picker, Number, 12), -1.0);
+    QCOMPARE(opacityOf(picker, Leaving, 23), 1.0);
+    // the padding of the outer ring and the way to the inner one (time_picker.dart:51-53, 1045-1054)
+    const double inner = std::min(picker.dial->width(), picker.dial->height()) / 2 - 28 - 28;
+    QCOMPARE(picker.dial->numberPlace(15, 24), picker.dial->middle() + QPointF(inner, 0));
+    for (int time = 20; time <= 80; time += 20) {
+        scene.step(20);
+        QVERIFY(std::abs(opacityOf(picker, Number, 3) - gone(spring, time)) < 0.002);
+        QVERIFY(std::abs(opacityOf(picker, Leaving, 3) - 1 + gone(spring, time))
+                < 0.002);
+    }
+    scene.step(1000);
+    QCOMPARE(opacityOf(picker, Number, 3), 1.0);
+    QCOMPARE(opacityOf(picker, Leaving, 3), -1.0);
+}
+
+// What turns round keeps its velocity, as a running transition of Compose does with a spring
+void tst_TimeDial::numbersFadeBack()
+{
+    SteppedScene scene(pickerQml("hour: 1, minute: 25", expressive));
+    QVERIFY(scene.isValid());
+    const Picker picker(scene);
+    const SpringDescription spring = Springs::expressiveDefaultEffects;
+    picker.model->setMode(TimePickerModel::Minute);
+    scene.step(0);
+    scene.step(24);
+    const SpringSimulation there(spring, 0.0, 1.0, 0.0);
+    picker.model->setMode(TimePickerModel::Hour);
+    scene.step(0);
+    QVERIFY(std::abs(opacityOf(picker, Number, 3) - 1 + there.x(0.024)) < 0.002);
+    const SpringSimulation back(spring, there.x(0.024), 0.0, there.dx(0.024));
+    scene.step(16);
+    QVERIFY(std::abs(opacityOf(picker, Leaving, 3) - back.x(0.016)) < 0.002);
+    QVERIFY(std::abs(opacityOf(picker, Number, 3) - 1 + back.x(0.016)) < 0.002);
+}
+
+void tst_TimeDial::leavingNumbersOfAnotherLanguage()
+{
+    SteppedScene scene(pickerQml("hour: 1, minute: 25",
+                                 expressive
+                                         + "\nfunction textOf(index) { return "
+                                           "dialItem.leavingNumberItem(index)?.text ?? \"\" }"));
+    QVERIFY(scene.isValid());
+    const Picker picker(scene);
+    const auto text = [&picker](int index) {
+        QVariant said;
+        QMetaObject::invokeMethod(picker.item, "textOf", Q_RETURN_ARG(QVariant, said),
+                                  Q_ARG(QVariant, index));
+        return said.toString();
+    };
+    picker.model->setMode(TimePickerModel::Minute);
+    scene.step(0);
+    scene.step(24);
+    QCOMPARE(text(3), QStringLiteral("3"));
+    picker.model->setLocale(QLocale(QLocale::Arabic, QLocale::Egypt));
+    QCOMPARE(text(3), QStringLiteral("\u0663"));
+}
+
+// reset() shows the hours without a way
+void tst_TimeDial::numbersAtOnce()
+{
+    SteppedScene scene(pickerQml("hour: 1, minute: 25", expressive));
+    QVERIFY(scene.isValid());
+    const Picker picker(scene);
+    picker.model->setMode(TimePickerModel::Minute);
+    scene.step(0);
+    scene.step(1000);
+    QMetaObject::invokeMethod(picker.item, "reset");
+    QCOMPARE(picker.dial->property("fading").toBool(), false);
+    QCOMPARE(opacityOf(picker, Number, 3), 1.0);
+    QVERIFY(std::abs(picker.angle() - 30) < 0.01);
+}
+
+static QQuickItem *button(const Picker &picker, const char *name)
+{
+    return picker.item->property(name).value<QQuickItem *>();
+}
+
+static bool isCorner(const QQuickItem *button, double radius)
+{
+    const auto *box = button->property("box").value<QObject *>();
+    for (const char *name : { "topLeftRadius", "topRightRadius", "bottomLeftRadius",
+                              "bottomRightRadius" }) {
+        if (std::abs(box->property(name).toDouble() - radius) > 0.03) {
+            qWarning("%s is %f, not %f", name, box->property(name).toDouble(), radius);
+            return false;
+        }
+    }
+    return true;
+}
+
+void tst_TimeDial::corners_data()
+{
+    addSchemes();
+}
+
+// The scenes period_select and period_deselect of tools/compose_reference: from a circle of 56 to
+// a radius of 12 and back (compose material3: TimePicker.kt:3005-3010, ToggleButton.kt:176-181)
+void tst_TimeDial::corners()
+{
+    QFETCH(bool, standard);
+    SteppedScene scene(pickerQml("hour: 7, minute: 15", standard ? standardMotion : expressive));
+    QVERIFY(scene.isValid());
+    const Picker picker(scene);
+    const SpringDescription spring =
+            standard ? Springs::standardFastSpatial : Springs::expressiveFastSpatial;
+    const QQuickItem *am = button(picker, "amItem");
+    const QQuickItem *pm = button(picker, "pmItem");
+    QVERIFY(isCorner(am, 12));
+    QVERIFY(isCorner(pm, 28));
+    picker.model->choosePeriod(true);
+    scene.step(0);
+    QVERIFY(isCorner(am, 12));
+    QVERIFY(isCorner(pm, 28));
+    for (int time = 20; time <= 200; time += 20) {
+        scene.step(20);
+        const double way = 16 * gone(spring, time);
+        QVERIFY(isCorner(pm, 28 - way));
+        // no rounder than a circle where the spring goes beyond it
+        QVERIFY(isCorner(am, std::min(28.0, 12 + way)));
+    }
+    scene.step(1000);
+    QVERIFY(isCorner(am, 28));
+    QVERIFY(isCorner(pm, 12));
+}
+
+// Pressed it has the radius of the selected one, so the end of the press changes nothing
+void tst_TimeDial::cornersOfAPressThatSelects()
+{
+    SteppedScene scene(pickerQml("hour: 7, minute: 15", expressive));
+    QVERIFY(scene.isValid());
+    const Picker picker(scene);
+    const SpringDescription spring = Springs::expressiveFastSpatial;
+    const QQuickItem *pm = button(picker, "pmItem");
+    const QPoint place = pm->mapToScene(QPointF(28, 28)).toPoint();
+    QTest::mousePress(picker.window, Qt::LeftButton, {}, place);
+    scene.step(0);
+    SKIP_IF_ACTIVATION_LOST(scene);
+    scene.step(40);
+    QVERIFY(isCorner(pm, 28 - 16 * gone(spring, 40)));
+    QTest::mouseRelease(picker.window, Qt::LeftButton, {}, place);
+    QCOMPARE(picker.time(), TimeOfDay(19, 15));
+    scene.step(0);
+    scene.step(40);
+    QVERIFY(isCorner(pm, 28 - 16 * gone(spring, 80)));
+}
+
+void tst_TimeDial::cornersTurnRoundFromRest()
+{
+    SteppedScene scene(pickerQml("hour: 7, minute: 15", expressive));
+    QVERIFY(scene.isValid());
+    const Picker picker(scene);
+    const SpringDescription spring = Springs::expressiveFastSpatial;
+    const QQuickItem *pm = button(picker, "pmItem");
+    picker.model->choosePeriod(true);
+    scene.step(0);
+    scene.step(40);
+    const double turned = 28 - 16 * gone(spring, 40);
+    picker.model->choosePeriod(false);
+    scene.step(0);
+    scene.step(40);
+    QVERIFY(isCorner(pm, turned + (28 - turned) * gone(spring, 40)));
+}
+
+void tst_TimeDial::noSpringOfMaterial3()
+{
+    SteppedScene scene(pickerQml("hour: 7, minute: 15"));
+    QVERIFY(scene.isValid());
+    const Picker picker(scene);
+    picker.model->choosePeriod(true);
+    picker.model->setMode(TimePickerModel::Minute);
+    scene.step(0);
+    scene.step(20);
+    QVERIFY(!picker.dial->property("fade").value<QObject *>());
+    QCOMPARE(opacityOf(picker, Number, 3), 1.0);
+    QCOMPARE(opacityOf(picker, Leaving, 3), -1.0);
+    for (const char *name : { "amItem", "pmItem" })
+        QVERIFY(!button(picker, name)->property("roundness").value<QObject *>());
 }
 
 // ------------------------------------------------------------------------------ drags

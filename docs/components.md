@@ -1157,6 +1157,12 @@ Column {
       onTimeChanged: time => backend.setAlarm(time.hour, time.minute)
   }
   ```
+
+  With Material 3 Expressive the picker has the vibrant form of Compose Material 3: larger fields
+  with corners of 16, of which the chosen one has a border, AM and PM as two buttons that are
+  round by their corners until they are pressed or selected, and a lighter dial. The selector, the
+  numbers and the corners of AM and PM move by springs. It is 288 wide by itself, and a `helpText`
+  that is empty takes no room. What a tap and a drag do is the same in both levels.
 - **DataTable:** a table whose columns are as wide as what is in them. Its children are the
   columns, `DataColumn` with a `label`, and the rows, `DataRow` with one `DataCell` for each
   column; a `Repeater` makes the rows from a model. `numeric` puts a column on the right. A row

@@ -5,8 +5,13 @@
 // (https://github.com/flutter/flutter): how its tap and its pan share a press
 // (gestures/recognizer.dart, gestures/monodrag.dart).
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the BSD
-// 3-Clause License, see THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of
-// this project (BSD-3-Clause, see LICENSE).
+// 3-Clause License, see THIRD_PARTY_NOTICES.md.
+// With Material 3 Expressive the way of its selector is derived from Material's library for Jetpack
+// Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3): its time picker
+// (commonMain/androidx/compose/material3/TimePicker.kt). Copyright 2023 The Android Open
+// Source Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md.
+// The Qt integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
 //
 // The references T are lines of time_picker.dart, D of gestures/monodrag.dart.
 
@@ -14,12 +19,14 @@
 
 #include "motion/animationcontroller.h"
 #include "motion/motionclock.h"
+#include "spring/springcontroller.h"
 #include "timepickermodel.h"
 
 #include <QtQml/qqmlregistration.h>
 #include <QtQuick/QQuickItem>
 #include <QtCore/QPointer>
 
+#include <optional>
 #include <vector>
 
 QT_BEGIN_NAMESPACE
@@ -37,6 +44,14 @@ namespace Material3 {
 // Motion. The selector goes in 200 ms along Curves.fastOutSlowIn to another time or mode, the
 // shorter way (T:1189-1246), and at once to the other ring. Under a finger it does not move by
 // itself.
+//
+// With Material 3 Expressive it goes by the default spatial spring of the motion scheme, the shorter
+// way too, half a turn against the clock, and from rest also where it was on its way to another place;
+// the same place again changes nothing (compose material3: TimePicker.kt:1741-1788, 3293-3302). To the
+// other ring it goes at once there too (:1939-1957). A tap on a minute goes there by the spring too
+// (:1912-1927); one on an hour is there at once and goes on to the minutes, for which it waits in
+// Compose, and 100 ms more. Which it is, is read when a way begins; a change while the spring is on
+// its way bends that way, also when the theme has gone back to Material 3.
 //
 // Input. A press anywhere on the item counts, also outside of the circle. A tap chooses the nearest
 // number, of the minutes the nearest of five (T:1375-1395, 1291-1297); a drag every number it goes
@@ -104,8 +119,9 @@ public:
     double handAngle() const;
     bool isBetweenNumbers() const;
     int coveredNumber() const;
-    // The middle of a number (T:1064-1081)
-    Q_INVOKABLE QPointF numberPlace(int index) const;
+    // The middle of a number (T:1064-1081), of so many on the dial; without a count of those that
+    // are chosen from now
+    Q_INVOKABLE QPointF numberPlace(int index, int count = 0) const;
     // What a finger does, for pictures of it: a tap at a place, and a drag that is there now
     Q_INVOKABLE void tap(const QPointF &place);
     Q_INVOKABLE void dragTo(const QPointF &place);
@@ -148,7 +164,7 @@ private:
     };
 
     void advance(double milliseconds) override;
-    bool isRunning() const override { return m_animation.running; }
+    bool isRunning() const override { return m_animation.running || m_spring.isRunning(); }
 
     QPointF at(double theta, double distance) const;
     double currentTheta() const;
@@ -158,6 +174,7 @@ private:
     bool hasTwoRings() const;
     void place(double theta, double ring);
     void goToTime();
+    void springTo(double theta, double ring, const std::optional<SpringDescription> &spring);
 
     void press(int id, const QPointF &place, bool precise);
     void move(const std::vector<Finger> &fingers);
@@ -179,6 +196,8 @@ private:
     double m_from = 0.0;
     double m_to = 0.0;
     AnimationController m_animation { 200.0 }; // _kDialAnimateDuration (T:46)
+    // Of m_theta, with Material 3 Expressive
+    SpringController m_spring { SpringDescription() };
 
     State m_state = State::Idle;
     // How often reset() was called

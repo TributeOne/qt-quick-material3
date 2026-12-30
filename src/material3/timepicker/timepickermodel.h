@@ -66,6 +66,8 @@ public:
     TimeOfDay initialTime() const { return m_given ? m_initial : m_clock; }
     void setInitialTime(const TimeOfDay &time);
     void resetInitialTime();
+    // What the dial shows in a mode
+    Q_INVOKABLE QStringList numbersOf(int mode) const;
     TimeOfDay selectedTime() const { return m_selected; }
     int mode() const { return m_mode; }
     void setMode(int mode);
@@ -102,6 +104,8 @@ public:
     // To assistive technology: Qt Quick does it by itself only for a control whose role is that of a
     // value before QML sets one (Qt 6.11.3, qtdeclarative: src/quick/items/
     // qquickaccessibleattached.cpp:369-373)
+    // Whether a motion in the item would be seen (motion/itemseen.h)
+    Q_INVOKABLE static bool seen(QQuickItem *item);
     Q_INVOKABLE static void tellValue(QQuickItem *control, int value);
 
 signals:

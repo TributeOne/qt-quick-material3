@@ -1,0 +1,7 @@
+{
+  "number.presence": {
+    "mode": "longer",
+    "untilMs": 216,
+    "reason": "The 15 is still in the picture when the original's is gone. Both fade by the default effects spring (stiffness 1600, damping ratio 1), but Compose ends the way, and sets the number on its end, once it is within 0.01 of it: the spring of its motion scheme names no threshold (compose material3 1.5.0: MotionScheme.kt:155-159, 219-223), the Crossfade hands it to animateFloat as it is (compose animation: Crossfade.kt:126-130), and a spring without one takes Spring.DefaultDisplacementThreshold (animation-core: AnimationSpec.kt:146-152, VectorizedAnimationSpec.kt:839, 906-908, FloatAnimationSpec.kt:136, 176-187; from its duration on it is on its end, Animation.kt:262-283). Every spring of this library goes on to 0.001 (src/material3/spring/springcontroller.h, \"Where it rests\"; docs/known-differences.md, \"Springs with Material 3 Expressive, against Compose Material 3\"). The bound is not measured: over the tint of 128 a picture of 8 bits has nothing more of the number once its opacity, (1 + 40 t) e^(-40 t), is below half a level, 0.5 of 128, which is 193 ms after the spring began, on a clock of 8 ms the step at 200 ms; untilMs is that and two frames of 8 ms."
+  }
+}

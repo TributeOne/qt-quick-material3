@@ -47,6 +47,28 @@ TestCase {
     }
 
     Component {
+        id: expressiveComponent
+
+        TimePicker {
+            landscape: false
+            locale: Qt.locale("en_US")
+            Theme.styleVariant: Theme.Material3Expressive
+            initialTime: ({
+                    hour: 7,
+                    minute: 15
+                })
+        }
+    }
+
+    Component {
+        id: loaderComponent
+
+        Loader {
+            sourceComponent: expressiveComponent
+        }
+    }
+
+    Component {
         id: plainComponent
 
         TimePicker {}
@@ -361,6 +383,235 @@ TestCase {
         picker.minuteItem.click();
         sameColor(picker.hourItem.box.color, colors.surfaceContainerHighest, "hour, not chosen");
         sameColor(picker.minuteItem.box.color, colors.primaryContainer, "minute, chosen");
+    }
+
+    function test_layoutExpressive_data() {
+        const landscape = {
+            landscape: true,
+            width: 524,
+            height: 256
+        };
+        const day = {
+            alwaysUse24HourFormat: true
+        };
+        const korean = {
+            locale: Qt.locale("ko_KR")
+        };
+        return [
+            {
+                tag: "portrait",
+                hour: [0, 40, 100, 120],
+                minute: [116, 40, 100, 120],
+                am: [232, 40, 56, 56],
+                pm: [232, 104, 56, 56],
+                dial: [16, 172, 256, 256]
+            },
+            {
+                tag: "portrait, 24 hours",
+                more: day,
+                hour: [4, 40, 132, 120],
+                minute: [152, 40, 132, 120],
+                dial: [16, 172, 256, 256]
+            },
+            {
+                tag: "wider",
+                more: {
+                    width: 310
+                },
+                hour: [11, 40, 100, 120],
+                minute: [127, 40, 100, 120],
+                am: [243, 40, 56, 56],
+                pm: [243, 104, 56, 56],
+                dial: [27, 172, 256, 256]
+            },
+            {
+                tag: "narrow",
+                more: {
+                    width: 240
+                },
+                hour: [0, 40, 76, 120],
+                minute: [92, 40, 76, 120],
+                am: [184, 40, 56, 56],
+                pm: [184, 104, 56, 56],
+                dial: [12, 192, 216, 216]
+            },
+            {
+                tag: "without a help line",
+                more: {
+                    helpText: "",
+                    height: 388
+                },
+                hour: [0, 0, 100, 120],
+                minute: [116, 0, 100, 120],
+                am: [232, 0, 56, 56],
+                pm: [232, 64, 56, 56],
+                dial: [16, 132, 256, 256]
+            },
+            {
+                tag: "landscape",
+                more: landscape,
+                hour: [0, 40, 100, 120],
+                minute: [116, 40, 100, 120],
+                am: [0, 176, 100, 40],
+                pm: [116, 176, 100, 40],
+                dial: [268, 0, 256, 256]
+            },
+            {
+                tag: "landscape, 24 hours",
+                more: Object.assign({}, landscape, day),
+                hour: [0, 68, 100, 120],
+                minute: [116, 68, 100, 120],
+                dial: [268, 0, 256, 256]
+            },
+            {
+                tag: "landscape from right to left",
+                more: landscape,
+                mirrored: true,
+                hour: [308, 40, 100, 120],
+                minute: [424, 40, 100, 120],
+                am: [424, 176, 100, 40],
+                pm: [308, 176, 100, 40],
+                dial: [0, 0, 256, 256]
+            },
+            {
+                tag: "a h:mm",
+                more: korean,
+                hour: [72, 40, 100, 120],
+                minute: [188, 40, 100, 120],
+                am: [0, 40, 56, 56],
+                pm: [0, 104, 56, 56],
+                dial: [16, 172, 256, 256]
+            },
+            {
+                tag: "a h:mm, landscape",
+                more: Object.assign({}, landscape, korean),
+                hour: [0, 96, 100, 120],
+                minute: [116, 96, 100, 120],
+                am: [0, 40, 100, 40],
+                pm: [116, 40, 100, 40],
+                dial: [268, 0, 256, 256]
+            }
+        ];
+    }
+
+    // compose material3: TimePicker.kt:1454-1481, 1974-2005, 2400-2654
+    function test_layoutExpressive(row) {
+        const picker = make(Object.assign({
+            width: 288,
+            height: 428
+        }, row.more));
+        picker.Theme.styleVariant = Theme.Material3Expressive;
+        picker.LayoutMirroring.enabled = row.mirrored === true;
+        near(picker.hourItem.box, picker, row.hour, "hour");
+        near(picker.minuteItem.box, picker, row.minute, "minute");
+        if (row.am) {
+            near(picker.amItem.box, picker, row.am, "am");
+            near(picker.pmItem.box, picker, row.pm, "pm");
+            verify(picker.amItem.height >= 48);
+            verify(picker.pmItem.height >= 48);
+        }
+        near(picker.dialItem.circleItem, picker, row.dial, "dial");
+        // 4 above the middle of the numbers (TimePicker.kt:3057-3063)
+        const separator = picker.separatorItem.mapToItem(picker, 0, picker.separatorItem.height / 2);
+        fuzzyCompare(separator.y, row.hour[1] + 56, 0.02);
+    }
+
+    function test_implicitSizeExpressive() {
+        const picker = make();
+        picker.Theme.styleVariant = Theme.Material3Expressive;
+        compare(picker.implicitWidth, 288);
+        compare(picker.implicitHeight, 428);
+        picker.helpText = "";
+        compare(picker.implicitHeight, 388);
+        picker.landscape = true;
+        compare(picker.implicitWidth, 524);
+        compare(picker.implicitHeight, 256);
+    }
+
+    function test_cornersWhenMade_data() {
+        return [
+            {
+                tag: "AM"
+            },
+            {
+                tag: "PM",
+                hour: 19
+            },
+            {
+                tag: "seen later",
+                hidden: true
+            },
+            {
+                tag: "in a Loader",
+                loads: true
+            }
+        ];
+    }
+
+    // The button that is selected from the beginning has its corners at once, with no way to them
+    // (compose material3: ToggleButton.kt:1699-1720)
+    function test_cornersWhenMade(row) {
+        const time = {
+            hour: row.hour ?? 7,
+            minute: 15
+        };
+        const made = createTemporaryObject(row.loads ? loaderComponent : expressiveComponent, testCase, row.loads ? {} : {
+            initialTime: time,
+            visible: !row.hidden
+        });
+        const picker = (row.loads ? (made as Loader).item : made) as TimePicker;
+        verify(picker);
+        const later = time.hour >= 12;
+        for (let i = 0; i < 2; ++i) {
+            compare([picker.amItem.selected, picker.pmItem.selected], [!later, later]);
+            compare([picker.amItem.roundness, picker.pmItem.roundness], [null, null]);
+            compare([picker.amItem.corner, picker.pmItem.corner], later ? [28, 12] : [12, 28]);
+            picker.visible = true;
+            waitForRendering(picker);
+        }
+    }
+
+    // compose material3: TimePicker.kt:684-709, 743, 2855-2890, 3005-3010, 3114-3121
+    function test_colorsExpressive(row) {
+        const picker = make();
+        picker.Theme.brightness = row.brightness;
+        picker.Theme.styleVariant = Theme.Material3Expressive;
+        const colors = picker.Theme.colorScheme;
+        const hour = picker.hourItem;
+        const minute = picker.minuteItem;
+        sameColor(hour.box.color, colors.surfaceContainerLowest, "hour");
+        sameColor(hour.numberItem.color, colors.primary, "hour text");
+        sameColor(hour.box.outlineColor, colors.primary, "border");
+        compare([hour.box.outlined, hour.box.outlineWidth, hour.box.radius], [true, 2, 16]);
+        sameColor(minute.box.color, colors.surfaceContainerLowest, "minute");
+        sameColor(minute.numberItem.color, colors.onSurface, "minute text");
+        compare(minute.box.outlined, false);
+        const am = picker.amItem;
+        const pm = picker.pmItem;
+        sameColor(am.box.color, colors.primaryContainer, "am");
+        sameColor(am.labelItem.color, colors.onPrimaryContainer, "am text");
+        sameColor(pm.box.color, colors.surfaceContainerLowest, "pm");
+        sameColor(pm.labelItem.color, colors.onSurfaceVariant, "pm text");
+        compare([am.box.outlined, pm.box.outlined], [false, false]);
+        compare([am.labelItem.font.weight, pm.labelItem.font.weight], [700, 500]);
+        compare([am.labelItem.font.pixelSize, pm.labelItem.font.pixelSize], [16, 16]);
+        compare([am.box.topLeftRadius, am.box.bottomRightRadius, pm.box.topLeftRadius, pm.box.bottomRightRadius], [12, 12, 28, 28]);
+        const dial = picker.dialItem;
+        sameColor(dial.circleItem.color, colors.surfaceContainerLowest, "dial");
+        sameColor(dial.selectorItem.color, colors.primary, "selector");
+        sameColor(dial.handItem.color, colors.primary, "hand");
+        sameColor(dial.numberItem(7).color, colors.onSurface, "number");
+        sameColor(dial.chosenNumberItem(7).color, colors.onPrimary, "chosen number");
+        // and back
+        picker.Theme.styleVariant = Theme.Material3;
+        sameColor(hour.box.color, colors.primaryContainer, "hour of Material 3");
+        compare([hour.box.outlined, hour.box.radius, hour.box.height], [false, 8, 80]);
+        compare([am.box.outlined, am.box.topLeftRadius, am.box.bottomLeftRadius, am.width], [true, 8, 0, 52]);
+        compare(am.labelItem.font.weight, 500);
+    }
+
+    function test_colorsExpressive_data() {
+        return testCase.test_colors_data();
     }
 
     // The theme's ink, not the overlays of the defaults (ink_well.dart:1073-1078; theme_data.dart:

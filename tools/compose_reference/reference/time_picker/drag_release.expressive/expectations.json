@@ -1,0 +1,10 @@
+{
+  "selector.width": {
+    "mode": "normalized",
+    "reason": "The selector goes on a circle with a radius of 100, which is that of Material 3 and is kept with Material 3 Expressive, where the original has 101 (compose material3 1.5.0: TimePicker.kt:4047-4048, in its plain form as in its vibrant one; docs/known-differences.md, TimePicker). The box around the selector and the middle of the dial is so up to 1 smaller. Its course in time is compared."
+  },
+  "selector.height": {
+    "mode": "normalized",
+    "reason": "The selector goes on a circle with a radius of 100, which is that of Material 3 and is kept with Material 3 Expressive, where the original has 101 (compose material3 1.5.0: TimePicker.kt:4047-4048, in its plain form as in its vibrant one; docs/known-differences.md, TimePicker). The box around the selector and the middle of the dial is so up to 1 smaller. Its course in time is compared."
+  }
+}

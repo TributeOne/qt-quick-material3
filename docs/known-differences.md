@@ -489,25 +489,33 @@ Each is stated where the code is, with its sources; the file is named here.
 - **TimePicker:** an extra type of its own, where the original has it inside its dialog only, and
   without the original's input form so far. So a tap on the hour or the minute that is chosen does
   nothing: the original waits 300 ms there for a second tap, which opens that form. `initialTime`
-  counts when the picker is made and with `reset()`, as in `CalendarDatePicker`, where the original
-  takes a new time over at once. The time is written as the control's `locale` writes it in all of
-  Qt, and not by the original's own list of formats: of the 119 locales the original has, 58 look
-  another way with Qt 6.11.3. 32 have AM and PM where the original has 24 hours (most of Spanish in
-  Latin America, several languages of India), 4 have 24 hours where it has AM and PM (`zh`,
-  `zh_Hans`, `th`, `sw`), 21 differ in the leading zero of the hour, and `si` has a dot. A separator
-  that is none of the original's `:`, `.` and `h` is drawn as the language has it, with room for it.
-  A person's own setting for 24 hours is as Qt gives it: for the locale of the system Qt asks the
-  platform on macOS, iOS and Android, which was read in Qt's source and not measured. Beside a
-  scroll view a finger and a pen drag the dial after 36 pixels, twice the usual distance, as in the
-  original; for Android see "When a finger drags on Android". A third finger that comes after the
-  first one was a tap, while a second one still rests, does nothing, where its tap begins the drag
-  of the second one in the original. There is no vibration, and two fingers on a touchpad do not
-  turn the dial. With Qt Quick's software renderer the number that is nearest under the selector has
-  the color on it as a whole, where otherwise each number changes it at the selector's edge. Kept as
-  the original has it: in a landscape picker from right to left AM and PM change places but not
-  their corners, so the round ones meet in the middle and the square ones are outside
-  (`time_picker.dart:704-722`); the line of help has the color and the size of a plain text, though
-  the original's defaults name others (`src/material3/timepicker/TimePicker.qml`).
+  counts when the picker is made and with `reset()`, as in `CalendarDatePicker`, where the
+  original takes a new time over at once. The time is written as the control's `locale` writes it
+  in all of Qt, and not by the original's own list of formats: of the 119 locales the original
+  has, 58 look another way with Qt 6.11.3. 32 have AM and PM where the original has 24 hours (most
+  of Spanish in Latin America, several languages of India), 4 have 24 hours where it has AM and PM
+  (`zh`, `zh_Hans`, `th`, `sw`), 21 differ in the leading zero of the hour, and `si` has a dot. A
+  separator that is none of the original's `:`, `.` and `h` is drawn as the language has it, with
+  room for it. A person's own setting for 24 hours is as Qt gives it: for the locale of the system
+  Qt asks the platform on macOS, iOS and Android, which was read in Qt's source and not measured.
+  Beside a scroll view a finger and a pen drag the dial after 36 pixels, twice the usual distance,
+  as in the original; for Android see "When a finger drags on Android". A third finger that comes
+  after the first one was a tap, while a second one still rests, does nothing, where its tap
+  begins the drag of the second one in the original. There is no vibration, and two fingers on a
+  touchpad do not turn the dial. With Qt Quick's software renderer the number that is nearest
+  under the selector has the color on it as a whole, where otherwise each number changes it at the
+  selector's edge. Kept as the original has it: in a landscape picker from right to left AM and PM
+  change places but not their corners, so the round ones meet in the middle and the square ones
+  are outside (`time_picker.dart:704-722`); the line of help has the color and the size of a plain
+  text, though the original's defaults name others (`src/material3/timepicker/TimePicker.qml`).
+  With Material 3 Expressive, whose form is that of Compose Material 3, it goes on from the hour
+  to the minutes at once, where Compose waits after a tap until the selector has gone to the hour
+  and 100 ms more: here it is on the hour at once then, and goes by the spring only to a minute;
+  it writes the time as the `locale` does, where Compose always has two digits for the hour and a
+  ":"; its rings have the radii of Material 3, 100 and 72, where Compose has 101 and 69; the
+  selector shows the small dot between two numbers, which Compose does not; and from right to left
+  AM and PM below the numbers change sides, where Compose leaves AM left. The first three are the
+  same in Compose's plain form, so they are nothing of that level.
 - **DataTable:** a row is one stop of the keyboard, where in the original each of its cells is one.
   When the row with the focus goes, nobody has the focus, where the original gives it back to what
   had it before. An item of the app in a cell has its own font and color and not those of the

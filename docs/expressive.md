@@ -30,7 +30,7 @@ origin, and what is open is in the table
   far `Switch` (and `SwitchListTile`), `FilterChip`, `ChoiceChip`, `InputChip`, `NavigationBar`, `NavigationRail`, `Drawer`, the modal
   `BottomSheet`, `CheckBox` and `RadioButton` (and their list tiles), `TabBar`, `Menu` (and
   with it `PopupMenuButton`), `SnackBar`, `Tooltip`, `TextField` and `MultilineTextField`,
-  the hint of `SearchBar`, the view of `SearchAnchor`, `CalendarDatePicker` (and `YearPicker`), `SegmentedButton`, the text colors of `ListTile`
+  the hint of `SearchBar`, the view of `SearchAnchor`, `TimePicker`, `CalendarDatePicker` (and `YearPicker`), `SegmentedButton`, the text colors of `ListTile`
   and the dragged row of `ReorderableListView` move so;
   each says in its entry "… with Material 3 Expressive" under
   [Components](components.md#components) what its springs are. Where Compose's
@@ -205,7 +205,7 @@ component (`tools/expressive_coverage/check_coverage.py`).
 | `switch` | ported | Compose Material 3: the thumb's place and size by a spring | |
 | `tabs` | ported | Compose Material 3: the indicator, the colors and the scrolling of a `TabBar` by springs. The pages of a `TabBarView` keep their time: Compose's tab row has none | |
 | `textfield` | ported | Compose Material 3: the label, the border, the hint and the prefix of `TextField` and `MultilineTextField` by springs | |
-| `timepicker` | open | `material_ui` has one form of it, whatever the variant. Compose Material 3 has one marked as expressive (`TimePicker.kt`, `TimePicker(shapes)`), with colors, sizes, shapes and springs of its own; it follows in a next step | |
+| `timepicker` | ported | Compose Material 3: `TimePicker` takes the vibrant form of its time picker, the one with shapes, its sizes, colors, corners and the bold label of AM and PM (`TimePicker.kt:684-743`, `:1454-1481`); the selector goes by the default spatial spring, the numbers fade by the default effects spring (`:3293-3308`) and the corners of AM and PM go by the fast spatial one (`ToggleButton.kt:176-181`). `material_ui` has one form of it, whatever the variant | The picker of Compose whose hour and minute scroll (`TimeScroll`), and the arrow keys on its dial |
 | `tooltip` | ported | Compose Material 3: the opacity by a spring | The scale of the tooltip |
 | `wavyprogress` | ported | Compose Material 3: `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`, with a value and indeterminate; the original has none. The same in both levels, and without a spring: the origin moves them by durations and curves, whatever the motion scheme | The cap, the join and the path effect of the origin's two strokes; the room the origin adds around the linear one for a screen reader; their scenes for the comparison with the running original |
 | `wrap` | no difference | A layout; no counterpart in Compose Material 3 | |

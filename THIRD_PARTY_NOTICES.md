@@ -978,6 +978,12 @@ below `commonMain/androidx/compose/material3/` of its sources jar:
   `src/material3/datepicker/datepickerpages.h`, `src/material3/datepicker/datepickerpages.cpp`:
   the fade of the colors of a day and a year of a date picker and the spring by which a month
   comes to rest, from `DatePicker.kt`, "Copyright 2023 The Android Open Source Project"
+- `src/material3/timepicker/TimePicker.qml`, `src/material3/timepicker/TimePickerDial.qml`,
+  `src/material3/timepicker/TimePickerNumber.qml`, `src/material3/timepicker/TimePickerPeriod.qml`,
+  `src/material3/timepicker/TimePickerPeriodButton.qml`, `src/material3/timepicker/timedial.h`,
+  `src/material3/timepicker/timedial.cpp`: the form and the motion of a time picker of that level,
+  from `TimePicker.kt`, "Copyright 2023 The Android Open Source Project", and the corners of AM and
+  PM, from `ToggleButton.kt`, "Copyright 2024 The Android Open Source Project"
 - `src/material3/buttongroup/buttongroupmeasure.h`,
   `src/material3/buttongroup/buttongroupmeasure.cpp`: the measure policy of the button group
   and the pressed animation of its children, from `ButtonGroup.kt`, "Copyright 2024 The

@@ -3,8 +3,12 @@
 // https://github.com/flutter/packages): what the dial of its time
 // picker shows (time_picker.dart, _DialPainter).
 // Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
-// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
-// (BSD-3-Clause, see LICENSE).
+// THIRD_PARTY_NOTICES.md. The look of Material 3 Expressive is derived from Material's library for
+// Jetpack Compose, Compose Material 3 1.5.0
+// (https://developer.android.com/jetpack/androidx/releases/compose-material3): the vibrant form of
+// its time picker (commonMain/androidx/compose/material3/TimePicker.kt). Copyright 2023 The Android
+// Open Source Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The
+// Qt integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
 
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -20,6 +24,12 @@ import Material3
 // filled with its part of that. Qt Quick's software renderer has no such fill; there the number that
 // the selector covers most has the other color as a whole, and all others none of it.
 //
+// With Material 3 Expressive the hours and the minutes fade into each other when the other ones are
+// chosen, by the default effects spring of the motion scheme, which bends when it turns round
+// (TimePicker.kt:3293-3308): both are there meanwhile, those that go below, each with its part on the
+// selector. Without a graphics card the ones that go have no other color under the selector. The spring
+// is made with the first such fade; a dial of Material 3 has none.
+//
 // It has nothing for assistive technology and takes no focus, as in the source (T:1692, 3077): the
 // hour and the minute above it have the value.
 TimeDial {
@@ -27,6 +37,13 @@ TimeDial {
 
     readonly property textStyle numberStyle: root.Theme.textTheme.bodyLarge.clampTextScale(2) // T:1510, G:149
     readonly property colorScheme colors: root.Theme.colorScheme
+    readonly property bool expressive: root.Theme.styleVariant === Theme.Material3Expressive
+    // G:109-111, 139-146, 114-116; TimePicker.kt:684-709
+    property color dialColor: root.expressive ? root.colors.surfaceContainerLowest : root.colors.surfaceContainerHighest
+    property color numberColor: root.colors.onSurface
+    property color chosenNumberColor: root.colors.onPrimary
+    // Of its hand and of the middle too
+    property color selectorColor: root.colors.primary
     readonly property bool cuts: root.GraphicsInfo.api !== GraphicsInfo.Software
 
     // The parts, for measuring and tests
@@ -36,6 +53,36 @@ TimeDial {
     readonly property Rectangle dotItem: dot
     // What covers the selector's part of the numbers
     readonly property Item coverItem: cover
+
+    // How much of the minutes is there and not of the hours, 0 to 1, and which numbers go
+    property SpringMotion fade: null
+    readonly property bool fading: root.fade !== null && root.fade.running
+    readonly property bool minutes: root.model.mode === TimePickerModel.Minute
+    readonly property real shown: root.fading ? Math.max(0, Math.min(1, root.minutes ? root.fade.value : 1 - root.fade.value)) : 1
+    // The separator is read so that another locale or format writes them anew
+    readonly property list<string> leaving: root.fading && root.model.separator !== "" ? root.model.numbersOf(root.minutes ? TimePickerModel.Hour : TimePickerModel.Minute) : []
+
+    function leavingNumberItem(index: int): Label {
+        return leavingNumbers.itemAt(index) as Label;
+    }
+
+    function fadeNumbers(): void {
+        if (!root.expressive && !root.fading)
+            return;
+        const end = root.minutes ? 1 : 0;
+        if (!root.model.seen(root)) {
+            if (root.fading)
+                root.fade.value = end;
+            return;
+        }
+        if (root.fade === null)
+            root.fade = SpringParts.motion.createObject(root) as SpringMotion;
+        if (!root.fading)
+            root.fade.value = 1 - end;
+        if (root.expressive)
+            root.fade.spring = Springs.spring(root.Theme.motionScheme, Springs.DefaultEffects);
+        root.fade.animateTo(end);
+    }
 
     function numberItem(index: int): Label {
         return numbers.itemAt(index) as Label;
@@ -55,13 +102,28 @@ TimeDial {
         required property int index
         required property string modelData
         // Read here, so that the place follows the size of the dial and the number of numbers
-        readonly property point place: root.dialRadius > 0 && root.model.numbers.length > 0 ? root.numberPlace(number.index) : Qt.point(0, 0)
+        property int count: root.model.numbers.length
+        readonly property point place: root.dialRadius > 0 && number.count > 0 ? root.numberPlace(number.index, number.count) : Qt.point(0, 0)
 
         Accessible.ignored: true
         text: number.modelData
         textFormat: Text.PlainText
         font: root.numberStyle.font
         lineHeight: root.numberStyle.pixelLineHeight
+    }
+
+    Connections {
+        target: root.model
+
+        function onModeChanged(): void {
+            root.fadeNumbers();
+        }
+
+        // reset() goes there without a way
+        function onBegunAgain(): void {
+            if (root.fading)
+                root.fade.value = root.minutes ? 1 : 0;
+        }
     }
 
     Rectangle {
@@ -73,7 +135,23 @@ TimeDial {
         height: circle.width
         radius: root.dialRadius
         antialiasing: true
-        color: root.colors.surfaceContainerHighest // G:109-111
+        color: root.dialColor
+    }
+
+    Repeater {
+        id: leavingNumbers
+
+        model: root.leaving
+
+        delegate: Number {
+            id: gone
+
+            count: root.leaving.length
+            x: gone.place.x - gone.width / 2
+            y: gone.place.y - gone.height / 2
+            opacity: 1 - root.shown
+            color: root.numberColor
+        }
     }
 
     Repeater {
@@ -86,7 +164,8 @@ TimeDial {
 
             x: plain.place.x - plain.width / 2
             y: plain.place.y - plain.height / 2
-            color: root.colors.onSurface // G:139-146
+            opacity: root.shown
+            color: root.numberColor
         }
     }
 
@@ -98,7 +177,7 @@ TimeDial {
         height: 8
         radius: 4
         antialiasing: true
-        color: root.colors.primary
+        color: root.selectorColor
     }
 
     // dotRadius (G:129-131)
@@ -111,7 +190,7 @@ TimeDial {
         height: 48
         radius: 24
         antialiasing: true
-        color: root.colors.primary // G:114-116
+        color: root.selectorColor
     }
 
     // handWidth (G:124-126)
@@ -125,7 +204,7 @@ TimeDial {
         transformOrigin: Item.Left
         rotation: root.handAngle
         antialiasing: true
-        color: root.colors.primary
+        color: root.selectorColor
     }
 
     // T:1101-1108
@@ -139,7 +218,7 @@ TimeDial {
         radius: 2
         antialiasing: true
         visible: root.betweenNumbers
-        color: root.colors.onPrimary
+        color: root.chosenNumberColor
     }
 
     // The numbers of the color on the selector: a picture of them for the circle, or, without that,
@@ -156,6 +235,20 @@ TimeDial {
         layer.enabled: root.cuts
 
         Repeater {
+            model: root.cuts ? root.leaving : []
+
+            delegate: Number {
+                id: coveredBefore
+
+                count: root.leaving.length
+                x: coveredBefore.place.x - chosen.x - coveredBefore.width / 2
+                y: coveredBefore.place.y - chosen.y - coveredBefore.height / 2
+                opacity: 1 - root.shown
+                color: root.chosenNumberColor
+            }
+        }
+
+        Repeater {
             id: chosenNumbers
 
             model: root.model.numbers
@@ -166,7 +259,8 @@ TimeDial {
                 x: covered.place.x - chosen.x - covered.width / 2
                 y: covered.place.y - chosen.y - covered.height / 2
                 visible: root.cuts || root.coveredNumber === covered.index
-                color: root.colors.onPrimary
+                opacity: root.shown
+                color: root.chosenNumberColor
             }
         }
     }

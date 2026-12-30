@@ -1,0 +1,6 @@
+{
+  "below.y": {
+    "mode": "normalized",
+    "reason": "The room of the calendar is 396 high and that of the field 98 (date_picker.dart:46-50, less the header of 120 and the buttons of 52); the original's are 392 and 106 in the recording (DatePicker.kt:1607, 1907, 1975; DateInput.kt:446-451)."
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "field.y": {
+    "mode": "normalized",
+    "reason": "The field rests in the middle of a room of 98 and comes from and goes to that room's height (date_picker.dart:711); the original's rests 18 below its room's upper edge, which is 106 high in the recording."
+  },
+  "field.presence": {
+    "mode": "longer",
+    "untilMs": 144,
+    "reason": "The one that goes is still in the picture when the original's is gone. Both fade by the fast effects spring (stiffness 3800, damping ratio 1; DatePicker.kt:1491-1492), but Compose ends the way, and sets the opacity on its end, once it is within 0.01 of it: the spring of its motion scheme names no threshold, and one without takes Spring.DefaultDisplacementThreshold (compose animation core 1.12.0: VectorizedAnimationSpec.kt:839, FloatAnimationSpec.kt:136, 176-187). Every spring of this library goes on to 0.001 (src/material3/spring/springcontroller.h, \"Where it rests\"; docs/known-differences.md, \"Springs with Material 3 Expressive, against Compose Material 3\"). The bound is not measured: over the tint of 128 a picture of 8 bits has nothing more of the part once its opacity, (1 + 61.64 t) e^(-61.64 t), is below half a level, 0.5 of 128, which is 126 ms after the spring began, on a clock of 8 ms the step at 128 ms; untilMs is that and two frames of 8 ms."
+  }
+}

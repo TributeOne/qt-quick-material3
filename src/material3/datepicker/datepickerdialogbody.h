@@ -29,6 +29,12 @@ public:
     // focus from it, the keyboard goes later (Dialog.qml, PressOutside)
     Q_INVOKABLE void hideKeyboard();
 
+    // Whether the width or the height of a popup is one that an app has set and not the implicit
+    // one, by the popup's own item, which tells no change of that. Not for a binding: see where the
+    // dialog asks.
+    Q_INVOKABLE bool hasOwnWidth(const QQuickItem *popupItem) const;
+    Q_INVOKABLE bool hasOwnHeight(const QQuickItem *popupItem) const;
+
 signals:
     void closingChanged();
 

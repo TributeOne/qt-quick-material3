@@ -1086,7 +1086,11 @@ Column {
   picker comes last. An opening tells of `entryMode` first and of the picker when the contents are
   made: before `aboutToShow()`, or after it in such a page.
   An app that hears of a date and closes the dialog, or opens it
-  anew, has no other result of the button that was pressed before. It is mirrored, with the calendar and the
+  anew, has no other result of the button that was pressed before.
+  With Material 3 Expressive the calendar and the field slide and fade past each other by the
+  springs of the motion scheme, and the size of the dialog goes by them too; the one that goes
+  keeps its looks and answers nothing any more.
+  It is mirrored, with the calendar and the
   field in it, by `LayoutMirroring.enabled` and `LayoutMirroring.childrenInherit` on the window, not on
   the dialog itself:
 

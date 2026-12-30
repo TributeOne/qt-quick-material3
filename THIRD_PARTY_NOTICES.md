@@ -981,7 +981,12 @@ below `commonMain/androidx/compose/material3/` of its sources jar:
 - `src/material3/datepicker/datepickercell.h`, `src/material3/datepicker/datepickercell.cpp`,
   `src/material3/datepicker/datepickerpages.h`, `src/material3/datepicker/datepickerpages.cpp`:
   the fade of the colors of a day and a year of a date picker and the spring by which a month
-  comes to rest, from `DatePicker.kt`, "Copyright 2023 The Android Open Source Project"
+  comes to rest, from `DatePicker.kt`, "Copyright 2022 The Android Open Source Project"
+- `src/material3/datepicker/datepickerslide.h`, `src/material3/datepicker/datepickerslide.cpp`,
+  `src/material3/datepicker/DatePickerDialog.qml`, `src/material3/dialog/dialogsizemotion.h`,
+  `src/material3/dialog/dialogsizemotion.cpp`: how the calendar and the field of a date picker
+  change places and its size follows, from `DatePicker.kt`, "Copyright 2022 The Android Open
+  Source Project"
 - `src/material3/timepicker/TimePicker.qml`, `src/material3/timepicker/TimePickerDial.qml`,
   `src/material3/timepicker/TimePickerNumber.qml`, `src/material3/timepicker/TimePickerPeriod.qml`,
   `src/material3/timepicker/TimePickerPeriodButton.qml`, `src/material3/timepicker/timedial.h`,
@@ -1156,6 +1161,15 @@ of its ways, where the content stands in its box and when it is composed no long
 re-implemented in `src/material3/floatingtoolbar/floatingtoolbarlayout.h` and
 `src/material3/floatingtoolbar/floatingtoolbarlayout.cpp`.
 `commonMain/androidx/compose/animation/AnimatedVisibility.kt` and
+`commonMain/androidx/compose/animation/EnterExitTransition.kt`: "Copyright 2020 The Android
+Open Source Project".
+
+What the date picker of that library inherits from Compose Animation, at the same version: which
+content its `AnimatedContent` puts on top and what it does with a change that turns back on its
+way, re-implemented in `src/material3/datepicker/DatePickerDialog.qml`,
+`src/material3/datepicker/datepickerslide.h` and `src/material3/datepicker/datepickerslide.cpp`.
+`commonMain/androidx/compose/animation/AnimatedContent.kt`: "Copyright 2021 The Android Open
+Source Project"; `commonMain/androidx/compose/animation/AnimatedVisibility.kt` and
 `commonMain/androidx/compose/animation/EnterExitTransition.kt`: "Copyright 2020 The Android
 Open Source Project".
 

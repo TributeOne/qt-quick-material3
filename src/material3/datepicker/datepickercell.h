@@ -7,7 +7,7 @@
 // With Material 3 Expressive the motion of the colors is that of Material's library for Jetpack
 // Compose, Compose Material 3 1.5.0
 // (https://developer.android.com/jetpack/androidx/releases/compose-material3,
-// commonMain/androidx/compose/material3/DatePicker.kt). Copyright 2023 The Android Open Source
+// commonMain/androidx/compose/material3/DatePicker.kt). Copyright 2022 The Android Open Source
 // Project. Used under the Apache License, Version 2.0, see THIRD_PARTY_NOTICES.md. The Qt
 // integration and all changes are part of this project (BSD-3-Clause, see LICENSE).
 

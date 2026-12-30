@@ -5,7 +5,7 @@
 // (https://developer.android.com/jetpack/androidx/releases/compose-material3): see
 // datepickerpages.h.
 // Copyright 2013 The Flutter Authors. Copyright 2014 The Flutter Authors. Used under the
-// BSD 3-Clause License. Copyright 2023 The Android Open Source Project. Used under the Apache
+// BSD 3-Clause License. Copyright 2022 The Android Open Source Project. Used under the Apache
 // License, Version 2.0. See THIRD_PARTY_NOTICES.md for both. The Qt integration and all changes
 // are part of this project (BSD-3-Clause, see LICENSE).
 

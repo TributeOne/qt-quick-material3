@@ -1,0 +1,6 @@
+{
+  "field.y": {
+    "mode": "normalized",
+    "reason": "The field rests in the middle of a room of 98 and comes from and goes to that room's height (date_picker.dart:711); the original's rests 18 below its room's upper edge, which is 106 high in the recording."
+  }
+}

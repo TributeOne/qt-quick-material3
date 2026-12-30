@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Derived from Flutter's Material library (the package material_ui 1.14.0,
 // https://github.com/flutter/packages): its DatePickerDialog, the header of it and showDatePicker()
-// (date_picker.dart).
-// Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License, see
-// THIRD_PARTY_NOTICES.md. The Qt integration and all changes are part of this project
+// (date_picker.dart). With Material 3 Expressive the change between the calendar and the field is that of
+// Compose Material 3 1.5.0 (https://developer.android.com/jetpack/androidx/releases/compose-material3).
+// Copyright 2013 The Flutter Authors. Used under the BSD 3-Clause License. Copyright 2022 The Android
+// Open Source Project. Used under the Apache License, Version 2.0. See THIRD_PARTY_NOTICES.md for both.
+// The Qt integration and all changes are part of this project
 // (BSD-3-Clause, see LICENSE).
 
 pragma ComponentBehavior: Bound
@@ -30,7 +32,7 @@ import Material3
 //     dialog.open()
 //
 // Short references in this file: D date_picker.dart, G generated/date_picker_defaults_m3.g.dart, L
-// material_localizations.dart.
+// material_localizations.dart, K compose material3 1.5.0: DatePicker.kt.
 //
 // The result. The source's function gives a Future; a Dialog of Qt has signals: accepted() for the
 // button OK, with the date in selectedDate, and rejected() for Cancel, Escape, the back key and a press
@@ -83,9 +85,20 @@ import Material3
 // On iOS OK and Cancel hide the on-screen keyboard before they close the dialog, which Dialog.qml leaves
 // to an app; where Escape or a press beside the dialog closes it, the keyboard goes later, as there.
 //
-// Material 3 Expressive: material_ui has no difference for it. Compose Material 3 1.5.0 has one that
-// is not ported yet: the calendar and the field change places with a slide, a parallax of 48 and fades
-// by its springs, and so does the size (DatePicker.kt:1472-1535, SwitchableDateEntryContent()).
+// Material 3 Expressive: material_ui has no difference for it. From Compose Material 3 comes how the
+// calendar and the field change places (K:1472-1535, SwitchableDateEntryContent()), by the springs of the
+// motion scheme:
+// - the calendar goes out 48 upwards and comes back from there; the field comes from below, from as far
+//   as the room above the buttons is high, and goes back there. The one that comes lies above;
+// - both fade: in by the default effects spring, out by the fast one;
+// - the size of the dialog goes by the default spatial spring, as do the two places, so it is a little
+//   too small or too large before it rests. What does not fit in it yet is cut off.
+// The one that goes keeps its looks, but for those of the focus, and answers nothing any more; one that
+// comes back is a new one, where Compose has the same with its state. Mirrored, both stand at the right
+// edge, where Compose places them by the left one. A dialog of a size that an app has set keeps it, and the
+// two go by that size. The header, the buttons, their places and the sizes at the ends are those of
+// Material 3, and so are the 200 ms of a window that is turned: in Compose the header changes at once too,
+// and a DatePicker has no other form in a wide window.
 //
 // Parts, for measuring and tests, null while the dialog is closed or has none: helpItem, dateItem, the two
 // lines of the header; dividerItem; modeButton; calendarPicker; inputField; cancelButton; confirmButton.
@@ -200,19 +213,29 @@ Dialog {
         if (now.mode === DatePickerDialog.Calendar) {
             now.autovalidate = false;
             told.late = false;
+            flight.beginChange();
             now.mode = DatePickerDialog.Input;
+            flight.endChange();
         } else if (now.mode === DatePickerDialog.Input) {
             parts.field?.save();
             // as in confirm()
             if (opening !== now.opening)
                 return;
             told.late = false;
+            flight.beginChange();
             now.mode = DatePickerDialog.Calendar;
+            flight.endChange();
         } else {
             return;
         }
         told.tell();
         // the app has heard of entryMode
+        if (opening !== now.opening)
+            return;
+        // Nobody saw it: the contents have no way (datepickerslide.h), and the size has none either. Its spring alone
+        // would go below 270, where the header goes. The app has heard of the mode before it hears of the size.
+        if (parts.slide !== null && !parts.slide.moving && control.Theme.styleVariant === Theme.Material3Expressive)
+            flight.land();
         if (opening === now.opening)
             control.datePickerModeChanged(now.mode);
     }
@@ -227,7 +250,7 @@ Dialog {
     rightPadding: 0
 
     // Dialog keeps 40 to the sides, this one 16 (D:370)
-    implicitWidth: Math.min(T.Overlay.overlay ? Math.max(0, T.Overlay.overlay.width - 32 - (control.useSafeArea ? T.Overlay.overlay.SafeArea.margins.left + T.Overlay.overlay.SafeArea.margins.right : 0)) : Infinity, Math.max(280, flight.width))
+    implicitWidth: now.widthOf(flight.width)
 
     onAboutToShow: {
         now.shown = true;
@@ -284,6 +307,25 @@ Dialog {
         readonly property bool input: now.mode === DatePickerDialog.Input || now.mode === DatePickerDialog.InputOnly
         // The largest scale of all of it (D:788-795)
         readonly property real textScale: Math.min(control.Theme.textScale, 3)
+
+        // The dialog's: the attached object of a plain QtObject has none (Qt 6.11.3: qquickoverlay.cpp:872-885)
+        readonly property Item overlay: control.T.Overlay.overlay
+
+        // As wide as it can be in the window (D:370)
+        readonly property real widest: now.overlay ? Math.max(0, now.overlay.width - 32 - (control.useSafeArea ? now.overlay.SafeArea.margins.left + now.overlay.SafeArea.margins.right : 0)) : Infinity
+
+        // As high as it can be: what Dialog leaves of the window, once it has followed the keyboard
+        readonly property real highest: now.overlay ? Math.max(0, now.overlay.height - 48 - (control.useSafeArea ? now.overlay.SafeArea.margins.top : 0) - Math.max(control.useSafeArea ? now.overlay.SafeArea.margins.bottom : 0, ViewInsets.bottom)) : Infinity
+
+        function widthOf(width: real): real {
+            return Math.min(now.widest, Math.max(280, width));
+        }
+
+        // The size of the dialog with one of its contents (D:46-50, 591-607)
+        function sizeWith(input: bool): size {
+            const height = control.landscape ? (input ? 160 : 346) : input ? 270 : 568;
+            return Qt.size((control.landscape ? 496 : input ? 328 : 360) * now.textScale, height * now.textScale);
+        }
 
         // What is chosen in the contents
         function choose(date: date): void {
@@ -348,6 +390,7 @@ Dialog {
         property IconButton mode: null
         property CalendarDatePicker calendar: null
         property InputDatePickerFormField field: null
+        property DatePickerSlide slide: null // the calendar's, which moves in every change that is seen
         property TextButton cancel: null
         property TextButton confirm: null
     }
@@ -359,7 +402,7 @@ Dialog {
         // While it has its contents. Not control.visible, which goes by the window too and is still
         // false in a dialog that is opened before its window shows.
         shown: session.active
-        target: Qt.size((control.landscape ? 496 : now.input ? 328 : 360) * now.textScale, (control.landscape ? (now.input ? 160 : 346) : now.input ? 270 : 568) * now.textScale)
+        target: now.sizeWith(now.input)
     }
 
     // A Loader has the implicit size of its item
@@ -401,9 +444,50 @@ Dialog {
             readonly property bool landscape: control.landscape
             readonly property bool changes: now.mode === DatePickerDialog.Calendar || now.mode === DatePickerDialog.Input
             // D:825-845
-            readonly property bool roomy: body.height >= Math.min(flight.target.height, 270)
+            readonly property bool roomy: body.finalHeight >= Math.min(flight.target.height, 270)
             readonly property bool showsHeader: body.landscape || body.roomy || !now.input
             readonly property bool showsPicker: body.landscape || body.roomy || now.input
+
+            // Material 3 Expressive: from a change of the contents until they and the size are at rest the
+            // header goes by the height at the end, and each content has the room of a dialog at
+            // rest with it, since a spring goes beyond its end. That is the size an app has set, or the
+            // dialog's own, as far as the window has room for it.
+            readonly property bool sliding: calendarSlide.moving || fieldSlide.moving
+            property bool changing: false
+            // Read when a change begins, and no binding: where Qt cuts a popup at its margins, the size counts as
+            // set for as long as it tells of it (Qt 6.11.3: qquickpopuppositioner.cpp:271-282)
+            property bool ownWidth: false
+            property bool ownHeight: false
+            readonly property real finalHeight: body.changing ? body.restWith(now.input).height : body.height
+
+            function restWith(input: bool): size {
+                const whole = now.sizeWith(input);
+                return Qt.size(body.ownWidth ? body.width : Math.min(body.between(control.T.Overlay.overlay?.width, control.leftMargin, control.rightMargin), now.widthOf(whole.width)), body.ownHeight ? body.height : Math.min(body.between(control.T.Overlay.overlay?.height, control.topMargin, control.bottomMargin), now.highest, whole.height));
+            }
+
+            // What the margins of the popup, which it has not by itself, leave of the window
+            function between(length: var, before: real, after: real): real {
+                return length === undefined ? Infinity : Math.max(0, length - Math.max(0, before) - Math.max(0, after));
+            }
+
+            function roomWith(input: bool): size {
+                if (!body.changing)
+                    return Qt.size(body.pickerWidth, body.pickerHeight);
+                const rest = body.restWith(input);
+                return Qt.size(Math.max(0, rest.width - (body.landscape ? 152 : 0)), Math.max(0, rest.height - body.pickerY - body.actionsHeight));
+            }
+
+            // The slides and the size do not rest at the same moment
+            function rest(): void {
+                if (body.sliding) {
+                    body.ownWidth = body.hasOwnWidth(control.contentItem.parent);
+                    body.ownHeight = body.hasOwnHeight(control.contentItem.parent);
+                    body.changing = true;
+                } else if (!flight.moving || body.Theme.styleVariant !== Theme.Material3Expressive) {
+                    // with Material 3 also where a change of that level has ended the slides
+                    body.changing = false;
+                }
+            }
 
             // The header (D:985-1032)
             readonly property real titleScale: Math.min(now.textScale, body.changes ? 1.4 : 1.6)
@@ -433,6 +517,7 @@ Dialog {
 
             clip: true // D:808
             Theme.textScale: now.textScale
+            onSlidingChanged: body.rest()
 
             Component.onCompleted: {
                 parts.body = body;
@@ -440,6 +525,7 @@ Dialog {
                 parts.title = title;
                 parts.divider = divider;
                 parts.mode = mode;
+                parts.slide = calendarSlide;
                 parts.cancel = cancel;
                 parts.confirm = confirm;
             }
@@ -549,125 +635,187 @@ Dialog {
                 Accessible.role: Accessible.Separator
             }
 
-            // The two pickers: the one that is not shown is gone, and new when it comes back
-            Loader {
-                id: month
+            Connections {
+                target: flight
+
+                function onMovingChanged(): void {
+                    body.rest();
+                }
+            }
+
+            // The two pickers: the one that is not shown is gone, and new when it comes back. With
+            // Material 3 Expressive it goes after its way out, and answers nothing on it
+            // (datepickerslide.h).
+            DatePickerSlide {
+                id: calendarSlide
+
+                content: month
+                shown: !now.input
+            }
+
+            DatePickerSlide {
+                id: fieldSlide
+
+                content: entry
+                shown: now.input
+            }
+
+            Item {
+                id: pickers
 
                 x: body.pickerX
                 y: body.pickerY
                 width: body.pickerWidth
-                height: Math.min(body.pickerHeight, (item as CalendarDatePicker)?.implicitHeight ?? 0)
+                height: body.pickerHeight
                 visible: body.showsPicker
-                active: !now.input
-                onActiveChanged: {
-                    if (!month.active)
-                        parts.calendar = null;
-                }
-                // before the contents are ready their Loader tells
-                onLoaded: {
-                    if (told.late && session.status === Loader.Ready)
-                        told.tell();
-                }
+                clip: body.changing // K:1530-1535
 
-                sourceComponent: CalendarDatePicker {
-                    id: calendar
+                Loader {
+                    id: month
 
-                    locale: control.locale
-                    landscape: control.landscape
-                    firstDate: chosen.dateOf(chosen.firstDay)
-                    lastDate: chosen.dateOf(chosen.lastDay)
-                    currentDate: chosen.currentDate
-                    initialDate: chosen.selectedDate
-                    initialCalendarMode: control.initialCalendarMode
-                    selectableDayPredicate: chosen.selectableDayPredicate
-                    dayDelegate: control.dayDelegate
-                    weekdayDelegate: control.weekdayDelegate
-                    onDateChanged: date => now.choose(date)
-                    Component.onCompleted: parts.calendar = calendar
-                }
-            }
+                    readonly property size room: body.roomWith(false)
 
-            Loader {
-                id: entry
+                    x: body.mirrored ? pickers.width - month.room.width : 0
+                    y: -48 * calendarSlide.away // K:1487, 1516, 1523
+                    z: calendarSlide.shown ? 1 : 0
+                    width: month.room.width
+                    height: Math.min(month.room.height, (item as CalendarDatePicker)?.implicitHeight ?? 0)
+                    opacity: calendarSlide.opacity
+                    layer.enabled: month.opacity > 0 && month.opacity < 1
+                    active: calendarSlide.there
+                    onActiveChanged: {
+                        if (!month.active)
+                            parts.calendar = null;
+                    }
+                    // before the contents are ready their Loader tells
+                    onLoaded: {
+                        if (told.late && session.status === Loader.Ready)
+                            told.tell();
+                    }
 
-                x: body.pickerX + 24 // D:707
-                y: body.pickerY + Math.max(0, (body.pickerHeight - entry.height) / 2) // D:711
-                width: Math.max(0, body.pickerWidth - 48)
-                height: Math.min(body.pickerHeight, (item as InputDatePickerFormField)?.implicitHeight ?? 0) // D:713
-                active: now.input
-                Theme.textScale: Math.min(now.textScale, 2) // D:714-715
-                onActiveChanged: {
-                    if (!entry.active)
-                        parts.field = null;
-                }
-                onLoaded: {
-                    if (told.late && session.status === Loader.Ready)
-                        told.tell();
-                }
+                    sourceComponent: CalendarDatePicker {
+                        id: calendar
 
-                sourceComponent: InputDatePickerFormField {
-                    id: field
-
-                    // Return was pressed here and has not come up yet
-                    property bool leaving: false
-
-                    // The key that goes on, or the action of the text input (D:721), which ends the
-                    // composing and gives up the focus (flutter 3.47.9: widgets/editable_text.dart:
-                    // 3914-3947). The desktops too have it for the Enter of the number pad (flutter
-                    // 3.47.9, engine: FlutterTextInputPlugin.mm:873-886, windows/text_input_plugin.cc:
-                    // 85-104, linux/fl_text_input_handler.cc:530-541).
-                    function answer(event: KeyEvent): void {
-                        event.accepted = true;
-                        if (event.isAutoRepeat || !now.open)
-                            return;
-                        const platform = field.Theme.platform;
-                        if (event.key === Qt.Key_Return && platform !== Theme.IOS && platform !== Theme.Android) {
-                            field.leaving = true;
-                            return;
+                        locale: control.locale
+                        landscape: control.landscape
+                        firstDate: chosen.dateOf(chosen.firstDay)
+                        lastDate: chosen.dateOf(chosen.lastDay)
+                        currentDate: chosen.currentDate
+                        initialDate: chosen.selectedDate
+                        initialCalendarMode: control.initialCalendarMode
+                        selectableDayPredicate: chosen.selectableDayPredicate
+                        dayDelegate: control.dayDelegate
+                        weekdayDelegate: control.weekdayDelegate
+                        onDateChanged: date => {
+                            if (calendarSlide.shown)
+                                now.choose(date);
                         }
-                        const opening = now.opening;
-                        // Qt's own Return does so before accepted() (Qt 6.11.3: qquicktextinput.cpp,
-                        // processKeyEvent()), and this one comes before it
-                        ComposedText.commit();
-                        // the app has heard of the text
-                        if (opening !== now.opening)
-                            return;
-                        field.submit();
-                        field.focus = false;
+                        Component.onCompleted: parts.calendar = calendar
                     }
+                }
 
-                    locale: control.locale
-                    firstDate: chosen.dateOf(chosen.firstDay)
-                    lastDate: chosen.dateOf(chosen.lastDay)
-                    initialDate: chosen.selectedDate
-                    selectableDayPredicate: chosen.selectableDayPredicate
-                    errorFormatText: control.errorFormatText
-                    errorInvalidText: control.errorInvalidText
-                    fieldHintText: control.fieldHintText
-                    fieldLabelText: control.fieldLabelText
-                    inputMethodHints: control.inputMethodHints
-                    autovalidate: now.autovalidate
-                    onDateSubmitted: date => now.choose(date)
-                    onDateSaved: date => now.choose(date)
-                    onActiveFocusChanged: field.leaving = false
-                    Keys.onReturnPressed: event => field.answer(event)
-                    Keys.onEnterPressed: event => field.answer(event)
-                    Keys.onReleased: event => {
-                        if (!field.leaving || event.isAutoRepeat || event.key !== Qt.Key_Return)
-                            return;
-                        event.accepted = true;
-                        if (!now.open)
-                            return;
-                        cancel.forceActiveFocus(Qt.TabFocusReason);
-                    }
-                    Component.onCompleted: {
-                        parts.field = field;
-                        field.selectAll();
-                        // A button that has the focus keeps it, as with the source's autofocus
-                        // (flutter 3.47.9: widgets/focus_manager.dart:1481)
-                        if (!mode.activeFocus) {
-                            entry.focus = true;
-                            field.focus = true;
+                // The field with what lies beyond its edges, the label and the outline: it fades as one
+                // picture, and a layer is drawn into the bounds of the item it is of, whatever its
+                // sourceRect is (Qt 6.11.3: qquickitem.cpp, QQuickItemLayer::updateGeometry())
+                Item {
+                    id: sheet
+
+                    readonly property size room: body.roomWith(true)
+
+                    x: body.mirrored ? pickers.width - sheet.room.width : 0
+                    y: Math.max(0, (sheet.room.height - entry.height) / 2) + fieldSlide.away * sheet.room.height - entry.y // D:711, K:1510-1511, 1527
+                    z: fieldSlide.shown ? 1 : 0
+                    width: sheet.room.width
+                    height: entry.height + 2 * entry.y
+                    opacity: fieldSlide.opacity
+                    layer.enabled: sheet.opacity > 0 && sheet.opacity < 1
+
+                    Loader {
+                        id: entry
+
+                        x: 24 // D:707
+                        y: 24
+                        width: Math.max(0, sheet.room.width - 48)
+                        height: Math.min(sheet.room.height, (item as InputDatePickerFormField)?.implicitHeight ?? 0) // D:713
+                        active: fieldSlide.there
+                        Theme.textScale: Math.min(now.textScale, 2) // D:714-715
+                        onActiveChanged: {
+                            if (!entry.active)
+                                parts.field = null;
+                        }
+                        onLoaded: {
+                            if (told.late && session.status === Loader.Ready)
+                                told.tell();
+                        }
+
+                        sourceComponent: InputDatePickerFormField {
+                            id: field
+
+                            // Return was pressed here and has not come up yet
+                            property bool leaving: false
+
+                            // The key that goes on, or the action of the text input (D:721), which ends the
+                            // composing and gives up the focus (flutter 3.47.9: widgets/editable_text.dart:
+                            // 3914-3947). The desktops too have it for the Enter of the number pad (flutter
+                            // 3.47.9, engine: FlutterTextInputPlugin.mm:873-886, windows/text_input_plugin.cc:
+                            // 85-104, linux/fl_text_input_handler.cc:530-541).
+                            function answer(event: KeyEvent): void {
+                                event.accepted = true;
+                                if (event.isAutoRepeat || !now.open)
+                                    return;
+                                const platform = field.Theme.platform;
+                                if (event.key === Qt.Key_Return && platform !== Theme.IOS && platform !== Theme.Android) {
+                                    field.leaving = true;
+                                    return;
+                                }
+                                const opening = now.opening;
+                                // Qt's own Return does so before accepted() (Qt 6.11.3: qquicktextinput.cpp,
+                                // processKeyEvent()), and this one comes before it
+                                ComposedText.commit();
+                                // the app has heard of the text
+                                if (opening !== now.opening)
+                                    return;
+                                field.submit();
+                                field.focus = false;
+                            }
+
+                            locale: control.locale
+                            firstDate: chosen.dateOf(chosen.firstDay)
+                            lastDate: chosen.dateOf(chosen.lastDay)
+                            initialDate: chosen.selectedDate
+                            selectableDayPredicate: chosen.selectableDayPredicate
+                            errorFormatText: control.errorFormatText
+                            errorInvalidText: control.errorInvalidText
+                            fieldHintText: control.fieldHintText
+                            fieldLabelText: control.fieldLabelText
+                            inputMethodHints: control.inputMethodHints
+                            autovalidate: now.autovalidate
+                            onDateSubmitted: date => {
+                                if (fieldSlide.shown)
+                                    now.choose(date);
+                            }
+                            onDateSaved: date => now.choose(date)
+                            onActiveFocusChanged: field.leaving = false
+                            Keys.onReturnPressed: event => field.answer(event)
+                            Keys.onEnterPressed: event => field.answer(event)
+                            Keys.onReleased: event => {
+                                if (!field.leaving || event.isAutoRepeat || event.key !== Qt.Key_Return)
+                                    return;
+                                event.accepted = true;
+                                if (!now.open)
+                                    return;
+                                cancel.forceActiveFocus(Qt.TabFocusReason);
+                            }
+                            Component.onCompleted: {
+                                parts.field = field;
+                                field.selectAll();
+                                // A button that has the focus keeps it, as with the source's autofocus
+                                // (flutter 3.47.9: widgets/focus_manager.dart:1481)
+                                if (!mode.activeFocus) {
+                                    entry.focus = true;
+                                    field.focus = true;
+                                }
+                            }
                         }
                     }
                 }

@@ -30,7 +30,8 @@ origin, and what is open is in the table
   far `Switch` (and `SwitchListTile`), `FilterChip`, `ChoiceChip`, `InputChip`, `NavigationBar`, `NavigationRail`, `Drawer`, the modal
   `BottomSheet`, `CheckBox` and `RadioButton` (and their list tiles), `TabBar`, `Menu` (and
   with it `PopupMenuButton`), `SnackBar`, `Tooltip`, `TextField` and `MultilineTextField`,
-  the hint of `SearchBar`, the view of `SearchAnchor`, `TimePicker`, `CalendarDatePicker` (and `YearPicker`), `SegmentedButton`, the text colors of `ListTile`
+  the hint of `SearchBar`, the view of `SearchAnchor`, `TimePicker`, `CalendarDatePicker` (and `YearPicker`),
+  the contents and the size of `DatePickerDialog`, `SegmentedButton`, the text colors of `ListTile`
   and the dragged row of `ReorderableListView` move so;
   each says in its entry "… with Material 3 Expressive" under
   [Components](components.md#components) what its springs are. Where Compose's
@@ -99,6 +100,9 @@ origin, and what is open is in the table
   colors, and a radio button's color at a hover; the ink, the hover and the divider of a
   `TabBar`, and the pages of a `TabBarView`, which Compose's tab row does not have and
   which keep their 300 ms; the label colors and the keyboard of a `MenuItem`; the
+  header and the buttons of a `DatePickerDialog`, whose texts and icon Compose changes at
+  once, and the 200 ms of one in a window that is turned, for which Compose has no other
+  form; the
   time a `SnackBar` stays, its action and its close icon; the times after which a `Tooltip`
   comes and goes and its place; in a text field the hover over the fill, the shake of the
   label, the fade between the helper and the error text, the cursor and the selection.
@@ -170,7 +174,7 @@ component (`tools/expressive_coverage/check_coverage.py`).
 | `circleavatar` | no difference | The original has one set of defaults for it, whatever the variant, and Compose Material 3 has no avatar: an avatar is there only an item an app puts into a chip or a list item | |
 | `controls` | no difference | A window, a page and a text have no form and no motion of their own in either origin | |
 | `datatable` | no difference | No counterpart in Compose Material 3, and no Expressive form in the original. The check boxes, the buttons of a `PaginatedDataTable` and its menu have the forms of `CheckBox`, `IconButton` and `Menu` | |
-| `datepicker` | open | Compose Material 3: the colors of a day and a year fade by the default effects spring (`DatePicker.kt:980-1064`), and a month comes to rest by it after a swipe (`:767`, `:781`); the original has nothing of that level for it | Of `DatePickerDialog`: Compose's change between the calendar and the field, a slide with a parallax of -48, fades by the default and the fast effects springs and the size by the default spatial spring (`DatePicker.kt:1472-1535`); the dialog has the original's 200 ms for its size and changes its contents at once. The list of years that expands and fades, on a panel with a color of its own; the header of 56 of Compose's calendar |
+| `datepicker` | ported | Compose Material 3: the colors of a day and a year fade by the default effects spring (`DatePicker.kt:980-1064`), and a month comes to rest by it after a swipe (`:767`, `:781`); of `DatePickerDialog` the calendar and the field change places: the calendar goes 48 upwards, the field comes from below, each by the default spatial spring, in by the default and out by the fast effects spring, and the size goes by the default spatial spring (`DatePicker.kt:1472-1535`); the original has nothing of that level for it | The list of years that expands and fades, on a panel with a color of its own; the header of 56 of Compose's calendar |
 | `dialog` | no difference | Compose's dialog is the platform's window, without an animation of Compose Material 3. Its buttons follow the theme | |
 | `divider` | no difference | Nothing of it moves | |
 | `draggablescrollablesheet` | open | The framework's widget with its own physics; Compose's sheet of a scaffold settles by springs, which would replace those | |

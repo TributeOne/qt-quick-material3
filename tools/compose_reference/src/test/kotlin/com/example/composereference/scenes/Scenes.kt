@@ -29,4 +29,5 @@ val scenes: List<Scene> =
         linearWavyScenes +
         circularWavyScenes +
         reorderableListViewScenes +
-        timePickerScenes
+        timePickerScenes +
+        datePickerScenes

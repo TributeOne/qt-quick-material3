@@ -9,7 +9,8 @@
 # background, which makes a DatePickerInk when it is needed; DatePickerSlot (datepickerslot.h),
 # the place of an app's own item for a day; DatePickerModeButton, the title;
 # CalendarFormat (calendarformat.h), how a date is written and read; DatePickerDialogBody
-# (datepickerdialogbody.h), what is in the dialog, which takes no pointer while it closes.
+# (datepickerdialogbody.h), what is in the dialog, which takes no pointer while it closes;
+# DatePickerSlide (datepickerslide.h), the calendar or the field of the dialog on its way in or out.
 material3_add_part(
     SOURCES
         calendardates.h calendardates.cpp calendardays.h
@@ -17,6 +18,7 @@ material3_add_part(
         datepickercell.h datepickercell.cpp
         datepickerdialogbody.h datepickerdialogbody.cpp
         datepickerpages.h datepickerpages.cpp
+        datepickerslide.h datepickerslide.cpp
         datepickerslot.h datepickerslot.cpp
     QML_FILES
         CalendarDatePicker.qml

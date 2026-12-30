@@ -13,6 +13,8 @@ find_package(Qt6 6.9 REQUIRED COMPONENTS Test QuickTest GuiPrivate)
 # clipboard run only offscreen, and the programs that write it put back the clipboard of their
 # start
 include("${PROJECT_SOURCE_DIR}/tests/shared/clipboardkeeper.cmake")
+# The switch for Qt's garbage collector, in every test program
+include("${PROJECT_SOURCE_DIR}/tests/shared/wholecollection.cmake")
 
 # A test program that skips as a whole because it needs a window that draws with the
 # graphics card (with the platform plugin offscreen it has none) says so in its
@@ -41,7 +43,8 @@ foreach(file IN LISTS cpp_tests)
     string(REGEX REPLACE "^tst_" "" name "${name}")
     set(target tst_${part}_${name})
     qt_add_executable(${target} "${file}")
-    target_link_libraries(${target} PRIVATE Qt6::Test Material3::Material3 material3_clipboardkeeper)
+    target_link_libraries(${target} PRIVATE Qt6::Test Material3::Material3 material3_clipboardkeeper
+                          material3_wholecollection)
     # the swipeable list item's, the side sheet's and the app bar's touches at the times a test gives
     # (QWindowSystemInterface), the platform's menu, which the test of a native menu stands
     # in for (QPlatformTheme), and the on-screen keyboard of the search view's test
@@ -93,7 +96,8 @@ set_tests_properties(motion/goneontheway_interpreted PROPERTIES
 
 qt_add_executable(Material3QuickTests quicktestmain.cpp)
 target_link_libraries(Material3QuickTests PRIVATE
-    Qt6::QuickTest Qt6::QuickControls2 Material3::Material3 material3_clipboardkeeper)
+    Qt6::QuickTest Qt6::QuickControls2 Material3::Material3 material3_clipboardkeeper
+    material3_wholecollection)
 # where the runner looks when it is started without -input
 target_compile_definitions(Material3QuickTests PRIVATE
     QUICK_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

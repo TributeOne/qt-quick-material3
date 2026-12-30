@@ -133,6 +133,9 @@ target_link_libraries(material3_capture PRIVATE Qt6::Quick Qt6::Test Qt6::GuiPri
 # The guard of the clipboard, which the test programs share (tests/shared/clipboardkeeper.h)
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../../tests/shared/clipboardkeeper.cmake")
 target_link_libraries(material3_capture PRIVATE material3_clipboardkeeper)
+# and the switch for Qt's garbage collector (tests/shared/wholecollection.cpp)
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../../tests/shared/wholecollection.cmake")
+target_link_libraries(material3_capture PRIVATE material3_wholecollection)
 
 if(NOT MATERIAL3_CAPTURE_PLAIN)
     find_package(Qt6 6.9 REQUIRED COMPONENTS QuickControls2)

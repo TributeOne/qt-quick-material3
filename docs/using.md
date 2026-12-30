@@ -54,6 +54,36 @@ tree is the CMake variable `MATERIAL3_QML_IMPORT_PATH`. A QML module of the app 
 defined with `qt_add_qml_module` can name the target instead, `DEPENDENCIES TARGET
 Material3`, as the gallery does.
 
+### Qt's garbage collector
+
+Before Qt 6.12.2 an object of a QML file can lose its functions and properties while it is in
+use. Since Qt 6.8 the engine looks for what is in use in steps, between events, and misses an
+object that gets another parent meanwhile
+([QTBUG-152364](https://bugreports.qt.io/browse/QTBUG-152364)). That is a fault of Qt and not of
+a style, but the popups of a style are such objects. You recognize it by the warning
+`Cannot find member data`, or by a `TypeError` that says that a function which is there
+`is not a function`; a dialog can then stay open. It comes seldom and in changing places. Seen
+with Qt 6.11.3, for which no fix is announced.
+
+Qt's switch makes the engine collect in one go. Set it before the first QML engine:
+
+```cpp
+#if QT_VERSION < QT_VERSION_CHECK(6, 12, 2)
+    if (!qEnvironmentVariableIsSet("QV4_GC_TIMELIMIT"))
+        qputenv("QV4_GC_TIMELIMIT", "0");
+#endif
+```
+
+The price is a longer pause for each collection, which grows with what the engine holds: in the
+tests of one app on a Mac it was 5 ms in the middle and 13 ms at most. Measure it on your slowest
+device while a list scrolls. The style does not set the variable, since it holds for the whole
+process; the gallery and the test programs of this repository do.
+
+To look for such objects in an app, start it with `QV4_GC_TIMELIMIT=1` and
+`QV4_MM_CROSS_VALIDATE_INCREMENTAL_GC=1`: Qt then prints a `Cross Validation Error` for each one
+it missed. Rare crashes in `QV4::GCStateMachine::transition` may have the same cause; that is
+not proven.
+
 ### Theme
 
 `Theme` is set on a window or an item and holds for it and everything below it, until an

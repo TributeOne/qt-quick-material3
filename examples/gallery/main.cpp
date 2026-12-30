@@ -17,6 +17,13 @@
 
 int main(int argc, char *argv[])
 {
+#if QT_VERSION < QT_VERSION_CHECK(6, 12, 2)
+    // Before the QML engine, which then collects its garbage in one go. In steps, as Qt does
+    // since 6.8, it can take the functions of an object that is still in use (QTBUG-152364,
+    // docs/using.md). A value set from outside stays.
+    if (!qEnvironmentVariableIsSet("QV4_GC_TIMELIMIT"))
+        qputenv("QV4_GC_TIMELIMIT", "0");
+#endif
 #if defined(Q_OS_IOS)
     // Up to 120 Hz on an iPhone that has it, as the original's apps run there; before the
     // application object, which creates Qt's display link (ios/refreshrate.mm)

@@ -1,6 +1,7 @@
 # 0021. Each gallery page has its own app bar, and the page stack follows the build setting
 
-Status: accepted (2026-12-13)
+Status: accepted (2026-12-13); superseded for the style's `StackView` by
+[0036](0036-a-stackview-with-the-page-transitions.md)
 
 ## Context
 

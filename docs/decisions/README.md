@@ -26,7 +26,7 @@ before changing it.
 | [0018](0018-english-default-strings.md) | The library carries the original's English texts, marked for translation |
 | [0019](0019-counter-gallery-from-the-original.md) | A counter gallery built from the original, kept in sync with the gallery by a test |
 | [0020](0020-gallery-scrolling-as-a-build-setting.md) | The gallery can scroll with the original's physics, as a build setting of its own |
-| [0021](0021-each-page-has-its-app-bar-and-the-page-stack-is-a-build-setting.md) | Each gallery page has its own app bar, and the page stack follows the build setting of 0020 |
+| [0021](0021-each-page-has-its-app-bar-and-the-page-stack-is-a-build-setting.md) | Each gallery page has its own app bar, and the page stack follows the build setting of 0020 | (superseded for the style's `StackView` by 0036)
 | [0022](0022-a-tool-may-make-a-menu-native.md) | A tool from outside may show a menu of this style as a native menu |
 | [0023](0023-material-selection-parts-on-every-platform.md) | The selection parts of text are the Material ones on every platform | (superseded for iOS and macOS by 0024)
 | [0024](0024-cupertino-selection-parts-on-ios-and-macos.md) | The selection parts of text on iOS and macOS are the source's Cupertino ones |
@@ -41,6 +41,7 @@ before changing it.
 | [0033](0033-compose-parts-against-the-running-original.md) | A part from Compose is compared with the running original, step by step |
 | [0034](0034-no-step-at-the-end-of-a-shape.md) | A button's shape does not step at the end of an interrupted way |
 | [0035](0035-the-rest-of-the-component-library.md) | The rest of the component library enters before an app needs it |
+| [0036](0036-a-stackview-with-the-page-transitions.md) | The style brings a StackView with the source's page transitions |
 
 ## Adding a record
 

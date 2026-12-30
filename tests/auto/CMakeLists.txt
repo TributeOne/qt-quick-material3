@@ -177,11 +177,19 @@ set_tests_properties(notices/files notices/filesselftest
 
 # The C++ that qmlcachegen has made of the QML of this build reads no value that not every way
 # through its function has set (tools/compiled_qml/check_compiled_qml.py; "QML" in
-# CONTRIBUTING.md). The second entry checks the check. Both need only Python 3.
+# CONTRIBUTING.md). The second entry checks the check. Both need only Python 3. The form of that C++
+# is Qt's own affair, and the check knows that of Qt 6.11: with another version the first entry could
+# fail without a fault in the QML, so it is skipped.
 if(Python3_Interpreter_FOUND)
-    add_test(NAME compiledqml/values
-        COMMAND Python3::Interpreter
-            "${PROJECT_SOURCE_DIR}/tools/compiled_qml/check_compiled_qml.py" "${PROJECT_BINARY_DIR}")
+    if(Qt6_VERSION MATCHES "^6\\.11\\.")
+        add_test(NAME compiledqml/values
+            COMMAND Python3::Interpreter
+                "${PROJECT_SOURCE_DIR}/tools/compiled_qml/check_compiled_qml.py" "${PROJECT_BINARY_DIR}")
+    else()
+        add_test(NAME compiledqml/values
+            COMMAND "${CMAKE_COMMAND}" -E echo
+                "Skipped: the check knows the code of Qt 6.11 alone, this is ${Qt6_VERSION}")
+    endif()
     add_test(NAME compiledqml/valuesselftest
         COMMAND Python3::Interpreter
             "${PROJECT_SOURCE_DIR}/tools/compiled_qml/check_compiled_qml.py" --self-test)

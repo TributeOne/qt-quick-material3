@@ -142,7 +142,8 @@ the table of Material 3 Expressive to `docs/expressive.md`, the build instructio
     for each object (`if (condition) return { ... }; return { ... };`). After a build,
     `python3 tools/compiled_qml/check_compiled_qml.py build-macos` finds every compiled
     function that reads a value which not every way through it has set; the CTest entry
-    `compiledqml/values` runs it, and `compiledqml/valuesselftest` checks that check.
+    `compiledqml/values` runs it, and `compiledqml/valuesselftest` checks that check. It knows
+    the generated code of Qt 6.11 alone, and with another version that entry is skipped.
 
 ## Controls
 

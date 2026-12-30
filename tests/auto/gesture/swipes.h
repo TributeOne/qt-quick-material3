@@ -779,6 +779,24 @@ inline void playSwipes(const QByteArray &pages, int count,
         const auto *strip = bar->property("strip").value<QObject *>();
         QVERIFY(strip && !strip->property("animating").toBool());
     };
+    // Until nothing has moved for three frames. The time is that of the animations, and a page
+    // takes 300 ms (TabMotion::duration).
+    const auto comeToRest = [&] {
+        constexpr int longest = 5000;
+        const auto *strip = bar->property("strip").value<QObject *>();
+        QVERIFY(strip);
+        double last = flickable->property("contentX").toDouble();
+        int still = 0;
+        for (int waited = 0; still < 3; waited += 16) {
+            QVERIFY2(waited < longest, "the pages do not come to rest after a stroke held up");
+            scene.step(16);
+            const double at = flickable->property("contentX").toDouble();
+            const bool moves = at != last || view->property("dragging").toBool()
+                    || view->property("moving").toBool() || strip->property("animating").toBool();
+            still = moves ? 0 : still + 1;
+            last = at;
+        }
+    };
     QTest::qWait(20);
 
     SwipePlayer player(scene.root()->window());
@@ -830,6 +848,12 @@ inline void playSwipes(const QByteArray &pages, int count,
                     break;
                 if (attempt == 20)
                     QSKIP("The machine is too busy for a lift within 40 ms.");
+                // It may turn the page all the same, where the machine came late with the lift
+                // itself. Until the pages are there the bar has the first tab as the chosen one,
+                // and toFirst() would change nothing.
+                comeToRest();
+                if (QTest::currentTestFailed())
+                    return;
             }
             QCoreApplication::processEvents();
             settle();

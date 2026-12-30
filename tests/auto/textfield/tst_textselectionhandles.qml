@@ -16,6 +16,7 @@ TestCase {
     id: testCase
 
     readonly property string words: "alpha beta gamma delta"
+    readonly property string word: "alphabetagammadelta"
 
     function init() {
         // a tap of the test before is no first tap of a double one
@@ -440,6 +441,111 @@ TestCase {
     }
 
     // The platform's controls again: the style's handles go at once
+    // The gestures on the three controls that a text is typed into, on every kind of platform
+    function gestures(): list<var> {
+        const rows = [];
+        const platforms = [["android", Theme.Android], ["ios", Theme.IOS], ["macos", Theme.MacOS], ["windows", Theme.Windows]];
+        for (const control of ["TextField", "MultilineTextField", "SearchBar"]) {
+            for (const [name, platform] of platforms) {
+                for (const gesture of ["long press", "double tap", "double click", "secondary click"])
+                    rows.push({
+                        "tag": `${control}, ${name}, ${gesture}`,
+                        "control": control,
+                        "platform": platform,
+                        "gesture": gesture
+                    });
+            }
+        }
+        return rows;
+    }
+
+    // The control of a row, with a text of one word, so that a press anywhere in it is in the word
+    function createControl(row: var): Item {
+        const stage = createStage(row.platform, Theme.StyleControls);
+        const component = row.control === "TextField" ? fieldComponent : row.control === "SearchBar" ? barComponent : multilineComponent;
+        const control = createTemporaryObject(component, stage) as Item;
+        verify(control);
+        waitForRendering(control);
+        return control;
+    }
+
+    function selectedIn(control: Item): string {
+        return (control as MultilineTextField)?.editor.selectedText ?? (control as T.TextField).selectedText;
+    }
+
+    function handlesOf(control: Item): TextSelectionHandles {
+        return (control as MultilineTextField)?.selectionHandles ?? (control as TextField)?.selectionHandles ?? (control as SearchBar).selectionHandles;
+    }
+
+    function perform(control: Item, gesture: string) {
+        const input = (control as MultilineTextField)?.inputItem ?? (control as TextField)?.inputItem ?? (control as SearchBar).inputItem;
+        const place = input.mapToItem(control, 40, 12);
+        if (gesture === "long press") {
+            testCase.longPress(control, place.x, place.y);
+        } else if (gesture === "double tap") {
+            testCase.doubleTap(control, place.x, place.y);
+        } else if (gesture === "double click") {
+            mouseDoubleClickSequence(control, place.x, place.y);
+        } else {
+            mouseClick(control, place.x, place.y, Qt.RightButton);
+        }
+        testCase.skipIfActivationLost();
+        wait(0);
+    }
+
+    // Text that is not to be selected, the source's enableInteractiveSelection: false
+    // (widgets/text_selection.dart:2462, 2749, 2896, 2954): no gesture selects, shows a handle or the
+    // toolbar, or takes the focus. Qt gives a field the focus by itself when it is pressed, unless its
+    // activeFocusOnPress is false; the bar takes it with every tap (search_anchor.dart:1912-1917).
+    function test_noSelection_data(): list<var> {
+        return testCase.gestures();
+    }
+
+    function test_noSelection(row: var) {
+        const control = createControl(row);
+        const editor = (control as MultilineTextField)?.editor ?? control;
+        editor["selectByMouse"] = false;
+        editor["activeFocusOnPress"] = false;
+        testCase.perform(control, row.gesture);
+        compare(testCase.selectedIn(control), "");
+        const handles = testCase.handlesOf(control);
+        compare(handles.startHandleItem, null);
+        compare(handles.endHandleItem, null);
+        compare(handles.toolbarShowing, false);
+        if (row.control !== "SearchBar" || row.gesture === "secondary click")
+            compare(control.activeFocus, false);
+    }
+
+    // selectByMouse is true where an app says nothing (Qt 6.11: TextInput and TextEdit,
+    // selectByMouse), and every gesture does what it does
+    function test_selectionByDefault_data(): list<var> {
+        return testCase.gestures();
+    }
+
+    function test_selectionByDefault(row: var) {
+        const control = createControl(row);
+        const editor = (control as MultilineTextField)?.editor ?? control;
+        compare(editor["selectByMouse"], true);
+        testCase.perform(control, row.gesture);
+        compare(control.activeFocus, true);
+        const cupertino = row.platform === Theme.IOS || row.platform === Theme.MacOS;
+        if (row.gesture === "double tap" || row.gesture === "double click")
+            compare(testCase.selectedIn(control), testCase.word);
+        else if (row.gesture === "secondary click" && !cupertino)
+            compare(testCase.selectedIn(control), "");
+        else if (row.gesture === "secondary click" && row.control !== "MultilineTextField")
+            // a TextArea has the focus from the press on, by Qt, and what is selected then goes by
+            // where its cursor was
+            compare(testCase.selectedIn(control), testCase.word);
+        else if (row.gesture === "long press" && !cupertino)
+            compare(testCase.selectedIn(control), testCase.word);
+        else if (row.gesture === "long press" && row.platform === Theme.IOS)
+            // the cursor's way (decision 0024)
+            compare(testCase.selectedIn(control), "");
+        if (row.gesture === "secondary click")
+            verify(testCase.handlesOf(control).toolbarShowing);
+    }
+
     function test_switchToThePlatformsControls() {
         const stage = createStage(Theme.Android, Theme.StyleControls);
         const field = stage.field;
@@ -701,6 +807,39 @@ TestCase {
                 width: 300
                 text: testCase.words
             }
+        }
+    }
+
+    Component {
+        id: fieldComponent
+
+        TextField {
+            x: 20
+            y: 300
+            width: 300
+            text: testCase.word
+        }
+    }
+
+    Component {
+        id: multilineComponent
+
+        MultilineTextField {
+            x: 20
+            y: 300
+            width: 300
+            text: testCase.word
+        }
+    }
+
+    Component {
+        id: barComponent
+
+        SearchBar {
+            x: 20
+            y: 300
+            width: 300
+            text: testCase.word
         }
     }
 

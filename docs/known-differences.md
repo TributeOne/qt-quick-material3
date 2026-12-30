@@ -509,7 +509,11 @@ Each is stated where the code is, with its sources; the file is named here.
 - **TextField:** the counter of `maximumLength` and `suffixText` are not ported, nor is the
   floating cursor of the keyboard of iOS (a long press on the space bar), which
   Qt 6.11.3 does not report (its text input for iOS has none of UIKit's methods of a floating
-  cursor, `qiostextresponder.mm`); UIKit moves the cursor then through Qt as with any selection. The handles, the toolbar and the menu of `Theme.StyleControls`
+  cursor, `qiostextresponder.mm`); UIKit moves the cursor then through Qt as with any selection.
+  With `selectByMouse: false`, the original's `enableInteractiveSelection: false`, no gesture
+  selects, but a finger held for less than 800 ms and a secondary click in a `MultilineTextField`
+  give the field the focus, by Qt, unless `activeFocusOnPress` is false; the original's do not. The
+  handles, the toolbar and the menu of `Theme.StyleControls`
   (also in `MultilineTextField` and `SelectableText`): words end where Qt's do, at punctuation
   too, where the original keeps "don't" one word; a change of the text or the selection that an
   app makes takes them away, the original keeps them; a

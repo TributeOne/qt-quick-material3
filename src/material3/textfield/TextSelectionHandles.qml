@@ -117,7 +117,9 @@ QtObject {
     // What the gestures of the control are for: the style's controls, on every platform
     readonly property Item editor: root.input ?? root.area
     readonly property bool styleControls: root.editor !== null && root.editor.enabled && root.editor.Theme.selectionControls === Theme.StyleControls
-    readonly property bool gestures: root.styleControls
+    // None where a text is not to be selected: the source's enableInteractiveSelection, Qt's
+    // selectByMouse (widgets/text_selection.dart:2462, 2618, 2749, 2954, 3056)
+    readonly property bool gestures: root.styleControls && (root.input?.selectByMouse ?? root.area?.selectByMouse ?? false)
     // The platforms with handles, Android, Fuchsia and iOS (text_field.dart:1668-1673): the
     // desktopTextSelectionHandleControls of Linux and Windows, which macOS takes here, draw none
     // (decision 0023)
@@ -224,7 +226,7 @@ QtObject {
     // the anchor, a drag from a double click goes word by word, and a drag scrolls at the edge
     readonly property MouseSelection mouseSelection: MouseSelection {
         editor: root.editor
-        enabled: root.styleControls && root.macDesktop
+        enabled: root.gestures && root.macDesktop
 
         onShiftPressed: (position, start, end, cursor, focused) => root.shiftPressed(position, start, end, cursor, focused)
         onDragged: scenePosition => root.trackAutoScroll(4, scenePosition)
@@ -1638,7 +1640,7 @@ QtObject {
     // A secondary click of a mouse or a touchpad, at a place of the editor (text_selection.dart:
     // 2891-2946)
     function secondaryClicked(position: point) {
-        if (!root.styleControls)
+        if (!root.gestures)
             return;
         root.steering = true;
         const focused = root.editor.activeFocus;

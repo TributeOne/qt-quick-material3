@@ -232,8 +232,9 @@ the frames both sides have.
 Under "longer" the part is leaving or settling, and it goes on at most as it went:
   - Which way it went is its last value in the frames both sides have less its first one
     there. In no frame it has alone the candidate is behind that last value, against that
-    way, by more than one device pixel of the reference (1 / dpr logical pixels): "in the
-    frames the candidate has alone it goes back: ...".
+    way, by more than one device pixel of the reference (1 / dpr logical pixels, here and
+    below taken up to the next 0.01, the precision of a track): "in the frames the candidate
+    has alone it goes back: ...".
   - No step it takes that way is larger than its last step in the frames both sides have;
     what its steps are larger, summed over these frames, is not more than that one device
     pixel: "... it goes on faster than it went: ...". So it goes no further than going on
@@ -320,10 +321,11 @@ its part, and a missing reason raise ValueError.
 
 import dataclasses
 import json
+import math
 from dataclasses import dataclass
 from typing import NamedTuple, Optional
 
-from .series import QUANTITIES
+from .series import PRECISION, QUANTITIES
 
 CLAMPED = "normalized-clamped"
 MODES = ("all", "normalized", CLAMPED, "skip")
@@ -813,18 +815,22 @@ def _outlast_problem(theirs, both, hold, alone, floor, frames):
     `both` are the frames both sides have, `hold` the last of them, `alone` the frames
     after it, `floor` one device pixel in logical pixels. The candidate goes on at most
     as it went: its way over the frames both sides have says which way that is, and its
-    last step there how large a step may be.
+    last step there how large a step may be. The values are rounded to the precision of a
+    track, by which a difference of one device pixel can come out a little larger: the pixel
+    is taken as the next number of that precision. The steps that are summed get no more than
+    that together.
     """
+    reach = math.ceil(floor * 10 ** PRECISION - _EPSILON) / 10 ** PRECISION
     start = theirs[hold]
     way = start - theirs[both[0]]
-    if abs(way) <= floor + _EPSILON:
+    if abs(way) <= reach + _EPSILON:
         # a quantity that rested goes nowhere
         for index in alone:
-            if abs(theirs[index] - start) > floor + _EPSILON:
+            if abs(theirs[index] - start) > reach + _EPSILON:
                 return ("in the frames the candidate has alone it moves: at candidate frame "
                         f"{frames.frames(index)[1]} it is {abs(theirs[index] - start):.2f} lp "
                         "from where both sides had it last, and it rests over the frames "
-                        f"both sides have (limit {floor:.2f} lp)")
+                        f"both sides have (limit {reach:.2f} lp)")
         return ""
     sign = 1 if way > 0 else -1
     pace = abs(start - theirs[hold - 1]) if hold - 1 in both else 0.0
@@ -832,18 +838,18 @@ def _outlast_problem(theirs, both, hold, alone, floor, frames):
     before = start
     for index in alone:
         on = sign * (theirs[index] - start)
-        if on < -floor - _EPSILON:
+        if on < -reach - _EPSILON:
             return ("in the frames the candidate has alone it goes back: at candidate frame "
                     f"{frames.frames(index)[1]} it is {-on:.2f} lp behind where both sides "
                     f"had it last, against its way of {way:+.2f} lp over the frames both "
-                    f"sides have (limit {floor:.2f} lp)")
+                    f"sides have (limit {reach:.2f} lp)")
         more += max(0.0, sign * (theirs[index] - before) - pace)
         before = theirs[index]
-        if more > floor + _EPSILON:
+        if more > reach + _EPSILON:
             return ("in the frames the candidate has alone it goes on faster than it went: "
                     f"up to candidate frame {frames.frames(index)[1]} its steps are "
                     f"{more:.2f} lp more in all than its last step in the frames both "
-                    f"sides have, {pace:.2f} lp, each (limit {floor:.2f} lp)")
+                    f"sides have, {pace:.2f} lp, each (limit {reach:.2f} lp)")
     return ""
 
 

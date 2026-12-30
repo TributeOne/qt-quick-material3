@@ -125,6 +125,31 @@ class AloneAfterTest(unittest.TestCase):
                 result = self.compare(steps, "normalized", self.settling())
                 self.assertTrue(result.passed, [r.worst for r in result.results])
 
+    def test_one_device_pixel_is_inside_wherever_it_lies(self):
+        # A track has hundredths: with 3 device pixels to a logical one, 77 and 78 are 0.33
+        # apart, 79 and 80 are 0.34. The next number, 0.35, is more than a device pixel
+        def compare(shared, alone):
+            widths = [round(value / 3, 2) for value in shared] + alone
+            widths += [widths[-1]] * (FRAMES - len(widths))
+            data = {"thumb.presence": {"mode": "longer", "untilMs": 1000, "reason": "r"},
+                    "thumb.x": SKIP, "thumb.width": NORMALIZED}
+            return compare_tracks(track(self.ramp(11), source="compose", widths=widths),
+                                  track(self.ramp(11 + len(alone)), widths=widths),
+                                  expectations(data), align=False).result("thumb", "width")
+
+        settling = (60, 46, 34, 24, 16, 10, 6, 3, 1, 0, 0)
+        for last in (77, 78, 79):
+            there, on = round(last / 3, 2), round((last + 1) / 3, 2)
+            courses = {"goes back": [last + more for more in settling],
+                       "goes on faster than it went": [last - more for more in settling],
+                       "it moves": [last] * 11}
+            for text, shared in courses.items():
+                with self.subTest(text=text, last=last):
+                    self.assertEqual(compare(shared, [on]).verdict, "passed")
+                    self.assertIn(text, compare(shared, [there + 0.35]).worst)
+        # a way of one device pixel is a rest too, and no pace to go on at
+        self.assertIn("it moves", compare([79] * 10 + [80], [27.0, 27.33]).worst)
+
     def test_a_part_that_goes_back_behind_the_last_frame_both_have_is_a_deviation(self):
         # smoothly: no step differs from the one before it by the jump limit
         for mode in ("normalized", "all"):
@@ -137,7 +162,7 @@ class AloneAfterTest(unittest.TestCase):
                         x.worst, "in the frames the candidate has alone it goes back: at "
                         "candidate frame 13 it is 0.60 lp behind where both sides had it "
                         "last, against its way of +20.00 lp over the frames both sides "
-                        "have (limit 0.33 lp)")
+                        "have (limit 0.34 lp)")
         # and one that turns round after going on is one as soon as it is behind that frame
         steps = [2.0 - 0.5 * index for index in range(1, 12)]
         x = self.compare(steps, "normalized").result("thumb", "x")
@@ -155,7 +180,7 @@ class AloneAfterTest(unittest.TestCase):
                         x.worst, "in the frames the candidate has alone it goes on faster "
                         "than it went: up to candidate frame 12 its steps are 0.50 lp "
                         "more in all than its last step in the frames both sides have, "
-                        "0.25 lp, each (limit 0.33 lp)")
+                        "0.25 lp, each (limit 0.34 lp)")
         # a steady speeding up from an even pace
         steps = [2.0 + 0.5 * index for index in range(1, 9)]
         x = self.compare(steps, "normalized").result("thumb", "x")
@@ -177,7 +202,7 @@ class AloneAfterTest(unittest.TestCase):
         self.assertEqual(
             width.worst, "in the frames the candidate has alone it moves: at candidate "
             "frame 14 it is 0.40 lp from where both sides had it last, and it rests over "
-            "the frames both sides have (limit 0.33 lp)")
+            "the frames both sides have (limit 0.34 lp)")
 
 
 class EarlierRunTest(unittest.TestCase):

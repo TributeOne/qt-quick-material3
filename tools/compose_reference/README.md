@@ -618,8 +618,9 @@ the way it went there (last value less first), by more than the floor of one dev
 ("it goes back"); no step that way is larger than its last step there, with one device
 pixel to spare over all these frames together ("it goes on faster than it went"); and a
 quantity that rested in the frames both sides have stays within a device pixel ("it
-moves"). So a part that slows down, rests or goes on evenly passes, and one that grows
-back, speeds up or drifts off deviates. A part that still moved fast when the original
+moves"). The values are rounded to 0.01, so a difference of one device pixel of a third comes
+out as 0.33 or 0.34: the limit here is 0.34, also for the steps that are summed. So a part that slows down, rests or goes on evenly passes, and
+one that grows back, speeds up or drifts off deviates. A part that still moved fast when the original
 lost it may go on at that pace up to the bound: no more is known of it. Under `earlier`
 the part is coming: over these frames and the two after them the port does not turn back
 by more than `absolute` plus the floor once it has gone one way by more than that, the

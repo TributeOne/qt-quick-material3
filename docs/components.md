@@ -383,9 +383,13 @@ Column {
   it. `tooltip` shows a tooltip over the chip. `enabled: false` is the original's chip
   without `onSelected`. Several chips stand in a `Wrap` or a row of the app's. A chip that
   is given a size keeps the container it wants, in its middle, as the original's does, and
-  only one that is given less has a smaller one, with its label cut. A selected chip has a
-  slight shadow while a pointer presses it, as the original's has; an elevated one has it
-  always while it is enabled, so an item that clips its children has to leave room for it.
+  only one that is given less has a smaller one, with its label cut. A chip with an empty
+  `text` is a square as high as a chip, with its `avatar` in the middle: a chip of an icon
+  alone, where the original keeps room for the empty label (see
+  [Known differences](known-differences.md)). Give it an `Accessible.name` or a `tooltip`,
+  its name for assistive technology. A selected chip has a slight shadow while a pointer
+  presses it, as the original's has; an elevated one has it always while it is enabled, so
+  an item that clips its children has to leave room for it.
   Not ported: the properties for other colors, shapes and paddings of the label.
 
   With Material 3 Expressive (origin of the springs: Compose Material 3, `Chip.kt`) the room

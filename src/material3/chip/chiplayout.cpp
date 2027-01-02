@@ -36,25 +36,33 @@ ChipLayout::Geometry ChipLayout::compute(const Input &input)
     // _layoutAvatar and _layoutDeleteIcon (chip.dart:1857-1883)
     const bool hasAvatarSlot = input.showCheckmark || input.hasAvatar;
     const bool deleteIconShowing = input.deleteDrawer > 0.0;
+    // a chip without a label has no label's box, and while its delete icon does not show it
+    // is a square (see the header)
+    const qreal labelPadding = input.hasLabel ? input.labelPadding : 0.0;
+    const bool square = !input.hasLabel && !deleteIconShowing;
     geometry.avatarWidth = hasAvatarSlot ? contentSize * input.avatarDrawer : 0.0;
     geometry.deleteWidth = deleteIconShowing ? contentSize * input.deleteDrawer : 0.0;
 
     // _labelConstraintsFrom (chip.dart:1836-1855)
     const qreal freeSpace = maximumWidth - geometry.avatarWidth - geometry.deleteWidth
-            - 2 * input.labelPadding - horizontalPadding;
+            - 2 * labelPadding - horizontalPadding;
     const qreal maximumLabelWidth = qMax(0.0, freeSpace);
-    geometry.labelWidth =
-            qIsFinite(maximumLabelWidth) ? qMin(input.labelWidth, maximumLabelWidth)
-                                         : input.labelWidth;
+    if (input.hasLabel) {
+        geometry.labelWidth = qIsFinite(maximumLabelWidth)
+                ? qMin(input.labelWidth, maximumLabelWidth)
+                : input.labelWidth;
+    }
 
     // chip.dart:1946-1956: the label with its padding, half of the density's adjustment on the
     // height, and the padding around all of it
-    const qreal labelBoxWidth = geometry.labelWidth + 2 * input.labelPadding;
+    const qreal labelBoxWidth = geometry.labelWidth + 2 * labelPadding;
     const qreal densityAdjustment = input.densityDy / 2.0;
     const qreal overallWidth = geometry.avatarWidth + labelBoxWidth + geometry.deleteWidth;
     const qreal overallHeight = contentSize + densityAdjustment;
     geometry.width = qMin(overallWidth + horizontalPadding, maximumWidth) + 2 * sideWidth;
     geometry.height = qMax(0.0, overallHeight + verticalPadding) + 2 * sideWidth;
+    if (square)
+        geometry.width = qMin(geometry.height - 2 * sideWidth, maximumWidth) + 2 * sideWidth;
 
     // centerLayout (chip.dart:1979-1988)
     const auto centered = [&](qreal boxHeight) {
@@ -102,10 +110,13 @@ ChipLayout::Geometry ChipLayout::compute(const Input &input)
     const qreal top = sideWidth + input.topPadding;
     geometry.avatarX = left + avatarX;
     geometry.avatarY = top + avatarY;
-    geometry.labelX = left + labelX + input.labelPadding;
+    geometry.labelX = left + labelX + labelPadding;
     geometry.labelY = top + centered(input.labelHeight);
     geometry.deleteX = left + deleteX;
     geometry.deleteY = top + deleteY;
+    // the slot's box in the middle of the square, in both directions
+    if (square)
+        geometry.avatarX = (geometry.width - contentSize) / 2.0;
 
     // chip.dart:2166-2171
     const qreal checkmarkInset = contentSize * (1.0 - checkmarkShare) / 2.0;
@@ -152,6 +163,7 @@ void ChipLayout::update()
     Input input;
     input.labelWidth = m_labelWidth;
     input.labelHeight = m_labelHeight;
+    input.hasLabel = m_hasLabel;
     input.hasAvatar = m_hasAvatar;
     input.showCheckmark = m_showCheckmark;
     input.avatarDrawer = m_avatarDrawer;

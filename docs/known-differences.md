@@ -1045,6 +1045,19 @@ Each is stated where the code is, with its sources; the file is named here.
   14.4, also where the app gave the chip other paddings, which the original adds
   (`chip.dart:1293`; `src/material3/chip/ChipDeleteButton.qml`,
   `src/material3/chip/ChipDeleteInk.qml`).
+  A chip without a `text` has no label and no room for one, where the original keeps the
+  label's padding around an empty label (`chip.dart:1946-1948`): its container is a square
+  as high as the original's, with the avatar in its middle, in both directions, and a
+  selected one shows the check mark there without growing, also without an avatar
+  (`chip.dart:1864-1868`); its padding adds nothing to the square's width. One that can be
+  deleted is no square: its avatar and its delete icon lie side by side between the paddings,
+  without the label's room. When it becomes deletable it changes to that form in one step
+  where the two differ. With an avatar there is no step at the default paddings and density;
+  with horizontal paddings of 12 it goes from 38 to 46 wide and the avatar from 9 to 13; at
+  the density -8 from 34 to 38 and more. Without an avatar it is narrower than its square for
+  a moment while the delete icon's room opens; open, it is 38 wide at the defaults, of which
+  the delete button's strip takes about 18 by the original's own rule, 8 + 0.499 x 20
+  (`chip.dart:2403-2413`; `src/material3/chip/chiplayout.h`).
 - **FloatingActionButton:** its `type` is `FloatingActionButton.Extended` unless an app says
   otherwise, where the source's unnamed constructor makes the regular button: the extended
   form was the only one at first, and an app that has one keeps it. The regular, the small

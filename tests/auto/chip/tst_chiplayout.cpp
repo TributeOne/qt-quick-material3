@@ -43,7 +43,13 @@ private slots:
     void paddings();
     void widthGiven();
     void widthGivenMirrored();
+    void withoutLabel_data();
+    void withoutLabel();
+    void withoutLabelOrSlot();
+    void withoutLabelGivenWidth();
+    void withoutLabelDeletable();
     void object();
+    void objectWithoutLabel();
 };
 
 // The measure files have three decimals, and a number here may be the difference of two
@@ -529,6 +535,156 @@ void tst_ChipLayout::widthGivenMirrored()
     QCOMPARE(geometry.avatarX, 80.0 - 9.0 - 20.0);
 }
 
+// A chip without a label (a deviation, see chiplayout.h): a square as high as the container,
+// with the slot's box in its middle, whatever the text scale, the density, the direction and
+// the drawer. The height is the source's (chip.dart:1931-1934, 1947-1956); the width is not.
+void tst_ChipLayout::withoutLabel_data()
+{
+    QTest::addColumn<bool>("mirrored");
+    QTest::addColumn<qreal>("fontSizeRatio");
+    QTest::addColumn<qreal>("line");
+    QTest::addColumn<qreal>("densityDy");
+    // the lines of labelLarge at the text scales of tst_filterchip.qml
+    const qreal scales[][2] = { { 1.0, 20.0 }, { 1.5, 30.0 }, { 2.0, 40.0 }, { 3.0, 60.0 } };
+    for (const bool mirrored : { false, true }) {
+        for (const auto &scale : scales) {
+            for (const qreal densityDy : { 0.0, -8.0 }) {
+                QTest::addRow("%s, %g, %g", mirrored ? "rtl" : "ltr", scale[0], densityDy)
+                        << mirrored << scale[0] << scale[1] << densityDy;
+            }
+        }
+    }
+}
+
+void tst_ChipLayout::withoutLabel()
+{
+    QFETCH(bool, mirrored);
+    QFETCH(qreal, fontSizeRatio);
+    QFETCH(qreal, line);
+    QFETCH(qreal, densityDy);
+
+    const qreal height = 2.0 + 16.0 + line + densityDy / 2.0;
+    const qreal slotX = (height - line) / 2.0;
+    const qreal slotY = 9.0 + densityDy / 4.0;
+    struct Slot
+    {
+        const char *name;
+        bool hasAvatar;
+        bool showCheckmark;
+        qreal drawer;
+    };
+    // an avatar; the check mark of a selected chip without one, whose slot opens; the check
+    // mark over an avatar
+    const Slot cases[] = { { "avatar", true, false, 1.0 },
+                           { "check mark", false, true, 1.0 },
+                           { "opening check mark", false, true, 0.25 },
+                           { "check mark over avatar", true, true, 1.0 } };
+    for (const Slot &slot : cases) {
+        ChipLayout::Input input;
+        input.hasLabel = false;
+        input.labelHeight = line;
+        input.labelPadding = ChipLayout::labelPaddingFor(fontSizeRatio);
+        input.densityDy = densityDy;
+        input.mirrored = mirrored;
+        input.hasAvatar = slot.hasAvatar;
+        input.showCheckmark = slot.showCheckmark;
+        input.avatarDrawer = slot.drawer;
+        const ChipLayout::Geometry geometry = ChipLayout::compute(input);
+        QVERIFY2(geometry.height == height, slot.name);
+        QVERIFY2(geometry.width == height,
+                 qPrintable(QStringLiteral("%1: width %2, expected %3")
+                                    .arg(slot.name)
+                                    .arg(geometry.width)
+                                    .arg(height)));
+        QVERIFY2(geometry.contentSize == line, slot.name);
+        QVERIFY2(geometry.labelWidth == 0.0, slot.name);
+        QVERIFY2(geometry.avatarX == slotX,
+                 qPrintable(QStringLiteral("%1: avatarX %2, expected %3")
+                                    .arg(slot.name)
+                                    .arg(geometry.avatarX)
+                                    .arg(slotX)));
+        QVERIFY2(geometry.avatarY == slotY, slot.name);
+        QVERIFY2(geometry.checkmarkX == slotX + line / 8.0, slot.name);
+        QVERIFY2(geometry.checkmarkY == slotY + line / 8.0, slot.name);
+        QVERIFY2(geometry.checkmarkSize == line * 0.75, slot.name);
+    }
+}
+
+// Without an avatar and without a check mark the square stays, with nothing in it
+void tst_ChipLayout::withoutLabelOrSlot()
+{
+    ChipLayout::Input input;
+    input.hasLabel = false;
+    input.labelHeight = 20.0;
+    input.avatarDrawer = 0.0;
+    ChipLayout::Geometry geometry = ChipLayout::compute(input);
+    QCOMPARE(geometry.width, 38.0);
+    QCOMPARE(geometry.height, 38.0);
+    QCOMPARE(geometry.avatarWidth, 0.0);
+
+    input.showCheckmark = false;
+    input.avatarDrawer = 1.0;
+    geometry = ChipLayout::compute(input);
+    QCOMPARE(geometry.width, 38.0);
+    QCOMPARE(geometry.avatarWidth, 0.0);
+}
+
+// Less room than the square: the container has the room, and the slot stays in its middle,
+// left to right and right to left; more room changes nothing
+void tst_ChipLayout::withoutLabelGivenWidth()
+{
+    ChipLayout::Input input;
+    input.hasLabel = false;
+    input.labelHeight = 20.0;
+    input.hasAvatar = true;
+    input.avatarDrawer = 1.0;
+    input.maximumWidth = 32.0;
+    for (const bool mirrored : { false, true }) {
+        input.mirrored = mirrored;
+        const ChipLayout::Geometry geometry = ChipLayout::compute(input);
+        QCOMPARE(geometry.width, 32.0);
+        QCOMPARE(geometry.height, 38.0);
+        QCOMPARE(geometry.avatarX, 6.0);
+        QCOMPARE(geometry.avatarY, 9.0);
+    }
+    input.maximumWidth = 400.0;
+    QCOMPARE(ChipLayout::compute(input).width, 38.0);
+}
+
+// A chip without a label whose delete icon shows is no square: the source's layout without
+// the label's box, the slot of the avatar and the delete icon's side by side between the
+// paddings (chip.dart:1993-2059)
+void tst_ChipLayout::withoutLabelDeletable()
+{
+    ChipLayout::Input input;
+    input.hasLabel = false;
+    input.labelHeight = 20.0;
+    input.hasAvatar = true;
+    input.avatarDrawer = 1.0;
+    input.deleteDrawer = 1.0;
+    ChipLayout::Geometry geometry = ChipLayout::compute(input);
+    QCOMPARE(geometry.width, 2.0 + 16.0 + 20.0 + 20.0);
+    QCOMPARE(geometry.labelWidth, 0.0);
+    QCOMPARE(geometry.avatarX, 9.0);
+    QCOMPARE(geometry.deleteX, 29.0);
+    QCOMPARE(geometry.deleteY, 9.0);
+
+    input.mirrored = true;
+    geometry = ChipLayout::compute(input);
+    QCOMPARE(geometry.width, 58.0);
+    QCOMPARE(geometry.avatarX, 29.0);
+    QCOMPARE(geometry.deleteX, 9.0);
+
+    // the delete icon alone, half open: it slides in from the end
+    input.mirrored = false;
+    input.hasAvatar = false;
+    input.showCheckmark = false;
+    input.deleteDrawer = 0.5;
+    geometry = ChipLayout::compute(input);
+    QCOMPARE(geometry.width, 2.0 + 16.0 + 10.0);
+    QCOMPARE(geometry.deleteX, 9.0 - 10.0);
+}
+
 // The object QML binds to gives what compute() gives, and the width the chip wants whatever
 // room it has
 void tst_ChipLayout::object()
@@ -574,6 +730,26 @@ void tst_ChipLayout::object()
     QCOMPARE(layout.property("deleteButtonX").toReal(), 80.0 - 35.0);
     QVERIFY(layout.setProperty("mirrored", true));
     QCOMPARE(layout.property("deleteButtonX").toReal(), 1.0);
+}
+
+// The object without a label: the square, as compute() gives it
+void tst_ChipLayout::objectWithoutLabel()
+{
+    ChipLayout layout;
+    QVERIFY(layout.setProperty("labelHeight", 20.0));
+    QVERIFY(layout.setProperty("hasAvatar", true));
+    QVERIFY(layout.setProperty("avatarDrawer", 1.0));
+    QVERIFY(layout.setProperty("densityDy", -8.0));
+    QVERIFY(layout.setProperty("hasLabel", false));
+    QCOMPARE(layout.property("implicitWidth").toReal(), 34.0);
+    QCOMPARE(layout.property("implicitHeight").toReal(), 34.0);
+    QCOMPARE(layout.property("avatarX").toReal(), 7.0);
+    QCOMPARE(layout.property("avatarY").toReal(), 7.0);
+    QCOMPARE(layout.property("labelRoom").toReal(), 0.0);
+
+    QVERIFY(layout.setProperty("hasLabel", true));
+    QCOMPARE(layout.property("implicitWidth").toReal(), 2.0 + 16.0 + 20.0 + 16.0);
+    QCOMPARE(layout.property("avatarX").toReal(), 9.0);
 }
 
 QTEST_APPLESS_MAIN(tst_ChipLayout)

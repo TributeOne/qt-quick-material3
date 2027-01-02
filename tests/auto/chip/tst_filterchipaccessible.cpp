@@ -28,6 +28,7 @@ private slots:
     void pressAction();
     void tooltip();
     void withoutText();
+    void nameOfTheApp();
     void avatarIsNoElement();
     void deleteButton();
     void deleteButtonPressAction();
@@ -264,6 +265,26 @@ void tst_FilterChipAccessible::withoutText()
     // with neither it has no name
     chip->setProperty("tooltip", QString());
     QCOMPARE(interface->text(QAccessible::Name), QString());
+}
+
+// A chip without a text whose name the app sets, a square with an icon alone
+// (RawChip.qml): that name wins over the tooltip, which stays no description
+void tst_FilterChipAccessible::nameOfTheApp()
+{
+    const std::unique_ptr<QQuickItem> chip =
+            create("FilterChip { checked: true; checkable: false\n"
+                   "avatar: Icon { name: \"close\" }\n"
+                   "Accessible.name: \"Clear the filters\" }");
+    QVERIFY(chip);
+    QAccessibleInterface *interface = QAccessible::queryAccessibleInterface(chip.get());
+    QVERIFY(interface);
+    QCOMPARE(interface->role(), QAccessible::Button);
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Clear the filters"));
+    QVERIFY(interface->state().selected);
+
+    chip->setProperty("tooltip", QStringLiteral("Clear"));
+    QCOMPARE(interface->text(QAccessible::Name), QStringLiteral("Clear the filters"));
+    QCOMPARE(interface->text(QAccessible::Description), QString());
 }
 
 // An icon as the avatar means nothing by itself (icons/Icon.qml), and the scrim and the check

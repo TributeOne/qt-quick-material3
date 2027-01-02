@@ -41,6 +41,15 @@ namespace Material3 {
 // slides in from its end of the chip (C:1864-1868, 1879-1882, 2030, 2047). The slot of the
 // avatar is there for an avatar and for the check mark; without both it has no width.
 //
+// A chip without a label (hasLabel false, a chip whose text is empty) is a deviation: the
+// source lays the label's padding around an empty label as around any (C:1946-1948). Here it
+// has no label's box. While its delete icon does not show, its container is a square as high
+// as the source's container, or as wide as the room where that is less, and the box of the
+// avatar's slot lies in its middle, whatever the drawer and the direction: the padding adds
+// nothing to the width, and the check mark of a chip without an avatar does not widen it.
+// While the delete icon shows it is no square: the slots lie side by side between the
+// paddings, as the source lays them out.
+//
 // The delete button is where a tap is the delete icon's and not the chip's: a strip at the
 // chip's end, as high as the chip, whatever the height of the tap (C:1886-1909, 2377-2414):
 // deleteButtonFor().
@@ -50,6 +59,7 @@ class ChipLayout : public QObject
     Q_PROPERTY(qreal labelWidth MEMBER m_labelWidth WRITE setLabelWidth NOTIFY inputChanged FINAL)
     Q_PROPERTY(qreal labelHeight MEMBER m_labelHeight WRITE setLabelHeight
                NOTIFY inputChanged FINAL)
+    Q_PROPERTY(bool hasLabel MEMBER m_hasLabel WRITE setHasLabel NOTIFY inputChanged FINAL)
     Q_PROPERTY(qreal availableWidth MEMBER m_availableWidth WRITE setAvailableWidth
                NOTIFY inputChanged FINAL)
     Q_PROPERTY(bool hasAvatar MEMBER m_hasAvatar WRITE setHasAvatar NOTIFY inputChanged FINAL)
@@ -104,6 +114,8 @@ public:
         // The label as one line: the width it wants and its line's height
         qreal labelWidth = 0.0;
         qreal labelHeight = 0.0;
+        // Whether there is a label at all: a chip whose text is empty has none (see above)
+        bool hasLabel = true;
         // The width the container may have at most; the label gets what is left of it
         // (C:1844-1854)
         qreal maximumWidth = std::numeric_limits<qreal>::infinity();
@@ -179,6 +191,7 @@ public:
 
     void setLabelWidth(qreal value) { set(m_labelWidth, value); }
     void setLabelHeight(qreal value) { set(m_labelHeight, value); }
+    void setHasLabel(bool value) { set(m_hasLabel, value); }
     void setAvailableWidth(qreal value) { set(m_availableWidth, value); }
     void setHasAvatar(bool value) { set(m_hasAvatar, value); }
     void setShowCheckmark(bool value) { set(m_showCheckmark, value); }
@@ -245,6 +258,7 @@ private:
 
     qreal m_labelWidth = 0.0;
     qreal m_labelHeight = 0.0;
+    bool m_hasLabel = true;
     qreal m_availableWidth = Input().maximumWidth;
     bool m_hasAvatar = false;
     bool m_showCheckmark = Input().showCheckmark;

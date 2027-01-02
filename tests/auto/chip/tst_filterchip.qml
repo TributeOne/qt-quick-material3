@@ -1912,6 +1912,211 @@ TestCase {
         compare(button.tooltip, "Remove the filter");
     }
 
+    // A chip without a text has no label and no room for one (RawChip.qml): its container
+    // is a square as high as the source's container (chip.dart:1931-1934, 1947-1956), in the
+    // middle of the padded tap target (chip.dart:1468-1483), with the avatar in its middle,
+    // left to right and right to left, at the text scales of test_textScale. Selected it is
+    // no wider: the check mark is drawn over the avatar on its scrim, in the middle too.
+    function test_withoutText_data(): var {
+        const rows = [];
+        const platforms = [
+            {
+                name: "ios",
+                platform: Theme.IOS,
+                scales: [1, 1.5, 2, 3],
+                densityAdjustment: 0,
+                tapTarget: 48
+            },
+            {
+                name: "macos",
+                platform: Theme.MacOS,
+                scales: [1, 2],
+                densityAdjustment: -4,
+                tapTarget: 0
+            }
+        ];
+        for (const platform of platforms) {
+            for (const scale of platform.scales) {
+                for (const mirrored of [false, true]) {
+                    rows.push({
+                        tag: platform.name + ", " + scale + (mirrored ? ", rtl" : ", ltr"),
+                        platform: platform.platform,
+                        scale: scale,
+                        mirrored: mirrored,
+                        densityAdjustment: platform.densityAdjustment,
+                        tapTarget: platform.tapTarget
+                    });
+                }
+            }
+        }
+        return rows;
+    }
+
+    function test_withoutText(data: var) {
+        const stage = createStage(data.platform, false);
+        stage.Theme.textScale = data.scale;
+        const avatar = createAvatar();
+        const chip = createChip(stage, {
+            text: "",
+            avatar: avatar
+        });
+        chip.LayoutMirroring.enabled = data.mirrored;
+        compare(chip.mirrored, data.mirrored);
+        const line = 20 * data.scale;
+        const side = line + 18 + data.densityAdjustment;
+        const size = Math.max(side, data.tapTarget);
+        compare(chip.implicitWidth, size);
+        compare(chip.width, size);
+        compare(chip.height, size);
+        compareBox(box(chip, chip.background), [(size - side) / 2, (size - side) / 2, side, side], "container");
+        compare(avatar.size, 18);
+        compareBox(box(chip.background, avatar), [(side - 18) / 2, (side - 18) / 2, 18, 18], "avatar");
+        compare(labelOf(chip).width, 0);
+
+        chip.checked = true;
+        waitForRest(chip);
+        compare(chip.width, size);
+        compareBox(box(chip, chip.background), [(size - side) / 2, (size - side) / 2, side, side], "selected container");
+        compareBox(box(chip.background, avatar), [(side - 18) / 2, (side - 18) / 2, 18, 18], "selected avatar");
+        const mark = line * 0.75;
+        compareBox(box(chip.background, chip.checkmarkItem), [(side - mark) / 2, (side - mark) / 2, mark, mark], "check mark");
+        const scrim = content(chip).scrimItem as Rectangle;
+        verify(scrim);
+        compareBox(box(chip.background, scrim), [(side - line) / 2, (side - line) / 2, line, line], "scrim");
+    }
+
+    // Without an avatar the square stays empty, and a selected chip shows the check mark in
+    // its middle, where the source's grows by the check mark's room (chip.dart:1864-1868)
+    function test_withoutTextCheckmark_data(): var {
+        return [
+            {
+                tag: "ltr",
+                mirrored: false
+            },
+            {
+                tag: "rtl",
+                mirrored: true
+            }
+        ];
+    }
+
+    function test_withoutTextCheckmark(data: var) {
+        const stage = createStage(Theme.IOS, false);
+        const chip = createChip(stage, {
+            text: ""
+        });
+        chip.LayoutMirroring.enabled = data.mirrored;
+        compare(chip.width, 48);
+        compareBox(box(chip, chip.background), [5, 5, 38, 38], "container");
+        compare(chip.checkmarkItem, null);
+        chip.checked = true;
+        // no wider while the check mark's slot opens
+        wait(50);
+        compare(chip.background.width, 38, "while the slot opens");
+        waitForRest(chip);
+        compareBox(box(chip, chip.background), [5, 5, 38, 38], "selected container");
+        compareBox(box(chip.background, chip.checkmarkItem), [11.5, 11.5, 15, 15], "check mark");
+    }
+
+    // The ink is the square's, and the control around it, the tap target, takes the press
+    function test_withoutTextInk() {
+        const stage = createStage(Theme.IOS, false);
+        const avatar = createAvatar();
+        const chip = createChip(stage, {
+            x: 20,
+            y: 20,
+            text: "",
+            avatar: avatar
+        });
+        mouseMove(stage, 470, 270);
+        mouseMove(chip, chip.width / 2, chip.height / 2);
+        tryCompare(container(chip), "hovered", true);
+        const made = ink(chip);
+        verify(made);
+        compareBox(box(chip, made), [5, 5, 38, 38], "ink");
+        compare(made.stateLayer.radius, 8);
+        compare(made.stateLayer.hovered, true);
+        mouseMove(stage, 470, 270);
+        tryCompare(container(chip), "hovered", false);
+
+        chip.forceActiveFocus(Qt.TabFocusReason);
+        verify(chip.visualFocus);
+        compare(made.stateLayer.focused, true);
+        compareBox(box(chip, made.stateLayer), [5, 5, 38, 38], "focus");
+
+        mouseClick(chip, chip.width / 2, chip.height / 2);
+        testCase.skipIfActivationLost();
+        compare(chip.checked, true);
+        compare(toggles.count, 1);
+    }
+
+    // Less width than the square: the container has that width, the avatar stays in its
+    // middle, left to right and right to left
+    function test_withoutTextGivenWidth_data(): var {
+        return [
+            {
+                tag: "ltr",
+                mirrored: false
+            },
+            {
+                tag: "rtl",
+                mirrored: true
+            }
+        ];
+    }
+
+    function test_withoutTextGivenWidth(data: var) {
+        const stage = createStage(Theme.IOS, false);
+        const avatar = createAvatar();
+        const chip = createChip(stage, {
+            text: "",
+            avatar: avatar,
+            width: 32
+        });
+        chip.LayoutMirroring.enabled = data.mirrored;
+        compareBox(box(chip, chip.background), [0, 5, 32, 38], "container");
+        compareBox(box(chip.background, avatar), [7, 10, 18, 18], "avatar");
+    }
+
+    // A chip without a text that can be deleted is no square: the avatar and the delete icon
+    // side by side between the paddings, without the label's room (chip.dart:1993-2059)
+    function test_withoutTextDeletable_data(): var {
+        return [
+            {
+                tag: "ltr",
+                mirrored: false,
+                avatarX: 10,
+                iconX: 30
+            },
+            {
+                tag: "rtl",
+                mirrored: true,
+                avatarX: 30,
+                iconX: 10
+            }
+        ];
+    }
+
+    function test_withoutTextDeletable(data: var) {
+        const stage = createStage(Theme.IOS, false);
+        const avatar = createAvatar();
+        const chip = createChip(stage, {
+            text: "",
+            avatar: avatar,
+            deletable: true
+        });
+        chip.LayoutMirroring.enabled = data.mirrored;
+        compare(chip.width, 58);
+        compareBox(box(chip, chip.background), [0, 5, 58, 38], "container");
+        compareBox(box(chip.background, avatar), [data.avatarX, 10, 18, 18], "avatar");
+        const icon = deleteIconOf(chip);
+        compareBox(box(chip.background, icon), [data.iconX, 10, 18, 18], "delete icon");
+        mouseClick(chip, box(chip, icon).x + 9, chip.height / 2);
+        testCase.skipIfActivationLost();
+        compare(deletes.count, 1);
+        compare(toggles.count, 0);
+    }
+
     FontLoader {
         id: regular
 

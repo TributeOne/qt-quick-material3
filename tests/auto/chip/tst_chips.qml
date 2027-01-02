@@ -129,6 +129,18 @@ TestCase {
         return null;
     }
 
+    // The box of a part in the coordinates of the item, as in tst_filterchip.qml
+    function box(item: Item, part: Item): rect {
+        return part.mapToItem(item, Qt.rect(0, 0, part.width, part.height));
+    }
+
+    function compareBox(actual: rect, expected: var, what: string) {
+        fuzzyCompare(actual.x, expected[0], 0.001, what + " x");
+        fuzzyCompare(actual.y, expected[1], 0.001, what + " y");
+        fuzzyCompare(actual.width, expected[2], 0.001, what + " width");
+        fuzzyCompare(actual.height, expected[3], 0.001, what + " height");
+    }
+
     function withOpacity(color: color, opacity: real): color {
         return Qt.rgba(color.r, color.g, color.b, opacity);
     }
@@ -711,6 +723,38 @@ TestCase {
         mouseClick(chip, middle(chip.deleteIconItem), chip.height / 2);
         compare(deletes.count, 1);
         compare(clicks.count, 0);
+    }
+
+    // Every type lays out a chip without a text as FilterChip does (tst_filterchip.qml,
+    // RawChip.qml): a square as high as the container, in the middle of the padded tap target,
+    // with the avatar in its middle, left to right and right to left
+    function test_withoutText_data(): var {
+        const rows = [];
+        for (const type of ["Chip", "ActionChip", "ChoiceChip", "InputChip"]) {
+            for (const mirrored of [false, true]) {
+                rows.push({
+                    tag: type + (mirrored ? ", rtl" : ", ltr"),
+                    type: type,
+                    mirrored: mirrored
+                });
+            }
+        }
+        return rows;
+    }
+
+    function test_withoutText(data: var) {
+        const stage = createStage(Theme.IOS, false);
+        const avatar = createAvatar();
+        const chip = createChip(stage, data.type, {
+            text: "",
+            avatar: avatar
+        });
+        chip.LayoutMirroring.enabled = data.mirrored;
+        compare(chip.width, 48);
+        compare(chip.height, 48);
+        compareBox(box(chip, chip.background), [5, 5, 38, 38], "container");
+        compareBox(box(chip.background, avatar), [10, 10, 18, 18], "avatar");
+        compare(labelOf(chip).width, 0);
     }
 
     FontLoader {

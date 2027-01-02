@@ -61,7 +61,8 @@ import Material3
 // rendering/shifted_box.dart:484-491), so the container is as large as it wants to be, in the
 // middle of the control, and where the control is smaller, as large as the control (C:1959,
 // 2071). A chip that is given less width than it wants cuts its label; one that is given less
-// height keeps its content where it was.
+// height keeps its content where it was. A chip without a text is a square (see the deviations
+// below).
 //
 // The colors are the defaults' for the chip's state. The label's color, the fill and the check
 // mark's color change at once with the state; the slot of the check mark and the check mark
@@ -109,7 +110,20 @@ import Material3
 // With a mouse on the delete button of a chip that has a tooltip both tooltips are hovered,
 // where the source shows the delete button's only (Tooltip.qml). On iOS, Qt's bridge lists
 // the children of an element before the element, so VoiceOver may read the "Delete" of a
-// chip before the chip; not yet checked on a device. See also
+// chip before the chip; not yet checked on a device.
+// A chip without a text has no label and no room for one, where the source keeps the
+// label's padding around an empty label (C:1946-1948): its container is a square as high as
+// the source's container, with the slot of the avatar in its middle, left to right and
+// right to left (chiplayout.h). The padding adds nothing to the square's width. A selected
+// chip shows the check mark there and does not grow, also without an avatar, where the
+// source's grows by the slot (C:1864-1868); without an avatar and a check mark the square is
+// empty. The tap target pads it as any chip, the square in its middle. One that can be deleted
+// is no square: the slots of the avatar and of the delete icon lie side by side between the
+// paddings. It changes to that form in one step when it becomes deletable where its
+// horizontal and vertical paddings differ or the density is not 0, and one without an avatar
+// is narrower than its square while the delete icon's slot opens; its delete button's strip
+// then takes a little less than half of it (C:2403-2413). The name of such a chip is its
+// tooltip, or the Accessible.name an app gives it, which wins over the tooltip. See also
 // PassiveChip.qml, ChipContent.qml and ChipDeleteButton.qml.
 //
 // Not ported: a label that is no text and a delete icon that is no icon; labelStyle,

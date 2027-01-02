@@ -209,6 +209,7 @@ Item {
 
         labelWidth: label.implicitWidth
         labelHeight: root.lineHeight
+        hasLabel: root.text !== ""
         availableWidth: root.availableWidth
         hasAvatar: root.avatar !== null
         showCheckmark: root.showCheckmark

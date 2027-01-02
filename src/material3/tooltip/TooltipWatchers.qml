@@ -22,6 +22,11 @@ QtObject {
     property bool touches: true
     property bool describes: true
 
+    // Whether anything is watched: not where the target's Theme turns the tooltips off
+    // (Theme.tooltips). Then no pointer shows a tooltip and none is made for one; the
+    // description stays.
+    readonly property bool watching: root.target?.Theme.tooltips ?? true
+
     // The finger or the stylus on the target
     readonly property bool touchActive: touch.active
     readonly property int touchPoint: touch.point.id
@@ -37,16 +42,16 @@ QtObject {
         // not its child, which a layout would give a cell
         parent: null
         target: root.target
-        enabled: root.message !== ""
+        enabled: root.watching && root.message !== ""
     }
 
     readonly property bool mouseOver: sensor.hovered
 
     // Where a finger is watched: in the target, or in its nearest ancestor that gets the
     // touches when the target is disabled, and that does nothing with one more child. Nowhere
-    // while there is nothing to watch for.
+    // while there is nothing to watch for, or nothing is watched.
     readonly property Item touchHost: {
-        if (root.message === "" || !root.touches)
+        if (!root.watching || root.message === "" || !root.touches)
             return null;
         let item = root.target;
         while (item && (!item.enabled || TooltipMotion.usesChildren(item)))
@@ -139,7 +144,7 @@ QtObject {
             readonly property real distance: touch.active ? Math.hypot(touch.point.scenePosition.x - touch.point.scenePressPosition.x, touch.point.scenePosition.y - touch.point.scenePressPosition.y) : 0
 
             margin: touch.reach
-            enabled: root.message !== "" && root.touches
+            enabled: root.watching && root.message !== "" && root.touches
             // The source's trigger devices: all but the mouse (raw_tooltip.dart:633-641)
             acceptedDevices: PointerDevice.TouchScreen | PointerDevice.Stylus | PointerDevice.Airbrush
             onCanceled: root.touchCanceled()

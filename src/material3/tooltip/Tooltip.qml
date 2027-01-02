@@ -67,6 +67,8 @@ import Material3
 // - A disabled target shows it as an enabled one does, for the mouse and the finger.
 // - Escape hides every tooltip that is shown when no item with the focus takes the key.
 // - Only one is shown at a time for the mouse (see above).
+// - Where the target's Theme.tooltips is false, no pointer shows it and a long press is the
+//   target's; open() still does. Turned off while it is shown, it hides.
 //
 // Look (tooltip.dart:492-515, 548-594): a box with the radius 4, grey 700 at 90 % in a
 // light theme and white at 90 % in a dark one, the message in bodyMedium in white or black
@@ -524,6 +526,17 @@ T.Popup {
 
         function onTouchCanceled() {
             state.touchMoved(Number.POSITIVE_INFINITY);
+        }
+
+        // The tooltips are turned off (Theme.tooltips): one that is shown hides with its fade,
+        // as the pointer that keeps it is watched no more, and a long press that is counting
+        // shows nothing, also where the handler stays active for the finger it had
+        function onWatchingChanged() {
+            if (control.watchers.watching)
+                return;
+            longPress.stop();
+            state.hovering = false;
+            state.scheduleDismiss(0);
         }
     }
 

@@ -2172,6 +2172,8 @@ Column {
   shows one. With
   `Theme.Material3Expressive` it fades by a spring: see "Tooltip with Material 3 Expressive"
   above.
+  Below an item with `Theme.tooltips: false` no mouse and no finger shows one, a long press
+  is the button's, and the message stays the description (see [Theme](using.md#theme)).
 - Popups (dialogs, menus, snack bars, tooltips) take the theme of the item they are
   declared in, see [Theme](using.md#theme).
 - Accessibility comes from Qt's templates: a button has the role of a button and its

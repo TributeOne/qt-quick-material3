@@ -38,6 +38,7 @@ private slots:
     void nativeTrackingOnlyForTheSystemFont();
     void nativeLineHeight();
     void nativeLineHeightOnlyForTheSystemFont();
+    void tooltips();
 };
 
 static Theme::Platform hostPlatform()
@@ -542,6 +543,35 @@ void tst_Theme::nativeLineHeightOnlyForTheSystemFont()
     theme->setNativeLineHeight(true);
     const bool system = theme->textTheme().bodyLarge().font().families().value(0) == systemFont;
     QCOMPARE(theme->textTheme().bodyLarge().nativeLineHeight(), system);
+}
+
+// The tooltips: default true, reported once per change, reset without a parent to true; they
+// derive nothing
+void tst_Theme::tooltips()
+{
+    QObject object;
+    Theme *theme = Theme::qmlAttachedProperties(&object);
+    QCOMPARE(theme->tooltips(), true);
+    QSignalSpy tooltipsSpy(theme, &Theme::tooltipsChanged);
+    QSignalSpy textThemeSpy(theme, &Theme::textThemeChanged);
+    QSignalSpy colorSchemeSpy(theme, &Theme::colorSchemeChanged);
+    QSignalSpy platformSpy(theme, &Theme::platformChanged);
+
+    theme->setTooltips(false);
+    theme->setTooltips(false);
+    QCOMPARE(theme->tooltips(), false);
+    QCOMPARE(tooltipsSpy.count(), 1);
+    theme->setTooltips(true);
+    QCOMPARE(theme->tooltips(), true);
+    QCOMPARE(tooltipsSpy.count(), 2);
+    theme->setTooltips(false);
+    theme->resetTooltips();
+    theme->resetTooltips();
+    QCOMPARE(theme->tooltips(), true);
+    QCOMPARE(tooltipsSpy.count(), 4);
+    QCOMPARE(textThemeSpy.count(), 0);
+    QCOMPARE(colorSchemeSpy.count(), 0);
+    QCOMPARE(platformSpy.count(), 0);
 }
 
 QTEST_MAIN(tst_Theme)

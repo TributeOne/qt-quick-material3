@@ -170,7 +170,7 @@ bool Theme::Inputs::operator==(const Inputs &other) const
             && selectionShare == other.selectionShare && selectionMenu == other.selectionMenu
             && selectionLoupe == other.selectionLoupe && styleVariant == other.styleVariant
             && motionScheme == other.motionScheme && motionSchemeSet == other.motionSchemeSet
-            && iconSet == other.iconSet;
+            && iconSet == other.iconSet && tooltips == other.tooltips;
 }
 
 bool Theme::Inputs::resolvesAs(const Inputs &other) const
@@ -387,6 +387,18 @@ void Theme::setIconSet(IconSet iconSet)
 void Theme::resetIconSet()
 {
     resetInput(IconSetInput);
+}
+
+void Theme::setTooltips(bool tooltips)
+{
+    Inputs inputs = m_inputs;
+    inputs.tooltips = tooltips;
+    setExplicit(TooltipsInput, inputs);
+}
+
+void Theme::resetTooltips()
+{
+    resetInput(TooltipsInput);
 }
 
 void Theme::setNativeTracking(bool nativeTracking)
@@ -715,6 +727,8 @@ Theme::Inputs Theme::inheritedInputs(const Theme *parent) const
     }
     if (m_explicit & IconSetInput)
         inputs.iconSet = m_inputs.iconSet;
+    if (m_explicit & TooltipsInput)
+        inputs.tooltips = m_inputs.tooltips;
     return inputs;
 }
 
@@ -744,7 +758,7 @@ void Theme::setInputs(const Inputs &inputs)
 
     // first everything derived, so that a binding that runs on any of the signals below
     // reads values that fit together; the ones of the selection, the style variant, the
-    // motion scheme and the icon set derive nothing
+    // motion scheme, the icon set and the tooltips derive nothing
     if (!old.resolvesAs(m_inputs))
         resolve();
 
@@ -782,6 +796,8 @@ void Theme::setInputs(const Inputs &inputs)
         emit motionSchemeChanged();
     if (old.iconSet != m_inputs.iconSet)
         emit iconSetChanged();
+    if (old.tooltips != m_inputs.tooltips)
+        emit tooltipsChanged();
 
     // the popups that follow this object (setSource()); a copy, as a follower can change its
     // source while it takes the change

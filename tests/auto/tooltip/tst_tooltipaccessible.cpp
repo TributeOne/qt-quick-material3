@@ -31,6 +31,7 @@ class tst_TooltipAccessible : public QObject
 private slots:
     void initTestCase();
     void descriptionOfTheTarget();
+    void descriptionWithTooltipsOff();
     void iconButton();
     void popupMenuButton();
     void segment();
@@ -84,6 +85,38 @@ void tst_TooltipAccessible::descriptionOfTheTarget()
     QCOMPARE(interface->text(QAccessible::Description), QString());
     QVERIFY(tooltip->setProperty("excludeFromSemantics", false));
     QCOMPARE(interface->text(QAccessible::Description), QStringLiteral("Later by 0.5 s"));
+}
+
+// Theme.tooltips off: the message stays the description, of a Tooltip's target and of an
+// icon button beside its text, and the icon button without text is still named by it
+void tst_TooltipAccessible::descriptionWithTooltipsOff()
+{
+    const std::unique_ptr<QQuickItem> row = create(
+            "Row { Theme.tooltips: false\n"
+            "property alias later: later\n"
+            "property alias labelled: labelled\n"
+            "property alias unlabelled: unlabelled\n"
+            "OutlinedButton { id: later; text: \"Later\"\n"
+            "Tooltip { message: \"Later by 0.5 s\" } }\n"
+            "IconButton { id: labelled; icon.name: \"settings\"; text: \"Preferences\";"
+            " tooltip: \"Settings\" }\n"
+            "IconButton { id: unlabelled; icon.name: \"search\"; tooltip: \"Search\" } }");
+    QVERIFY(row);
+    const auto interfaceOf = [&row](const char *name) {
+        QObject *item = QQmlProperty::read(row.get(), QString::fromLatin1(name)).value<QObject *>();
+        return item ? QAccessible::queryAccessibleInterface(item) : nullptr;
+    };
+    QAccessibleInterface *later = interfaceOf("later");
+    QVERIFY(later);
+    QCOMPARE(later->text(QAccessible::Name), QStringLiteral("Later"));
+    QCOMPARE(later->text(QAccessible::Description), QStringLiteral("Later by 0.5 s"));
+    QAccessibleInterface *labelled = interfaceOf("labelled");
+    QVERIFY(labelled);
+    QCOMPARE(labelled->text(QAccessible::Name), QStringLiteral("Preferences"));
+    QCOMPARE(labelled->text(QAccessible::Description), QStringLiteral("Settings"));
+    QAccessibleInterface *unlabelled = interfaceOf("unlabelled");
+    QVERIFY(unlabelled);
+    QCOMPARE(unlabelled->text(QAccessible::Name), QStringLiteral("Search"));
 }
 
 // The first shown button below parent, at any depth, with the name

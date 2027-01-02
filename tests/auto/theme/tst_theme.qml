@@ -531,6 +531,53 @@ TestCase {
         window.popup.close();
     }
 
+    // The tooltips: on unless set, inherited as the other inputs are, reset to the parent's
+    // or, without a parent, to true
+    function test_tooltipsInherited() {
+        const tree = createTree();
+        compare(tree.Theme.tooltips, true);
+        compare(tree.grandchild.Theme.tooltips, true);
+        tooltipsSpy.target = tree.grandchild.Theme;
+        tooltipsSpy.clear();
+
+        tree.Theme.tooltips = false;
+        compare(tree.child.Theme.tooltips, false);
+        compare(tree.grandchild.Theme.tooltips, false);
+        compare(tooltipsSpy.count, 1);
+        tree.Theme.tooltips = false;
+        compare(tooltipsSpy.count, 1);
+
+        tree.child.Theme.tooltips = true;
+        compare(tree.Theme.tooltips, false);
+        compare(tree.grandchild.Theme.tooltips, true);
+        compare(tooltipsSpy.count, 2);
+
+        tree.child.Theme.tooltips = undefined;
+        compare(tree.grandchild.Theme.tooltips, false);
+        compare(tooltipsSpy.count, 3);
+        tree.Theme.tooltips = undefined;
+        compare(tree.Theme.tooltips, true);
+        compare(tree.grandchild.Theme.tooltips, true);
+        compare(tooltipsSpy.count, 4);
+        tooltipsSpy.target = null;
+    }
+
+    // A popup takes the tooltips from its parent item, also a change while it is open
+    function test_tooltipsOfAPopup() {
+        const window = createTemporaryObject(windowComponent, testCase) as PopupWindow;
+        verify(window);
+        window.Theme.tooltips = false;
+        window.popup.open();
+        compare(window.popup.Theme.tooltips, false);
+        compare(window.popupContent.Theme.tooltips, false);
+        window.pane.Theme.tooltips = true;
+        compare(window.popup.Theme.tooltips, true);
+        compare(window.popupContent.Theme.tooltips, true);
+        window.pane.Theme.tooltips = undefined;
+        compare(window.popupContent.Theme.tooltips, false);
+        window.popup.close();
+    }
+
     // Native line height: false unless set, inherited as the other inputs are, reset to the
     // parent's or, without a parent, to false
     function test_nativeLineHeightInherited() {
@@ -814,6 +861,12 @@ TestCase {
         id: nativeLineHeightSpy
 
         signalName: "nativeLineHeightChanged"
+    }
+
+    SignalSpy {
+        id: tooltipsSpy
+
+        signalName: "tooltipsChanged"
     }
 
     SignalSpy {

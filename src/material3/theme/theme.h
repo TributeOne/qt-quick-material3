@@ -87,6 +87,8 @@ class Theme : public QQuickAttachedPropertyPropagator
                RESET resetMotionScheme NOTIFY motionSchemeChanged FINAL)
     Q_PROPERTY(IconSet iconSet READ iconSet WRITE setIconSet RESET resetIconSet
                NOTIFY iconSetChanged FINAL)
+    Q_PROPERTY(bool tooltips READ tooltips WRITE setTooltips RESET resetTooltips
+               NOTIFY tooltipsChanged FINAL)
     Q_PROPERTY(bool dark READ isDark NOTIFY darkChanged FINAL)
     Q_PROPERTY(Material3::ColorScheme colorScheme READ colorScheme NOTIFY colorSchemeChanged
                FINAL)
@@ -372,6 +374,18 @@ public:
     void setIconSet(IconSet iconSet);
     void resetIconSet();
 
+    // Whether the tooltips of the items below watch the mouse and the finger at all. Default:
+    // true, the source's tooltips. Off, as for an app on a phone, no mouse over a target and
+    // no finger on it shows one, the tooltip is never made, and a long press is left to the
+    // target, which gets it as a press that is held (TooltipWatchers.qml). The message stays
+    // the target's description for assistive technology, and a Tooltip's open() still shows
+    // it. A tooltip that is shown when it goes off hides. Not from the source's ThemeData,
+    // which has no such switch (its TooltipVisibility hides a subtree's tooltips and their
+    // semantics with them).
+    bool tooltips() const { return m_inputs.tooltips; }
+    void setTooltips(bool tooltips);
+    void resetTooltips();
+
     // The brightness in effect: System resolved against the system's color scheme
     bool isDark() const { return m_dark; }
 
@@ -431,6 +445,7 @@ signals:
     void styleVariantChanged();
     void motionSchemeChanged();
     void iconSetChanged();
+    void tooltipsChanged();
     void darkChanged();
     void colorSchemeChanged();
     void textThemeChanged();
@@ -472,6 +487,7 @@ private:
         // whether an app has set the scheme, on this object or on one it inherits from
         bool motionSchemeSet = false;
         IconSet iconSet = MaterialIcons;
+        bool tooltips = true;
         // null again when the tool is destroyed, without a signal
         QPointer<QObject> selectionMenu;
         QPointer<QObject> selectionLoupe;
@@ -501,6 +517,7 @@ private:
         ColorSchemeOverridesInput = 0x10000,
         IconSetInput = 0x20000,
         ColorSchemeVariantInput = 0x40000,
+        TooltipsInput = 0x80000,
     };
 
     // the property is named like the constant, which a member function cannot be
